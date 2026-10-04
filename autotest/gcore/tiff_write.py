@@ -12743,3 +12743,125 @@ def test_tiff_write_jpeg2000_lossy(tmp_vsimem):
             ds.GetRasterBand(1).GetOverview(0).ReadRaster()
             != ref_ds.GetRasterBand(1).GetOverview(0).ReadRaster()
         )
+
+
+###############################################################################
+# Test that a failed write of data buffered by the GTiff I/O layer is reported
+# when closing the dataset, instead of leaving a truncated file behind
+
+
+@pytest.mark.skipif(
+    sys.platform not in ("linux", "darwin"), reason="requires setrlimit()"
+)
+@pytest.mark.parametrize(
+    "operation,limit_kb,expected",
+    [
+        ("translate", 200, 3),
+        ("translate", 240, 3),
+        ("overviews", 300, 2),
+    ],
+)
+def test_tiff_write_buffered_write_error(tmp_path, operation, limit_kb, expected):
+
+    resource = pytest.importorskip("resource")
+    import signal
+    import subprocess
+
+    src_filename = str(tmp_path / "src.tif")
+    # About 262 KB uncompressed, so larger than the file size limit
+    gdal.Translate(src_filename, "data/byte.tif", width=512, height=512)
+    out_filename = str(tmp_path / "out.tif")
+
+    if operation == "translate":
+        action = "ds = gdal.Translate(sys.argv[2], sys.argv[1])"
+    else:
+        action = (
+            "ds = gdal.Open(sys.argv[2], gdal.GA_Update)\n"
+            "ds.BuildOverviews('NEAREST', [2, 4, 8, 16])"
+        )
+    script = (
+        "import sys\n"
+        "from osgeo import gdal\n"
+        "gdal.DontUseExceptions()\n"
+        f"{action}\n"
+        "if ds is None:\n"
+        "    sys.exit(3)\n"
+        "sys.exit(0 if ds.Close() == 0 else 2)\n"
+    )
+
+    def run(limit_kb):
+        def limit_file_size():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            if limit_kb:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (limit_kb * 1024,) * 2)
+
+        if operation == "overviews":
+            shutil.copy(src_filename, out_filename)
+        return subprocess.run(
+            [sys.executable, "-c", script, src_filename, out_filename],
+            preexec_fn=limit_file_size,
+            capture_output=True,
+        )
+
+    # Without a file size limit, both operations should succeed.
+    # With a limit, Translate() fails with 3 or Close() fails with 2.
+    assert run(None).returncode == 0
+    ret = run(limit_kb)
+    assert ret.returncode == expected, ret.stderr
+
+
+@pytest.mark.skipif(
+    sys.platform not in ("linux", "darwin"), reason="requires setrlimit()"
+)
+@pytest.mark.parametrize("resampling,limit_kb", [("NEAREST", 60), ("NONE", 125)])
+def test_tiff_write_external_overview_error(tmp_path, resampling, limit_kb):
+    resource = pytest.importorskip("resource")
+    import signal
+    import subprocess
+
+    filename = str(tmp_path / "src.tif")
+
+    if resampling == "NONE":
+        ds = gdal.GetDriverByName("GTiff").Create(
+            filename,
+            60000,
+            60000,
+            options=["TILED=YES", "SPARSE_OK=YES"],
+        )
+    else:
+        ds = gdal.Translate(filename, "data/byte.tif", width=512, height=512)
+
+    assert ds is not None
+    assert ds.Close() == 0
+
+    script = (
+        "import sys\n"
+        "from osgeo import gdal\n"
+        "gdal.DontUseExceptions()\n"
+        "ds = gdal.Open(sys.argv[1], gdal.GA_ReadOnly)\n"
+        "if ds is None:\n"
+        "    sys.exit(3)\n"
+        "err = ds.BuildOverviews(sys.argv[2], [2, 4, 8, 16])\n"
+        "ds.Close()\n"
+        "sys.exit(2 if err != 0 else 0)\n"
+    )
+
+    def run(limit_kb):
+        def limit_file_size():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            if limit_kb:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (limit_kb * 1024,) * 2)
+
+        return subprocess.run(
+            [sys.executable, "-c", script, filename, resampling],
+            preexec_fn=limit_file_size,
+            capture_output=True,
+        )
+
+    ret = run(None)
+    assert ret.returncode == 0, ret.stderr
+
+    os.unlink(filename + ".ovr")
+
+    ret = run(limit_kb)
+    assert ret.returncode == 2, ret.stderr
