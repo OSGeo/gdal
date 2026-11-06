@@ -25,6 +25,8 @@
 # Boston, MA 02111-1307, USA.
 ###############################################################################
 
+import os
+
 import gdaltest
 import pytest
 
@@ -93,3 +95,51 @@ def test_bmp_online_2():
     )
 
     tst.testOpen()
+
+
+###############################################################################
+# Test extracting georeferencing from a .TAB file
+
+
+@pytest.mark.require_driver("MapInfo File")
+def test_bmp_read_from_tab(tmp_path):
+
+    ds = gdal.GetDriverByName("BMP").Create(tmp_path / "bmp_read_from_tab.bmp", 1, 1)
+    ds = None
+
+    f = open(tmp_path / "bmp_read_from_tab.tab", "wt")
+    f.write("""!table
+!version 300
+!charset WindowsLatin1
+
+Definition Table
+  File "bmp_read_from_tab.bmp"
+  Type "RASTER"
+  (400000,1200000) (0,4000) Label "Pt 1",
+  (500000,1200000) (4000,4000) Label "Pt 2",
+  (500000,1300000) (4000,0) Label "Pt 3",
+  (400000,1300000) (0,0) Label "Pt 4"
+  CoordSys Earth Projection 8, 79, "m", -2, 49, 0.9996012717, 400000, -100000
+  Units "m"
+""")
+    f.close()
+
+    ds = gdal.Open(tmp_path / "bmp_read_from_tab.bmp")
+    gt = ds.GetGeoTransform()
+    wkt = ds.GetProjectionRef()
+    ds = None
+
+    gdal.GetDriverByName("GTiff").Delete(tmp_path / "bmp_read_from_tab.bmp")
+
+    assert not os.path.exists(tmp_path / "bmp_read_from_tab.tab")
+
+    assert gt == (
+        400000.0,
+        25.0,
+        0.0,
+        1300000.0,
+        0.0,
+        -25.0,
+    ), "did not get expected geotransform"
+
+    assert "_1936" in wkt, "did not get expected SRS"
