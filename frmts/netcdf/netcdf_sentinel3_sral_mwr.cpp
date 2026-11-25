@@ -16,6 +16,7 @@
 // https://sentinel.esa.int/documents/247904/2753172/Sentinel-3-Product-Data-Format-Specification-Level-2-Land
 
 #include "netcdfdataset.h"
+#include "cpl_multiproc.h"
 
 #include <limits>
 
@@ -269,6 +270,8 @@ bool Sentinel3_SRAL_MWR_Layer::TestCapability(const char *pszCap) const
 
 OGRFeature *Sentinel3_SRAL_MWR_Layer::TranslateFeature(size_t nIndex)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     OGRFeature *poFeat = new OGRFeature(m_poFDefn);
     poFeat->SetFID(nIndex + 1);
     if (m_iLongitude >= 0 && m_iLatitude >= 0)
