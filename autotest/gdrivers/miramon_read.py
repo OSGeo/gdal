@@ -1224,6 +1224,7 @@ def test_miramon_rat_or_ct(option, expect_rat, expect_ct):
         assert ct is None, "Did not expect a Color Table (CT) but one was found"
 
 
+@pytest.mark.require_driver("ENVI")
 def test_miramon_open_update(tmp_path):
 
     with pytest.raises(Exception, match="does not support update"):
