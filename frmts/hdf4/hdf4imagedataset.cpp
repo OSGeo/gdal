@@ -970,19 +970,6 @@ void HDF4ImageDataset::ToGeoref(double *pdfGeoX, double *pdfGeoY)
 }
 
 /************************************************************************/
-/*                          ReadCoordinates()                           */
-/************************************************************************/
-
-void HDF4ImageDataset::ReadCoordinates(const char *pszString,
-                                       double *pdfCenterY, double *pdfCenterX)
-{
-    char **papszStrList = CSLTokenizeString2(pszString, ", ", 0);
-    *pdfCenterY = CPLAtof(papszStrList[0]); /* lat */
-    *pdfCenterX = CPLAtof(papszStrList[1]); /* lon */
-    CSLDestroy(papszStrList);
-}
-
-/************************************************************************/
 /*                         CaptureL1GMTLInfo()                          */
 /************************************************************************/
 
@@ -2361,23 +2348,33 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         // ASTER Level 3 (DEM)
         else if (eProduct == PROD_ASTER_L3)
         {
-            double dfCenterX = 0.0;
-            double dfCenterY = 0.0;
+            const char *pszSceneCenter =
+                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER");
+            if (pszSceneCenter)
+            {
+                const CPLStringList aosTokens(
+                    CSLTokenizeString2(pszSceneCenter, ", ", 0));
+                if (aosTokens.size() == 2)
+                {
+                    const double dfCenterY = CPLAtof(aosTokens[0]); /* lat */
+                    const double dfCenterX = CPLAtof(aosTokens[1]); /* lon */
 
-            ReadCoordinates(
-                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER"),
-                &dfCenterY, &dfCenterX);
+                    if (dfCenterX >= -180 && dfCenterX <= 180)
+                    {
+                        // Calculate UTM zone from scene center coordinates
+                        const int iZone =
+                            30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
 
-            // Calculate UTM zone from scene center coordinates
-            const int iZone = 30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
-
-            // Create projection definition
-            if (dfCenterY > 0)
-                m_oSRS.SetUTM(iZone, TRUE);
-            else
-                m_oSRS.SetUTM(-iZone, FALSE);
-            m_oSRS.SetWellKnownGeogCS("WGS84");
-            m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                        // Create projection definition
+                        if (dfCenterY > 0)
+                            m_oSRS.SetUTM(iZone, TRUE);
+                        else
+                            m_oSRS.SetUTM(-iZone, FALSE);
+                        m_oSRS.SetWellKnownGeogCS("WGS84");
+                        m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                    }
+                }
+            }
         }
 
         // MODIS L1B
