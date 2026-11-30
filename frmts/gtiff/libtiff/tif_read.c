@@ -1142,13 +1142,13 @@ tmsize_t _TIFFReadEncodedTileAndAllocBuffer(TIFF *tif, uint32_t tile,
     /* Cf https://gitlab.com/libtiff/libtiff/-/issues/479 */
     if (td->td_compression == COMPRESSION_NONE)
     {
-        if (tif->tif_rawdatasize != tilesize)
+        const uint64_t bytecount = TIFFGetStrileByteCount(tif, tile);
+        if (bytecount != (uint64_t)tilesize)
         {
             TIFFErrorExtR(tif, TIFFFileName(tif),
                           "Invalid tile byte count for tile %u. "
                           "Expected %" PRIu64 ", got %" PRIu64,
-                          tile, (uint64_t)tilesize,
-                          (uint64_t)tif->tif_rawdatasize);
+                          tile, (uint64_t)tilesize, bytecount);
             return ((tmsize_t)(-1));
         }
     }
