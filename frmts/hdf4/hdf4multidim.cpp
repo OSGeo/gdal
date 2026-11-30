@@ -1622,7 +1622,8 @@ HDF4SwathArray::GetAttributes(CSLConstList) const
 
 union ReadFunc
 {
-    intn (*pReadField)(int32, const char *, int32[], int32[], int32[], VOIDP);
+    intn (*pReadField)(int32, const char *, int32[], int32[], int32[], VOIDP,
+                       size_t);
     intn (*pReadData)(int32, int32[], int32[], int32[], VOIDP);
 };
 
@@ -1693,7 +1694,8 @@ static bool ReadPixels(const GUInt64 *arrayStartIdx, const size_t *count,
         auto status =
             pszFieldName
                 ? readFunc.pReadField(handle, pszFieldName, &sw_start[0],
-                                      &sw_stride[0], &sw_edge[0], pabyDstBuffer)
+                                      &sw_stride[0], &sw_edge[0], pabyDstBuffer,
+                                      nExpectedStride * nBufferDataTypeSize)
                 : readFunc.pReadData(handle, &sw_start[0], &sw_stride[0],
                                      &sw_edge[0], pabyDstBuffer);
         return status == 0;
@@ -1704,7 +1706,8 @@ static bool ReadPixels(const GUInt64 *arrayStartIdx, const size_t *count,
         return false;
     auto status =
         pszFieldName ? readFunc.pReadField(handle, pszFieldName, &sw_start[0],
-                                           &sw_stride[0], &sw_edge[0], pabyTemp)
+                                           &sw_stride[0], &sw_edge[0], pabyTemp,
+                                           dt.GetSize() * nExpectedStride)
                      : readFunc.pReadData(handle, &sw_start[0], &sw_stride[0],
                                           &sw_edge[0], pabyTemp);
     if (status != 0)

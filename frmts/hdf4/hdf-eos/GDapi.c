@@ -192,7 +192,7 @@ static intn GDchkgdid(int32, const char *, int32 *, int32 *, int32 *);
 static intn GDSDfldsrch(int32, int32, const char *, int32 *, int32 *,
                         int32 *, int32 *, int32 [], int32 *);
 static intn GDwrrdfield(int32, const char *, const char *,
-                        int32 [], int32 [], int32 [], VOIDP datbuf);
+                        int32 [], int32 [], int32 [], VOIDP datbuf, size_t datbufsize);
 static intn GDwrrdattr(int32, const char *, int32, int32, const char *, VOIDP);
 static intn GDwrrdtile(int32, const char *, const char *, int32 [], VOIDP);
 
@@ -1704,7 +1704,7 @@ GDSDfldsrch(int32 gridID, int32 sdInterfaceID, const char *fieldname,
 -----------------------------------------------------------------------------*/
 static intn
 GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf, size_t datbufsize)
 
 {
     intn            i;		/* Loop index */
@@ -1925,6 +1925,8 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
             }
             else
             {
+            // TODO use datbufsize
+            (void)datbufsize;
             status = SDreaddata(sdid, offset, incr, count,
                         (VOIDP) datbuf);
             }
@@ -1969,13 +1971,13 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
 -----------------------------------------------------------------------------*/
 intn
 GDreadfield(int32 gridID, const char *fieldname,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer, size_t buffersize)
 
 {
     intn            status = 0;	/* routine return status variable */
 
     status = GDwrrdfield(gridID, fieldname, "r", start, stride, edge,
-			 buffer);
+			 buffer, buffersize);
     return (status);
 }
 

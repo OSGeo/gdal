@@ -154,7 +154,7 @@ static intn SW1dfldsrch(int32, int32, const char *, const char *, int32 *,
 static intn SWSDfldsrch(int32, int32, const char *, int32 *, int32 *,
                         int32 *, int32 *, int32 [], int32 *);
 static intn SWwrrdfield(int32, const char *, const char *,
-                        int32 [], int32 [], int32 [], VOIDP);
+                        int32 [], int32 [], int32 [], VOIDP, size_t datbufsize);
 static int32 SWinqfields(int32, const char *, char *, int32 [], int32 []);
 
 /*----------------------------------------------------------------------------|
@@ -2676,7 +2676,7 @@ SWSDfldsrch(int32 swathID, int32 sdInterfaceID, const char *fieldname,
 -----------------------------------------------------------------------------*/
 static intn
 SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf, size_t datbufsize)
 
 {
     intn            i;		/* Loop index */
@@ -3055,6 +3055,15 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
 		    /* ------------ */
 		    status = VSsetfields(vdataID, fieldname);
 		    fldsize = VSsizeof(vdataID, (char *)fieldname);
+
+            if (count[0] < 0 || fldsize <= 0 ||
+                (size_t)count[0] > datbufsize / (size_t)fldsize)
+            {
+                VSdetach(vdataID);
+                HEpush(DFE_RANGE, "SWwrrdfield", __FILE__, __LINE__);
+                return(-1);
+            }
+
 		    buf = (uint8 *) calloc(fldsize, count[0] * incr[0]);
 		    if(buf == NULL)
 		    {
@@ -3134,13 +3143,13 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
 -----------------------------------------------------------------------------*/
 intn
 SWreadfield(int32 swathID, const char *fieldname,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer, size_t buffersize)
 
 {
     intn            status = 0;	/* routine return status variable */
 
     status = SWwrrdfield(swathID, fieldname, "r", start, stride, edge,
-			 buffer);
+			 buffer, buffersize);
     return (status);
 }
 
