@@ -1933,8 +1933,7 @@ CPLErr VRTSimpleSource::GetHistogram(int nXSize, int nYSize, double dfMin,
                          &nOutXSize, &nOutYSize, bError) ||
         nReqXOff != 0 || nReqYOff != 0 || nReqXSize != l_band->GetXSize() ||
         nReqYSize != l_band->GetYSize() || nOutXOff != 0 || nOutYOff != 0 ||
-        nOutXSize != nXSize || nOutYSize != nYSize || nOutXSize != nReqXSize ||
-        nOutYSize != nReqYSize)
+        nOutXSize != nXSize || nOutYSize != nYSize)
     {
         return CE_Failure;
     }
@@ -4190,7 +4189,8 @@ CPLErr VRTComplexSource::GetHistogram(int nXSize, int nYSize, double dfMin,
                                       GDALProgressFunc pfnProgress,
                                       void *pProgressData)
 {
-    if (AreValuesUnchanged())
+    if (AreValuesUnchanged() &&
+        (m_nProcessingFlags & PROCESSING_FLAG_NODATA) == 0)
     {
         return VRTSimpleSource::GetHistogram(
             nXSize, nYSize, dfMin, dfMax, nBuckets, panHistogram,
