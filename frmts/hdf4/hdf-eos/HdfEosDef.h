@@ -193,7 +193,7 @@ intn EHchkfid(int32, const char *, int32 *, int32 *, uint8 *);
 intn EHidinfo(int32, int32 *, int32 *);
 int32 EHgetid(int32, int32, const char *, intn, const char *);
 intn EHrevflds(const char *, char *);
-intn EHgetmetavalue(char *[], const char *, char *);
+intn EHgetmetavalue(char *[], const char *, char *retStr, size_t retStrSize);
 char * EHmetagroup(int32, const char *, const char *, const char *, char *[]);
 intn EHattr(int32, int32, const char *, int32, int32, const char *, VOIDP);
 intn EHattrinfo(int32, int32, const char *, int32 *, int32 *);

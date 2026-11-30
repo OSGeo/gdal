@@ -1404,7 +1404,7 @@ EHrevflds(const char *dimlist, char *revdimlist)
 |  END_PROLOG                                                                 |
 -----------------------------------------------------------------------------*/
 intn
-EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr)
+EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr, size_t retStrSize)
 {
     intn            status = 0;	/* routine return status variable */
 
@@ -1448,11 +1448,17 @@ EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr)
 
 	/* Copy from "=" to "\n" (exclusive) into return string */
 	/* ---------------------------------------------------- */
-	memcpy(retstr, metaptrs[0] + slen, newline - metaptrs[0] - slen);
+	size_t length = newline - metaptrs[0] - slen;
+	if (length >= retStrSize)
+	{
+		retstr[0] = 0;
+		return -1;
+	}
+	memcpy(retstr, metaptrs[0] + slen, length);
 
 	/* Terminate return string with null */
 	/* --------------------------------- */
-	retstr[newline - metaptrs[0] - slen] = 0;
+	retstr[length] = 0;
     } else
     {
 	/*
