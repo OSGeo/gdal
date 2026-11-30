@@ -1434,7 +1434,7 @@ EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr, size_t ret
 	/* Find newline "\n" character */
 	/* --------------------------- */
 	newline = strchr(metaptrs[0], '\n');
-	if (newline == NULL)
+	if (newline == NULL || (newline - metaptrs[0]) < slen)
 	{
 		retstr[0] = 0;
 		return -1;
