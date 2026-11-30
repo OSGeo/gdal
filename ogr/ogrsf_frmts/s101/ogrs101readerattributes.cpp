@@ -519,20 +519,19 @@ bool OGRS101Reader::InferFeatureDefn(
                     }
                 }
 
-                const int nRRID =
-                    poRecord->GetIntSubfield(poField, RRID_SUBFIELD, 0);
+                const uint32_t nRRID =
+                    poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, 0);
                 if ((bIsINAS &&
                      !m_oInformationTypeRecordIndex.FindRecord(nRRID)) ||
                     (!bIsINAS && !m_oFeatureTypeRecordIndex.FindRecord(nRRID)))
                 {
                     if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                            "%s: Invalid value %d for RRID subfield of %s "
+                            "%s: Invalid value %u for RRID subfield of %s "
                             "field: "
                             "does not match the record identifier of an "
                             "existing "
                             "%s record.",
-                            GetErrorContext(), static_cast<int>(nRRID),
-                            pszAttrFieldName,
+                            GetErrorContext(), nRRID, pszAttrFieldName,
                             bIsINAS ? "InformationType" : "FeatureType")))
                     {
                         return false;
@@ -860,7 +859,7 @@ bool OGRS101Reader::InferFeatureDefn(
                               : OGR_FIELD_NAME_REF_FEAT_RID) +
                      osSuffix)
                         .c_str(),
-                    OFTInteger);
+                    OFTInteger64);
                 oFeatureDefn.AddFieldDefn(&oFieldDefn);
             }
             {
@@ -965,15 +964,15 @@ bool OGRS101Reader::FillFeatureAttributes(const DDFRecordIndex &oIndex,
     CPLAssert(poIDField);
     const char *pszIDFieldName = poIDField->GetFieldDefn()->GetName();
 
-    const int nRCID =
-        poRecord->GetIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poRecord->GetUIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
     if (nRCID < 1 && !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                         "Wrong value %d for RCID subfield of %s field.", nRCID,
+                         "Wrong value %u for RCID subfield of %s field.", nRCID,
                          pszIDFieldName)))
     {
         return false;
     }
-    oFeature.SetField(OGR_FIELD_NAME_RECORD_ID, nRCID);
+    oFeature.SetField(OGR_FIELD_NAME_RECORD_ID, static_cast<GIntBig>(nRCID));
 
     const int nRVER =
         poRecord->GetIntSubfield(pszIDFieldName, 0, RVER_SUBFIELD, 0);
@@ -1315,8 +1314,8 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
         poUpdateRecord->GetIntSubfield(pszIDFieldName, 0, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
 
     AttrNode root;
 
@@ -1357,7 +1356,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                 nInstruction != INSTRUCTION_DELETE)
             {
                 return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "%s, RCNM=%d, RCID=%d, %s field, instance %d, entry %d: "
+                    "%s, RCNM=%d, RCID=%u, %s field, instance %d, entry %d: "
                     "invalid ATIN=%d",
                     m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                     pszAttrFieldName, iFieldInstance, i, nInstruction));
@@ -1378,7 +1377,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                      .second)
             {
                 return EMIT_ERROR_OR_WARNING(
-                    CPLSPrintf("%s, RCNM=%d, RCID=%d, %s field, instance %d: "
+                    CPLSPrintf("%s, RCNM=%d, RCID=%u, %s field, instance %d: "
                                "entry %d refers to (NATC,ATIX,PAIX)=(%d,%d,%d) "
                                "already encountered.",
                                m_osFilename.c_str(), static_cast<int>(nRCNM),
@@ -1402,7 +1401,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                 if (oIter == mapAttributeIndexToNode.end())
                 {
                     return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s, RCNM=%d, RCID=%d, %s field, instance %d: entry %d "
+                        "%s, RCNM=%d, RCID=%u, %s field, instance %d: entry %d "
                         "refers to a PAIX=%d that does not exist",
                         m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                         pszAttrFieldName, iFieldInstance, i,
@@ -1414,7 +1413,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                     // I don't think that can happen given the
                     // (NATC,ATIX,PAIX) unicity check
                     return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s, RCNM=%d, RCID=%d, %s field, instance %d: entry %d "
+                        "%s, RCNM=%d, RCID=%u, %s field, instance %d: entry %d "
                         "refers to a PAIX=%d that has been deleted",
                         m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                         pszAttrFieldName, iFieldInstance, i,
@@ -1450,7 +1449,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                                 poNode->indexOfSameCode)
                         {
                             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                "%s, RCNM=%d, RCID=%d, %s field, instance %d: "
+                                "%s, RCNM=%d, RCID=%u, %s field, instance %d: "
                                 "entry %d collides with another entry of same "
                                 "(NATC, ATIX)=(%d,%d)",
                                 m_osFilename.c_str(), static_cast<int>(nRCNM),
@@ -1496,7 +1495,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
                 if (iterChild == poParentNode->children.end())
                 {
                     return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s, RCNM=%d, RCID=%d, %s field, instance %d: entry %d "
+                        "%s, RCNM=%d, RCID=%u, %s field, instance %d: entry %d "
                         "references unexisting entry (NATC, ATIX)=(%d,%d)",
                         m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                         pszAttrFieldName, iFieldInstance, i,
@@ -1531,7 +1530,7 @@ bool OGRS101Reader::ProcessUpdateAttributeLikeField(
         {
             // Should probably not occur given earlier checks, but...
             return EMIT_ERROR_OR_WARNING(
-                CPLSPrintf("%s, RCNM=%d, RCID=%d, %s field, instance %d: "
+                CPLSPrintf("%s, RCNM=%d, RCID=%u, %s field, instance %d: "
                            "invalid update field",
                            m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                            pszAttrFieldName, iFieldInstance));
@@ -1566,8 +1565,8 @@ bool OGRS101Reader::ProcessUpdateATTR(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(pszIDFieldName, 0, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
 
     auto apoUpdateFields = poUpdateRecord->GetFields(ATTR_FIELD);
     if (apoUpdateFields.empty())
@@ -1576,7 +1575,7 @@ bool OGRS101Reader::ProcessUpdateATTR(const DDFRecord *poUpdateRecord,
     if (apoTargetFields.size() != apoUpdateFields.size())
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d, %s field: target record has %d field "
+            "%s, RCNM=%d, RCID=%u, %s field: target record has %d field "
             "instances, whereas update record has %d",
             m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, ATTR_FIELD,
             static_cast<int>(apoTargetFields.size()),
@@ -1617,8 +1616,8 @@ bool OGRS101Reader::ProcessUpdateINASOrFASC(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     auto apoUpdateFields = poUpdateRecord->GetFields(pszFieldName);
     if (apoUpdateFields.empty())
@@ -1654,8 +1653,8 @@ bool OGRS101Reader::ProcessUpdateINASOrFASC(const DDFRecord *poUpdateRecord,
         {
             const RecordName RRNM =
                 poUpdateRecord->GetIntSubfield(poUpdateField, RRNM_SUBFIELD, 0);
-            const int RRID =
-                poUpdateRecord->GetIntSubfield(poUpdateField, RRID_SUBFIELD, 0);
+            const uint32_t RRID = poUpdateRecord->GetUIntSubfield(
+                poUpdateField, RRID_SUBFIELD, 0);
 
             bool bMatchFound = false;
             for (size_t iTarget = 0; iTarget < apoTargetFields.size();
@@ -1664,7 +1663,7 @@ bool OGRS101Reader::ProcessUpdateINASOrFASC(const DDFRecord *poUpdateRecord,
                 auto poTargetField = apoTargetFields[iTarget];
                 const RecordName RRNMTarget = poTargetRecord->GetIntSubfield(
                     poTargetField, RRNM_SUBFIELD, 0);
-                const int RRIDTarget = poTargetRecord->GetIntSubfield(
+                const uint32_t RRIDTarget = poTargetRecord->GetUIntSubfield(
                     poTargetField, RRID_SUBFIELD, 0);
                 if (RRNM == RRNMTarget && RRID == RRIDTarget)
                 {
@@ -1690,7 +1689,7 @@ bool OGRS101Reader::ProcessUpdateINASOrFASC(const DDFRecord *poUpdateRecord,
             if (!bMatchFound)
             {
                 return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "%s, RCNM=%d, RCID=%d, %s field, %d instance: found no "
+                    "%s, RCNM=%d, RCID=%u, %s field, %d instance: found no "
                     "matching (RRNM,RRID)=(%d,%d) to %s",
                     m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                     pszFieldName, iUpdate, static_cast<int>(RRNM), RRID,
@@ -1700,7 +1699,7 @@ bool OGRS101Reader::ProcessUpdateINASOrFASC(const DDFRecord *poUpdateRecord,
         else
         {
             return EMIT_ERROR_OR_WARNING(
-                CPLSPrintf("%s, RCNM=%d, RCID=%d, %s field, %d instance: "
+                CPLSPrintf("%s, RCNM=%d, RCID=%u, %s field, %d instance: "
                            "invalid instruction = %d",
                            m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                            pszFieldName, iUpdate, nInstruction));

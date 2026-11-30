@@ -409,7 +409,7 @@ test_ogr_s101_update_errors_params = [
         "point_2d_update.001.xml",
         "(//DDFSubfield[@name='RCID'])[2]",
         -1,
-        "Record index 1: invalid value -1 for RCID subfield of PRID",
+        "Record index 1: invalid value 4294967295 for RCID subfield of PRID",
         "dataset_opening",
         True,
     ),

@@ -30,7 +30,7 @@ bool OGRS101Reader::CreateInformationTypeFeatureDefn()
             OGRFeatureDefnRefCountedPtr::makeInstance("informationType");
         m_poFeatureDefnInformationType->SetGeomType(wkbNone);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             m_poFeatureDefnInformationType->AddFieldDefn(&oFieldDefn);
         }
         {

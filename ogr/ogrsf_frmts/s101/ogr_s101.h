@@ -94,6 +94,12 @@ class OGRS101Reader
         s.append(reinterpret_cast<const char *>(&x), sizeof(x));
     }
 
+    inline static void AppendUInt32(std::string &s, uint32_t x)
+    {
+        CPL_LSBPTR32(&x);
+        s.append(reinterpret_cast<const char *>(&x), sizeof(x));
+    }
+
   private:
     /////////////////////////////////////////////////////////////////////////
     // Members
@@ -258,7 +264,7 @@ class OGRS101Reader
     };
 
     std::map<FeatureTypeKey, LayerDef> m_oMapFeatureKeyToLayerDef{};
-    std::map<int, const OGRFeatureDefn *> m_oMapFeatureTypeIdToFDefn{};
+    std::map<uint32_t, const OGRFeatureDefn *> m_oMapFeatureTypeIdToFDefn{};
 
     std::map<std::string, std::unique_ptr<OGRFieldDomain>> m_oMapFieldDomains{};
 
@@ -367,7 +373,8 @@ class OGRS101Reader
 
     using NameOccMinOccMax = std::tuple<const char *, int, int>;
     bool CheckFieldDefinitions(
-        const DDFRecord *poRecord, int iRecord, RecordName nRCNM, int nRCID,
+        const DDFRecord *poRecord, int iRecord, RecordName nRCNM,
+        uint32_t nRCID,
         const std::map<RecordName, std::vector<std::vector<NameOccMinOccMax>>>
             &mapExpectedFields) const;
 
@@ -388,13 +395,13 @@ class OGRS101Reader
                                OGRFeature &oFeature) const;
 
     CRSId GetCRSIdForPointRecord(const DDFRecord *poRecord, int iRecord,
-                                 int nRecordID) const;
+                                 uint32_t nRecordID) const;
 
     std::map<OGRS101Reader::CRSId, std::vector<int>>
     CreateMapCRSIdToRecordIdxForPoints(bool &bError) const;
 
     CRSId GetCRSIdForMultiPointRecord(const DDFRecord *poRecord, int iRecord,
-                                      int nRecordID) const;
+                                      uint32_t nRecordID) const;
 
     std::map<OGRS101Reader::CRSId, std::vector<int>>
     CreateMapCRSIdToRecordIdxForMultiPoints(bool &bError) const;
@@ -405,35 +412,38 @@ class OGRS101Reader
                                               OGRFeature &oFeature) const;
 
     std::unique_ptr<OGRPoint> ReadPointGeometryInternal(
-        const DDFRecord *poRecord, int iRecord, int nRecordID, int iPnt,
+        const DDFRecord *poRecord, int iRecord, uint32_t nRecordID, int iPnt,
         const OGRSpatialReference *poSRS, const bool bIs3D,
         const DDFField *poCoordField, const char *pszRecordFieldName) const;
 
     std::unique_ptr<OGRPoint>
-    ReadPointGeometry(const DDFRecord *poRecord, int iRecord, int nRecordID,
+    ReadPointGeometry(const DDFRecord *poRecord, int iRecord,
+                      uint32_t nRecordID,
                       const OGRSpatialReference *poSRS) const;
 
     std::unique_ptr<OGRMultiPoint>
     ReadMultiPointGeometry(const DDFRecord *poRecord, int iRecord,
-                           int nRecordID,
+                           uint32_t nRecordID,
                            const OGRSpatialReference *poSRS) const;
 
     std::unique_ptr<OGRLineString>
-    ReadCurveGeometry(const DDFRecord *poRecord, int iRecord, int nRecordID,
+    ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
+                      uint32_t nRecordID,
                       const OGRSpatialReference *poSRS) const;
 
     std::unique_ptr<OGRLineString> ReadCompositeCurveGeometryInternal(
-        const DDFRecord *poRecord, int iRecord, int nRecordID,
+        const DDFRecord *poRecord, int iRecord, uint32_t nRecordID,
         const OGRSpatialReference *poSRS,
-        std::set<int> &oSetAlreadyVisitedCompositeCurveRecords) const;
+        std::set<uint32_t> &oSetAlreadyVisitedCompositeCurveRecords) const;
 
     std::unique_ptr<OGRLineString>
     ReadCompositeCurveGeometry(const DDFRecord *poRecord, int iRecord,
-                               int nRecordID,
+                               uint32_t nRecordID,
                                const OGRSpatialReference *poSRS) const;
 
     std::unique_ptr<OGRPolygon>
-    ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord, int nRecordID,
+    ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
+                        uint32_t nRecordID,
                         const OGRSpatialReference *poSRS) const;
 
     template <typename T, typename GeomReaderMethodType>

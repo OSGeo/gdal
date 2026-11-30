@@ -39,7 +39,7 @@ bool OGRS101Reader::CreateSurfaceFeatureDefn()
         m_poFeatureDefnSurface->GetGeomFieldDefn(0)->SetCoordinatePrecision(
             m_coordinatePrecision);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             m_poFeatureDefnSurface->AddFieldDefn(&oFieldDefn);
         }
         {
@@ -62,18 +62,18 @@ bool OGRS101Reader::CreateSurfaceFeatureDefn()
 
 std::unique_ptr<OGRPolygon>
 OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
-                                   int nRecordID,
+                                   uint32_t nRecordID,
                                    const OGRSpatialReference *poSRS) const
 {
-    if (nRecordID < 0)
-        nRecordID = poRecord->GetIntSubfield(SRID_FIELD, 0, RCID_SUBFIELD, 0);
+    if (nRecordID == UINT32_MAX)
+        nRecordID = poRecord->GetUIntSubfield(SRID_FIELD, 0, RCID_SUBFIELD, 0);
 
     const auto GetErrorContext = [iRecord, nRecordID]()
     {
         if (iRecord >= 0)
             return CPLSPrintf("Record index=%d of SRID", iRecord);
         else
-            return CPLSPrintf("Record ID=%d of SRID", nRecordID);
+            return CPLSPrintf("Record ID=%u of SRID", nRecordID);
     };
 
     if (!poRecord->FindField(RIAS_FIELD))
@@ -97,6 +97,13 @@ OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
             {
                 return poRecord->GetIntSubfield(poRIASField, pszSubFieldName,
                                                 iRing);
+            };
+
+            const auto GetUIntSubfield =
+                [poRecord, poRIASField, iRing](const char *pszSubFieldName)
+            {
+                return poRecord->GetUIntSubfield(poRIASField, pszSubFieldName,
+                                                 iRing);
             };
 
             const int nRAUI = GetIntSubfield(RAUI_SUBFIELD);
@@ -123,7 +130,7 @@ OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
                 return nullptr;
             }
 
-            const int nRRID = GetIntSubfield(RRID_SUBFIELD);
+            const uint32_t nRRID = GetUIntSubfield(RRID_SUBFIELD);
             std::unique_ptr<OGRLineString> poCurvePart;
             if (nRRNM == RECORD_NAME_CURVE)
             {
@@ -132,7 +139,7 @@ OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
                 if (!poCurveRecord)
                 {
                     CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s: Value (RRNM=%d, RRID=%d) "
+                        "%s: Value (RRNM=%d, RRID=%u) "
                         "of instance %d of RIAS field does not point to an "
                         "existing record.",
                         GetErrorContext(), static_cast<int>(nRRNM), nRRID,
@@ -152,7 +159,7 @@ OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
                 if (!poCompositeCurveRecord)
                 {
                     CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s: Value (RRNM=%d, RRID=%d) "
+                        "%s: Value (RRNM=%d, RRID=%u) "
                         "of instance %d of RIAS field does not point to an "
                         "existing record.",
                         GetErrorContext(), static_cast<int>(nRRNM), nRRID,
@@ -294,8 +301,8 @@ bool OGRS101Reader::FillFeatureSurface(const DDFRecordIndex &oIndex,
 
     const OGRSpatialReference *poSRS =
         oFeature.GetDefnRef()->GetGeomFieldDefn(0)->GetSpatialRef();
-    auto poSurface =
-        ReadSurfaceGeometry(poRecord, iRecord, /* nRecordID = */ -1, poSRS);
+    auto poSurface = ReadSurfaceGeometry(poRecord, iRecord,
+                                         /* nRecordID = */ UINT32_MAX, poSRS);
     if (!poSurface)
     {
         if (m_bStrict)
@@ -327,8 +334,8 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     // Ring Association Field field
     const auto apoUpdateFields = poUpdateRecord->GetFields(RIAS_FIELD);
@@ -338,7 +345,7 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
     struct Ring
     {
         int RRNM = 0;
-        int RRID = 0;
+        uint32_t RRID = 0;
         int ORNT = 0;
         int USAG = 0;
         int RAUI = 0;
@@ -348,7 +355,7 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
         {
             Ring ring;
             ring.RRNM = poRecord->GetIntSubfield(poField, RRNM_SUBFIELD, i);
-            ring.RRID = poRecord->GetIntSubfield(poField, RRID_SUBFIELD, i);
+            ring.RRID = poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, i);
             ring.ORNT = poRecord->GetIntSubfield(poField, ORNT_SUBFIELD, i);
             ring.USAG = poRecord->GetIntSubfield(poField, USAG_SUBFIELD, i);
             ring.RAUI = poRecord->GetIntSubfield(poField, RAUI_SUBFIELD, i);
@@ -395,8 +402,8 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
                 }
                 if (!bMatchFound &&
                     !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s, RCNM=%d, RCID=%d, RIAS iSubField=%d: update "
-                        "field references RRNM=%d, RRID=%d which does not "
+                        "%s, RCNM=%d, RCID=%u, RIAS iSubField=%d: update "
+                        "field references RRNM=%d, RRID=%u which does not "
                         "exist in initial or previous update",
                         m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, i,
                         ring.RRNM, ring.RRID)))
@@ -405,7 +412,7 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
                 }
             }
             else if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                         "%s, RCNM=%d, RCID=%d, SPAS iSubField=%d: invalid "
+                         "%s, RCNM=%d, RCID=%u, SPAS iSubField=%d: invalid "
                          "RAUI=%d",
                          m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                          i, ring.RAUI)))
@@ -437,7 +444,7 @@ bool OGRS101Reader::ProcessUpdateRecordSurface(const DDFRecord *poUpdateRecord,
         for (const auto &cc : asTarget)
         {
             AppendUInt8(s, static_cast<uint8_t>(cc.RRNM));
-            AppendInt32(s, cc.RRID);
+            AppendUInt32(s, cc.RRID);
             AppendUInt8(s, static_cast<uint8_t>(cc.ORNT));
             AppendUInt8(s, static_cast<uint8_t>(cc.USAG));
             AppendUInt8(s, static_cast<uint8_t>(cc.RAUI));

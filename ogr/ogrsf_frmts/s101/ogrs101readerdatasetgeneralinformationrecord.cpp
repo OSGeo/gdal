@@ -60,7 +60,7 @@ bool OGRS101Reader::ReadDSID(const DDFRecord *poRecord)
     }
 
     // Record identifier
-    const int nRCID = poRecord->GetIntSubfield(poField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID = poRecord->GetUIntSubfield(poField, RCID_SUBFIELD, 0);
     // Only one record expected
     if (nRCID != 1 &&
         !EMIT_ERROR_OR_WARNING("Invalid value for RCID subfield of DSID."))
