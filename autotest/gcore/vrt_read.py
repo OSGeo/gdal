@@ -447,6 +447,26 @@ def test_vrt_read_10(tmp_vsimem):
 
 
 ###############################################################################
+# Test histogram of a resized or type-changed VRT
+
+
+def test_vrt_read_histogram_resized_or_type_changed(tmp_vsimem):
+
+    ds = gdal.Translate("", "data/byte.tif", format="VRT", width=1, height=1)
+    assert sum(ds.GetRasterBand(1).GetHistogram()) == 1
+
+    src_ds = gdal.GetDriverByName("GTiff").Create(
+        tmp_vsimem / "int16.tif", 1, 1, 1, gdal.GDT_Int16
+    )
+    src_ds.GetRasterBand(1).Fill(1000)
+    src_ds = None
+    ds = gdal.Translate(
+        "", tmp_vsimem / "int16.tif", format="VRT", outputType=gdal.GDT_Byte
+    )
+    assert ds.GetRasterBand(1).GetHistogram()[255] == 1
+
+
+###############################################################################
 # Test resolving files from a symlinked vrt using relativeToVRT with an absolute symlink
 
 
