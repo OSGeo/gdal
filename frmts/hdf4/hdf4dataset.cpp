@@ -453,9 +453,13 @@ char **HDF4Dataset::HDF4EOSGetObject(char **papszAttrList, char **ppszAttrName,
 /************************************************************************/
 
 char **HDF4Dataset::TranslateHDF4EOSAttributes(int32 iHandle, int32 iAttribute,
-                                               int32 nValues,
+                                               int32 iNumType, int32 nValues,
                                                char **papszMetadata)
 {
+    if (GetDataTypeSize(iNumType) != 1)
+    {
+        return papszMetadata;
+    }
     char *pszData =
         static_cast<char *>(CPLMalloc((nValues + 1) * sizeof(char)));
     pszData[nValues] = '\0';
@@ -642,7 +646,7 @@ CPLErr HDF4Dataset::ReadGlobalAttributes(int32 iHandler)
         {
             bIsHDFEOS = true;
             papszGlobalMetadata = TranslateHDF4EOSAttributes(
-                iHandler, iAttribute, nValues, papszGlobalMetadata);
+                iHandler, iAttribute, iNumType, nValues, papszGlobalMetadata);
         }
 
         // Skip "StructMetadata.N" records. We will fetch information

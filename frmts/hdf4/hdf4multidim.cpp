@@ -1124,7 +1124,8 @@ HDF4Group::GetAttributes(CSLConstList) const
             STARTS_WITH_CI(osAttrName.c_str(), "level_1_carryover"))
         {
             char **papszMD = HDF4Dataset::TranslateHDF4EOSAttributes(
-                m_poShared->GetSDHandle(), iAttribute, nValues, nullptr);
+                m_poShared->GetSDHandle(), iAttribute, iNumType, nValues,
+                nullptr);
             for (char **iter = papszMD; iter && *iter; ++iter)
             {
                 char *pszKey = nullptr;
