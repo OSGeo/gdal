@@ -1110,6 +1110,11 @@ init_list_attribute_tables = [
             (5, "Blue"): 133,
         },
     ),
+    (
+        "data/miramon/several_errors/wrong_cat/uinteger_imageI.rel",
+        1,  # band index
+        None,  # Exception will be captured in the test function
+    ),
 ]
 
 
@@ -1132,7 +1137,13 @@ def test_miramon_default_rat(filename, idx_bnd, expected_rat):
     band = ds.GetRasterBand(idx_bnd)
     assert band is not None, f"Could not get band {idx_bnd} from file"
 
-    rat = band.GetDefaultRAT()
+    # Get invalid RAT
+    try:
+        rat = band.GetDefaultRAT()
+    except RuntimeError:
+        assert expected_rat is None, f"Unexpected invalid RAT in file: {filename}"
+        return
+
     if expected_rat is not None:
         assert rat is not None, "No Raster Attribute Table (RAT) found on band"
 
