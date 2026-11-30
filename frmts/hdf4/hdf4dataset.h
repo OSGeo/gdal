@@ -80,7 +80,8 @@ class HDF4Dataset CPL_NON_FINAL : public GDALPamDataset
     static double AnyTypeToDouble(int32, void *);
     static char **TranslateHDF4Attributes(int32, int32, char *, int32, int32,
                                           char **);
-    static char **TranslateHDF4EOSAttributes(int32, int32, int32, char **);
+    static char **TranslateHDF4EOSAttributes(int32, int32, int32, int32,
+                                             char **);
 
   public:
     HDF4Dataset();
