@@ -1717,14 +1717,14 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
     int32           rankSDS;	/* Rank of SDS */
     int32           rankFld;	/* Rank of field */
 
-    int32           offset[8] = {0};	/* I/O offset (start) */
-    int32           incr[8];	/* I/O increment (stride) */
-    int32           count[8];	/* I/O count (edge) */
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           offset[H4_MAX_VAR_DIMS + 1] = {0};	/* I/O offset (start) */
+    int32           incr[H4_MAX_VAR_DIMS + 1];	/* I/O increment (stride) */
+    int32           count[H4_MAX_VAR_DIMS + 1];	/* I/O count (edge) */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           mrgOffset = 0;	/* Merged field offset */
     int32           strideOne;	/* Strides = 1 flag */
 
-    for (i = 0; i < 8; ++i)
+    for (i = 0; i < H4_MAX_VAR_DIMS + 1; ++i)
         incr[i] = 1;
 
     /* Check for valid grid ID */
@@ -2939,7 +2939,7 @@ GDwrrdtile(int32 gridID, const char *fieldname, const char *code, int32 start[],
     int32           dum;	/* Dummy variable */
     int32           rankSDS;	/* Rank of SDS/Field */
 
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           tileFlags;	/* flag to determine if field is tiled */
     int32           numTileDims;/* number of tiles spanning a dimension */
     HDF_CHUNK_DEF   tileDef;	/* union holding tiling info. */
@@ -3062,7 +3062,7 @@ GDtileinfo(int32 gridID, const char *fieldname, int32 * tilecode, int32 * tilera
     int32           dum;	/* Dummy variable */
     int32           rankSDS;	/* Rank of SDS/Field/tile */
 
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           tileFlags;	/* flag to determine if field is tiled */
     HDF_CHUNK_DEF   tileDef;	/* union holding tiling info. */
 
