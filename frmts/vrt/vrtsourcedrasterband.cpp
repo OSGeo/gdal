@@ -2241,7 +2241,9 @@ CPLErr VRTSourcedRasterBand::GetHistogram(double dfMin, double dfMax,
         }
     }
 
-    if (m_papoSources.size() != 1)
+    if (m_papoSources.size() != 1 ||
+        !IsMosaicOfNonOverlappingSimpleSourcesOfFullRasterNoResAndTypeChange(
+            /*bAllowMaxValAdjustment = */ false))
         return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
                                            bIncludeOutOfRange, bApproxOK,
                                            pfnProgress, pProgressData);

@@ -1932,7 +1932,9 @@ CPLErr VRTSimpleSource::GetHistogram(int nXSize, int nYSize, double dfMin,
                          &nReqXSize, &nReqYSize, &nOutXOff, &nOutYOff,
                          &nOutXSize, &nOutYSize, bError) ||
         nReqXOff != 0 || nReqYOff != 0 || nReqXSize != l_band->GetXSize() ||
-        nReqYSize != l_band->GetYSize())
+        nReqYSize != l_band->GetYSize() || nOutXOff != 0 || nOutYOff != 0 ||
+        nOutXSize != nXSize || nOutYSize != nYSize || nOutXSize != nReqXSize ||
+        nOutYSize != nReqYSize)
     {
         return CE_Failure;
     }
