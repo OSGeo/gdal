@@ -959,7 +959,6 @@ EHstrwithin(const char *target, const char *search, const char delim)
     int32          *slen;	/* Pointer to string length array */
 
     char          **ptr;	/* Pointer to string pointer array */
-    char            buffer[128];/* Buffer to hold "test" string entry */
 
 
     /* Count number of entries in search string list */
@@ -1002,15 +1001,10 @@ EHstrwithin(const char *target, const char *search, const char delim)
     /* ----------------------------------------------- */
     for (indx = 0; indx < nentries; indx++)
     {
-	/* Copy string entry into buffer */
-	/* ----------------------------- */
-	memcpy(buffer, ptr[indx], slen[indx]);
-	buffer[slen[indx]] = 0;
-
-
 	/* Compare target string with string entry */
 	/* --------------------------------------- */
-	if (strcmp(target, buffer) == 0)
+	if (slen[indx] >= 0 && strlen(target) == (size_t)slen[indx] &&
+	    memcmp(target, ptr[indx], (size_t)slen[indx]) == 0)
 	{
 	    found = 1;
 	    break;
