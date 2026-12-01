@@ -1275,7 +1275,7 @@ void SRPDataset::AddMetadatafromFromTHF(const char *pszFileName)
                 { /*USRP1.2*/
                     const char *pszDAT =
                         record->GetStringSubfield("VDR", 0, "DAT", 0);
-                    if (pszDAT != nullptr)
+                    if (pszDAT != nullptr && strlen(pszDAT) == 12)
                     {
                         char dat[9];
                         strncpy(dat, pszDAT + 4, 8);
