@@ -2375,6 +2375,7 @@ GDALDataset *JPEGXLDataset::CreateCopy(const char *pszFilename,
         return nullptr;
     }
 
+#if defined(JPEGXL_NUMERIC_VERSION)
 #if JPEGXL_NUMERIC_VERSION >= JPEGXL_COMPUTE_NUMERIC_VERSION(0, 13, 0)
     // make sure that libjxl >= 0.13 never strips away a fully opaque
     // alpha band, as a round-trip would return an image with less
@@ -2386,6 +2387,7 @@ GDALDataset *JPEGXLDataset::CreateCopy(const char *pszFilename,
                  "JxlEncoderFrameSettingsSetOption(STRIP_ALPHA) failed");
         return nullptr;
     }
+#endif
 #endif
 
     std::vector<GByte> abyJPEG;
