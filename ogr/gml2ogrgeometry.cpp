@@ -1818,8 +1818,7 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
             ReportFailure("Missing startAngle element.");
             return nullptr;
         }
-        const double dfStartAngle =
-            CPLAtof(CPLGetXMLValue(psChild, nullptr, "0"));
+        double dfStartAngle = CPLAtof(CPLGetXMLValue(psChild, nullptr, "0"));
 
         psChild = FindBareXMLChild(psNode, "endAngle");
         if (psChild == nullptr || psChild->eType != CXT_Element)
@@ -1827,8 +1826,13 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
             ReportFailure("Missing endAngle element.");
             return nullptr;
         }
-        const double dfEndAngle =
-            CPLAtof(CPLGetXMLValue(psChild, nullptr, "0"));
+        double dfEndAngle = CPLAtof(CPLGetXMLValue(psChild, nullptr, "0"));
+        if (dfEndAngle > dfStartAngle + 360)
+            dfEndAngle =
+                dfStartAngle + std::fmod(dfEndAngle - dfStartAngle, 360);
+        else if (dfStartAngle > dfEndAngle + 360)
+            dfStartAngle =
+                dfEndAngle + std::fmod(dfStartAngle - dfEndAngle, 360);
 
         OGRPoint p;
         if (!ParseGMLCoordinates(psNode, &p, nSRSDimension))
@@ -1862,7 +1866,8 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
         double dfCenterX = p.getX();
         double dfCenterY = p.getY();
 
-        if (bSRSUnitIsDegree && dfUOMConv > 0)
+        if (bSRSUnitIsDegree && dfUOMConv > 0 && std::isfinite(dfStartAngle) &&
+            std::isfinite(dfEndAngle))
         {
             auto poLS = std::make_unique<OGRLineString>();
             const double dfStep = OGRGeometryFactory::GetDefaultArcStepSize();
