@@ -220,7 +220,7 @@ static intn GDchkgdid(int32, const char *, int32 *, int32 *, int32 *);
 static intn GDSDfldsrch(int32, int32, const char *, int32 *, int32 *,
                         int32 *, int32 *, int32 [], int32 *);
 static intn GDwrrdfield(int32, const char *, const char *,
-                        int32 [], int32 [], int32 [], VOIDP datbuf);
+                        int32 [], int32 [], int32 [], VOIDP datbuf, size_t datbufsize);
 static intn GDwrrdattr(int32, const char *, int32, int32, const char *, VOIDP);
 static intn GDll2ij(int32, int32, float64 [], int32, int32, int32, float64[],
                     float64[], int32, float64[], float64[], int32[], int32[],
@@ -737,7 +737,7 @@ GDdiminfo(int32 gridID, const char *dimname)
 	    /* ----------------------------------------------- */
 	    metaptrs[1] = strstr(metaptrs[0], "\t\t\tEND_OBJECT");
 
-	    status = EHgetmetavalue(metaptrs, "Size", utlstr);
+	    status = EHgetmetavalue(metaptrs, "Size", utlstr, UTLSTR_MAX_SIZE);
 
 	    if (status == 0)
 	    {
@@ -858,7 +858,7 @@ GDgridinfo(int32 gridID, int32 * xdimsize, int32 * ydimsize,
 	/* ------------------------- */
 	if (xdimsize != NULL)
 	{
-	    statmeta = EHgetmetavalue(metaptrs, "XDim", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "XDim", utlstr, UTLSTR_MAX_SIZE);
 	    if (statmeta == 0)
 	    {
 		*xdimsize = atoi(utlstr);
@@ -876,7 +876,7 @@ GDgridinfo(int32 gridID, int32 * xdimsize, int32 * ydimsize,
 	/* ------------------------- */
 	if (ydimsize != NULL)
 	{
-	    statmeta = EHgetmetavalue(metaptrs, "YDim", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "YDim", utlstr, UTLSTR_MAX_SIZE);
 	    if (statmeta == 0)
 	    {
 		*ydimsize = atoi(utlstr);
@@ -894,7 +894,7 @@ GDgridinfo(int32 gridID, int32 * xdimsize, int32 * ydimsize,
 	/* ------------------------- */
 	if (upleftpt != NULL)
 	{
-	    statmeta = EHgetmetavalue(metaptrs, "UpperLeftPointMtrs", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "UpperLeftPointMtrs", utlstr, UTLSTR_MAX_SIZE);
 	    if (statmeta == 0)
 	    {
 		/* If value is "DEFAULT" then return zeros */
@@ -924,7 +924,7 @@ GDgridinfo(int32 gridID, int32 * xdimsize, int32 * ydimsize,
 	/* --------------------------- */
 	if (lowrightpt != NULL)
 	{
-	    statmeta = EHgetmetavalue(metaptrs, "LowerRightMtrs", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "LowerRightMtrs", utlstr, UTLSTR_MAX_SIZE);
 	    if (statmeta == 0)
 	    {
 		/* If value is "DEFAULT" then return zeros */
@@ -1061,7 +1061,7 @@ GDprojinfo(int32 gridID, int32 * projcode, int32 * zonecode,
 	{
 	    *projcode = -1;
 
-	    statmeta = EHgetmetavalue(metaptrs, "Projection", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "Projection", utlstr, UTLSTR_MAX_SIZE);
 	    if (statmeta == 0)
 	    {
 		/* Loop through projection codes until found */
@@ -1101,7 +1101,7 @@ GDprojinfo(int32 gridID, int32 * projcode, int32 * zonecode,
 	    /* ---------------------------------------------------------- */
 	    if (*projcode == GCTP_UTM || *projcode == GCTP_SPCS)
 	    {
-		statmeta = EHgetmetavalue(metaptrs, "ZoneCode", utlstr);
+		statmeta = EHgetmetavalue(metaptrs, "ZoneCode", utlstr, UTLSTR_MAX_SIZE);
 		if (statmeta == 0)
 		{
 		    *zonecode = atoi(utlstr);
@@ -1137,7 +1137,7 @@ GDprojinfo(int32 gridID, int32 * projcode, int32 * zonecode,
 	    }
 	    else
 	    {
-		statmeta = EHgetmetavalue(metaptrs, "ProjParams", utlstr);
+		statmeta = EHgetmetavalue(metaptrs, "ProjParams", utlstr, UTLSTR_MAX_SIZE);
 
 		if (statmeta == 0)
 		{
@@ -1183,7 +1183,7 @@ GDprojinfo(int32 gridID, int32 * projcode, int32 * zonecode,
 	    /* ----------------------------------------------- */
 	    if ((*projcode != GCTP_GEO))
 	    {
-		EHgetmetavalue(metaptrs, "SphereCode", utlstr);
+		EHgetmetavalue(metaptrs, "SphereCode", utlstr, UTLSTR_MAX_SIZE);
 		if (statmeta == 0)
 		{
 		    *spherecode = atoi(utlstr);
@@ -1295,7 +1295,7 @@ GDorigininfo(int32 gridID, int32 * origincode)
 	}
 
 
-	statmeta = EHgetmetavalue(metaptrs, "GridOrigin", utlstr);
+	statmeta = EHgetmetavalue(metaptrs, "GridOrigin", utlstr, UTLSTR_MAX_SIZE);
 
 	if (statmeta == 0)
 	{
@@ -1416,7 +1416,7 @@ GDpixreginfo(int32 gridID, int32 * pixregcode)
 	}
 
 
-	statmeta = EHgetmetavalue(metaptrs, "PixelRegistration", utlstr);
+	statmeta = EHgetmetavalue(metaptrs, "PixelRegistration", utlstr, UTLSTR_MAX_SIZE);
 
 	if (statmeta == 0)
 	{
@@ -1538,7 +1538,7 @@ GDcompinfo(int32 gridID, const char *fieldname, int32 * compcode, intn compparm[
 		metaptrs[1] = strstr(metaptrs[0], "\t\t\tEND_OBJECT");
 
 		/* Get compression type */
-		statmeta = EHgetmetavalue(metaptrs, "CompressionType", utlstr);
+		statmeta = EHgetmetavalue(metaptrs, "CompressionType", utlstr, UTLSTR_MAX_SIZE);
 
 		/*
 		 * Default is no compression if "CompressionType" string not
@@ -1576,7 +1576,7 @@ GDcompinfo(int32 gridID, const char *fieldname, int32 * compcode, intn compparm[
 		if (*compcode == HDFE_COMP_NBIT)
 		{
 		    statmeta =
-			EHgetmetavalue(metaptrs, "CompressionParams", utlstr);
+			EHgetmetavalue(metaptrs, "CompressionParams", utlstr, UTLSTR_MAX_SIZE);
 		    if (statmeta == 0)
 		    {
 			sscanf(utlstr, "(%d,%d,%d,%d)",
@@ -1594,7 +1594,7 @@ GDcompinfo(int32 gridID, const char *fieldname, int32 * compcode, intn compparm[
 		else if (*compcode == HDFE_COMP_DEFLATE)
 		{
 		    statmeta =
-			EHgetmetavalue(metaptrs, "DeflateLevel", utlstr);
+			EHgetmetavalue(metaptrs, "DeflateLevel", utlstr, UTLSTR_MAX_SIZE);
 		    if (statmeta == 0)
 		    {
 			sscanf(utlstr, "%d", &compparm[0]);
@@ -1745,7 +1745,7 @@ GDfieldinfo(int32 gridID, const char *fieldname, int32 * rank, int32 dims[],
 	    metaptrs[1] = strstr(metaptrs[0], "\t\t\tEND_OBJECT");
 
 	    /* Get DataType string */
-	    statmeta = EHgetmetavalue(metaptrs, "DataType", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "DataType", utlstr, UTLSTR_MAX_SIZE);
 
 	    /* Convert to numbertype code */
 	    if (statmeta == 0)
@@ -1761,7 +1761,7 @@ GDfieldinfo(int32 gridID, const char *fieldname, int32 * rank, int32 dims[],
 	     * Get DimList string and trim off leading and trailing parens
 	     * "()"
 	     */
-	    statmeta = EHgetmetavalue(metaptrs, "DimList", utlstr);
+	    statmeta = EHgetmetavalue(metaptrs, "DimList", utlstr, UTLSTR_MAX_SIZE);
 
 	    if (statmeta == 0)
 	    {
@@ -1796,8 +1796,23 @@ GDfieldinfo(int32 gridID, const char *fieldname, int32 * rank, int32 dims[],
         dims[0] = -1;
 		for (i = 0; i < ndims; i++)
 		{
-		    memcpy(dimstr, ptr[i] + 1, slen[i] - 2);
-		    dimstr[slen[i] - 2] = 0;
+		    if (slen[i] >= 2)
+		    {
+		        if ((size_t)(slen[i] - 2) >= sizeof(dimstr))
+		        {
+		            HEpush(DFE_GENAPP, "GDfieldinfo", __FILE__, __LINE__);
+		            HEreport("Size of dimstr variable too short.\n");
+		            free(metabuf);
+		            free(utlstr);
+		            return -1;
+		        }
+		        memcpy(dimstr, ptr[i] + 1, slen[i] - 2);
+		        dimstr[slen[i] - 2] = '\0';
+		    }
+		    else
+		    {
+		        dimstr[0] = '\0';
+		    }
 
 		    if (strcmp(dimstr, "XDim") == 0)
 		    {
@@ -2011,7 +2026,7 @@ GDSDfldsrch(int32 gridID, int32 sdInterfaceID, const char *fieldname,
 
         /* Get field list and strip off leading and trailing quotes */
         /* -------------------------------------------------------- */
-        if (EHgetmetavalue(metaptrs, "FieldList", name) == 0)
+        if (EHgetmetavalue(metaptrs, "FieldList", name, sizeof(name)) == 0)
         {
             const size_t len = strlen(name);
             if (len >= 2 && name[0] == '"' && name[len-1] == '"')
@@ -2151,7 +2166,7 @@ GDSDfldsrch(int32 gridID, int32 sdInterfaceID, const char *fieldname,
 -----------------------------------------------------------------------------*/
 static intn
 GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf, size_t datbufsize)
 
 {
     intn            i;		/* Loop index */
@@ -2164,14 +2179,14 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
     int32           rankSDS;	/* Rank of SDS */
     int32           rankFld;	/* Rank of field */
 
-    int32           offset[8] = {0};	/* I/O offset (start) */
-    int32           incr[8];	/* I/O increment (stride) */
-    int32           count[8];	/* I/O count (edge) */
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           offset[H4_MAX_VAR_DIMS + 1] = {0};	/* I/O offset (start) */
+    int32           incr[H4_MAX_VAR_DIMS + 1];	/* I/O increment (stride) */
+    int32           count[H4_MAX_VAR_DIMS + 1];	/* I/O count (edge) */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           mrgOffset = 0;	/* Merged field offset */
     int32           strideOne;	/* Strides = 1 flag */
 
-    for (i = 0; i < 8; ++i)
+    for (i = 0; i < H4_MAX_VAR_DIMS + 1; ++i)
         incr[i] = 1;
 
     /* Check for valid grid ID */
@@ -2372,6 +2387,8 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
             }
             else
             {
+            // TODO use datbufsize
+            (void)datbufsize;
             status = SDreaddata(sdid, offset, incr, count,
                         (VOIDP) datbuf);
             }
@@ -2416,13 +2433,13 @@ GDwrrdfield(int32 gridID, const char *fieldname, const char *code,
 -----------------------------------------------------------------------------*/
 intn
 GDreadfield(int32 gridID, const char *fieldname,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer, size_t buffersize)
 
 {
     intn            status = 0;	/* routine return status variable */
 
     status = GDwrrdfield(gridID, fieldname, "r", start, stride, edge,
-			 buffer);
+			 buffer, buffersize);
     return (status);
 }
 
@@ -2793,12 +2810,12 @@ GDinqdims(int32 gridID, char *dimnames, int32 dims[])
 		    {
 			/* Check 1st for old meta data then new */
 			/* ------------------------------------ */
-			EHgetmetavalue(metaptrs, "OBJECT", utlstr);
+			EHgetmetavalue(metaptrs, "OBJECT", utlstr, UTLSTR_MAX_SIZE);
 			if (utlstr[0] != '"')
 			{
 			    metaptrs[0] =
 				strstr(metaptrs[0], "\t\t\t\tDimensionName=");
-			    EHgetmetavalue(metaptrs, "DimensionName", utlstr);
+			    EHgetmetavalue(metaptrs, "DimensionName", utlstr, UTLSTR_MAX_SIZE);
 			}
 
 			/* Strip off double quotes */
@@ -2817,7 +2834,7 @@ GDinqdims(int32 gridID, char *dimnames, int32 dims[])
 		    /* ------------------ */
 		    if (dims != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "Size", utlstr);
+			EHgetmetavalue(metaptrs, "Size", utlstr, UTLSTR_MAX_SIZE);
 			size = atoi(utlstr);
 			dims[nDim] = size;
 		    }
@@ -2963,7 +2980,7 @@ GDinqfields(int32 gridID, char *fieldlist, int32 rank[],
 		    {
 			/* Check 1st for old meta data then new */
 			/* ------------------------------------ */
-			EHgetmetavalue(metaptrs, "OBJECT", utlstr);
+			EHgetmetavalue(metaptrs, "OBJECT", utlstr, UTLSTR_MAX_SIZE);
 
 			/*
 			 * If OBJECT value begins with double quote then old
@@ -2977,7 +2994,7 @@ GDinqfields(int32 gridID, char *fieldlist, int32 rank[],
 			    strcat(utlstr, "DataFieldName");
 			    strcat(utlstr, "=");
 			    metaptrs[0] = strstr(metaptrs[0], utlstr);
-			    EHgetmetavalue(metaptrs, "DataFieldName", utlstr);
+			    EHgetmetavalue(metaptrs, "DataFieldName", utlstr, UTLSTR_MAX_SIZE);
 			}
 
 			/* Strip off double quotes */
@@ -2997,7 +3014,7 @@ GDinqfields(int32 gridID, char *fieldlist, int32 rank[],
 		    /* Get Numbertype */
 		    if (numbertype != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "DataType", utlstr);
+			EHgetmetavalue(metaptrs, "DataType", utlstr, UTLSTR_MAX_SIZE);
 			numbertype[nFld] = EHnumstr(utlstr);
 		    }
 		    /*
@@ -3006,7 +3023,7 @@ GDinqfields(int32 gridID, char *fieldlist, int32 rank[],
 		     */
 		    if (rank != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "DimList", utlstr);
+			EHgetmetavalue(metaptrs, "DimList", utlstr, UTLSTR_MAX_SIZE);
 			rank[nFld] = EHparsestr(utlstr, ',', ptr, CPL_ARRAYSIZE(ptr), slen, CPL_ARRAYSIZE(slen));
             if (rank[nFld] < 0)
             {
@@ -3198,7 +3215,7 @@ GDnentries(int32 gridID, int32 entrycode, int32 * strbufsize)
 		    /*
 		     * Get all string values Don't count quotes
 		     */
-		    EHgetmetavalue(metaptrs, &valName[i][0], utlstr);
+		    EHgetmetavalue(metaptrs, &valName[i][0], utlstr, UTLSTR_MAX_SIZE);
 		    if( utlstr[0] == '"' && utlstr[strlen(utlstr)-1] == '"' )
 		        *strbufsize += (int32)strlen(utlstr) - 2;
 		    else
@@ -4825,7 +4842,7 @@ GDwrrdtile(int32 gridID, const char *fieldname, const char *code, int32 start[],
     int32           dum;	/* Dummy variable */
     int32           rankSDS;	/* Rank of SDS/Field */
 
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           tileFlags;	/* flag to determine if field is tiled */
     int32           numTileDims;/* number of tiles spanning a dimension */
     HDF_CHUNK_DEF   tileDef;	/* union holding tiling info. */
@@ -4948,7 +4965,7 @@ GDtileinfo(int32 gridID, const char *fieldname, int32 * tilecode, int32 * tilera
     int32           dum;	/* Dummy variable */
     int32           rankSDS;	/* Rank of SDS/Field/tile */
 
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           tileFlags;	/* flag to determine if field is tiled */
     HDF_CHUNK_DEF   tileDef;	/* union holding tiling info. */
 

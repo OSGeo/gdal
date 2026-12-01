@@ -135,7 +135,6 @@ class HDF4ImageDataset final : public HDF4Dataset
     int ProcessSwathGeolocation(int32, char **);
 
     static long USGSMnemonicToCode(const char *);
-    static void ReadCoordinates(const char *, double *, double *);
 
     CPL_DISALLOW_COPY_ASSIGN(HDF4ImageDataset)
 
@@ -266,10 +265,11 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
     CPLMutexHolderD(&hHDF4Mutex);
 
+    const size_t nBlockSize = static_cast<size_t>(nBlockXSize) * nBlockYSize *
+                              GDALGetDataTypeSizeBytes(eDataType);
     if (poGDS->eAccess == GA_Update)
     {
-        memset(pImage, 0,
-               nBlockXSize * nBlockYSize * GDALGetDataTypeSizeBytes(eDataType));
+        memset(pImage, 0, nBlockSize);
         return CE_None;
     }
 
@@ -470,7 +470,8 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                         }
                     }
                     else if (GDreadfield(hGD, poGDS->pszFieldName, aiStart,
-                                         nullptr, aiEdges, pImage) < 0)
+                                         nullptr, aiEdges, pImage,
+                                         nBlockSize) < 0)
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "GDreadfield() failed for block.");
@@ -506,7 +507,7 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                             break;
                     }
                     if (SWreadfield(hSW, poGDS->pszFieldName, aiStart, nullptr,
-                                    aiEdges, pImage) < 0)
+                                    aiEdges, pImage, nBlockSize) < 0)
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "SWreadfield() failed for block.");
@@ -1057,19 +1058,6 @@ void HDF4ImageDataset::ToGeoref(double *pdfGeoX, double *pdfGeoY)
 
     if (poLatLong != nullptr)
         delete poLatLong;
-}
-
-/************************************************************************/
-/*                          ReadCoordinates()                           */
-/************************************************************************/
-
-void HDF4ImageDataset::ReadCoordinates(const char *pszString,
-                                       double *pdfCenterY, double *pdfCenterX)
-{
-    char **papszStrList = CSLTokenizeString2(pszString, ", ", 0);
-    *pdfCenterY = CPLAtof(papszStrList[0]); /* lat */
-    *pdfCenterX = CPLAtof(papszStrList[1]); /* lon */
-    CSLDestroy(papszStrList);
 }
 
 /************************************************************************/
@@ -2235,7 +2223,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
             nLatCount = nXPoints * nYPoints;
             pLat = CPLMalloc(nLatCount * iDataSize);
             if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
-                            nullptr, static_cast<VOIDP>(pLat)) < 0)
+                            nullptr, static_cast<VOIDP>(pLat),
+                            nLatCount * iDataSize) < 0)
             {
                 CPLDebug("HDF4Image", "Can't read geolocation field %s",
                          papszGeolocations[i]);
@@ -2257,7 +2246,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
             nLongCount = nXPoints * nYPoints;
             pLong = CPLMalloc(nLongCount * iDataSize);
             if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
-                            nullptr, static_cast<VOIDP>(pLong)) < 0)
+                            nullptr, static_cast<VOIDP>(pLong),
+                            nLongCount * iDataSize) < 0)
             {
                 CPLDebug("HDF4Image", "Can't read geolocation field %s",
                          papszGeolocations[i]);
@@ -2305,7 +2295,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
 
         pLatticeX = CPLMalloc(nLatCount * iLatticeDataSize);
         if (SWreadfield(hSW, pszLatticePoint, iStart, nullptr, iEdges,
-                        static_cast<VOIDP>(pLatticeX)) < 0)
+                        static_cast<VOIDP>(pLatticeX),
+                        nLatCount * iDataSize) < 0)
         {
             CPLDebug("HDF4Image", "Can't read lattice field");
             CPLFree(pLatticeX);
@@ -2317,7 +2308,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
 
         pLatticeY = CPLMalloc(nLatCount * iLatticeDataSize);
         if (SWreadfield(hSW, pszLatticePoint, iStart, nullptr, iEdges,
-                        static_cast<VOIDP>(pLatticeY)) < 0)
+                        static_cast<VOIDP>(pLatticeY),
+                        nLatCount * iDataSize) < 0)
         {
             CPLDebug("HDF4Image", "Can't read lattice field");
             CPLFree(pLatticeY);
@@ -2449,23 +2441,33 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         // ASTER Level 3 (DEM)
         else if (eProduct == PROD_ASTER_L3)
         {
-            double dfCenterX = 0.0;
-            double dfCenterY = 0.0;
+            const char *pszSceneCenter =
+                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER");
+            if (pszSceneCenter)
+            {
+                const CPLStringList aosTokens(
+                    CSLTokenizeString2(pszSceneCenter, ", ", 0));
+                if (aosTokens.size() == 2)
+                {
+                    const double dfCenterY = CPLAtof(aosTokens[0]); /* lat */
+                    const double dfCenterX = CPLAtof(aosTokens[1]); /* lon */
 
-            ReadCoordinates(
-                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER"),
-                &dfCenterY, &dfCenterX);
+                    if (dfCenterX >= -180 && dfCenterX <= 180)
+                    {
+                        // Calculate UTM zone from scene center coordinates
+                        const int iZone =
+                            30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
 
-            // Calculate UTM zone from scene center coordinates
-            const int iZone = 30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
-
-            // Create projection definition
-            if (dfCenterY > 0)
-                m_oSRS.SetUTM(iZone, TRUE);
-            else
-                m_oSRS.SetUTM(-iZone, FALSE);
-            m_oSRS.SetWellKnownGeogCS("WGS84");
-            m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                        // Create projection definition
+                        if (dfCenterY > 0)
+                            m_oSRS.SetUTM(iZone, TRUE);
+                        else
+                            m_oSRS.SetUTM(-iZone, FALSE);
+                        m_oSRS.SetWellKnownGeogCS("WGS84");
+                        m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                    }
+                }
+            }
         }
 
         // MODIS L1B
