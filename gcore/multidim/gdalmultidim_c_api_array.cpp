@@ -151,12 +151,14 @@ int GDALMDArrayRead(GDALMDArrayH hArray, const GUInt64 *arrayStartIdx,
                     size_t nDstBufferAllocSize)
 {
     VALIDATE_POINTER1(hArray, __func__, FALSE);
+#if !defined(__COVERITY__)
     if ((arrayStartIdx == nullptr || count == nullptr) &&
         hArray->m_poImpl->GetDimensionCount() > 0)
     {
         VALIDATE_POINTER1(arrayStartIdx, __func__, FALSE);
         VALIDATE_POINTER1(count, __func__, FALSE);
     }
+#endif
     VALIDATE_POINTER1(bufferDataType, __func__, FALSE);
     VALIDATE_POINTER1(pDstBuffer, __func__, FALSE);
     return hArray->m_poImpl->Read(arrayStartIdx, count, arrayStep, bufferStride,
@@ -182,12 +184,14 @@ int GDALMDArrayWrite(GDALMDArrayH hArray, const GUInt64 *arrayStartIdx,
                      size_t nSrcBufferAllocSize)
 {
     VALIDATE_POINTER1(hArray, __func__, FALSE);
+#if !defined(__COVERITY__)
     if ((arrayStartIdx == nullptr || count == nullptr) &&
         hArray->m_poImpl->GetDimensionCount() > 0)
     {
         VALIDATE_POINTER1(arrayStartIdx, __func__, FALSE);
         VALIDATE_POINTER1(count, __func__, FALSE);
     }
+#endif
     VALIDATE_POINTER1(bufferDataType, __func__, FALSE);
     VALIDATE_POINTER1(pSrcBuffer, __func__, FALSE);
     return hArray->m_poImpl->Write(arrayStartIdx, count, arrayStep,

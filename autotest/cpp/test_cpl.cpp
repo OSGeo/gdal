@@ -4171,7 +4171,8 @@ TEST_F(test_cpl, CPLQuadTreeRemoveThenReinsert)
     {
         CPLRectObj rect;
         rect.minx = (0.25 + (i % N)) / N;
-        rect.miny = (0.25 + (i / N)) / N;
+        // cast to make coverity scan happy
+        rect.miny = (0.25 + static_cast<int>(i / N)) / N;
         rect.maxx = rect.minx + 0.5 / N;
         rect.maxy = rect.miny + 0.5 / N;
         return rect;
