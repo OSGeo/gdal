@@ -5808,6 +5808,10 @@ TEST_F(test_cpl, CPLHasUnbalancedPathTraversal)
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a../../../etc/passwd"));
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal(".../../../etc/passwd"));
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a..b/../../etc/passwd"));
+    // Test issue GH #15570
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/..//../etc/passwd"));
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/..///../etc/passwd"));
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/../..//etc/passwd"));
 }
 
 TEST_F(test_cpl, cpl_enumerate)
