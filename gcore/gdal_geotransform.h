@@ -92,13 +92,21 @@ class CPL_DLL GDALGeoTransform
     /** Element accessor. idx must be in [0,5] range */
     template <typename T> inline double operator[](T idx) const
     {
-        return *(&xorig + idx);
+        static constexpr double GDALGeoTransform::*apMembers[] = {
+            &GDALGeoTransform::xorig, &GDALGeoTransform::xscale,
+            &GDALGeoTransform::xrot,  &GDALGeoTransform::yorig,
+            &GDALGeoTransform::yrot,  &GDALGeoTransform::yscale};
+        return this->*apMembers[idx];
     }
 
     /** Element accessor. idx must be in [0,5] range */
     template <typename T> inline double &operator[](T idx)
     {
-        return *(&xorig + idx);
+        static constexpr double GDALGeoTransform::*apMembers[] = {
+            &GDALGeoTransform::xorig, &GDALGeoTransform::xscale,
+            &GDALGeoTransform::xrot,  &GDALGeoTransform::yorig,
+            &GDALGeoTransform::yrot,  &GDALGeoTransform::yscale};
+        return this->*apMembers[idx];
     }
 
     /** Equality test operator */
