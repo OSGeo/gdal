@@ -70,7 +70,7 @@ for dirname in alg port gcore ogr frmts gnm apps fuzzers; do
         -DPTHREAD_MUTEX_RECURSIVE -DCPU_LITTLE_ENDIAN -DCPL_IS_LSB=1 \
         -DKDU_MAJOR_VERSION=7 -DKDU_MINOR_VERSION=5 \
         -DHAVE_JASPER_UUID \
-        -D__GNUC__==5 -DGDAL_COMPILATION \
+        -D__GNUC__=5 -DGDAL_COMPILATION \
         -DODBCVER=0x0300 \
         -DNETCDF_HAS_NC4 \
         -DJPEG_SUPPORTED \
