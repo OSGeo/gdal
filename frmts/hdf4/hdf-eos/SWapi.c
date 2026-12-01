@@ -154,7 +154,7 @@ static intn SW1dfldsrch(int32, int32, const char *, const char *, int32 *,
 static intn SWSDfldsrch(int32, int32, const char *, int32 *, int32 *,
                         int32 *, int32 *, int32 [], int32 *);
 static intn SWwrrdfield(int32, const char *, const char *,
-                        int32 [], int32 [], int32 [], VOIDP);
+                        int32 [], int32 [], int32 [], VOIDP, size_t datbufsize);
 static int32 SWinqfields(int32, const char *, char *, int32 [], int32 []);
 
 /*----------------------------------------------------------------------------|
@@ -711,7 +711,7 @@ SWdiminfo(int32 swathID, const char *dimname)
 	    /* Set endptr at end of dimension definition entry */
 	    metaptrs[1] = strstr(metaptrs[0], "\t\t\tEND_OBJECT");
 
-	    status = EHgetmetavalue(metaptrs, "Size", utlstr);
+	    status = EHgetmetavalue(metaptrs, "Size", utlstr, UTLSTR_MAX_SIZE);
 
 	    if (status == 0)
 	    {
@@ -866,7 +866,7 @@ SWfinfo(int32 swathID, const char *fieldtype, const char *fieldname,
     if (metaptrs[0] < metaptrs[1] && metaptrs[0] != NULL)
     {
 	/* Get DataType string */
-	statmeta = EHgetmetavalue(metaptrs, "DataType", utlstr);
+	statmeta = EHgetmetavalue(metaptrs, "DataType", utlstr, UTLSTR_MAX_SIZE);
 
 	/* Convert to numbertype code */
 	if (statmeta == 0)
@@ -882,7 +882,7 @@ SWfinfo(int32 swathID, const char *fieldtype, const char *fieldname,
 	/*
 	 * Get DimList string and trim off leading and trailing parens "()"
 	 */
-	statmeta = EHgetmetavalue(metaptrs, "DimList", utlstr);
+	statmeta = EHgetmetavalue(metaptrs, "DimList", utlstr, UTLSTR_MAX_SIZE);
 
 	if (statmeta == 0)
 	{
@@ -1472,7 +1472,7 @@ SWinqdims(int32 swathID, char *dimnames, int32 dims[])
 		    {
 			/* Check 1st for old meta data then new */
 			/* ------------------------------------ */
-			EHgetmetavalue(metaptrs, "OBJECT", utlstr);
+			EHgetmetavalue(metaptrs, "OBJECT", utlstr, UTLSTR_MAX_SIZE);
 
 			/*
 			 * If OBJECT value begins with double quote then old
@@ -1483,7 +1483,7 @@ SWinqdims(int32 swathID, char *dimnames, int32 dims[])
 			{
 			    metaptrs[0] =
 				strstr(metaptrs[0], "\t\t\t\tDimensionName=");
-			    EHgetmetavalue(metaptrs, "DimensionName", utlstr);
+			    EHgetmetavalue(metaptrs, "DimensionName", utlstr, UTLSTR_MAX_SIZE);
 			}
 
 			/* Strip off double quotes */
@@ -1502,7 +1502,7 @@ SWinqdims(int32 swathID, char *dimnames, int32 dims[])
 		    /* Get Dimension Size (if desired) */
 		    if (dims != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "Size", utlstr);
+			EHgetmetavalue(metaptrs, "Size", utlstr, UTLSTR_MAX_SIZE);
 			size = atoi(utlstr);
 			dims[nDim] = size;
 		    }
@@ -1641,7 +1641,7 @@ SWinqmaps(int32 swathID, char *dimmaps, int32 offset[], int32 increment[])
 		    if (dimmaps != NULL)
 		    {
 			/* Get Geo Dim, remove quotes, add "/" */
-			EHgetmetavalue(metaptrs, "GeoDimension", utlstr);
+			EHgetmetavalue(metaptrs, "GeoDimension", utlstr, UTLSTR_MAX_SIZE);
 			REMQUOTE(utlstr);
 			strcat(utlstr, "/");
 
@@ -1655,7 +1655,7 @@ SWinqmaps(int32 swathID, char *dimmaps, int32 offset[], int32 increment[])
 			strcat(dimmaps, utlstr);
 
 			/* Get Data Dim, remove quotes */
-			EHgetmetavalue(metaptrs, "DataDimension", utlstr);
+			EHgetmetavalue(metaptrs, "DataDimension", utlstr, UTLSTR_MAX_SIZE);
 			REMQUOTE(utlstr);
 
 			/* Add to map list */
@@ -1665,7 +1665,7 @@ SWinqmaps(int32 swathID, char *dimmaps, int32 offset[], int32 increment[])
 		    /* Get Offset (if desired) */
 		    if (offset != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "Offset", utlstr);
+			EHgetmetavalue(metaptrs, "Offset", utlstr, UTLSTR_MAX_SIZE);
 			off = atoi(utlstr);
 			offset[nMap] = off;
 		    }
@@ -1673,7 +1673,7 @@ SWinqmaps(int32 swathID, char *dimmaps, int32 offset[], int32 increment[])
 		    /* Get Increment (if desired) */
 		    if (increment != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "Increment", utlstr);
+			EHgetmetavalue(metaptrs, "Increment", utlstr, UTLSTR_MAX_SIZE);
 			incr = atoi(utlstr);
 			increment[nMap] = incr;
 		    }
@@ -1845,7 +1845,7 @@ SWinqfields(int32 swathID, const char *fieldtype, char *fieldlist, int32 rank[],
 		    {
 			/* Check 1st for old meta data then new */
 			/* ------------------------------------ */
-			EHgetmetavalue(metaptrs, "OBJECT", utlstr);
+			EHgetmetavalue(metaptrs, "OBJECT", utlstr, UTLSTR_MAX_SIZE);
 
 			/*
 			 * If OBJECT value begins with double quote then old
@@ -1860,7 +1860,7 @@ SWinqfields(int32 swathID, const char *fieldtype, char *fieldlist, int32 rank[],
 			    strcat(utlstr, utlstr2);
 			    strcat(utlstr, "=");
 			    metaptrs[0] = strstr(metaptrs[0], utlstr);
-			    EHgetmetavalue(metaptrs, utlstr2, utlstr);
+			    EHgetmetavalue(metaptrs, utlstr2, utlstr, UTLSTR_MAX_SIZE);
 			}
 
 			/* Strip off double quotes */
@@ -1880,7 +1880,7 @@ SWinqfields(int32 swathID, const char *fieldtype, char *fieldlist, int32 rank[],
 		    /* Get Numbertype */
 		    if (numbertype != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "DataType", utlstr);
+			EHgetmetavalue(metaptrs, "DataType", utlstr, UTLSTR_MAX_SIZE);
 			numbertype[nFld] = EHnumstr(utlstr);
 		    }
 		    /*
@@ -1889,7 +1889,7 @@ SWinqfields(int32 swathID, const char *fieldtype, char *fieldlist, int32 rank[],
 		     */
 		    if (rank != NULL)
 		    {
-			EHgetmetavalue(metaptrs, "DimList", utlstr);
+			EHgetmetavalue(metaptrs, "DimList", utlstr, UTLSTR_MAX_SIZE);
 			rank[nFld] = EHparsestr(utlstr, ',', ptr, CPL_ARRAYSIZE(ptr), slen, CPL_ARRAYSIZE(slen));
             if (rank[nFld] < 0)
             {
@@ -2223,7 +2223,7 @@ SWnentries(int32 swathID, int32 entrycode, int32 * strbufsize)
                         /*
                          * Get all string values Don't count quotes
                          */
-                        EHgetmetavalue(metaptrs, &valName[i][0], utlstr);
+                        EHgetmetavalue(metaptrs, &valName[i][0], utlstr, UTLSTR_MAX_SIZE);
                         const size_t len = strlen(utlstr);
                         if( len >= 2 && utlstr[0] == '"' && utlstr[len-1] == '"' )
                             *strbufsize += (int32)len - 2;
@@ -2536,7 +2536,7 @@ SWSDfldsrch(int32 swathID, int32 sdInterfaceID, const char *fieldname,
 		}
 
         /* Get field list and strip off leading and trailing quotes */
-        if (EHgetmetavalue(metaptrs, "FieldList", name) == 0)
+        if (EHgetmetavalue(metaptrs, "FieldList", name, sizeof(name)) == 0)
         {
             const size_t len = strlen(name);
             if (len >= 2 && name[0] == '"' && name[len-1] == '"')
@@ -2676,7 +2676,7 @@ SWSDfldsrch(int32 swathID, int32 sdInterfaceID, const char *fieldname,
 -----------------------------------------------------------------------------*/
 static intn
 SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP datbuf, size_t datbufsize)
 
 {
     intn            i;		/* Loop index */
@@ -3055,6 +3055,15 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
 		    /* ------------ */
 		    status = VSsetfields(vdataID, fieldname);
 		    fldsize = VSsizeof(vdataID, (char *)fieldname);
+
+            if (count[0] < 0 || fldsize <= 0 ||
+                (size_t)count[0] > datbufsize / (size_t)fldsize)
+            {
+                VSdetach(vdataID);
+                HEpush(DFE_RANGE, "SWwrrdfield", __FILE__, __LINE__);
+                return(-1);
+            }
+
 		    buf = (uint8 *) calloc(fldsize, count[0] * incr[0]);
 		    if(buf == NULL)
 		    {
@@ -3134,13 +3143,13 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
 -----------------------------------------------------------------------------*/
 intn
 SWreadfield(int32 swathID, const char *fieldname,
-	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer)
+	    int32 start[], int32 stride[], int32 edge[], VOIDP buffer, size_t buffersize)
 
 {
     intn            status = 0;	/* routine return status variable */
 
     status = SWwrrdfield(swathID, fieldname, "r", start, stride, edge,
-			 buffer);
+			 buffer, buffersize);
     return (status);
 }
 

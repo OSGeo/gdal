@@ -84,7 +84,8 @@ class HDF4Dataset CPL_NON_FINAL : public GDALPamDataset
     static double AnyTypeToDouble(int32, void *);
     static char **TranslateHDF4Attributes(int32, int32, char *, int32, int32,
                                           char **);
-    static char **TranslateHDF4EOSAttributes(int32, int32, int32, char **);
+    static char **TranslateHDF4EOSAttributes(int32, int32, int32, int32,
+                                             char **);
 
   public:
     HDF4Dataset();
@@ -164,7 +165,6 @@ class HDF4ImageDataset final : public HDF4Dataset
     int ProcessSwathGeolocation(int32, char **);
 
     static long USGSMnemonicToCode(const char *);
-    static void ReadCoordinates(const char *, double *, double *);
 
     CPL_DISALLOW_COPY_ASSIGN(HDF4ImageDataset)
 
