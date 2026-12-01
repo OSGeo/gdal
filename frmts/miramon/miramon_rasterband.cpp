@@ -543,7 +543,8 @@ CPLErr MMRRasterBand::CreateRATFromDBF(const CPLString &osRELName,
         CPLString osCatField = pszField;
 
         int nCatField;
-        if (1 != sscanf(osCatField, "%d", &nCatField))
+        if (1 != sscanf(osCatField, "%d", &nCatField) || nCatField < 0 ||
+            nCatField >= 65536)  // Issue: param-jani 15598
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Invalid attribute table: \"%s\"", osDBFName.c_str());
@@ -551,6 +552,7 @@ CPLErr MMRRasterBand::CreateRATFromDBF(const CPLString &osRELName,
             eErr = CE_Failure;
             break;
         }
+
         m_poDefaultRAT->SetRowCount(nCatField + 1);
         m_poDefaultRAT->SetValue(nCatField, 0, osCatField.c_str());
 
@@ -580,21 +582,6 @@ CPLErr MMRRasterBand::CreateRATFromDBF(const CPLString &osRELName,
                 osField.Recode(CPL_ENC_ISO8859_1, CPL_ENC_UTF8);
             }
 
-            if (1 != sscanf(osCatField, "%d", &nCatField))
-            {
-                CPLError(CE_Failure, CPLE_AppDefined,
-                         "Invalid attribute table: \"%s\"", osDBFName.c_str());
-
-                eErr = CE_Failure;
-                break;
-            }
-            m_poDefaultRAT->SetRowCount(nCatField + 1);
-            if (CE_None != m_poDefaultRAT->SetValue(nCatField, nIOrderedField,
-                                                    osField.c_str()))
-            {
-                eErr = CE_Failure;
-                break;
-            }
             m_poDefaultRAT->SetRowCount(nCatField + 1);
             if (CE_None != m_poDefaultRAT->SetValue(nCatField, nIOrderedField,
                                                     osField.c_str()))
