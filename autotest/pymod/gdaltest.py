@@ -2330,6 +2330,7 @@ def skip_on_network_error():
             or "Connection timeout" in str(e)
             or "Could not resolve host" in str(e)
             or "Bad gateway" in str(e)
+            or "Empty reply from server" in str(e)
             or "Gateway Time-out" in str(e)
         ):
             pytest.skip(str(e))
