@@ -1444,8 +1444,16 @@ int OGRShapeLayer::GetFeatureCountWithSpatialFilterOnly()
 
         // Read full shape for point layers.
         SHPObject *psShape = nullptr;
-        if (bExpectPoints ||
-            m_hSHP->panRecOffset[iShape] == 0 /* lazy shx loading case */)
+        if (iShape < 0 || iShape >= m_hSHP->nRecords)
+        {
+            CPLDebug(
+                "SHAPE",
+                "GetFeatureCountWithSpatialFilterOnly(): invalid iShape = %d",
+                iShape);
+            continue;
+        }
+        else if (bExpectPoints ||
+                 m_hSHP->panRecOffset[iShape] == 0 /* lazy shx loading case */)
             psShape = SHPReadObject(m_hSHP, iShape);
 
         /* --------------------------------------------------------------------
@@ -1456,8 +1464,7 @@ int OGRShapeLayer::GetFeatureCountWithSpatialFilterOnly()
         /*      shape later. */
         /* --------------------------------------------------------------------
          */
-        else if (iShape >= 0 && iShape < m_hSHP->nRecords &&
-                 m_hSHP->panRecSize[iShape] > 4 + 8 * 4)
+        else if (m_hSHP->panRecSize[iShape] > 4 + 8 * 4)
         {
             GByte abyBuf[4 + 8 * 4] = {};
             if (m_hSHP->sHooks.FSeek(
