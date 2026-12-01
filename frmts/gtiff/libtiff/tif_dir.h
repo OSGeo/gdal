@@ -100,7 +100,19 @@ typedef struct
     uint16_t td_planarconfig;
     float td_xposition, td_yposition;
     uint16_t td_pagenumber[2];
+    /*
+     * td_colormap is three planes of td_colormap_count entries each, and
+     * td_colormap_count is the only record the directory keeps of that
+     * length.  It is installed together with the planes and is zero when
+     * no plane is allocated.  Whether the tag is present is FIELD_COLORMAP;
+     * the count says how long the arrays are, not whether they are set.
+     */
     uint16_t *td_colormap[3];
+    /**
+     * @brief Number of entries in each installed ColorMap plane, zero when
+     * none is installed.
+     */
+    uint32_t td_colormap_count;
     uint16_t td_halftonehints[2];
     uint16_t td_extrasamples;
     uint16_t *td_sampleinfo;
@@ -142,7 +154,14 @@ typedef struct
     uint16_t td_ycbcrsubsampling[2];
     uint16_t td_ycbcrpositioning;
     /* Colorimetry parameters */
+    /* As for td_colormap above: td_transferfunction_count is the number of
+     * entries in each installed curve, and the only record of it. */
     uint16_t *td_transferfunction[3];
+    /**
+     * @brief Number of entries in each installed TransferFunction curve, zero
+     * when none is installed.
+     */
+    uint32_t td_transferfunction_count;
     float *td_refblackwhite;
     /* CMYK parameters */
     int td_inknameslen;

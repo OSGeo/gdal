@@ -1117,7 +1117,11 @@ static int PredictorEncodeTile(TIFF *tif, uint8_t *bp0, tmsize_t cc0,
     }
     while (cc > 0)
     {
-        (*sp->encodepfunc)(tif, bp, rowsize);
+        if (!(*sp->encodepfunc)(tif, bp, rowsize))
+        {
+            _TIFFfreeExt(tif, working_copy);
+            return 0;
+        }
         cc -= rowsize;
         bp += rowsize;
     }

@@ -294,6 +294,51 @@ typedef struct
 #define TIFF_ATTRIBUTE(x) /*nothing*/
 #endif
 
+/*
+ * Attributes describing memory allocation functions to the compiler.
+ *
+ * TIFF_ATTRIBUTE_MALLOC: the function returns a new block of memory, or NULL.
+ * TIFF_ATTRIBUTE_ALLOC_SIZE(n): the size in bytes of the returned block is
+ * given by argument n.
+ * TIFF_ATTRIBUTE_ALLOC_SIZE2(n, m): the size in bytes is the product of
+ * arguments n and m.
+ * TIFF_ATTRIBUTE_DEALLOC(f, n): the returned block must be released by
+ * passing it as argument n of function f.
+ *
+ * GCC and Clang use them for diagnostics such as -Warray-bounds and
+ * -Wstringop-overflow, and for the run-time checks of _FORTIFY_SOURCE and
+ * -fsanitize=object-size. GCC 11 or later also diagnoses a block released
+ * with the wrong function (-Wmismatched-dealloc) or used after it has been
+ * released (-Wuse-after-free).
+ */
+#if defined(__has_attribute)
+#if __has_attribute(__malloc__)
+#define TIFF_ATTRIBUTE_MALLOC __attribute__((__malloc__))
+#endif
+#if __has_attribute(__alloc_size__)
+#define TIFF_ATTRIBUTE_ALLOC_SIZE(n) __attribute__((__alloc_size__(n)))
+#define TIFF_ATTRIBUTE_ALLOC_SIZE2(n, m) __attribute__((__alloc_size__(n, m)))
+#endif
+#endif
+/* The two-argument malloc form is GCC-specific; compilers that only emulate
+ * GCC (Clang, Intel classic, NVIDIA HPC) may not support it. */
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__INTEL_COMPILER) &&  \
+    !defined(__NVCOMPILER)
+#if __GNUC__ >= 11
+#define TIFF_ATTRIBUTE_DEALLOC(f, n) __attribute__((__malloc__(f, n)))
+#endif
+#endif
+#ifndef TIFF_ATTRIBUTE_MALLOC
+#define TIFF_ATTRIBUTE_MALLOC
+#endif
+#ifndef TIFF_ATTRIBUTE_ALLOC_SIZE
+#define TIFF_ATTRIBUTE_ALLOC_SIZE(n)
+#define TIFF_ATTRIBUTE_ALLOC_SIZE2(n, m)
+#endif
+#ifndef TIFF_ATTRIBUTE_DEALLOC
+#define TIFF_ATTRIBUTE_DEALLOC(f, n)
+#endif
+
 #if defined(c_plusplus) || defined(__cplusplus)
 extern "C"
 {
@@ -323,10 +368,13 @@ extern "C"
      * Auxiliary functions.
      */
 #ifndef TIFF_DO_NOT_USE_NON_EXT_ALLOC_FUNCTIONS
-    extern void *_TIFFmalloc(tmsize_t s);
-    extern void *_TIFFcalloc(tmsize_t nmemb, tmsize_t siz);
-    extern void *_TIFFrealloc(void *p, tmsize_t s);
     extern void _TIFFfree(void *p);
+    extern void *_TIFFmalloc(tmsize_t s) TIFF_ATTRIBUTE_MALLOC
+        TIFF_ATTRIBUTE_ALLOC_SIZE(1) TIFF_ATTRIBUTE_DEALLOC(_TIFFfree, 1);
+    extern void *_TIFFcalloc(tmsize_t nmemb, tmsize_t siz) TIFF_ATTRIBUTE_MALLOC
+        TIFF_ATTRIBUTE_ALLOC_SIZE2(1, 2) TIFF_ATTRIBUTE_DEALLOC(_TIFFfree, 1);
+    extern void *_TIFFrealloc(void *p, tmsize_t s) TIFF_ATTRIBUTE_ALLOC_SIZE(2)
+        TIFF_ATTRIBUTE_DEALLOC(_TIFFfree, 1);
 #endif
     extern void _TIFFmemset(void *p, int v, tmsize_t c);
     extern void _TIFFmemcpy(void *d, const void *s, tmsize_t c);

@@ -34,6 +34,8 @@
 #define TIFFScanlineSize LIBERTIFF_TIFFScanlineSize_dummy
 #define TIFFSetField LIBERTIFF_TIFFSetField_dummy
 #define _TIFFMergeFields LIBERTIFF_TIFFMergeFields_dummy
+#define _TIFFMultiply32 LIBERTIFF__TIFFMultiply32
+#define _TIFFMultiply32Ext LIBERTIFF__TIFFMultiply32Ext
 #define register
 extern "C"
 {
@@ -143,6 +145,27 @@ extern "C"
         CPLErrorV(CE_Failure, CPLE_AppDefined, pszModFmt, ap);
         va_end(ap);
         CPLFree(pszModFmt);
+    }
+
+    uint32_t LIBERTIFF__TIFFMultiply32(TIFF *tif, uint32_t first,
+                                       uint32_t second, const char *where)
+    {
+        return LIBERTIFF__TIFFMultiply32Ext(tif, first, second, where, NULL);
+    }
+
+    uint32_t LIBERTIFF__TIFFMultiply32Ext(TIFF *tif, uint32_t first,
+                                          uint32_t second, const char *where,
+                                          bool *pOverflowed)
+    {
+        if (second && first > UINT32_MAX / second)
+        {
+            TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
+            if (pOverflowed != NULL)
+                *pOverflowed = true;
+            return 0;
+        }
+
+        return first * second;
     }
 }
 #undef isTiled

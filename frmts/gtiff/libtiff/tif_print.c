@@ -561,18 +561,12 @@ void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags)
         if (flags & TIFFPRINT_COLORMAP)
         {
             fprintf(fd, "\n");
-            if (td->td_bitspersample >= 64)
-                fprintf(fd, "   (BitsPerSample too large to print safely)\n");
-            else
-            {
-                uint64_t n = 1ULL << td->td_bitspersample;
-                for (uint64_t l = 0u; l < n; l++)
-                    fprintf(fd,
-                            "   %5" PRIu64 ": %5" PRIu16 " %5" PRIu16
-                            " %5" PRIu16 "\n",
-                            l, td->td_colormap[0][l], td->td_colormap[1][l],
-                            td->td_colormap[2][l]);
-            }
+            for (uint32_t l = 0; l < td->td_colormap_count; l++)
+                fprintf(fd,
+                        "   %5" PRIu32 ": %5" PRIu16 " %5" PRIu16 " %5" PRIu16
+                        "\n",
+                        l, td->td_colormap[0][l], td->td_colormap[1][l],
+                        td->td_colormap[2][l]);
         }
         else
             fprintf(fd, "(present)\n");
@@ -596,24 +590,16 @@ void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags)
         if (flags & TIFFPRINT_CURVES)
         {
             fprintf(fd, "\n");
-            if (td->td_bitspersample >= 64)
-                fprintf(fd, "    (BitsPerSample too large to print safely)\n");
-            else
+            for (uint32_t l = 0; l < td->td_transferfunction_count; l++)
             {
-                uint64_t n = 1ULL << td->td_bitspersample;
-                for (uint64_t l = 0; l < n; l++)
-                {
-                    uint16_t i;
-                    fprintf(fd, "    %2" PRIu64 ": %5" PRIu16, l,
-                            td->td_transferfunction[0][l]);
-                    for (i = 1;
-                         i < td->td_samplesperpixel - td->td_extrasamples &&
-                         i < 3;
-                         i++)
-                        fprintf(fd, " %5" PRIu16,
-                                td->td_transferfunction[i][l]);
-                    fputc('\n', fd);
-                }
+                uint16_t i;
+                fprintf(fd, "    %2" PRIu32 ": %5" PRIu16, l,
+                        td->td_transferfunction[0][l]);
+                for (i = 1;
+                     i < td->td_samplesperpixel - td->td_extrasamples && i < 3;
+                     i++)
+                    fprintf(fd, " %5" PRIu16, td->td_transferfunction[i][l]);
+                fputc('\n', fd);
             }
         }
         else
@@ -707,6 +693,8 @@ void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags)
                     int tv_size = TIFFFieldSetGetSize(fip);
                     raw_data = _TIFFCheckMalloc(tif, value_count, tv_size,
                                                 "for tag data");
+                    if (raw_data == NULL)
+                        continue;
                     mem_alloc = 1;
                     if (TIFFGetField(tif, tag, raw_data) != 1)
                     {

@@ -33,6 +33,8 @@
 
 #include <stdbool.h>
 
+struct tiff;
+
 /**
  * \file tif_hash_set.h
  *
@@ -60,12 +62,14 @@ extern "C"
     /** TIFFHashSetEqualFunc */
     typedef bool (*TIFFHashSetEqualFunc)(const void *elt1, const void *elt2);
 
-    /** TIFFHashSetFreeEltFunc */
-    typedef void (*TIFFHashSetFreeEltFunc)(void *elt);
+    /** TIFFHashSetFreeEltFunc. tif is the handle given to TIFFHashSetNew().
+     */
+    typedef void (*TIFFHashSetFreeEltFunc)(struct tiff *tif, void *elt);
 
     /* Functions */
 
-    TIFFHashSet *TIFFHashSetNew(TIFFHashSetHashFunc fnHashFunc,
+    TIFFHashSet *TIFFHashSetNew(struct tiff *tif,
+                                TIFFHashSetHashFunc fnHashFunc,
                                 TIFFHashSetEqualFunc fnEqualFunc,
                                 TIFFHashSetFreeEltFunc fnFreeEltFunc);
 
