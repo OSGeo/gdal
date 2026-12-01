@@ -2487,8 +2487,9 @@ struct JP2GRKDatasetBase : public JP2DatasetBase
         size_t numThreads = static_cast<size_t>(
             GDALGetNumThreads(/* nMaxVal = */ -1,
                               /* bDefaultAllCPUs = */ true));
-        ThreadPool pool(numThreads);
+        // Keep codecMutex alive until the pool joins its workers.
         std::mutex codecMutex;
+        ThreadPool pool(numThreads);
 
         for (uint16_t ty = postPreload.tile_y0; ty < postPreload.tile_y1; ++ty)
         {
