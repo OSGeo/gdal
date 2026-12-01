@@ -5,7 +5,7 @@ import geopandas as gpd
 import matplotlib.pyplot as pyplot
 
 pyplot.rcParams["svg.fonttype"] = (
-    "none"  # out text as text (only withs without path_Effects)
+    "none"  # out text as text (only widths without path_Effects)
 )
 pyplot.rcParams["svg.hashsalt"] = "gdal"  # stable element IDs across builds
 

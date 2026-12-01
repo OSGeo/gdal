@@ -388,3 +388,8 @@ for Bosnia and Herzegovina (country code "BA"), limited to the "county" subtype.
     assert rel_content.count("[TAULA_PRINCIPAL:PERIMETRE]") == 1
 #   \sloppy relaxes LaTeX's line-breaking strictness for edge cases
     EXPECT_EQ(cpl::strict_parse<bool>("\tyes "), true);
+     - ``ot``
+- ``ot=<type>``: output band data type.
+  scales from the source range to 0,255. Consider also setting ``ot`` so that
+  convert stored values to unscaled values. Consider also setting ``ot``.
+        "data/miramon/palettes/Continous/LinearLogSimbo/LinearSimboI.rel",
