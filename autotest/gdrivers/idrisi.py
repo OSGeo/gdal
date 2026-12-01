@@ -15,8 +15,11 @@
 import shutil
 
 import gdaltest
+import pytest
 
 from osgeo import gdal
+
+pytestmark = pytest.mark.require_driver("Idrisi")
 
 ###############################################################################
 # Read test of byte file.
