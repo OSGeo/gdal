@@ -382,3 +382,4 @@ for Bosnia and Herzegovina (country code "BA"), limited to the "county" subtype.
     AddKeyValue(Key_IndexesNomsCamps, osIndexsNomsCamps);
         AddKeyValue("IndexsJoinTaula", osIJT);
     osSectionIn.append(":INOUT");
+        "data/miramon/palettes/Continous/LinearLogSimbo/LinearSimboI.rel",
