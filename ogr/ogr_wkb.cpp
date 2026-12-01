@@ -951,8 +951,13 @@ static bool OGRWKBIsClockwiseRing(const GByte *data, const uint32_t nPoints,
 /************************************************************************/
 
 static bool OGRWKBFixupCounterClockWiseExternalRingInternal(
-    GByte *data, size_t size, size_t &iOffsetInOut, const int nRec)
+    GByte *data, size_t size, size_t &iOffsetInOut, const int nRec, bool *isCCW)
 {
+    if (isCCW)
+    {
+        *isCCW = true;
+    }
+
     if (size - iOffsetInOut < MIN_WKB_SIZE)
     {
         return false;
@@ -998,6 +1003,12 @@ static bool OGRWKBFixupCounterClockWiseExternalRingInternal(
                 if ((bIsClockwiseRing && iRing == 0) ||
                     (!bIsClockwiseRing && iRing > 0))
                 {
+                    if (isCCW)
+                    {
+                        *isCCW = false;
+                        return true;
+                    }
+
                     GByte abyTmp[4 * sizeof(double)];
                     for (uint32_t i = 0; i < nPoints / 2; ++i)
                     {
@@ -1031,7 +1042,7 @@ static bool OGRWKBFixupCounterClockWiseExternalRingInternal(
         for (uint32_t k = 0; k < nParts; k++)
         {
             if (!OGRWKBFixupCounterClockWiseExternalRingInternal(
-                    data, size, iOffsetInOut, nRec))
+                    data, size, iOffsetInOut, nRec, isCCW))
             {
                 return false;
             }
@@ -1048,7 +1059,17 @@ void OGRWKBFixupCounterClockWiseExternalRing(GByte *pabyWkb, size_t nWKBSize)
 {
     size_t iOffsetInOut = 0;
     OGRWKBFixupCounterClockWiseExternalRingInternal(
-        pabyWkb, nWKBSize, iOffsetInOut, /* nRec = */ 0);
+        pabyWkb, nWKBSize, iOffsetInOut, /* nRec = */ 0, nullptr);
+}
+
+bool OGRWKBIsCounterClockWiseExternalRing(const GByte *pabyWkb, size_t nWKBSize)
+{
+    size_t iOffsetInOut = 0;
+    bool isCCW = true;
+    OGRWKBFixupCounterClockWiseExternalRingInternal(
+        const_cast<GByte *>(pabyWkb), nWKBSize, iOffsetInOut, /* nRec = */ 0,
+        &isCCW);
+    return isCCW;
 }
 
 /************************************************************************/

@@ -1078,6 +1078,19 @@ bool OGRParquetWriterLayer::FlushGroup()
 }
 
 /************************************************************************/
+/*                 MustFixupWKBGeometryBeforeWriting()                  */
+/************************************************************************/
+
+bool OGRParquetWriterLayer::MustFixupWKBGeometryBeforeWriting(
+    const GByte *pabyWkb, size_t nLen) const
+{
+    if (!m_bForceCounterClockwiseOrientation)
+        return false;
+
+    return !OGRWKBIsCounterClockWiseExternalRing(pabyWkb, nLen);
+}
+
+/************************************************************************/
 /*                   FixupWKBGeometryBeforeWriting()                    */
 /************************************************************************/
 

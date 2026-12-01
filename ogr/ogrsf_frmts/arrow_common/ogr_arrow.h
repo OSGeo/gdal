@@ -516,6 +516,12 @@ class OGRArrowWriterLayer CPL_NON_FINAL : public OGRLayer
                                         const std::shared_ptr<arrow::Array> &)>
                          postProcessArray);
 
+    virtual bool MustFixupWKBGeometryBeforeWriting(const GByte * /* pabyWkb */,
+                                                   size_t /* nLen */) const
+    {
+        return false;
+    }
+
     virtual void FixupWKBGeometryBeforeWriting(GByte * /*pabyWKB*/,
                                                size_t /*nLen*/)
     {
