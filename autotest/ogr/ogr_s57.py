@@ -406,3 +406,24 @@ def test_ogr_s57_more_than_255_updates_to_feature():
             for feat in lyr:
                 cnt += 1
     assert cnt == 6863
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/15420
+
+
+@pytest.mark.network
+@pytest.mark.require_curl()
+@gdaltest.skip_on_network_error()
+def test_ogr_s57_issue_15420():
+
+    url = "https://github.com/user-attachments/files/33690683/US1EEZ3M.zip"
+    if gdaltest.gdalurlopen(url) is None:
+        pytest.skip(f"cannot access {url}")
+
+    ds = ogr.Open(f"/vsizip//vsicurl/{url}/ENC_ROOT/US1EEZ3M/US1EEZ3M.000")
+    cnt = 0
+    for lyr in ds:
+        for feat in lyr:
+            cnt += 1
+    assert cnt == 71

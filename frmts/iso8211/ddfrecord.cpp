@@ -1581,7 +1581,9 @@ int DDFRecord::SetFieldRaw(DDFField *poField, int iIndexWithinField,
     /* -------------------------------------------------------------------- */
     if ((iIndexWithinField == nRepeatCount ||
          !poField->GetFieldDefn()->IsRepeating()) &&
-        !(nRepeatCount == 0 && poField->GetDataSize() > 0))
+        !(nRepeatCount == 0 && poField->GetDataSize() > 0 &&
+          !(poField->GetDataSize() == 1 &&
+            poField->GetData()[0] == DDF_FIELD_TERMINATOR)))
     {
         if (!poField->GetFieldDefn()->IsRepeating() && iIndexWithinField != 0)
             return FALSE;
