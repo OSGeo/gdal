@@ -447,6 +447,46 @@ def test_vrt_read_10(tmp_vsimem):
 
 
 ###############################################################################
+# Test histogram of a single source VRT that changes the source pixels
+
+
+def test_vrt_read_histogram_single_source(tmp_vsimem):
+
+    # resized
+    ds = gdal.Translate("", "data/byte.tif", format="VRT", width=1, height=1)
+    assert sum(ds.GetRasterBand(1).GetHistogram()) == 1
+
+    # source not covering the whole VRT
+    ds = gdal.BuildVRT(
+        "", "data/byte.tif", outputBounds=[440660, 3750060, 441980, 3751380]
+    )
+    assert sum(ds.GetRasterBand(1).GetHistogram()) == 22 * 22
+
+    # type changed
+    src_ds = gdal.GetDriverByName("GTiff").Create(
+        tmp_vsimem / "int16.tif", 1, 1, 1, gdal.GDT_Int16
+    )
+    src_ds.GetRasterBand(1).Fill(1000)
+    src_ds = None
+    ds = gdal.Translate(
+        "", tmp_vsimem / "int16.tif", format="VRT", outputType=gdal.GDT_Byte
+    )
+    assert ds.GetRasterBand(1).GetHistogram()[255] == 1
+
+    # nodata on the VRT band
+    ds = gdal.Translate("", "data/byte.tif", format="VRT", noData=107)
+    assert ds.GetRasterBand(1).GetHistogram()[107] == 0
+
+    # nodata on the source
+    ds = gdal.BuildVRT("", "data/byte.tif", srcNodata=107, VRTNodata="None")
+    assert ds.GetRasterBand(1).GetHistogram()[107] == 0
+
+    # source alpha band not in the VRT
+    ds = gdal.Translate("", "data/rgba.tif", format="VRT", bandList=[1])
+    assert sum(ds.GetRasterBand(1).GetHistogram()) == 400
+
+
+###############################################################################
 # Test resolving files from a symlinked vrt using relativeToVRT with an absolute symlink
 
 
