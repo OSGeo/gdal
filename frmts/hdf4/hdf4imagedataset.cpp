@@ -3551,6 +3551,15 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
+    if (poDS->nBandCount &&
+        (poDS->nRasterXSize <= 0 || poDS->nRasterYSize <= 0))
+    {
+        CPLReleaseMutex(hHDF4Mutex);
+        delete poDS;
+        CPLAcquireMutex(hHDF4Mutex, 1000.0);
+        return nullptr;
+    }
+
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */

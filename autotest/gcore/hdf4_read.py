@@ -605,7 +605,15 @@ def test_hdf4_gcp_nodata():
         "data/hdf4/issue_14379.he4",
         "data/hdf4/issue_14398.he4",
         "data/hdf4/issue_14399.he4",
+        "data/hdf4/issue_15575.he4",
+        "data/hdf4/issue_15576.he4",
         "data/hdf4/issue_15577.he4",
+        "data/hdf4/issue_15578.he4",
+        "data/hdf4/issue_15579.he4",
+        "data/hdf4/issue_15580.he4",
+        "data/hdf4/issue_15581.he4",
+        "data/hdf4/issue_15582.he4",
+        "data/hdf4/issue_15583.he4",
     ],
 )
 def test_hdf4_gh_crashes(filename):
@@ -614,4 +622,6 @@ def test_hdf4_gh_crashes(filename):
         pytest.skip()
 
     with gdaltest.disable_exceptions(), gdal.quiet_errors():
-        gdal.Open(filename)
+        ds = gdal.Open(filename)
+        if ds and ds.RasterCount:
+            ds.GetRasterBand(1).Checksum()
