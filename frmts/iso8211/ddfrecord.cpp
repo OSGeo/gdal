@@ -1851,7 +1851,8 @@ void DDFRecord::ResetDirectory()
         ++iField;
     }
 
-    osData[nEntrySize * GetFieldCount()] = DDF_FIELD_TERMINATOR;
+    osData[static_cast<size_t>(nEntrySize) * GetFieldCount()] =
+        DDF_FIELD_TERMINATOR;
 }
 
 /************************************************************************/
