@@ -2217,14 +2217,21 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         }
 
         iDataSize = GetDataTypeSize(iWrkNumType);
-        if (strstr(papszGeolocations[i], "Latitude"))
+        if (iDataSize == 0 || nXPoints <= 0 || nYPoints <= 0 ||
+            nXPoints > INT_MAX / nYPoints ||
+            nXPoints * nYPoints > INT_MAX / iDataSize)
+        {
+            CPLDebug("HDF4Image", "Invalid dims for geolocation field %s",
+                     papszGeolocations[i]);
+        }
+        else if (strstr(papszGeolocations[i], "Latitude"))
         {
             iLatDim = i;
             nLatCount = nXPoints * nYPoints;
-            pLat = CPLMalloc(nLatCount * iDataSize);
-            if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
-                            nullptr, static_cast<VOIDP>(pLat),
-                            nLatCount * iDataSize) < 0)
+            pLat = VSI_MALLOC_VERBOSE(nLatCount * iDataSize);
+            if (!pLat || SWreadfield(hSW, papszGeolocations[i], nullptr,
+                                     nullptr, nullptr, static_cast<VOIDP>(pLat),
+                                     nLatCount * iDataSize) < 0)
             {
                 CPLDebug("HDF4Image", "Can't read geolocation field %s",
                          papszGeolocations[i]);
@@ -2244,8 +2251,9 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         {
             iLongDim = i;
             nLongCount = nXPoints * nYPoints;
-            pLong = CPLMalloc(nLongCount * iDataSize);
-            if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
+            pLong = VSI_MALLOC_VERBOSE(nLongCount * iDataSize);
+            if (!pLong ||
+                SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
                             nullptr, static_cast<VOIDP>(pLong),
                             nLongCount * iDataSize) < 0)
             {
@@ -2596,11 +2604,6 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         /*      Cleanup */
         /* --------------------------------------------------------------------
          */
-        CPLFree(pLatticeX);
-        CPLFree(pLatticeY);
-        CPLFree(pLat);
-        CPLFree(pLong);
-
         if (iGCPStepX == 0)
         {
             m_oGCPSRS.Clear();
@@ -2610,6 +2613,10 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
     /* -------------------------------------------------------------------- */
     /*      Cleanup                                                         */
     /* -------------------------------------------------------------------- */
+    CPLFree(pLat);
+    CPLFree(pLong);
+    CPLFree(pLatticeX);
+    CPLFree(pLatticeY);
     CPLFree(paiOffset);
     CPLFree(paiIncrement);
     CPLFree(pszGeoList);
@@ -3510,12 +3517,6 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
     }
 
-    poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
-    if (poDS->iYDim >= 0)
-        poDS->nRasterYSize = poDS->aiDimSizes[poDS->iYDim];
-    else
-        poDS->nRasterYSize = 1;
-
     if (poDS->iSubdatasetType == H4ST_HYPERION_L1)
     {
         // XXX: Hyperion SDSs has Height x Bands x Width dimensions scheme
@@ -3530,6 +3531,23 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             poDS->nBandCount = poDS->aiDimSizes[0];
             poDS->nRasterXSize = poDS->aiDimSizes[1];
             poDS->nRasterYSize = 1;
+        }
+    }
+    else
+    {
+        if (poDS->iXDim >= 0)
+            poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
+
+        if (poDS->iYDim >= 0)
+            poDS->nRasterYSize = poDS->aiDimSizes[poDS->iYDim];
+        else if (poDS->iRank == 1)
+            poDS->nRasterYSize = 1;
+        else
+        {
+            CPLReleaseMutex(hHDF4Mutex);
+            delete poDS;
+            CPLAcquireMutex(hHDF4Mutex, 1000.0);
+            return nullptr;
         }
     }
 

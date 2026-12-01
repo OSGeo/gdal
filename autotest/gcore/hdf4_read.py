@@ -605,6 +605,7 @@ def test_hdf4_gcp_nodata():
         "data/hdf4/issue_14379.he4",
         "data/hdf4/issue_14398.he4",
         "data/hdf4/issue_14399.he4",
+        "data/hdf4/issue_15577.he4",
     ],
 )
 def test_hdf4_gh_crashes(filename):
