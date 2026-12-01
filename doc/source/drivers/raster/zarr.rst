@@ -198,7 +198,7 @@ A full-feature build will show:
         BLOSC_COMPRESSORS=blosclz,lz4,lz4hc,snappy,zlib,zstd
 
 For Zarr V3, the ``numcodecs.zlib`` compressor and ``numcodecs.shuffle`` filter,
-as written by zarr-python, are also supported (GDAL >= 3.14).
+as written by ``zarr-python``, are also supported (GDAL >= 3.14).
 
 
 For specific uses, it is also possible to register at run-time extra compressors
