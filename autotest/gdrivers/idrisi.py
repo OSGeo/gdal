@@ -16,6 +16,8 @@ import shutil
 
 import gdaltest
 
+from osgeo import gdal
+
 ###############################################################################
 # Read test of byte file.
 
@@ -78,3 +80,12 @@ def test_idrisi_4(tmp_path):
     tst.testCreateCopy(
         check_gt=1, check_srs=1, new_filename=tmp_path / "rgbsmall_cc.rst", vsimem=1
     )
+
+
+###############################################################################
+#
+
+
+def test_idrisi_gh_15280():
+
+    gdal.Open("data/rst/crash_gh_15280.rst")
