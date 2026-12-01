@@ -69,6 +69,11 @@ It is also possible to request the driver to handle SQL commands with
 :ref:`OGR SQL <ogr_sql_dialect>` engine, by passing **"OGRSQL"**
 string to the ExecuteSQL() method, as name of the SQL dialect.
 
+To control the character set used by the OCI client for string data 
+exchanged with Oracle, set the NLS_LANG environment variable. Its value 
+has the form language_territory.character_set.
+For example, set AMERICAN_AMERICA.UTF8 for Oracle’s UTF8 client character set.
+
 Caveats
 -------
 
