@@ -1434,10 +1434,18 @@ GetCSLStringAsHashTable(JNIEnv *jenv, char **stringarray, bool bFreeCSL ) {
   }
 }
 
-%typemap(freearg) (char **argout)
+%fragment("CheckPointer","header")
+%{
+static inline bool CheckPointer(void* ptr)
+{
+    return ptr != NULL;
+}
+%}
+
+%typemap(freearg, fragment="CheckPointer") (char **argout)
 {
   /* %typemap(freearg) (char **argout) */
-  if($1) {
+  if(CheckPointer($1)) {
     CPLFree((void *) argout$argnum);
   }
 }
@@ -1473,10 +1481,10 @@ GetCSLStringAsHashTable(JNIEnv *jenv, char **stringarray, bool bFreeCSL ) {
   jenv->SetDoubleArrayRegion($input, (jsize)0, (jsize)$dim0, *$1);
 }
 
-%typemap(freearg) (double *argout[ANY])
+%typemap(freearg, fragment="CheckPointer") (double *argout[ANY])
 {
   /* %typemap(freearg) (double *argout[ANY]) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 
 %typemap(jni) (double *argout[ANY]) "jdoubleArray"
@@ -2191,10 +2199,10 @@ DEFINE_BOOLEAN_FUNC_ARRAY_IN(double, jdouble, GetDoubleArrayElements, ReleaseDou
   *(jintArray *)&jresult = intArray;
 }
 
-%typemap(freearg) (int* pnCountOut, int** outErrorCodes)
+%typemap(freearg, fragment = "CheckPointer") (int* pnCountOut, int** outErrorCodes)
 {
   /* %typemap(freearg) (int* pnCountOut, int** outErrorCodes) */
-  if ( $2 ) VSIFree(*($2));
+  if ( CheckPointer($2) ) VSIFree(*($2));
 }
 
 %typemap(jni) (int* pnCountOut, int** outErrorCodes) "jintArray"
@@ -2291,11 +2299,11 @@ DEFINE_BOOLEAN_FUNC_ARRAY_IN(double, jdouble, GetDoubleArrayElements, ReleaseDou
   }
 }
 
-%typemap(freearg) (int* pnCount, double** ppadfXY, double** ppadfZ)
+%typemap(freearg, fragment = "CheckPointer") (int* pnCount, double** ppadfXY, double** ppadfZ)
 {
     /* %typemap(freearg) (int* pnCount, double** ppadfXY, double** ppadfZ) */
-    if ( $2 ) VSIFree(*$2);
-    if ( $3 ) VSIFree(*$3);
+    if ( CheckPointer($2) ) VSIFree(*$2);
+    if ( CheckPointer($3) ) VSIFree(*$3);
 }
 
 %typemap(argout) (retGetPoints*)
@@ -2594,10 +2602,10 @@ DEFINE_BOOLEAN_FUNC_ARRAY_IN(double, jdouble, GetDoubleArrayElements, ReleaseDou
   }
 }
 
-%typemap(freearg) OGRCodedValue*
+%typemap(freearg, fragment = "CheckPointer") OGRCodedValue*
 {
   /* %typemap(freearg) OGRCodedValue* */
-  if( $1 )
+  if( CheckPointer($1) )
   {
       for( size_t i = 0; ($1)[i].pszCode != NULL; ++i )
       {

@@ -21,6 +21,14 @@
  */
 %include "typemaps.i"
 
+%fragment("CheckPointer","header")
+%{
+static inline bool CheckPointer(void* ptr)
+{
+    return ptr != NULL;
+}
+%}
+
 %typemap(out) VSI_RETVAL
 {
   /* %typemap(out) VSI_RETVAL */
@@ -335,10 +343,10 @@ CreateTupleFromDoubleArray( const double *first, size_t size ) {
   $result = SWIG_Python_AppendOutput($result,out);
 %#endif
 }
-%typemap(freearg) (double *argout[ANY])
+%typemap(freearg, fragment = "CheckPointer") (double *argout[ANY])
 {
   /* %typemap(freearg) (double *argout[ANY]) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 %typemap(in) (double argin[ANY]) (double argin[$dim0])
 {
@@ -710,10 +718,10 @@ CreateCDoubleListFromSequence( PyObject* pySeq, int* pnSize ) {
   Py_XDECREF($result);
   $result = PyByteArray_FromStringAndSize( *$2, *$1 );
 }
-%typemap(freearg) (int *nLen, char **pBuf )
+%typemap(freearg, fragment="CheckPointer") (int *nLen, char **pBuf )
 {
   /* %typemap(freearg) (int *nLen, char **pBuf ) */
-  if ( $2 ) VSIFree( *$2 );
+  if ( CheckPointer($2) ) VSIFree( *$2 );
 }
 
 %typemap(in,numinputs=0) (size_t *nLen, char **pBuf ) ( size_t nLen = 0, char *pBuf = 0 )
@@ -734,10 +742,10 @@ CreateCDoubleListFromSequence( PyObject* pySeq, int* pnSize ) {
       Py_INCREF(Py_None);
   }
 }
-%typemap(freearg) (size_t *nLen, char **pBuf )
+%typemap(freearg, fragment="CheckPointer") (size_t *nLen, char **pBuf )
 {
   /* %typemap(freearg) (size_t *nLen, char **pBuf ) */
-  if ( $2 ) VSIFree( *$2 );
+  if ( CheckPointer($2) ) VSIFree( *$2 );
 }
 
 
@@ -1568,10 +1576,10 @@ static PyObject* CSLToList( char** stringarray, bool *pbErr )
   $result = SWIG_Python_AppendOutput($result,o);
 %#endif
 }
-%typemap(freearg) (char **argout)
+%typemap(freearg, fragment = "CheckPointer") (char **argout)
 {
   /* %typemap(freearg) (char **argout) */
-  if ( $1 && *$1 )
+  if ( CheckPointer($1) )
     CPLFree( *$1 );
 }
 
@@ -2524,11 +2532,11 @@ DecomposeSequenceOf4DCoordinates( PyObject *seq, int nCount, double *x, double *
   }
 }
 
-%typemap(freearg)  (int* pnCount, double** ppadfXY, double** ppadfZ)
+%typemap(freearg, fragment="CheckPointer")  (int* pnCount, double** ppadfXY, double** ppadfZ)
 {
     /* %typemap(freearg)  (int* pnCount, double** ppadfXY, double** ppadfZ) */
-    if ( $2 ) VSIFree(*$2);
-    if ( $3 ) VSIFree(*$3);
+    if ( CheckPointer($2) ) VSIFree(*$2);
+    if ( CheckPointer($3) ) VSIFree(*$3);
 }
 
 %typemap(in) (GDALDataType eType)
@@ -2804,11 +2812,11 @@ DecomposeSequenceOf4DCoordinates( PyObject *seq, int nCount, double *x, double *
     }
 }
 
-%typemap(freearg) (OSRSpatialReferenceShadow*** matches = NULL, int* nvalues = NULL, int** confidence_values = NULL)
+%typemap(freearg, fragment="CheckPointer") (OSRSpatialReferenceShadow*** matches = NULL, int* nvalues = NULL, int** confidence_values = NULL)
 {
     /* %typemap(freearg) (OOSRSpatialReferenceShadow***, int* nvalues, int** confidence_values)  */
-    if ( $1 ) OSRFreeSRSArray( *($1) );
-    if ( $3 ) CPLFree( *($3) );
+    if ( CheckPointer($1) ) OSRFreeSRSArray( *($1) );
+    if ( CheckPointer($3) ) CPLFree( *($3) );
 }
 
 /*
@@ -3028,10 +3036,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   }
 }
 
-%typemap(freearg) (GUIntBig** pvals, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (GUIntBig** pvals, size_t* pnCount)
 {
   /* %typemap(freearg) (GUIntBig** pvals, size_t* pnCount) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 
 /*
@@ -3051,10 +3059,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   $result = list;
 }
 
-%typemap(freearg) (int** pvals, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (int** pvals, size_t* pnCount)
 {
   /* %typemap(freearg) (int** pvals, size_t* pnCount) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 
 /*
@@ -3074,10 +3082,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   $result = list;
 }
 
-%typemap(freearg) (long long** pvals, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (long long** pvals, size_t* pnCount)
 {
   /* %typemap(freearg) (long long** pvals, size_t* pnCount) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 
 /*
@@ -3097,10 +3105,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   $result = list;
 }
 
-%typemap(freearg) (double** pvals, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (double** pvals, size_t* pnCount)
 {
   /* %typemap(freearg) (double** pvals, size_t* pnCount) */
-  if ( $1 ) CPLFree(*$1);
+  if ( CheckPointer($1) ) CPLFree(*$1);
 }
 
 /*
@@ -3418,10 +3426,10 @@ OBJECT_LIST_INPUT(GDALEDTComponentHS)
   }
 }
 
-%typemap(freearg)  (OGRGeometryTypeCounter** ppRet, int* pnEntryCount)
+%typemap(freearg, fragment="CheckPointer")  (OGRGeometryTypeCounter** ppRet, int* pnEntryCount)
 {
     /* %typemap(freearg)  (OGRGeometryTypeCounter** ppRet, int* pnEntryCount) */
-    if ( $1 ) VSIFree(*$1);
+    if ( CheckPointer($1) ) VSIFree(*$1);
 }
 
 /***************************************************
