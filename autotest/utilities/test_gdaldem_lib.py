@@ -913,6 +913,27 @@ def test_gdaldem_lib_dict_arguments():
 
 
 ###############################################################################
+# Test aspect with non-square pixels
+
+
+@pytest.mark.parametrize("alg", ["Horn", "ZevenbergenThorne"])
+def test_gdaldem_lib_aspect_non_square_pixels(alg):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 3, 3, 1, gdal.GDT_Float32)
+    src_ds.SetGeoTransform([0, 10, 0, 0, 0, -20])
+    # z = X + Y: the surface faces south-west
+    src_ds.GetRasterBand(1).WriteRaster(
+        0,
+        0,
+        3,
+        3,
+        struct.pack("f" * 9, *[10 * c - 20 * r for r in range(3) for c in range(3)]),
+    )
+    ds = gdal.DEMProcessing("", src_ds, "aspect", format="MEM", alg=alg)
+    assert struct.unpack("f", ds.ReadRaster(1, 1, 1, 1))[0] == pytest.approx(225)
+
+
+###############################################################################
 
 
 def flipped_ds():

@@ -25,12 +25,12 @@ def get_alg():
 @pytest.mark.parametrize(
     "options,checksum",
     [
-        ({}, 63997),
-        ({"gradient-alg": "ZevenbergenThorne"}, 59218),
-        ({"gradient-alg": "ZevenbergenThorne", "no-edges": True}, 50539),
-        ({"zero-for-flat": True}, 53663),
-        ({"convention": "trigonometric-angle"}, 63627),
-        ({"no-edges": True}, 54885),
+        ({}, 65150),
+        ({"gradient-alg": "ZevenbergenThorne"}, 59772),
+        ({"gradient-alg": "ZevenbergenThorne", "no-edges": True}, 50800),
+        ({"zero-for-flat": True}, 54816),
+        ({"convention": "trigonometric-angle"}, 62998),
+        ({"no-edges": True}, 56083),
     ],
 )
 def test_gdalalg_raster_aspect(options, checksum):
@@ -60,7 +60,7 @@ def test_gdalalg_raster_aspect_band():
     alg["output-format"] = "MEM"
     assert alg.Run()
     out_ds = alg["output"].GetDataset()
-    assert out_ds.GetRasterBand(1).Checksum() == 63997
+    assert out_ds.GetRasterBand(1).Checksum() == 65150
 
 
 @pytest.mark.require_driver("GDALG")
@@ -74,7 +74,7 @@ def test_gdalalg_raster_aspect_gdalg(tmp_vsimem):
     assert alg.Run()
     assert alg.Finalize()
     with gdal.Open(out_filename) as ds:
-        assert ds.GetRasterBand(1).Checksum() == 63997
+        assert ds.GetRasterBand(1).Checksum() == 65150
 
 
 def test_gdalalg_raster_aspect_vrt_output_from_format():
