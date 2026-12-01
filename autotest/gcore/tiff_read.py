@@ -5817,6 +5817,25 @@ def test_tiff_read_multithreaded_read_missing_tilebytecounts_and_offsets():
 
 
 ###############################################################################
+# Test bugfix for https://github.com/OSGeo/gdal/issues/15544
+
+
+@gdaltest.enable_exceptions()
+def test_tiff_read_rgba_small_uncompressed_tile(tmp_vsimem):
+    if not check_libtiff_internal_or_at_least(4, 7, 3):
+        pytest.skip()
+
+    gdal.GetDriverByName("GTiff").CreateCopy(
+        tmp_vsimem / "test.tif",
+        gdal.Open("data/byte.tif"),
+        options=["TILED=YES", "BLOCKXSIZE=16", "BLOCKYSIZE=32"],
+    )
+    with gdal.config_option("GTIFF_FORCE_RGBA", "YES"):
+        ds = gdal.Open(tmp_vsimem / "test.tif")
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+
+###############################################################################
 # Test reading GeoTIFF file with a ENVI .hdr sidecar
 
 
