@@ -100,11 +100,11 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
 
         if (key.nGeometryType == RECORD_NAME_POINT)
         {
-            const int nRRID =
-                poRecord->GetIntSubfield(SPAS_FIELD, 0, RRID_SUBFIELD, 0);
+            const uint32_t nRRID =
+                poRecord->GetUIntSubfield(SPAS_FIELD, 0, RRID_SUBFIELD, 0);
             const auto poGeomRecord = m_oPointRecordIndex.FindRecord(nRRID);
             if (!poGeomRecord && !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                     "Record index %d of FRID: Point of id %d "
+                                     "Record index %d of FRID: Point of id %u "
                                      "does not exist",
                                      iRecord, nRRID)))
             {
@@ -125,13 +125,13 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
         }
         else if (key.nGeometryType == RECORD_NAME_MULTIPOINT)
         {
-            const int nRRID =
-                poRecord->GetIntSubfield(SPAS_FIELD, 0, RRID_SUBFIELD, 0);
+            const uint32_t nRRID =
+                poRecord->GetUIntSubfield(SPAS_FIELD, 0, RRID_SUBFIELD, 0);
             const auto poGeomRecord =
                 m_oMultiPointRecordIndex.FindRecord(nRRID);
             if (!poGeomRecord &&
                 !EMIT_ERROR_OR_WARNING(
-                    CPLSPrintf("Record index %d of FRID: MultiPoint of id %d "
+                    CPLSPrintf("Record index %d of FRID: MultiPoint of id %u "
                                "does not exist",
                                iRecord, nRRID)))
             {
@@ -344,7 +344,11 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
              {OGR_FIELD_NAME_RECORD_ID, OGR_FIELD_NAME_RECORD_VERSION,
               OGR_FIELD_NAME_AGEN, OGR_FIELD_NAME_FIDN, OGR_FIELD_NAME_FIDS})
         {
-            OGRFieldDefn oFieldDefn(pszOGRFieldName, OFTInteger);
+            OGRFieldDefn oFieldDefn(
+                pszOGRFieldName, (pszOGRFieldName == OGR_FIELD_NAME_RECORD_ID ||
+                                  pszOGRFieldName == OGR_FIELD_NAME_FIDN)
+                                     ? OFTInteger64
+                                     : OFTInteger);
             poFDefn->AddFieldDefn(&oFieldDefn);
         }
 
@@ -366,8 +370,8 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
             for (const char *pszOGRFieldName :
                  {OGR_FIELD_NAME_GEOMETRY_RECORD_ID})
             {
-                OGRFieldDefn oFieldDefn(pszOGRFieldName,
-                                        bList ? OFTIntegerList : OFTInteger);
+                OGRFieldDefn oFieldDefn(
+                    pszOGRFieldName, bList ? OFTInteger64List : OFTInteger64);
                 poFDefn->AddFieldDefn(&oFieldDefn);
             }
             if (eGeomType == wkbLineString || eGeomType == wkbMultiLineString)
@@ -451,9 +455,9 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
 
         for (int nRecordIdx : def.anRecordIdx)
         {
-            const int nRCID =
+            const uint32_t nRCID =
                 m_oFeatureTypeRecordIndex.GetByIndex(nRecordIdx)
-                    ->GetIntSubfield(FRID_FIELD, 0, RCID_SUBFIELD, 0);
+                    ->GetUIntSubfield(FRID_FIELD, 0, RCID_SUBFIELD, 0);
             m_oMapFeatureTypeIdToFDefn[nRCID] = poFDefn.get();
         }
 
@@ -551,7 +555,7 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
 {
     // Process geometry (several spatial association per feature possible)
     CPLStringList aosLayerNames, aosOrientations;
-    std::vector<int> anRRID, anSMIN, anSMAX;
+    std::vector<GIntBig> anRRID, anSMIN, anSMAX;
     std::unique_ptr<OGRGeometryCollection> poMultiGeom;
 
     const auto apoSPASFields = poRecord->GetFields(SPAS_FIELD);
@@ -566,6 +570,13 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
             {
                 return poRecord->GetIntSubfield(poSPASField, pszSubFieldName,
                                                 iSPAS);
+            };
+
+            const auto GetUIntSubfield =
+                [poRecord, poSPASField, iSPAS](const char *pszSubFieldName)
+            {
+                return poRecord->GetUIntSubfield(poSPASField, pszSubFieldName,
+                                                 iSPAS);
             };
 
             const std::string osErrorContext =
@@ -585,7 +596,7 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
 
             const RecordName nRRNM = GetIntSubfield(RRNM_SUBFIELD);
 
-            const int nRRID = GetIntSubfield(RRID_SUBFIELD);
+            const uint32_t nRRID = GetUIntSubfield(RRID_SUBFIELD);
 
             const int nORNT = GetIntSubfield(ORNT_SUBFIELD);
 
@@ -759,9 +770,9 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
             {
                 anRRID.push_back(nRRID);
 
-                anSMIN.push_back(GetIntSubfield(SMIN_SUBFIELD));
+                anSMIN.push_back(GetUIntSubfield(SMIN_SUBFIELD));
 
-                anSMAX.push_back(GetIntSubfield(SMAX_SUBFIELD));
+                anSMAX.push_back(GetUIntSubfield(SMAX_SUBFIELD));
             }
         }
     }
@@ -787,15 +798,17 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
             }
             oFeature.SetField(OGR_FIELD_NAME_GEOMETRY_RECORD_ID,
                               static_cast<int>(anRRID.size()), anRRID.data());
-            if (std::find_if(anSMIN.begin(), anSMIN.end(),
-                             [](int x) { return x > 0; }) != anSMIN.end())
+            if (std::find_if(anSMIN.begin(), anSMIN.end(), [](GIntBig x)
+                             { return x > 0 && x != UINT32_MAX; }) !=
+                anSMIN.end())
             {
                 oFeature.SetField(OGR_FIELD_NAME_SMIN,
                                   static_cast<int>(anSMIN.size()),
                                   anSMIN.data());
             }
-            if (std::find_if(anSMAX.begin(), anSMAX.end(),
-                             [](int x) { return x > 0; }) != anSMAX.end())
+            if (std::find_if(anSMAX.begin(), anSMAX.end(), [](GIntBig x)
+                             { return x > 0 && x != UINT32_MAX; }) !=
+                anSMAX.end())
             {
                 oFeature.SetField(OGR_FIELD_NAME_SMAX,
                                   static_cast<int>(anSMAX.size()),
@@ -812,9 +825,9 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
                 oFeature.SetField(OGR_FIELD_NAME_GEOMETRY_ORIENTATION,
                                   aosOrientations[0]);
             }
-            if (anSMIN[0] > 0)
+            if (anSMIN[0] > 0 && anSMIN[0] != UINT32_MAX)
                 oFeature.SetField(OGR_FIELD_NAME_SMIN, anSMIN[0]);
-            if (anSMAX[0] > 0)
+            if (anSMAX[0] > 0 && anSMAX[0] != UINT32_MAX)
                 oFeature.SetField(OGR_FIELD_NAME_SMAX, anSMAX[0]);
         }
     }
@@ -834,7 +847,7 @@ bool OGRS101Reader::FillFeatureTypeMask(const DDFRecord *poRecord, int iRecord,
 {
     std::unique_ptr<OGRGeometryCollection> poMultiGeom;
 
-    std::vector<int> anRRID;
+    std::vector<GIntBig> anRRID;
     CPLStringList aosLayerNames;
     CPLStringList aosMaskIndicators;
 
@@ -855,6 +868,13 @@ bool OGRS101Reader::FillFeatureTypeMask(const DDFRecord *poRecord, int iRecord,
             {
                 return poRecord->GetIntSubfield(poMASKField, pszSubFieldName,
                                                 iMASK);
+            };
+
+            const auto GetUIntSubfield =
+                [poRecord, poMASKField, iMASK](const char *pszSubFieldName)
+            {
+                return poRecord->GetUIntSubfield(poMASKField, pszSubFieldName,
+                                                 iMASK);
             };
 
             const std::string osErrorContext =
@@ -896,7 +916,7 @@ bool OGRS101Reader::FillFeatureTypeMask(const DDFRecord *poRecord, int iRecord,
                 aosMaskIndicators.push_back(CPLSPrintf("unknown%d", nMIND));
             }
 
-            const int nRRID = GetIntSubfield(RRID_SUBFIELD);
+            const uint32_t nRRID = GetUIntSubfield(RRID_SUBFIELD);
             anRRID.push_back(nRRID);
 
             const RecordName nRRNM = GetIntSubfield(RRNM_SUBFIELD);
@@ -1001,9 +1021,9 @@ bool OGRS101Reader::FillFeatureFeatureType(const DDFRecordIndex &oIndex,
             poRecord->GetIntSubfield(poFOIDField, AGEN_SUBFIELD, 0);
         oFeature.SetField(OGR_FIELD_NAME_AGEN, nAGEN);
 
-        const int nFIDN =
-            poRecord->GetIntSubfield(poFOIDField, FIDN_SUBFIELD, 0);
-        oFeature.SetField(OGR_FIELD_NAME_FIDN, nFIDN);
+        const uint32_t nFIDN =
+            poRecord->GetUIntSubfield(poFOIDField, FIDN_SUBFIELD, 0);
+        oFeature.SetField(OGR_FIELD_NAME_FIDN, static_cast<GIntBig>(nFIDN));
 
         const int nFIDS =
             poRecord->GetIntSubfield(poFOIDField, FIDS_SUBFIELD, 0);
@@ -1045,8 +1065,8 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     // Deal with FOID field updates
     if (const auto poFOIDFieldUpdate = poUpdateRecord->FindField(FOID_FIELD))
@@ -1055,7 +1075,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
         if (!poFOIDFieldTarget)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: missing FOID field in "
+                "%s, RCNM=%d, RCID=%u: missing FOID field in "
                 "target record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }
@@ -1077,7 +1097,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
         struct SPASField
         {
             int RRNM = 0;
-            int RRID = 0;
+            uint32_t RRID = 0;
             int ORNT = 0;
             int SMIN = 0;
             int SMAX = 0;
@@ -1088,7 +1108,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
             {
                 SPASField f;
                 f.RRNM = poRecord->GetIntSubfield(poField, RRNM_SUBFIELD, i);
-                f.RRID = poRecord->GetIntSubfield(poField, RRID_SUBFIELD, i);
+                f.RRID = poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, i);
                 f.ORNT = poRecord->GetIntSubfield(poField, ORNT_SUBFIELD, i);
                 f.SMIN = poRecord->GetIntSubfield(poField, SMIN_SUBFIELD, i);
                 f.SMAX = poRecord->GetIntSubfield(poField, SMAX_SUBFIELD, i);
@@ -1138,8 +1158,8 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
                     }
                     if (!bMatchFound &&
                         !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                            "%s, RCNM=%d, RCID=%d, SPAS iSubField=%d: update "
-                            "field references RRNM=%d, RRID=%d which does not "
+                            "%s, RCNM=%d, RCID=%u, SPAS iSubField=%d: update "
+                            "field references RRNM=%d, RRID=%u which does not "
                             "exist in initial or previous update",
                             m_osFilename.c_str(), static_cast<int>(nRCNM),
                             nRCID, i, updateFld.RRNM, updateFld.RRID)))
@@ -1148,7 +1168,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
                     }
                 }
                 else if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                             "%s, RCNM=%d, RCID=%d, SPAS iSubField=%d: invalid "
+                             "%s, RCNM=%d, RCID=%u, SPAS iSubField=%d: invalid "
                              "SAUI=%d",
                              m_osFilename.c_str(), static_cast<int>(nRCNM),
                              nRCID, i, updateFld.SAUI)))
@@ -1180,8 +1200,10 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
             {
                 poTargetRecord->SetIntSubfield(SPAS_FIELD, 0, RRNM_SUBFIELD, i,
                                                asSPASFields[i].RRNM);
+                int32_t nRRID;
+                memcpy(&nRRID, &(asSPASFields[i].RRID), sizeof(nRRID));
                 poTargetRecord->SetIntSubfield(SPAS_FIELD, 0, RRID_SUBFIELD, i,
-                                               asSPASFields[i].RRID);
+                                               nRRID);
                 poTargetRecord->SetIntSubfield(SPAS_FIELD, 0, ORNT_SUBFIELD, i,
                                                asSPASFields[i].ORNT);
                 poTargetRecord->SetIntSubfield(SPAS_FIELD, 0, SMIN_SUBFIELD, i,
@@ -1201,7 +1223,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
         struct MASKField
         {
             int RRNM = 0;
-            int RRID = 0;
+            uint32_t RRID = 0;
             int MIND = 0;
             int MUIN = 0;
 
@@ -1210,7 +1232,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
             {
                 MASKField f;
                 f.RRNM = poRecord->GetIntSubfield(poField, RRNM_SUBFIELD, i);
-                f.RRID = poRecord->GetIntSubfield(poField, RRID_SUBFIELD, i);
+                f.RRID = poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, i);
                 f.MIND = poRecord->GetIntSubfield(poField, MIND_SUBFIELD, i);
                 f.MUIN = poRecord->GetIntSubfield(poField, MUIN_SUBFIELD, i);
                 return f;
@@ -1258,8 +1280,8 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
                     }
                     if (!bMatchFound &&
                         !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                            "%s, RCNM=%d, RCID=%d, MASK iSubField=%d: update "
-                            "field references RRNM=%d, RRID=%d which does not "
+                            "%s, RCNM=%d, RCID=%u, MASK iSubField=%d: update "
+                            "field references RRNM=%d, RRID=%u which does not "
                             "exist in initial or previous update",
                             m_osFilename.c_str(), static_cast<int>(nRCNM),
                             nRCID, i, updateFld.RRNM, updateFld.RRID)))
@@ -1268,7 +1290,7 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
                     }
                 }
                 else if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                             "%s, RCNM=%d, RCID=%d, MASK iSubField=%d: invalid "
+                             "%s, RCNM=%d, RCID=%u, MASK iSubField=%d: invalid "
                              "MUIN=%d",
                              m_osFilename.c_str(), static_cast<int>(nRCNM),
                              nRCID, i, updateFld.MUIN)))
@@ -1300,8 +1322,10 @@ bool OGRS101Reader::ProcessUpdateRecordFeatureType(
             {
                 poTargetRecord->SetIntSubfield(MASK_FIELD, 0, RRNM_SUBFIELD, i,
                                                asMASKFields[i].RRNM);
+                int32_t nRRID;
+                memcpy(&nRRID, &(asMASKFields[i].RRID), sizeof(nRRID));
                 poTargetRecord->SetIntSubfield(MASK_FIELD, 0, RRID_SUBFIELD, i,
-                                               asMASKFields[i].RRID);
+                                               nRRID);
                 poTargetRecord->SetIntSubfield(MASK_FIELD, 0, MIND_SUBFIELD, i,
                                                asMASKFields[i].MIND);
                 poTargetRecord->SetIntSubfield(MASK_FIELD, 0, MUIN_SUBFIELD, i,

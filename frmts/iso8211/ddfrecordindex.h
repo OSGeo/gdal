@@ -27,7 +27,7 @@
 
 struct DDFIndexedRecord
 {
-    int nKey = 0;
+    int64_t nKey = 0;
     std::unique_ptr<DDFRecord> poRecord{};
     const void *pClientData = nullptr;
 };
@@ -36,7 +36,7 @@ class CPL_DLL DDFRecordIndex
 {
     mutable bool bSorted = false;
     mutable std::vector<DDFIndexedRecord> asRecords{};
-    std::map<int, DDFRecord *> oMapKeyToRecord{};
+    std::map<int64_t, DDFRecord *> oMapKeyToRecord{};
 
     void Sort() const;
 
@@ -49,10 +49,10 @@ class CPL_DLL DDFRecordIndex
     DDFRecordIndex();
     ~DDFRecordIndex();
 
-    void AddRecord(int nKey, std::unique_ptr<DDFRecord> poRecord);
-    bool RemoveRecord(int nKey);
+    void AddRecord(int64_t nKey, std::unique_ptr<DDFRecord> poRecord);
+    bool RemoveRecord(int64_t nKey);
 
-    DDFRecord *FindRecord(int nKey) const;
+    DDFRecord *FindRecord(int64_t nKey) const;
 
     void Clear();
 

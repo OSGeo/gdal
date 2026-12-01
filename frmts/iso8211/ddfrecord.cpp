@@ -847,7 +847,7 @@ DDFRecord::FindSubfieldDefn(const char *pszField, int iFieldIndex,
 /************************************************************************/
 
 /**
- * Fetch value of a subfield as an integer. This is a convenience
+ * Fetch value of a subfield as a signed integer. This is a convenience
  * function for fetching a subfield of a field within this record.
  *
  * @param poField The field containing the subfield.
@@ -910,7 +910,7 @@ int DDFRecord::GetIntSubfield(const DDFField *poField, const char *pszSubfield,
 /************************************************************************/
 
 /**
- * Fetch value of a subfield as an integer. This is a convenience
+ * Fetch value of a subfield as a signed integer. This is a convenience
  * function for fetching a subfield of a field within this record.
  *
  * @param pszField The name of the field containing the subfield.
@@ -939,6 +939,106 @@ int DDFRecord::GetIntSubfield(const char *pszField, int iFieldIndex,
     }
 
     return GetIntSubfield(poField, pszSubfield, iSubfieldIndex, pnSuccess);
+}
+
+/************************************************************************/
+/*                          GetUIntSubfield()                           */
+/************************************************************************/
+
+/**
+ * Fetch value of a subfield as a unsigned integer. This is a convenience
+ * function for fetching a subfield of a field within this record.
+ *
+ * @param poField The field containing the subfield.
+ * @param iSubfieldIndex The instance of this subfield within the record.
+ * Use zero for the first instance.
+ * @param pnSuccess Pointer to an int which will be set to TRUE if the fetch
+ * succeeds, or FALSE if it fails. Use NULL if you don't want to check
+ * success.
+ * @return The value of the subfield, or zero if it failed for some reason.
+ */
+
+uint32_t DDFRecord::GetUIntSubfield(const DDFField *poField,
+                                    const char *pszSubfield, int iSubfieldIndex,
+                                    int *pnSuccess) const
+
+{
+    int nDummyErr = FALSE;
+
+    if (pnSuccess == nullptr)
+        pnSuccess = &nDummyErr;
+
+    *pnSuccess = FALSE;
+
+    /* -------------------------------------------------------------------- */
+    /*      Get the subfield definition                                     */
+    /* -------------------------------------------------------------------- */
+    auto [poPartField, poSFDefn] =
+        FindSubfieldDefn(poField, pszSubfield, false);
+    if (poSFDefn == nullptr)
+        return 0;
+    if (poPartField)
+        poField = poPartField;
+
+    /* -------------------------------------------------------------------- */
+    /*      Get a pointer to the data.                                      */
+    /* -------------------------------------------------------------------- */
+    int nBytesRemaining;
+
+    const char *l_pachData =
+        poField->GetSubfieldData(poSFDefn, &nBytesRemaining, iSubfieldIndex);
+    if (l_pachData == nullptr)
+        return 0;
+
+    /* -------------------------------------------------------------------- */
+    /*      Return the extracted value.                                     */
+    /*                                                                      */
+    /*      Assume an error has occurred if no bytes are consumed.           */
+    /* -------------------------------------------------------------------- */
+    int nConsumedBytes = 0;
+    uint32_t nResult =
+        poSFDefn->ExtractIntData(l_pachData, nBytesRemaining, &nConsumedBytes);
+
+    if (nConsumedBytes > 0)
+        *pnSuccess = TRUE;
+
+    return nResult;
+}
+
+/************************************************************************/
+/*                          GetUIntSubfield()                           */
+/************************************************************************/
+
+/**
+ * Fetch value of a subfield as a unsigned integer. This is a convenience
+ * function for fetching a subfield of a field within this record.
+ *
+ * @param pszField The name of the field containing the subfield.
+ * @param iFieldIndex The instance of this field within the record. Use
+ * zero for the first instance of this field.
+ * @param pszSubfield The name of the subfield within the selected field.
+ * @param iSubfieldIndex The instance of this subfield within the record.
+ * Use zero for the first instance.
+ * @param pnSuccess Pointer to an int which will be set to TRUE if the fetch
+ * succeeds, or FALSE if it fails. Use NULL if you don't want to check
+ * success.
+ * @return The value of the subfield, or zero if it failed for some reason.
+ */
+
+uint32_t DDFRecord::GetUIntSubfield(const char *pszField, int iFieldIndex,
+                                    const char *pszSubfield, int iSubfieldIndex,
+                                    int *pnSuccess) const
+
+{
+    const DDFField *poField = FindField(pszField, iFieldIndex);
+    if (poField == nullptr)
+    {
+        if (pnSuccess)
+            *pnSuccess = FALSE;
+        return 0;
+    }
+
+    return GetUIntSubfield(poField, pszSubfield, iSubfieldIndex, pnSuccess);
 }
 
 /************************************************************************/

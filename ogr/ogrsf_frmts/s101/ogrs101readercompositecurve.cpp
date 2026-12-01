@@ -40,7 +40,7 @@ bool OGRS101Reader::CreateCompositeCurveFeatureDefn()
         m_poFeatureDefnCompositeCurve->GetGeomFieldDefn(0)
             ->SetCoordinatePrecision(m_coordinatePrecision);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             m_poFeatureDefnCompositeCurve->AddFieldDefn(&oFieldDefn);
         }
         {
@@ -64,19 +64,19 @@ bool OGRS101Reader::CreateCompositeCurveFeatureDefn()
 
 std::unique_ptr<OGRLineString>
 OGRS101Reader::ReadCompositeCurveGeometryInternal(
-    const DDFRecord *poRecord, int iRecord, int nRecordID,
+    const DDFRecord *poRecord, int iRecord, uint32_t nRecordID,
     const OGRSpatialReference *poSRS,
-    std::set<int> &oSetAlreadyVisitedCompositeCurveRecords) const
+    std::set<uint32_t> &oSetAlreadyVisitedCompositeCurveRecords) const
 {
-    if (nRecordID < 0)
-        nRecordID = poRecord->GetIntSubfield(CCID_FIELD, 0, RCID_SUBFIELD, 0);
+    if (nRecordID == UINT32_MAX)
+        nRecordID = poRecord->GetUIntSubfield(CCID_FIELD, 0, RCID_SUBFIELD, 0);
 
     const auto GetErrorContext = [iRecord, nRecordID]()
     {
         if (iRecord >= 0)
             return CPLSPrintf("Record index=%d of CCID", iRecord);
         else
-            return CPLSPrintf("Record ID=%d of CCID", nRecordID);
+            return CPLSPrintf("Record ID=%u of CCID", nRecordID);
     };
 
     // The spec mentions that a composite curve may only refer to
@@ -89,7 +89,7 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
     if (!oSetAlreadyVisitedCompositeCurveRecords.insert(nRecordID).second)
     {
         CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s: circular dependency on (RCNM=%d, RCID=%d) while "
+            "%s: circular dependency on (RCNM=%d, RCID=%u) while "
             "resolving composite curve geometry.",
             GetErrorContext(), static_cast<int>(RECORD_NAME_COMPOSITE_CURVE),
             nRecordID)));
@@ -115,6 +115,13 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
             {
                 return poRecord->GetIntSubfield(poCUCOField, pszSubFieldName,
                                                 iPart);
+            };
+
+            const auto GetUIntSubfield =
+                [poRecord, poCUCOField, iPart](const char *pszSubFieldName)
+            {
+                return poRecord->GetUIntSubfield(poCUCOField, pszSubFieldName,
+                                                 iPart);
             };
 
             const RecordName nRRNM = GetIntSubfield(RRNM_SUBFIELD);
@@ -148,7 +155,7 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
                 return nullptr;
             }
 
-            const int nRRID = GetIntSubfield(RRID_SUBFIELD);
+            const uint32_t nRRID = GetUIntSubfield(RRID_SUBFIELD);
             std::unique_ptr<OGRLineString> poCurvePart;
             if (nRRNM == RECORD_NAME_CURVE)
             {
@@ -157,7 +164,7 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
                 if (!poCurveRecord)
                 {
                     CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s: Value (RRNM=%d, RRID=%d) "
+                        "%s: Value (RRNM=%d, RRID=%u) "
                         "of instance %d of CUCO field does not point to an "
                         "existing record.",
                         GetErrorContext(), static_cast<int>(nRRNM), nRRID,
@@ -177,7 +184,7 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
                 if (!poCompositeCurveRecord)
                 {
                     CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "%s: Value (RRNM=%d, RRID=%d) "
+                        "%s: Value (RRNM=%d, RRID=%u) "
                         "of instance %d of CUCO field does not point to an "
                         "existing record.",
                         GetErrorContext(), static_cast<int>(nRRNM), nRRID,
@@ -200,7 +207,7 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
             if (nPointsPart == 0)
             {
                 CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "%s: Value (RRNM=%d, RRID=%d) "
+                    "%s: Value (RRNM=%d, RRID=%u) "
                     "%d instance of CUCO field points to an empty curve.",
                     GetErrorContext(), static_cast<int>(nRRNM), nRRID, iPart)));
                 return nullptr;
@@ -247,8 +254,8 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
                 {
                     CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
                         "%s: Value (RRNM=%d, "
-                        "RRID=%d) "
-                        "of curve instance %d extremity does not match "
+                        "RRID=%u) "
+                        "of curve instance %u extremity does not match "
                         "composite curve extremity.",
                         GetErrorContext(), static_cast<int>(nRRNM), nRRID,
                         iPart)));
@@ -263,10 +270,10 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
 }
 
 std::unique_ptr<OGRLineString> OGRS101Reader::ReadCompositeCurveGeometry(
-    const DDFRecord *poRecord, int iRecord, int nRecordID,
+    const DDFRecord *poRecord, int iRecord, uint32_t nRecordID,
     const OGRSpatialReference *poSRS) const
 {
-    std::set<int> oSetAlreadyVisitedCompositeCurveRecords;
+    std::set<uint32_t> oSetAlreadyVisitedCompositeCurveRecords;
     return ReadCompositeCurveGeometryInternal(
         poRecord, iRecord, nRecordID, poSRS,
         oSetAlreadyVisitedCompositeCurveRecords);
@@ -288,8 +295,9 @@ bool OGRS101Reader::FillFeatureCompositeCurve(const DDFRecordIndex &oIndex,
 
     const OGRSpatialReference *poSRS =
         oFeature.GetDefnRef()->GetGeomFieldDefn(0)->GetSpatialRef();
-    auto poCurve = ReadCompositeCurveGeometry(poRecord, iRecord,
-                                              /* nRecordID = */ -1, poSRS);
+    auto poCurve =
+        ReadCompositeCurveGeometry(poRecord, iRecord,
+                                   /* nRecordID = */ UINT32_MAX, poSRS);
     if (!poCurve)
     {
         if (m_bStrict)
@@ -321,8 +329,8 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     // Composite Curve Control field
     const auto poControlField = poUpdateRecord->FindField(CCOC_FIELD);
@@ -337,7 +345,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
         nCCUI != INSTRUCTION_UPDATE)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid CCUI = %d", m_osFilename.c_str(),
+            "%s, RCNM=%d, RCID=%u: invalid CCUI = %d", m_osFilename.c_str(),
             static_cast<int>(nRCNM), nRCID, nCCUI));
     }
 
@@ -355,7 +363,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
     if (!poTargetField)
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: missing CUCO field in "
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: missing CUCO field in "
                        "target record",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
     }
@@ -378,7 +386,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
     if (nCCIX <= 0 || nCCIX > nMaxCCIXAllowed)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid CCIX = %d. Must be in [1,%d].",
+            "%s, RCNM=%d, RCID=%u: invalid CCIX = %d. Must be in [1,%d].",
             m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, nCCIX,
             nMaxCCIXAllowed));
     }
@@ -389,13 +397,13 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
     if (poUpdateField && nNCCO != nUpdateRepeatCount)
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: invalid NCCO = %d. Expected %d",
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: invalid NCCO = %d. Expected %d",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                        nNCCO, nUpdateRepeatCount));
     }
     else if (poUpdateField && nCCUI == INSTRUCTION_DELETE &&
              !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                 "%s, RCNM=%d, RCID=%d: unexpected CUCO field in "
+                 "%s, RCNM=%d, RCID=%u: unexpected CUCO field in "
                  "update record in CCUI = %d (delete) mode",
                  m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, nCCUI)))
     {
@@ -407,7 +415,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
         if (nCCIX + nNCCO > nTargetRepeatCount + 1)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: invalid CCIX = %d and/or NCCO=%d",
+                "%s, RCNM=%d, RCID=%u: invalid CCIX = %d and/or NCCO=%d",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, nCCIX,
                 nNCCO));
         }
@@ -416,13 +424,13 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
     struct CurveComponent
     {
         int RRNM = 0;
-        int RRID = 0;
+        uint32_t RRID = 0;
         int ORNT = 0;
 
         void Read(const DDFRecord *poRecord, const DDFField *poField, int i)
         {
             RRNM = poRecord->GetIntSubfield(poField, RRNM_SUBFIELD, i);
-            RRID = poRecord->GetIntSubfield(poField, RRID_SUBFIELD, i);
+            RRID = poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, i);
             ORNT = poRecord->GetIntSubfield(poField, ORNT_SUBFIELD, i);
         }
     };
@@ -468,7 +476,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
     for (const auto &cc : asTarget)
     {
         AppendUInt8(s, static_cast<uint8_t>(cc.RRNM));
-        AppendInt32(s, cc.RRID);
+        AppendUInt32(s, cc.RRID);
         AppendUInt8(s, static_cast<uint8_t>(cc.ORNT));
     }
     AppendUInt8(s, DDF_FIELD_TERMINATOR);

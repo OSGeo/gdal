@@ -55,7 +55,7 @@ bool OGRS101Reader::CreateMultiPointFeatureDefns()
         poFDefn->GetGeomFieldDefn(0)->SetCoordinatePrecision(
             m_coordinatePrecision);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             poFDefn->AddFieldDefn(&oFieldDefn);
         }
         {
@@ -78,19 +78,18 @@ bool OGRS101Reader::CreateMultiPointFeatureDefns()
 /************************************************************************/
 
 /** Return the CRS id for a given MultiPoint record, or INVALID_CRS_ID on error */
-OGRS101Reader::CRSId
-OGRS101Reader::GetCRSIdForMultiPointRecord(const DDFRecord *poRecord,
-                                           int iRecord, int nRecordID) const
+OGRS101Reader::CRSId OGRS101Reader::GetCRSIdForMultiPointRecord(
+    const DDFRecord *poRecord, int iRecord, uint32_t nRecordID) const
 {
-    if (nRecordID < 0)
-        nRecordID = poRecord->GetIntSubfield(MRID_FIELD, 0, RCID_SUBFIELD, 0);
+    if (nRecordID == UINT32_MAX)
+        nRecordID = poRecord->GetUIntSubfield(MRID_FIELD, 0, RCID_SUBFIELD, 0);
 
     const auto GetErrorContext = [iRecord, nRecordID]()
     {
         if (iRecord >= 0)
             return CPLSPrintf("Record index=%d of MRID", iRecord);
         else
-            return CPLSPrintf("Record ID=%d of MRID", nRecordID);
+            return CPLSPrintf("Record ID=%u of MRID", nRecordID);
     };
 
     if (poRecord->FindField(C3IL_FIELD))
@@ -147,8 +146,9 @@ OGRS101Reader::CreateMapCRSIdToRecordIdxForMultiPoints(bool &bError) const
     for (int iRecord = 0; iRecord < nRecords; ++iRecord)
     {
         const auto poRecord = m_oMultiPointRecordIndex.GetByIndex(iRecord);
-        const CRSId nCRSId = GetCRSIdForMultiPointRecord(poRecord, iRecord,
-                                                         /* nRecordID = */ -1);
+        const CRSId nCRSId =
+            GetCRSIdForMultiPointRecord(poRecord, iRecord,
+                                        /* nRecordID = */ UINT32_MAX);
         if (nCRSId == INVALID_CRS_ID)
         {
             if (m_bStrict)
@@ -172,7 +172,7 @@ OGRS101Reader::CreateMapCRSIdToRecordIdxForMultiPoints(bool &bError) const
 
 std::unique_ptr<OGRMultiPoint>
 OGRS101Reader::ReadMultiPointGeometry(const DDFRecord *poRecord, int iRecord,
-                                      int nRecordID,
+                                      uint32_t nRecordID,
                                       const OGRSpatialReference *poSRS) const
 {
     const bool bIs3D = poRecord->FindField(C3IL_FIELD) != nullptr;
@@ -262,8 +262,8 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     // Coordinate Control field
     const auto poControlField = poUpdateRecord->FindField(COCC_FIELD);
@@ -298,7 +298,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
         else
         {
             return EMIT_ERROR_OR_WARNING(
-                CPLSPrintf("%s, RCNM=%d, RCID=%d: missing %s field in "
+                CPLSPrintf("%s, RCNM=%d, RCID=%u: missing %s field in "
                            "target record",
                            m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                            bIs3DAllowed ? "C2IL / C3IL" : "C2IL"));
@@ -309,7 +309,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
         if ((poTargetField = poTargetRecord->FindField(C2IL_FIELD)) == nullptr)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: cannot find C2IL field in target "
+                "%s, RCNM=%d, RCID=%u: cannot find C2IL field in target "
                 "record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }
@@ -320,7 +320,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
         if ((poTargetField = poTargetRecord->FindField(C3IL_FIELD)) == nullptr)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: cannot find C3IL field in target "
+                "%s, RCNM=%d, RCID=%u: cannot find C3IL field in target "
                 "record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }
@@ -329,7 +329,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
     else
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: missing %s field in update "
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: missing %s field in update "
                        "record",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                        bIs3DAllowed ? "C2IL / C3IL" : "C2IL"));
@@ -361,7 +361,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
     if (nCOIX <= 0 || nCOIX > nMaxCOIXAllowed)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid COIX = %d. Must be in [1,%d].",
+            "%s, RCNM=%d, RCID=%u: invalid COIX = %d. Must be in [1,%d].",
             m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, nCOIX,
             nMaxCOIXAllowed));
     }
@@ -375,13 +375,13 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
     if (poUpdateField && nNCOR != nUpdateRepeatCount)
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: invalid NCOR = %d. Expected %d",
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: invalid NCOR = %d. Expected %d",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID,
                        nNCOR, nUpdateRepeatCount));
     }
     else if (poUpdateField && nCOUI == INSTRUCTION_DELETE &&
              !EMIT_ERROR_OR_WARNING(
-                 CPLSPrintf("%s, RCNM=%d, RCID=%d: unexpected %s field in "
+                 CPLSPrintf("%s, RCNM=%d, RCID=%u: unexpected %s field in "
                             "update record in COUI = %d (delete) mode",
                             m_osFilename.c_str(), static_cast<int>(nRCNM),
                             nRCID, pszCoordFieldName, nCOUI)))
@@ -394,7 +394,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
         if (nCOIX + nNCOR > nTargetRepeatCount + 1)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: invalid COIX = %d and/or NCOR=%d",
+                "%s, RCNM=%d, RCID=%u: invalid COIX = %d and/or NCOR=%d",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, nCOIX,
                 nNCOR));
         }
@@ -402,7 +402,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
     else if (nCOUI != INSTRUCTION_INSERT)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid COUI = %d", m_osFilename.c_str(),
+            "%s, RCNM=%d, RCID=%u: invalid COUI = %d", m_osFilename.c_str(),
             static_cast<int>(nRCNM), nRCID, nCOUI));
     }
 
