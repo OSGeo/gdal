@@ -5117,7 +5117,7 @@ def test_ogr_parquet_write_gh_15491(tmp_vsimem, orientation):
 
         assert lyr.WritePyArrow(table, {"FID": "fid"}) == ogr.OGRERR_NONE
 
-    with gdal.Open(tmp_vsimem / "out.parquet") as ds:
+    with ogr.Open(tmp_vsimem / "out.parquet") as ds:
         lyr = ds.GetLayer(0)
         f = [fi for fi in lyr]
 
