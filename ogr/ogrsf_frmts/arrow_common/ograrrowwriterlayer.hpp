@@ -2934,7 +2934,7 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
         }
 
         if (strcmp(lSchema.children[nIdx]->format, "z") != 0 &&
-            -strcmp(lSchema.children[nIdx]->format, "Z") != 0)
+            strcmp(lSchema.children[nIdx]->format, "Z") != 0)
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Type of geometry field '%s' is not binary, but '%s'",
