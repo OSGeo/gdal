@@ -370,7 +370,7 @@ SPATIAL_PROJ convention
 .. versionadded:: 3.13
 
 Since GDAL 3.13, the Zarr `spatial <https://github.com/zarr-conventions/spatial>`__
-and `geo-proj <https://github.com/zarr-conventions/geo-proj>`__ conventions
+and `proj <https://github.com/zarr-conventions/proj>`__ conventions
 are supported in reading, and in writing when the ``GEOREFERENCING_CONVENTION``
 creation option is set to ``SPATIAL_PROJ``. X and Y coordinate arrays are
 written only if the geotransformation matrix has no rotation terms.
@@ -401,19 +401,19 @@ Example:
             "spatial:dimensions": ["Y", "X"],
             "zarr_conventions": [
                 {
-                    "schema_url": "https://raw.githubusercontent.com/zarr-experimental/geo-proj/refs/tags/v1/schema.json",
-                    "spec_url": "https://github.com/zarr-experimental/geo-proj/blob/v1/README.md",
+                    "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
+                    "spec_url": "https://github.com/zarr-conventions/proj/blob/v0.1/README.md",
                     "uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f",
-                    "name": "proj:",
-                    "description": "Coordinate reference system information for geospatial data",
+                    "name": "proj",
+                    "description": "Coordinate reference system information for geospatial data"
                 },
                 {
-                    "schema_url": "https://raw.githubusercontent.com/zarr-conventions/spatial/refs/tags/v1/schema.json",
-                    "spec_url": "https://github.com/zarr-conventions/spatial/blob/v1/README.md",
+                    "schema_url": "https://raw.githubusercontent.com/zarr-conventions/spatial/refs/tags/v0.1/schema.json",
+                    "spec_url": "https://github.com/zarr-conventions/spatial/blob/v0.1/README.md",
                     "uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
-                    "name": "spatial:",
-                    "description": "Spatial coordinate information",
-                },
+                    "name": "spatial",
+                    "description": "Spatial coordinate information"
+                }
             ]
         }
     }

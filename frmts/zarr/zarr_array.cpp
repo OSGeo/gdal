@@ -296,13 +296,13 @@ CPLJSONObject ZarrArray::SerializeSpecialAttributes()
             CPLJSONObject oConventionProj;
             oConventionProj.Set(
                 "schema_url",
-                "https://raw.githubusercontent.com/zarr-experimental/geo-proj/"
-                "refs/tags/v1/schema.json");
-            oConventionProj.Set("spec_url",
-                                "https://github.com/zarr-experimental/geo-proj/"
-                                "blob/v1/README.md");
+                "https://raw.githubusercontent.com/zarr-conventions/proj/refs/"
+                "tags/v0.1/schema.json");
+            oConventionProj.Set(
+                "spec_url",
+                "https://github.com/zarr-conventions/proj/blob/v0.1/README.md");
             oConventionProj.Set("uuid", "f17cb550-5864-4468-aeb7-f3180cfb622f");
-            oConventionProj.Set("name", "proj:");  // ending colon intended
+            oConventionProj.Set("name", "proj");
             oConventionProj.Set(
                 "description",
                 "Coordinate reference system information for geospatial data");
@@ -461,14 +461,13 @@ CPLJSONObject ZarrArray::SerializeSpecialAttributes()
                 oConventionSpatial.Set(
                     "schema_url",
                     "https://raw.githubusercontent.com/zarr-conventions/"
-                    "spatial/refs/tags/v1/schema.json");
+                    "spatial/refs/tags/v0.1/schema.json");
                 oConventionSpatial.Set("spec_url",
                                        "https://github.com/zarr-conventions/"
-                                       "spatial/blob/v1/README.md");
+                                       "spatial/blob/v0.1/README.md");
                 oConventionSpatial.Set("uuid",
                                        "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4");
-                oConventionSpatial.Set("name",
-                                       "spatial:");  // ending colon intended
+                oConventionSpatial.Set("name", "spatial");
                 oConventionSpatial.Set("description",
                                        "Spatial coordinate information");
 
