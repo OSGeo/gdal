@@ -9084,22 +9084,24 @@ static void GWKSumPreservingThread(void *pData)
                 auto &sp = sourcePixels[iSourcePixel];
 
                 double dfWeight = 0.0;
-                if (bIsAffineNoRotation)
+                if (bIsAffineNoRotation ||
+                    (sp.dfDstX0 == sp.dfDstX3 && sp.dfDstY0 == sp.dfDstY1 &&
+                     sp.dfDstX1 == sp.dfDstX2 && sp.dfDstY2 == sp.dfDstY3))
                 {
                     // Optimization since the source pixel is a rectangle in
                     // target pixel coordinates
-                    double dfSrcMinX = std::min(sp.dfDstX0, sp.dfDstX2);
-                    double dfSrcMaxX = std::max(sp.dfDstX0, sp.dfDstX2);
-                    double dfSrcMinY = std::min(sp.dfDstY0, sp.dfDstY2);
-                    double dfSrcMaxY = std::max(sp.dfDstY0, sp.dfDstY2);
-                    double dfIntersMinX = std::max<double>(dfSrcMinX, iDstX);
-                    double dfIntersMaxX = std::min(dfSrcMaxX, iDstX + 1.0);
-                    double dfIntersMinY = std::max<double>(dfSrcMinY, iDstY);
-                    double dfIntersMaxY = std::min(dfSrcMaxY, iDstY + 1.0);
+                    double dfDstMinX = std::min(sp.dfDstX0, sp.dfDstX2);
+                    double dfDstMaxX = std::max(sp.dfDstX0, sp.dfDstX2);
+                    double dfDstMinY = std::min(sp.dfDstY0, sp.dfDstY2);
+                    double dfDstMaxY = std::max(sp.dfDstY0, sp.dfDstY2);
+                    double dfIntersMinX = std::max<double>(dfDstMinX, iDstX);
+                    double dfIntersMaxX = std::min(dfDstMaxX, iDstX + 1.0);
+                    double dfIntersMinY = std::max<double>(dfDstMinY, iDstY);
+                    double dfIntersMaxY = std::min(dfDstMaxY, iDstY + 1.0);
                     dfWeight =
                         ((dfIntersMaxX - dfIntersMinX) *
                          (dfIntersMaxY - dfIntersMinY)) /
-                        ((dfSrcMaxX - dfSrcMinX) * (dfSrcMaxY - dfSrcMinY));
+                        ((dfDstMaxX - dfDstMinX) * (dfDstMaxY - dfDstMinY));
                 }
                 else
                 {
