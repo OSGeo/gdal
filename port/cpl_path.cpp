@@ -1832,7 +1832,8 @@ bool CPLHasUnbalancedPathTraversal(const char *pszFilename)
             }
             if (pszFilename[i + 2] == 0)
                 break;
-            i += 2;
+            // Skip the ".." and any following separators
+            i += 1 + countSeparators(i + 2);
             --nNestLevel;
         }
     }
