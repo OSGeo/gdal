@@ -334,6 +334,7 @@ void RegisterOGRCSV()
         "    <Value>SEMICOLON</Value>"
         "    <Value>TAB</Value>"
         "    <Value>SPACE</Value>"
+        "    <Value>PIPE</Value>"
         "  </Option>"
 #ifdef _WIN32
         "  <Option name='LINEFORMAT' type='string-select' "
