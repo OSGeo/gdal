@@ -2854,10 +2854,10 @@ DecomposeSequenceOf4DCoordinates( PyObject *seq, int nCount, double *x, double *
   $result = dict;
 }
 
-%typemap(freearg) (OSRCRSInfo*** pList, int* pnListCount)
+%typemap(freearg, fragment="CheckPointer") (OSRCRSInfo*** pList, int* pnListCount)
 {
   /* %typemap(freearg) (OSRCRSInfo*** pList, int* pnListCount) */
-  if ( $1 ) OSRDestroyCRSInfoList( *($1) );
+  if ( CheckPointer($1) ) OSRDestroyCRSInfoList( *($1) );
 }
 
 
@@ -2886,10 +2886,10 @@ DecomposeSequenceOf4DCoordinates( PyObject *seq, int nCount, double *x, double *
   }
 }
 
-%typemap(freearg) (GDALAttributeHS*** pattrs, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (GDALAttributeHS*** pattrs, size_t* pnCount)
 {
   /* %typemap(freearg) (GDALAttributeHS*** pattrs, size_t* pnCount) */
-  if ( $1 && $2 ) GDALReleaseAttributes(*$1, *$2);
+  if ( CheckPointer($1) && CheckPointer($2) ) GDALReleaseAttributes(*$1, *$2);
 }
 
 OBJECT_LIST_INPUT(GDALDimensionHS);
@@ -2973,10 +2973,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   }
 }
 
-%typemap(freearg) (GDALDimensionHS*** pdims, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (GDALDimensionHS*** pdims, size_t* pnCount)
 {
   /* %typemap(freearg) (GDALDimensionHS*** pdims, size_t* pnCount) */
-  if ( $1 && $2 ) GDALReleaseDimensions(*$1, *$2);
+  if ( CheckPointer($1) && CheckPointer($2) ) GDALReleaseDimensions(*$1, *$2);
 }
 
 
@@ -3005,10 +3005,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   }
 }
 
-%typemap(freearg) (GDALMDArrayHS*** parrays, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (GDALMDArrayHS*** parrays, size_t* pnCount)
 {
   /* %typemap(freearg) (GDALMDArrayHS*** parrays, size_t* pnCount) */
-  if ( $1 && $2 ) GDALReleaseArrays(*$1, *$2);
+  if ( CheckPointer($1) && CheckPointer($2) ) GDALReleaseArrays(*$1, *$2);
 }
 
 /*
@@ -3136,10 +3136,10 @@ OBJECT_LIST_INPUT_ITEM_MAY_BE_NULL(GDALDimensionHS);
   }
 }
 
-%typemap(freearg) (GDALEDTComponentHS*** pcomps, size_t* pnCount)
+%typemap(freearg, fragment="CheckPointer") (GDALEDTComponentHS*** pcomps, size_t* pnCount)
 {
   /* %typemap(freearg) (GDALEDTComponentHS*** pcomps, size_t* pnCount) */
-  if ( $1 && $2 ) GDALExtendedDataTypeFreeComponents(*$1, *$2);
+  if ( CheckPointer($1) && CheckPointer($2) ) GDALExtendedDataTypeFreeComponents(*$1, *$2);
 }
 
 OBJECT_LIST_INPUT(GDALEDTComponentHS)
@@ -3468,10 +3468,10 @@ OBJECT_LIST_INPUT(GDALEDTComponentHS)
   }
 }
 
-%typemap(freearg)  (OGRSpatialReferenceH** ppRet, int* pnEntryCount)
+%typemap(freearg, fragment="CheckPointer")  (OGRSpatialReferenceH** ppRet, int* pnEntryCount)
 {
     /* %typemap(freearg)  (OGRSpatialReferenceH** ppRet, int* pnEntryCount) */
-    if ( $1 ) OSRFreeSRSArray(*$1);
+    if ( CheckPointer($1) ) OSRFreeSRSArray(*$1);
 }
 
 
