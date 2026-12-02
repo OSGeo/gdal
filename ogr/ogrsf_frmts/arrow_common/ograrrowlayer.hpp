@@ -625,6 +625,11 @@ inline bool OGRArrowLayer::MapArrowTypeToOGR(
                         OGR_GetFieldSubTypeName(poGDALFieldDefn->GetSubType()));
                 }
             }
+            else if (eType == OFTString &&
+                     poGDALFieldDefn->GetType() == OFTDateTime)
+            {
+                oField.SetType(OFTDateTime);
+            }
             else
             {
                 CPLDebug(GetDriverUCName().c_str(),
@@ -2475,7 +2480,15 @@ inline OGRFeature *OGRArrowLayer::ReadFeature(
                     static_cast<char *>(CPLMalloc(out_length + 1));
                 memcpy(pszString, data, out_length);
                 pszString[out_length] = 0;
-                poFeature->SetFieldSameTypeUnsafe(i, pszString);
+                if (m_poFeatureDefn->GetFieldDefn(i)->GetType() == OFTString)
+                {
+                    poFeature->SetFieldSameTypeUnsafe(i, pszString);
+                }
+                else
+                {
+                    poFeature->SetField(i, pszString);
+                    CPLFree(pszString);
+                }
                 break;
             }
             case arrow::Type::BINARY:

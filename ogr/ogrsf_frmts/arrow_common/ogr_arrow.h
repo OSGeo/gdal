@@ -465,7 +465,9 @@ class OGRArrowWriterLayer CPL_NON_FINAL : public OGRLayer
     int64_t m_nRowGroupSize = 64 * 1024;
     arrow::Compression::type m_eCompression = arrow::Compression::UNCOMPRESSED;
 
+    bool m_bInCreateFieldFromArrowSchema = false;
     std::vector<std::shared_ptr<arrow::Field>> m_apoFieldsFromArrowSchema{};
+    std::vector<std::unique_ptr<OGRFieldDefn>> m_apoFieldDefnsFromArrowSchema{};
     std::vector<std::shared_ptr<arrow::ArrayBuilder>> m_apoBuilders{};
 
     std::vector<uint8_t> m_abyBuffer{};
