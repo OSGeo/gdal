@@ -606,7 +606,7 @@ typedef struct
 {
     TIFFPredictorState predict;
     z_stream stream;
-    tmsize_t tbuf_size; /* only set/used on reading for now */
+    tmsize_t tbuf_size; /* size of tbuf in bytes */
     uint16_t *tbuf;
     uint16_t stride;
     int state;
@@ -801,9 +801,10 @@ static int PixarLogGuessDataFmt(TIFFDirectory *td)
     return guess;
 }
 
-static tmsize_t multiply_ms(tmsize_t m1, tmsize_t m2)
+static tmsize_t multiply_ms(TIFF *tif, const char *module, tmsize_t m1,
+                            tmsize_t m2)
 {
-    return _TIFFMultiplySSize(NULL, m1, m2, NULL);
+    return _TIFFMultiplySSize(tif, m1, m2, module);
 }
 
 static tmsize_t add_ms(tmsize_t m1, tmsize_t m2)
@@ -830,7 +831,7 @@ static int PixarLogSetupDecode(TIFF *tif)
     TIFFDirectory *td = &tif->tif_dir;
     PixarLogState *sp = PixarLogDecoderState(tif);
     tmsize_t tbuf_size;
-    uint32_t strip_height;
+    uint32_t segment_width, segment_height;
 
     assert(sp != NULL);
 
@@ -840,9 +841,18 @@ static int PixarLogSetupDecode(TIFF *tif)
     if ((sp->state & PLSTATE_INIT) != 0)
         return 1;
 
-    strip_height = td->td_rowsperstrip;
-    if (strip_height > td->td_imagelength)
-        strip_height = td->td_imagelength;
+    if (isTiled(tif))
+    {
+        segment_width = td->td_tilewidth;
+        segment_height = td->td_tilelength;
+    }
+    else
+    {
+        segment_width = td->td_imagewidth;
+        segment_height = td->td_rowsperstrip;
+        if (segment_height > td->td_imagelength)
+            segment_height = td->td_imagelength;
+    }
 
     /* Make sure no byte swapping happens on the data
      * after decompression. */
@@ -853,9 +863,14 @@ static int PixarLogSetupDecode(TIFF *tif)
     sp->stride =
         (td->td_planarconfig == PLANARCONFIG_CONTIG ? td->td_samplesperpixel
                                                     : 1);
-    tbuf_size = multiply_ms(
-        multiply_ms(multiply_ms(sp->stride, td->td_imagewidth), strip_height),
-        sizeof(uint16_t));
+    /* multiply_ms() reports its own failures. Stop at the first one rather
+     * than pass its zero result on to be reported again. */
+    tbuf_size = multiply_ms(tif, module, sp->stride, segment_width);
+    if (tbuf_size != 0)
+        tbuf_size = multiply_ms(tif, module, tbuf_size, segment_height);
+    if (tbuf_size != 0)
+        tbuf_size =
+            multiply_ms(tif, module, tbuf_size, (tmsize_t)sizeof(uint16_t));
     /* add one more stride in case input ends mid-stride */
     tbuf_size =
         add_ms(tbuf_size, (tmsize_t)(sizeof(uint16_t) * (size_t)sp->stride));
@@ -928,7 +943,9 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     tmsize_t i;
     tmsize_t nsamples;
     tmsize_t llen;
+    uint32_t row_width;
     uint16_t *up;
+    uint8_t *op_start = op;
 
     switch (sp->user_datafmt)
     {
@@ -955,14 +972,15 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
             return 0;
     }
 
-    /* stride (≤ td_samplesperpixel, max 65535) × imagewidth: fits tmsize_t */
-    llen = (tmsize_t)sp->stride * td->td_imagewidth;
+    row_width = isTiled(tif) ? td->td_tilewidth : td->td_imagewidth;
+    /* stride (≤ td_samplesperpixel, max 65535) × row_width: fits tmsize_t */
+    llen = (tmsize_t)sp->stride * row_width;
 
     /* Fix: ABGR with stride=3 expands 3 samples to 4 output bytes per pixel */
     if (sp->user_datafmt == PIXARLOGDATAFMT_8BITABGR && sp->stride == 3)
     {
-        /* imagewidth × 4: fits tmsize_t (imagewidth is uint32) */
-        tmsize_t required = (tmsize_t)td->td_imagewidth * 4;
+        /* row_width × 4: fits tmsize_t (row_width is uint32) */
+        tmsize_t required = (tmsize_t)row_width * 4;
         tmsize_t max_rows;
         tmsize_t max_nsamples;
 
@@ -1124,7 +1142,7 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
                 /* For stride == 3 (RGB), horizontalAccumulate8abgr expands to 4
                  * bytes/pixel (ABGR) */
                 if (sp->stride == 3)
-                    op += (unsigned long)td->td_imagewidth * 4;
+                    op += (unsigned long)row_width * 4;
                 else
                     op += (unsigned long)llen * sizeof(unsigned char);
                 break;
@@ -1136,6 +1154,10 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         }
     }
 
+    /* A partial final row was not reconstructed. Do not expose its old data. */
+    if (op - op_start < occ)
+        memset(op, 0, (size_t)(occ - (op - op_start)));
+
     return (1);
 }
 
@@ -1144,7 +1166,6 @@ static int PixarLogSetupEncode(TIFF *tif)
     static const char module[] = "PixarLogSetupEncode";
     TIFFDirectory *td = &tif->tif_dir;
     PixarLogState *sp = PixarLogEncoderState(tif);
-    tmsize_t tbuf_size;
 
     assert(sp != NULL);
 
@@ -1153,16 +1174,9 @@ static int PixarLogSetupEncode(TIFF *tif)
     sp->stride =
         (td->td_planarconfig == PLANARCONFIG_CONTIG ? td->td_samplesperpixel
                                                     : 1);
-    tbuf_size =
-        multiply_ms(multiply_ms(multiply_ms(sp->stride, td->td_imagewidth),
-                                td->td_rowsperstrip),
-                    sizeof(uint16_t));
-    if (tbuf_size == 0)
-        return (0); /* TODO: this is an error return without error report
-                       through TIFFErrorExt */
-    sp->tbuf = (uint16_t *)_TIFFmallocExt(tif, tbuf_size);
-    if (sp->tbuf == NULL)
-        return (0);
+    /* sp->tbuf is sized in PixarLogEncode() from the amount of data to
+     * encode: td_rowsperstrip is (uint32_t)-1 for tiled images and when
+     * RowsPerStrip is not set, and the image may still grow. */
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
         sp->user_datafmt = PixarLogGuessDataFmt(td);
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
@@ -1516,15 +1530,29 @@ static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
             return 0;
     }
 
-    /* stride (≤ td_samplesperpixel, max 65535) × imagewidth: fits tmsize_t */
-    llen = (tmsize_t)sp->stride * td->td_imagewidth;
-    /* Check against the number of elements (of size uint16_t) of sp->tbuf */
-    tmsize_t max_n =
-        _TIFFMultiplySSize(tif, (tmsize_t)td->td_rowsperstrip, llen, module);
-    if (max_n == 0 || n > max_n)
+    /* stride (≤ td_samplesperpixel, max 65535) × width: fits tmsize_t */
+    llen = (tmsize_t)sp->stride *
+           (isTiled(tif) ? td->td_tilewidth : td->td_imagewidth);
+    /* The loop below converts whole rows of llen samples from bp. */
+    if (llen == 0 || n % llen != 0)
+    {
+        TIFFErrorExtR(tif, module, "Fractional scanline cannot be written");
+        return 0;
+    }
+    if ((uint64_t)(n / llen) >
+        (isTiled(tif) ? td->td_tilelength : td->td_rowsperstrip))
     {
         TIFFErrorExtR(tif, module, "Too many input bytes provided");
         return 0;
+    }
+    if (n > sp->tbuf_size / (tmsize_t)sizeof(uint16_t))
+    {
+        uint16_t *new_tbuf = (uint16_t *)_TIFFCheckRealloc(
+            tif, sp->tbuf, n, sizeof(uint16_t), "PixarLog encoding");
+        if (new_tbuf == NULL)
+            return 0;
+        sp->tbuf = new_tbuf;
+        sp->tbuf_size = n * (tmsize_t)sizeof(uint16_t);
     }
 
     for (i = 0, up = sp->tbuf; i < n; i += llen, up += llen)
@@ -1646,14 +1674,35 @@ static void PixarLogClose(TIFF *tif)
 
     if (sp->state & PLSTATE_INIT)
     {
-        /* We test the state to avoid an issue such as in
-         * http://bugzilla.maptools.org/show_bug.cgi?id=2604
-         * What appends in that case is that the bitspersample is 1 and
-         * a TransferFunction is set. The size of the TransferFunction
-         * depends on 1<<bitspersample. So if we increase it, an access
-         * out of the buffer will happen at directory flushing.
-         * Another option would be to clear those targs.
-         */
+        /* Invalidate BPS-dependent tags before changing BitsPerSample.
+         * ColorMap and TransferFunction have 1<<BPS entries per plane;
+         * increasing BPS to 8 causes an OOB read in the directory writer
+         * (see bugzilla 2604).  SMin/SMaxSampleValue are double arrays
+         * sized by SamplesPerPixel, not BPS, but are invalidated because
+         * the codec also forces SampleFormat to UINT and stores 8-bit
+         * data, so the old extrema no longer describe the samples.
+         * We cannot use TIFFSetField() here because OkToChangeTag()
+         * blocks BPS changes after TIFF_BEENWRITING. */
+        if (td->td_bitspersample != 8)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                _TIFFfreeExt(tif, td->td_colormap[i]);
+                td->td_colormap[i] = NULL;
+                _TIFFfreeExt(tif, td->td_transferfunction[i]);
+                td->td_transferfunction[i] = NULL;
+            }
+            td->td_colormap_count = 0;
+            td->td_transferfunction_count = 0;
+            TIFFClrFieldBit(tif, FIELD_COLORMAP);
+            TIFFClrFieldBit(tif, FIELD_TRANSFERFUNCTION);
+            _TIFFfreeExt(tif, td->td_sminsamplevalue);
+            td->td_sminsamplevalue = NULL;
+            TIFFClrFieldBit(tif, FIELD_SMINSAMPLEVALUE);
+            _TIFFfreeExt(tif, td->td_smaxsamplevalue);
+            td->td_smaxsamplevalue = NULL;
+            TIFFClrFieldBit(tif, FIELD_SMAXSAMPLEVALUE);
+        }
         td->td_bitspersample = 8;
         td->td_sampleformat = SAMPLEFORMAT_UINT;
     }
@@ -1867,7 +1916,12 @@ int TIFFInitPixarLog(TIFF *tif, int scheme)
     /*
      * build the companding tables
      */
-    PixarLogMakeTables(tif, sp);
+    if (!PixarLogMakeTables(tif, sp))
+    {
+        TIFFErrorExtR(tif, module,
+                      "Failed to allocate memory for PixarLog tables");
+        return (0);
+    }
 
     return (1);
 bad:

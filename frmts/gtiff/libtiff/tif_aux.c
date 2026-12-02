@@ -35,13 +35,7 @@
 uint32_t _TIFFMultiply32(TIFF *tif, uint32_t first, uint32_t second,
                          const char *where)
 {
-    if (second && first > UINT32_MAX / second)
-    {
-        TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
-        return 0;
-    }
-
-    return first * second;
+    return _TIFFMultiply32Ext(tif, first, second, where, NULL);
 }
 
 uint64_t _TIFFMultiply64(TIFF *tif, uint64_t first, uint64_t second,
@@ -56,19 +50,37 @@ uint64_t _TIFFMultiply64(TIFF *tif, uint64_t first, uint64_t second,
     return first * second;
 }
 
+uint32_t _TIFFParseUInt32(const char *str, uint32_t default_value,
+                          uint32_t max_value)
+{
+    uint32_t val = 0;
+
+    if (str == NULL)
+        return default_value;
+    while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\v' ||
+           *str == '\f' || *str == '\r')
+        str++;
+    if (*str == '+')
+        str++;
+    if (*str < '0' || *str > '9')
+        return default_value;
+    do
+    {
+        const uint32_t digit = (uint32_t)(*str - '0');
+        if (digit > max_value || val > (max_value - digit) / 10)
+            return default_value;
+        val = val * 10 + digit;
+        str++;
+    } while (*str >= '0' && *str <= '9');
+    if (*str != '\0')
+        return default_value;
+    return val;
+}
+
 uint64_t _TIFFAdd64(TIFF *tif, uint64_t first, uint64_t second,
                     const char *where)
 {
-    if (first > UINT64_MAX - second)
-    {
-        if (tif != NULL && where != NULL)
-        {
-            TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
-        }
-        return 0;
-    }
-
-    return first + second;
+    return _TIFFAdd64Ext(tif, first, second, where, NULL);
 }
 
 tmsize_t _TIFFMultiplySSize(TIFF *tif, tmsize_t first, tmsize_t second,
@@ -135,12 +147,59 @@ tmsize_t _TIFFCastUInt64ToSSize(TIFF *tif, uint64_t val, const char *module)
 
 uint32_t _TIFFCastUInt64ToUInt32(TIFF *tif, uint64_t val, const char *module)
 {
+    return _TIFFCastUInt64ToUInt32Ext(tif, val, module, NULL);
+}
+
+/*
+ * The *Ext() variants of the checked arithmetic functions behave like the
+ * functions they extend, and additionally set *pOverflowed to true on overflow
+ * when pOverflowed is not NULL. *pOverflowed is never reset to false, so
+ * several operations can share one flag that is tested once. This tells an
+ * overflow apart from a genuine 0 result without re-testing the operands.
+ */
+
+uint32_t _TIFFMultiply32Ext(TIFF *tif, uint32_t first, uint32_t second,
+                            const char *where, bool *pOverflowed)
+{
+    if (second && first > UINT32_MAX / second)
+    {
+        TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
+        if (pOverflowed != NULL)
+            *pOverflowed = true;
+        return 0;
+    }
+
+    return first * second;
+}
+
+uint64_t _TIFFAdd64Ext(TIFF *tif, uint64_t first, uint64_t second,
+                       const char *where, bool *pOverflowed)
+{
+    if (first > UINT64_MAX - second)
+    {
+        if (tif != NULL && where != NULL)
+        {
+            TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
+        }
+        if (pOverflowed != NULL)
+            *pOverflowed = true;
+        return 0;
+    }
+
+    return first + second;
+}
+
+uint32_t _TIFFCastUInt64ToUInt32Ext(TIFF *tif, uint64_t val, const char *module,
+                                    bool *pOverflowed)
+{
     if (val > UINT32_MAX)
     {
         if (tif != NULL && module != NULL)
         {
             TIFFErrorExtR(tif, module, "Integer overflow");
         }
+        if (pOverflowed != NULL)
+            *pOverflowed = true;
         return 0;
     }
     return (uint32_t)val;
@@ -219,6 +278,16 @@ static int TIFFDefaultTransferFunction(TIFF *tif, TIFFDirectory *td)
     tmsize_t i, n, nbytes;
 
     tf[0] = tf[1] = tf[2] = 0;
+    /*
+     * The curves below are computed in place rather than copied from a
+     * caller array, so this is the one place outside setTransferFunction()
+     * in tif_dir.c that writes td_transferfunction_count.  It is kept in
+     * step with the allocation here: cleared before anything is allocated,
+     * and set only once every curve is in place.  FIELD_TRANSFERFUNCTION is
+     * deliberately not set - this is a default value, not a tag the caller
+     * supplied.
+     */
+    td->td_transferfunction_count = 0;
     // Do not try to generate a default TransferFunction beyond 24 bits.
     // This otherwise leads to insane amounts, resulting in denial of service
     // See https://github.com/OSGeo/gdal/issues/10875
@@ -248,6 +317,7 @@ static int TIFFDefaultTransferFunction(TIFF *tif, TIFFDirectory *td)
             goto bad;
         _TIFFmemcpy(tf[2], tf[0], nbytes);
     }
+    td->td_transferfunction_count = (uint32_t)n;
     return 1;
 
 bad:

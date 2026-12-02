@@ -76,6 +76,8 @@ static int DumpModeDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     (void)s;
     if (tif->tif_rawcc < cc)
     {
+        /* Clear the part of the buffer that is not written. */
+        memset(buf, 0, (size_t)cc);
         TIFFErrorExtR(tif, module,
                       "Not enough data for scanline %" PRIu32
                       ", expected a request for at most %" TIFF_SSIZE_FORMAT

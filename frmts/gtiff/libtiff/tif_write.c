@@ -28,6 +28,7 @@
  * Scanline-oriented Write Support
  */
 #include "tiffiop.h"
+
 #include <assert.h>
 #include <stdio.h>
 
@@ -145,8 +146,9 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
             TIFFErrorExtR(tif, module, "Zero strips per image");
             return (-1);
         }
-        tif->tif_dir.td_row =
-            (strip % td->td_stripsperimage) * td->td_rowsperstrip;
+        if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
+                             td->td_rowsperstrip, tif->tif_dir.td_row))
+            return (-1);
         if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
         {
             if (!(*tif->tif_setupencode)(tif))
@@ -183,8 +185,9 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
              * positive.
              */
             assert(td->td_stripsperimage != 0);
-            tif->tif_dir.td_row =
-                (strip % td->td_stripsperimage) * td->td_rowsperstrip;
+            if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
+                                 td->td_rowsperstrip, tif->tif_dir.td_row))
+                return (-1);
             tif->tif_rawcp = tif->tif_rawdata;
         }
         /*
@@ -279,6 +282,14 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
                 "Can not grow image by strips when using separate planes");
             return ((tmsize_t)-1);
         }
+        /* TIFFGrowStrips() below extends the strip arrays by exactly one
+         * entry, so only the index immediately past the end can be served. */
+        if (strip > td->td_nstrips)
+        {
+            TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
+                          (unsigned long)strip, (unsigned long)td->td_nstrips);
+            return ((tmsize_t)-1);
+        }
         if (!TIFFGrowStrips(tif, 1, module))
             return ((tmsize_t)-1);
         td->td_stripsperimage =
@@ -313,7 +324,9 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
         return ((tmsize_t)-1);
     }
 
-    tif->tif_dir.td_row = (strip % td->td_stripsperimage) * td->td_rowsperstrip;
+    if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
+                         td->td_rowsperstrip, tif->tif_dir.td_row))
+        return ((tmsize_t)-1);
     if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
     {
         if (!(*tif->tif_setupencode)(tif))
@@ -370,6 +383,11 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
     static const char module[] = "TIFFWriteRawStrip";
     TIFFDirectory *td = &tif->tif_dir;
 
+    if (cc < 0)
+    {
+        TIFFErrorExtR(tif, module, "Invalid data size %" TIFF_SSIZE_FORMAT, cc);
+        return ((tmsize_t)-1);
+    }
     if (!WRITECHECKSTRIPS(tif, module))
         return ((tmsize_t)-1);
     /*
@@ -395,6 +413,14 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
          * strips/image will initially be 1 (since it
          * can't be deduced until the imagelength is known).
          */
+        /* TIFFGrowStrips() below extends the strip arrays by exactly one
+         * entry, so only the index immediately past the end can be served. */
+        if (strip > td->td_nstrips)
+        {
+            TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
+                          (unsigned long)strip, (unsigned long)td->td_nstrips);
+            return ((tmsize_t)-1);
+        }
         if (strip >= td->td_stripsperimage)
             td->td_stripsperimage =
                 TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
@@ -415,7 +441,9 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
         TIFFErrorExtR(tif, module, "Zero strips per image");
         return ((tmsize_t)-1);
     }
-    tif->tif_dir.td_row = (strip % td->td_stripsperimage) * td->td_rowsperstrip;
+    if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
+                         td->td_rowsperstrip, tif->tif_dir.td_row))
+        return ((tmsize_t)-1);
     return (TIFFAppendToStrip(tif, strip, (uint8_t *)data, cc) ? cc
                                                                : (tmsize_t)-1);
 }
@@ -427,7 +455,14 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
 tmsize_t TIFFWriteTile(TIFF *tif, void *buf, uint32_t x, uint32_t y, uint32_t z,
                        uint16_t s)
 {
+    bool overflow = false;
+    uint32_t tile;
+
     if (!TIFFCheckTile(tif, x, y, z, s))
+        return ((tmsize_t)(-1));
+    /* An overflow returns 0, which is also a valid tile. */
+    tile = _TIFFComputeTileExt(tif, x, y, z, s, &overflow);
+    if (overflow)
         return ((tmsize_t)(-1));
     /*
      * NB: A tile size of -1 is used instead of tif_tilesize knowing
@@ -435,8 +470,7 @@ tmsize_t TIFFWriteTile(TIFF *tif, void *buf, uint32_t x, uint32_t y, uint32_t z,
      *     This is done because the tile size may not be defined until
      *     after the output buffer is setup in TIFFWriteBufferSetup.
      */
-    return (TIFFWriteEncodedTile(tif, TIFFComputeTile(tif, x, y, z, s), buf,
-                                 (tmsize_t)(-1)));
+    return (TIFFWriteEncodedTile(tif, tile, buf, (tmsize_t)(-1)));
 }
 
 /*
@@ -500,14 +534,18 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
         TIFFErrorExtR(tif, module, "Zero tiles");
         return ((tmsize_t)(-1));
     }
-    tif->tif_dir.td_row = (tile % howmany32) * td->td_tilelength;
+    if (TIFFSafeModMul32(tif, module, tile, howmany32, td->td_tilelength,
+                         tif->tif_dir.td_row))
+        return ((tmsize_t)(-1));
     howmany32 = TIFFhowmany_32(td->td_imagewidth, td->td_tilewidth);
     if (howmany32 == 0)
     {
         TIFFErrorExtR(tif, module, "Zero tiles");
         return ((tmsize_t)(-1));
     }
-    tif->tif_dir.td_col = (tile % howmany32) * td->td_tilewidth;
+    if (TIFFSafeModMul32(tif, module, tile, howmany32, td->td_tilewidth,
+                         tif->tif_dir.td_col))
+        return ((tmsize_t)(-1));
 
     if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
     {
@@ -574,6 +612,11 @@ tmsize_t TIFFWriteRawTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
 {
     static const char module[] = "TIFFWriteRawTile";
 
+    if (cc < 0)
+    {
+        TIFFErrorExtR(tif, module, "Invalid data size %" TIFF_SSIZE_FORMAT, cc);
+        return ((tmsize_t)(-1));
+    }
     if (!WRITECHECKTILES(tif, module))
         return ((tmsize_t)(-1));
     if (tile >= tif->tif_dir.td_nstrips)
@@ -707,7 +750,12 @@ int TIFFWriteCheck(TIFF *tif, int tiles, const char *module)
         tif->tif_dir.td_stripbytecount_entry.tdir_offset.toff_long8 == 0 &&
         !(tif->tif_flags & TIFF_DIRTYDIRECT))
     {
-        TIFFForceStrileArrayWriting(tif);
+        if (!TIFFForceStrileArrayWriting(tif))
+        {
+            /* Write macros skip TIFFWriteCheck() while this flag is set */
+            tif->tif_flags &= ~TIFF_BEENWRITING;
+            return (0);
+        }
     }
 
     return (1);
@@ -720,6 +768,14 @@ int TIFFWriteBufferSetup(TIFF *tif, void *bp, tmsize_t size)
 {
     static const char module[] = "TIFFWriteBufferSetup";
 
+    /* Size -1 selects the library default; any other size must be positive. */
+    if (size != (tmsize_t)(-1) && size <= 0)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Invalid raw data buffer size %" TIFF_SSIZE_FORMAT, size);
+        return (0);
+    }
+
     if (tif->tif_rawdata)
     {
         if (tif->tif_flags & TIFF_MYBUFFER)
@@ -728,6 +784,7 @@ int TIFFWriteBufferSetup(TIFF *tif, void *bp, tmsize_t size)
             tif->tif_flags &= ~TIFF_MYBUFFER;
         }
         tif->tif_rawdata = NULL;
+        tif->tif_rawdatasize = 0;
     }
     if (size == (tmsize_t)(-1))
     {
@@ -830,6 +887,12 @@ static int TIFFAppendToStrip(TIFF *tif, uint32_t strip, uint8_t *data,
     if (strip == NOSTRIP)
     {
         TIFFErrorExtR(tif, module, "Strip number not valid (NOSTRIP)");
+        return (0);
+    }
+    if (strip >= td->td_nstrips)
+    {
+        TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
+                      (unsigned long)strip, (unsigned long)td->td_nstrips);
         return (0);
     }
 

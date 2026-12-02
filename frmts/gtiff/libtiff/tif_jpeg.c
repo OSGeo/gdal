@@ -412,7 +412,7 @@ static int TIFFjpeg_start_decompress(JPEGState *sp)
     sz_max_allowed_scan_number = getenv("LIBTIFF_JPEG_MAX_ALLOWED_SCAN_NUMBER");
     if (sz_max_allowed_scan_number)
         sp->otherSettings.max_allowed_scan_number =
-            atoi(sz_max_allowed_scan_number);
+            (int)_TIFFParseUInt32(sz_max_allowed_scan_number, 100, INT_MAX);
 
     return CALLVJPEG(sp, jpeg_start_decompress(&sp->cinfo.d));
 }
@@ -1147,7 +1147,12 @@ static int JPEGSetupDecode(TIFF *tif)
     }
 #endif
 
-    JPEGInitializeLibJPEG(tif, TRUE);
+    if (!JPEGInitializeLibJPEG(tif, TRUE))
+    {
+        TIFFErrorExtR(tif, "JPEGSetupDecode",
+                      "Failed to initialize libjpeg decompressor");
+        return (0);
+    }
 
     assert(sp != NULL);
     assert(sp->cinfo.comm.is_decompressor);
@@ -1661,8 +1666,8 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                 if (sp->cinfo.d.data_precision == 12)
                 {
                     tmsize_t value_count =
-                        (tmsize_t)((JDIMENSION)sp->cinfo.d.output_width *
-                                   (JDIMENSION)sp->cinfo.d.num_components);
+                        (tmsize_t)sp->cinfo.d.output_width *
+                        sp->cinfo.d.num_components;
                     tmsize_t iPair;
 
                     for (iPair = 0; iPair < value_count / 2; iPair++)
@@ -1683,10 +1688,10 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                 }
                 else if (sp->cinfo.d.data_precision == 8)
                 {
-                    int value_count =
-                        (int)((JDIMENSION)sp->cinfo.d.output_width *
-                              (JDIMENSION)sp->cinfo.d.num_components);
-                    int iValue;
+                    tmsize_t value_count =
+                        (tmsize_t)sp->cinfo.d.output_width *
+                        sp->cinfo.d.num_components;
+                    tmsize_t iValue;
 
                     for (iValue = 0; iValue < value_count; iValue++)
                     {
@@ -1860,7 +1865,7 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         /* fast path for at least Cb and Cr */
                         for (nclump = clumps_per_line; nclump-- > 0;)
                         {
-                            outptr[0] = (uint8_t)*inptr++;
+                            outptr[0] = (TIFF_JSAMPLE)*inptr++;
                             outptr += samples_per_clump;
                         }
                     }
@@ -1872,7 +1877,7 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         for (nclump = clumps_per_line; nclump-- > 0;)
                         {
                             for (xpos = 0; xpos < hsamp; xpos++)
-                                outptr[xpos] = (uint8_t)*inptr++;
+                                outptr[xpos] = (TIFF_JSAMPLE)*inptr++;
                             outptr += samples_per_clump;
                         }
                     }
@@ -2058,7 +2063,12 @@ static int JPEGSetupEncode(TIFF *tif)
     }
 #endif
 
-    JPEGInitializeLibJPEG(tif, FALSE);
+    if (!JPEGInitializeLibJPEG(tif, FALSE))
+    {
+        TIFFErrorExtR(tif, module,
+                      "Failed to initialize libjpeg compressor");
+        return (0);
+    }
 
     assert(sp != NULL);
     assert(!sp->cinfo.comm.is_decompressor);
@@ -2658,8 +2668,8 @@ static int JPEGPostEncode(TIFF *tif)
              ci < sp->cinfo.c.num_components; ci++, compptr++)
         {
             int vsamp = compptr->v_samp_factor;
-            tmsize_t row_width =
-                compptr->width_in_blocks * DCTSIZE * sizeof(JSAMPLE);
+            tmsize_t row_width = (tmsize_t)compptr->width_in_blocks * DCTSIZE *
+                                 (tmsize_t)sizeof(TIFF_JSAMPLE);
             for (ypos = sp->scancount * vsamp; ypos < DCTSIZE * vsamp; ypos++)
             {
                 _TIFFmemcpy((void *)sp->ds_buffer[ci][ypos],

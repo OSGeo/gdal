@@ -201,6 +201,14 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         new_size_64 *= td->td_samplesperpixel;
     }
 
+    /* The narrowing below has no check of its own; make it explicit rather
+     * than relying on the allocation-size check further down. */
+    if (new_size_64 > UINT_MAX)
+    {
+        TIFFErrorExtR(tif, module, "Too large uncompressed strip/tile");
+        return 0;
+    }
+
     new_size = (unsigned int)new_size_64;
     sp->uncompressed_size = new_size;
 
@@ -249,13 +257,19 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         (td->td_sampleformat == SAMPLEFORMAT_IEEEFP &&
          (td->td_bitspersample == 32 || td->td_bitspersample == 64)))
     {
-        unsigned int mask_size = sp->segment_width * sp->segment_height;
+        unsigned int mask_size =
+            _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
+        if (mask_size == 0)
+            return 0;
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
         if (td->td_sampleformat == SAMPLEFORMAT_IEEEFP &&
             td->td_planarconfig == PLANARCONFIG_CONTIG)
         {
             /* We may need one mask per band */
-            mask_size *= td->td_samplesperpixel;
+            mask_size =
+                _TIFFMultiply32(tif, mask_size, td->td_samplesperpixel, module);
+            if (mask_size == 0)
+                return 0;
         }
 #endif
         if (sp->mask_size < mask_size)
@@ -559,13 +573,23 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
     }
 #endif
 
-    const unsigned nb_pixels = sp->segment_width * sp->segment_height;
+    const unsigned nb_pixels =
+        _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
+    if (nb_pixels == 0)
+        return 0;
 
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
     if (nRequestedMasks > 1)
     {
         unsigned int num_bytes_needed =
-            nb_pixels * td->td_samplesperpixel * (td->td_bitspersample / 8);
+            _TIFFMultiply32(tif, nb_pixels, td->td_samplesperpixel, module);
+        if (num_bytes_needed == 0)
+            return 0;
+        num_bytes_needed =
+            _TIFFMultiply32(tif, num_bytes_needed,
+                            (uint32_t)(td->td_bitspersample / 8), module);
+        if (num_bytes_needed == 0)
+            return 0;
         if (sp->uncompressed_buffer_multiband_alloc < num_bytes_needed)
         {
             _TIFFfreeExt(tif, sp->uncompressed_buffer_multiband);
@@ -609,7 +633,7 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                                              (td->td_bitspersample / 8));
         unsigned dst_stride =
             (unsigned int)(td->td_samplesperpixel * (td->td_bitspersample / 8));
-        unsigned i = sp->segment_width * sp->segment_height;
+        unsigned i = nb_pixels;
         /* Operate from end to begin to be able to move in place */
         while (i > 0 && i > nomask_bands)
         {
@@ -864,7 +888,10 @@ static int LERCPostEncode(TIFF *tif)
     }
 
     int mask_count = 1;
-    const unsigned nb_pixels = sp->segment_width * sp->segment_height;
+    const unsigned nb_pixels =
+        _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
+    if (nb_pixels == 0)
+        return 0;
 
     /* Extract alpha mask (if containing only 0 and 255 values, */
     /* and compact array of regular bands */
@@ -1009,7 +1036,14 @@ static int LERCPostEncode(TIFF *tif)
             {
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
                 unsigned int num_bytes_needed =
-                    nb_pixels * dst_nbands * (td->td_bitspersample / 8);
+                    _TIFFMultiply32(tif, nb_pixels, dst_nbands, module);
+                if (num_bytes_needed == 0)
+                    return 0;
+                num_bytes_needed = _TIFFMultiply32(
+                    tif, num_bytes_needed, (uint32_t)(td->td_bitspersample / 8),
+                    module);
+                if (num_bytes_needed == 0)
+                    return 0;
                 if (sp->uncompressed_buffer_multiband_alloc < num_bytes_needed)
                 {
                     _TIFFfreeExt(tif, sp->uncompressed_buffer_multiband);
@@ -1112,8 +1146,17 @@ static int LERCPostEncode(TIFF *tif)
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
     if (mask_count > 1)
     {
-        estimated_compressed_size +=
-            (unsigned int)(nb_pixels * (unsigned int)mask_count / 8);
+        uint64_t mask_overhead =
+            ((uint64_t)sp->segment_width * sp->segment_height *
+             (unsigned)mask_count + 7) /
+            8;
+        if (mask_overhead > UINT_MAX - estimated_compressed_size)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Integer overflow in estimated compressed size");
+            return 0;
+        }
+        estimated_compressed_size += (unsigned int)mask_overhead;
     }
 #endif
 
@@ -1237,8 +1280,11 @@ static int LERCPostEncode(TIFF *tif)
         {
             int ret;
             uint8_t *tif_rawdata_backup = tif->tif_rawdata;
+            tmsize_t tif_rawdatasize_backup = tif->tif_rawdatasize;
+            tif->tif_rawdatasize = (tmsize_t)sp->uncompressed_alloc;
             tif->tif_rawdata = sp->uncompressed_buffer;
             ret = TIFFFlushData1(tif);
+            tif->tif_rawdatasize = tif_rawdatasize_backup;
             tif->tif_rawdata = tif_rawdata_backup;
             if (!ret)
             {
@@ -1262,9 +1308,12 @@ static int LERCPostEncode(TIFF *tif)
         {
             int ret;
             uint8_t *tif_rawdata_backup = tif->tif_rawdata;
+            tmsize_t tif_rawdatasize_backup = tif->tif_rawdatasize;
+            tif->tif_rawdatasize = (tmsize_t)sp->uncompressed_alloc;
             tif->tif_rawdata = sp->uncompressed_buffer;
             tif->tif_rawcc = (tmsize_t)zstd_ret;
             ret = TIFFFlushData1(tif);
+            tif->tif_rawdatasize = tif_rawdatasize_backup;
             tif->tif_rawdata = tif_rawdata_backup;
             if (!ret)
             {
@@ -1285,9 +1334,12 @@ static int LERCPostEncode(TIFF *tif)
     {
         int ret;
         uint8_t *tif_rawdata_backup = tif->tif_rawdata;
+        tmsize_t tif_rawdatasize_backup = tif->tif_rawdatasize;
+        tif->tif_rawdatasize = (tmsize_t)sp->compressed_size;
         tif->tif_rawdata = (uint8_t *)sp->compressed_buffer;
         tif->tif_rawcc = numBytesWritten;
         ret = TIFFFlushData1(tif);
+        tif->tif_rawdatasize = tif_rawdatasize_backup;
         tif->tif_rawdata = tif_rawdata_backup;
         if (!ret)
             return 0;

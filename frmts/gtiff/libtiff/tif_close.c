@@ -65,7 +65,11 @@ void TIFFCleanup(TIFF *tif)
     }
 
     if (tif->tif_rawdata && (tif->tif_flags & TIFF_MYBUFFER))
+    {
         _TIFFfreeExt(tif, tif->tif_rawdata);
+        tif->tif_rawdata = NULL;
+        tif->tif_rawdatasize = 0;
+    }
     if (isMapped(tif))
         TIFFUnmapFileContents(tif, tif->tif_base, (toff_t)tif->tif_size);
 
