@@ -5048,6 +5048,89 @@ def test_ogr_parquet_timestamp_with_offset(
 ###############################################################################
 
 
+def test_ogr_parquet_create_field_from_arrow_schema_preserve_width(tmp_vsimem):
+
+    src_ds = gdal.GetDriverByName("MEM").CreateDataSource("")
+    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    field = ogr.FieldDefn("str", ogr.OFTString)
+    field.SetWidth(10)
+    src_lyr.CreateField(field)
+
+    f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetField("str", "value")
+    src_lyr.CreateFeature(f)
+
+    ds = gdal.GetDriverByName("Parquet").CreateDataSource(tmp_vsimem / "test.parquet")
+    dst_lyr = ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    stream = src_lyr.GetArrowStream()
+    schema = stream.GetSchema()
+
+    for i in range(schema.GetChildrenCount()):
+        dst_lyr.CreateFieldFromArrowSchema(schema.GetChild(i))
+
+    while True:
+        array = stream.GetNextRecordBatch()
+        if array is None:
+            break
+        dst_lyr.WriteArrowBatch(schema, array)
+
+    ds = None
+
+    with ogr.Open(tmp_vsimem / "test.parquet") as ds:
+        lyr = ds.GetLayer(0)
+        field_index = lyr.GetLayerDefn().GetFieldIndex("str")
+        assert lyr.GetLayerDefn().GetFieldDefn(field_index).GetWidth() == 10
+        f = lyr.GetNextFeature()
+        assert f["str"] == "value"
+
+
+###############################################################################
+
+
+def test_ogr_parquet_create_field_from_arrow_schema_preserve_datetime_as_string(
+    tmp_vsimem,
+):
+
+    src_ds = gdal.GetDriverByName("MEM").CreateDataSource("")
+    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    field = ogr.FieldDefn("dt", ogr.OFTDateTime)
+    src_lyr.CreateField(field)
+
+    f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetField("dt", "2022-05-31T12:34:56.789Z")
+    src_lyr.CreateFeature(f)
+
+    ds = gdal.GetDriverByName("Parquet").CreateDataSource(tmp_vsimem / "test.parquet")
+    dst_lyr = ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    stream = src_lyr.GetArrowStream(["DATETIME_AS_STRING=YES"])
+    schema = stream.GetSchema()
+
+    for i in range(schema.GetChildrenCount()):
+        dst_lyr.CreateFieldFromArrowSchema(schema.GetChild(i))
+
+    while True:
+        array = stream.GetNextRecordBatch()
+        if array is None:
+            break
+        dst_lyr.WriteArrowBatch(schema, array)
+
+    ds = None
+
+    with ogr.Open(tmp_vsimem / "test.parquet") as ds:
+        lyr = ds.GetLayer(0)
+        field_index = lyr.GetLayerDefn().GetFieldIndex("dt")
+        assert lyr.GetLayerDefn().GetFieldDefn(field_index).GetType() == ogr.OFTDateTime
+        f = lyr.GetNextFeature()
+        assert f["dt"] == "2022/05/31 12:34:56.789+00"
+
+
+###############################################################################
+
+
 def test_ogr_parquet_create_metadata_file_alg(tmp_vsimem):
 
     assert gdal.alg.vsi.copy(
