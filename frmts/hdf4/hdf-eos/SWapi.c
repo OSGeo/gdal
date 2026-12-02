@@ -2695,10 +2695,10 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
     int32           fldsize;	/* Field size */
     int32           nrec;	/* Number of records in Vdata */
 
-    int32           offset[8] = {0};	/* I/O offset (start) */
-    int32           incr[8];	/* I/O increment (stride) */
-    int32           count[8];	/* I/O count (edge) */
-    int32           dims[8];	/* Field/SDS dimensions */
+    int32           offset[H4_MAX_VAR_DIMS + 1] = {0};	/* I/O offset (start) */
+    int32           incr[H4_MAX_VAR_DIMS + 1];	/* I/O increment (stride) */
+    int32           count[H4_MAX_VAR_DIMS + 1];	/* I/O count (edge) */
+    int32           dims[H4_MAX_VAR_DIMS];	/* Field/SDS dimensions */
     int32           mrgOffset = 0;	/* Merged field offset */
     int32           nflds;	/* Number of fields in Vdata */
     int32           strideOne;	/* Strides = 1 flag */
@@ -2710,7 +2710,7 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
     char           *ptr[64];	/* String pointer array */
     char            fieldlist[256];	/* Vdata field list */
 
-    for (i = 0; i < 8; ++i)
+    for (i = 0; i < H4_MAX_VAR_DIMS + 1; ++i)
         incr[i] = 1;
 
     /* Check for valid swath ID */
@@ -2899,6 +2899,35 @@ SWwrrdfield(int32 swathID, const char *fieldname, const char *code,
 	    }
 	    else
 	    {
+            /* Check consistency between SD and EOS metadata */
+            int32 iSWRank = 0;
+            int32 aiSWDimSizes[H4_MAX_VAR_DIMS] = {0};
+            int32 iSWNumType = 0;
+            char szGeoDimList[128] = {0};
+
+            int32 iRank = 0;
+            int32 aiDimSizes[H4_MAX_VAR_DIMS] = {0};
+            int32 iNumType = 0;
+            int32 nAttrs = 0;
+            if (SWfieldinfo(sdid, fieldname, &iSWRank, aiSWDimSizes,
+                            &iSWNumType, szGeoDimList,
+                            sizeof(szGeoDimList)) < 0 ||
+                SDgetinfo(sdid, (char*)fieldname, &iRank, aiDimSizes,
+                          &iNumType, &nAttrs) < 0 ||
+                iRank != iSWRank || iNumType != iSWNumType)
+            {
+                HEpush(DFE_NOSPACE,"SWwrrdfield", __FILE__, __LINE__);
+                return(-1);
+            }
+            for(i = 0; i < iRank; ++i)
+            {
+                if (aiDimSizes[i] != aiSWDimSizes[i])
+                {
+                    HEpush(DFE_NOSPACE,"SWwrrdfield", __FILE__, __LINE__);
+                    return(-1);
+                }
+            }
+
 		status = SDreaddata(sdid, offset, incr, count,
 				    (VOIDP) datbuf);
 	    }
