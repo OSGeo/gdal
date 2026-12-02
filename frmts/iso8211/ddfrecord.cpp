@@ -1638,7 +1638,8 @@ int DDFRecord::SetFieldRaw(DDFField *poField, int iIndexWithinField,
     memcpy(osNewImage.data(), poField->GetData(), nPreBytes);
     memcpy(osNewImage.data() + nPreBytes + nRawDataSize,
            poField->GetData() + nPreBytes + nInstanceSize, nPostBytes);
-    memcpy(osNewImage.data() + nPreBytes, pachRawData, nRawDataSize);
+    if (nRawDataSize)
+        memcpy(osNewImage.data() + nPreBytes, pachRawData, nRawDataSize);
 
     /* -------------------------------------------------------------------- */
     /*      Resize the field to the desired new size.                       */
