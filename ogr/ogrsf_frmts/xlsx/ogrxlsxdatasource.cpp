@@ -802,6 +802,8 @@ void OGRXLSXDataSource::DetectHeaderLine()
         bFirstLineIsHeaders = true;
     else if (EQUAL(pszXLSXHeaders, "DISABLE"))
         bFirstLineIsHeaders = false;
+    else if (bFirstRowFrozen)
+        bFirstLineIsHeaders = true;
     else if (bHeaderLineCandidate && !apoFirstLineTypes.empty() &&
              apoFirstLineTypes.size() >= apoCurLineTypes.size() &&
              nCountTextOnCurLine != apoFirstLineTypes.size() &&
@@ -818,9 +820,15 @@ void OGRXLSXDataSource::DetectHeaderLine()
 /************************************************************************/
 
 void OGRXLSXDataSource::startElementDefault(const char *pszNameIn,
-                                            CPL_UNUSED const char **ppszAttr)
+                                            const char **ppszAttr)
 {
-    if (strcmp(pszNameIn, "cols") == 0)
+    if (strcmp(pszNameIn, "pane") == 0)
+    {
+        bFirstRowFrozen =
+            EQUAL(GetAttributeValue(ppszAttr, "state", ""), "frozen") &&
+            EQUAL(GetAttributeValue(ppszAttr, "ySplit", ""), "1");
+    }
+    else if (strcmp(pszNameIn, "cols") == 0)
     {
         PushState(STATE_COLS);
         m_osCols = "<cols>";
@@ -1353,6 +1361,7 @@ void OGRXLSXDataSource::BuildLayer(OGRXLSXLayer *poLayer)
 
     oParser = OGRCreateExpatXMLParser();
     m_osCols.clear();
+    bFirstRowFrozen = false;
     XML_SetElementHandler(oParser, OGRXLSX::startElementCbk,
                           OGRXLSX::endElementCbk);
     XML_SetCharacterDataHandler(oParser, OGRXLSX::dataHandlerCbk);
@@ -2298,6 +2307,21 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
     int iRow = 1;
 
     const int nFields = poFDefn->GetFieldCount();
+    for (int j = 0; j < nFields; j++)
+    {
+        if (strcmp(poFDefn->GetFieldDefn(j)->GetNameRef(),
+                   CPLSPrintf("Field%d", j + 1)) != 0)
+            bHasHeaders = true;
+    }
+
+    if (bHasHeaders && poFeature != nullptr)
+    {
+        VSIFPrintfL(fp, "<sheetViews><sheetView workbookViewId=\"0\">"
+                        "<pane ySplit=\"1\" topLeftCell=\"A2\" "
+                        "activePane=\"bottomLeft\" state=\"frozen\"/>"
+                        "</sheetView></sheetViews>\n");
+    }
+
     if (nFields > 0)
     {
         VSIFPrintfL(fp, "<cols>\n");
@@ -2308,10 +2332,6 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
                 nWidth = 29;
             VSIFPrintfL(fp, "<col min=\"%d\" max=\"%d\" width=\"%d\"/>\n",
                         j + 1, 1024, nWidth);
-
-            if (strcmp(poFDefn->GetFieldDefn(j)->GetNameRef(),
-                       CPLSPrintf("Field%d", j + 1)) != 0)
-                bHasHeaders = true;
         }
         VSIFPrintfL(fp, "</cols>\n");
     }
