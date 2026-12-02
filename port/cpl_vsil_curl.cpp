@@ -1016,6 +1016,7 @@ void VSICurlFilesystemHandlerBase::StartRunThread()
         return;
 
     m_stop = false;
+    m_multi = VSICURLMultiInit();
     m_runThread =
         std::make_unique<std::thread>(&VSICurlFilesystemHandlerBase::Run, this);
 }
@@ -1032,6 +1033,9 @@ void VSICurlFilesystemHandlerBase::StopRunThread()
     // Wait for run thread to stop.
     m_runThread->join();
     m_runThread.reset();
+
+    VSICURLMultiCleanup(m_multi);
+    m_multi = nullptr;
 }
 
 // Increment the handle count. If this is the first handle, start the run loop.
@@ -1245,7 +1249,6 @@ bool VSICurlFilesystemHandlerBase::HandleFailure()
 // Loop to handle Curl requests.
 void VSICurlFilesystemHandlerBase::Run()
 {
-    m_multi = VSICURLMultiInit();
     while (true)
     {
         if (m_stop)
@@ -1274,9 +1277,6 @@ void VSICurlFilesystemHandlerBase::Run()
         if (notify)
             m_runCv.notify_all();
     }
-
-    VSICURLMultiCleanup(m_multi);
-    m_multi = nullptr;
 }
 
 }  // namespace cpl
