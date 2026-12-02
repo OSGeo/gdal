@@ -252,8 +252,6 @@ const char *VSIGSFSHandler::GetOptions()
                 "  <Option name='CPL_GCE_CHECK_LOCAL_FILES' type='boolean' "
                 "description='Whether to check system logs to determine "
                 "if current machine is a GCE instance' default='YES'/>"
-                "description='Filename that contains AWS configuration' "
-                "default='~/.aws/config'/>"
                 "  <Option name='CPL_GS_CREDENTIALS_FILE' type='string' "
                 "description='Filename that contains Google Storage "
                 "credentials' "
