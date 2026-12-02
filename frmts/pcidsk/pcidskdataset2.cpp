@@ -1436,7 +1436,7 @@ CPLErr PCIDSK2Dataset::SetSpatialRef(const OGRSpatialReference *poSRS)
 
 const OGRSpatialReference *PCIDSK2Dataset::GetSpatialRef() const
 {
-    return GetSpatialRef(false);
+    return GetSpatialRef(nBands != 0);
 }
 
 const OGRSpatialReference *PCIDSK2Dataset::GetSpatialRefRasterOnly() const

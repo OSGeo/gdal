@@ -4462,3 +4462,37 @@ def test_gpkg_15442(tmp_path, w, h):
 
     bad = np.argwhere(a != b)
     assert not len(bad), f"{len(bad)} pixels wrong, e.g. row/col {bad[0].tolist()}"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef() on mix of raster and vector
+
+
+def test_gpkg_getspatialref_mix(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").Create(tmp_vsimem / "tmp.gpkg", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_gpkg_getspatialref_raster(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").Create(tmp_vsimem / "tmp.gpkg", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_gpkg_getspatialref_vector(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").CreateVector(tmp_vsimem / "tmp.gpkg")
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"

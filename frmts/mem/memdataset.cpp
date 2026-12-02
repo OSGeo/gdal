@@ -652,9 +652,9 @@ void MEMDataset::LeaveReadWrite()
 const OGRSpatialReference *MEMDataset::GetSpatialRef() const
 
 {
-    if (GetLayerCount())
-        return GDALDataset::GetSpatialRef();
-    return GetSpatialRefRasterOnly();
+    if (nBands || (m_apoLayers.empty() && !m_oSRS.IsEmpty()))
+        return GetSpatialRefRasterOnly();
+    return GetSpatialRefVectorOnly();
 }
 
 /************************************************************************/
