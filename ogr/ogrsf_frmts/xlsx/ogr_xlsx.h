@@ -230,6 +230,7 @@ class OGRXLSXDataSource final : public GDALDataset
     std::string osCurrentString;
 
     bool bFirstLineIsHeaders;
+    bool bFirstRowFrozen = false;
     int bAutodetectTypes;
 
     XML_Parser oParser;
