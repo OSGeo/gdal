@@ -2994,3 +2994,13 @@ def test_ogr_openfilegdb_vsizip_random_zip_name_and_no_gdb_subdir():
 
     with ogr.Open("/vsizip/data/filegdb/testopenfilegdb.zip") as ds:
         assert ds.GetLayerCount() == 37
+
+
+###############################################################################
+
+
+def test_ogr_openfilegdb_createcopy_to_mem():
+
+    src_ds = ogr.Open("data/filegdb/featuredataset.gdb")
+    out_ds = gdal.GetDriverByName("MEM").CreateCopy("", src_ds)
+    assert out_ds.GetLayerCount() == src_ds.GetLayerCount()
