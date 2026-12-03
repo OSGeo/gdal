@@ -3872,7 +3872,11 @@ static int MMCreateFeaturePolOrArc(struct MiraMonVectLayerInfo *hMiraMonLayer,
         {
             CPLDebugOnly("MiraMon", "Creating MiraMon database");
             if (MMCreateMMDB(hMiraMonLayer, hMMFeature->pCoord))
+            {
+                MMCloseMMBD_XP(hMiraMonLayer);
+                MMDestroyMMDB(hMiraMonLayer);
                 return MM_FATAL_ERROR_WRITING_FEATURES;
+            }
             CPLDebugOnly("MiraMon", "MiraMon database created. "
                                     "Creating features...");
         }
@@ -3883,7 +3887,11 @@ static int MMCreateFeaturePolOrArc(struct MiraMonVectLayerInfo *hMiraMonLayer,
         {
             CPLDebugOnly("MiraMon", "Creating MiraMon database");
             if (MMCreateMMDB(hMiraMonLayer, hMMFeature->pCoord))
+            {
+                MMCloseMMBD_XP(hMiraMonLayer);
+                MMDestroyMMDB(hMiraMonLayer);
                 return MM_FATAL_ERROR_WRITING_FEATURES;
+            }
             CPLDebugOnly("MiraMon", "MiraMon database created. "
                                     "Creating features...");
 
@@ -4687,7 +4695,11 @@ static int MMCreateFeaturePoint(struct MiraMonVectLayerInfo *hMiraMonLayer,
         if (hMiraMonLayer->TopHeader.nElemCount == 0)
         {
             if (MMCreateMMDB(hMiraMonLayer, hMMFeature->pCoord))
+            {
+                MMCloseMMBD_XP(hMiraMonLayer);
+                MMDestroyMMDB(hMiraMonLayer);
                 return MM_FATAL_ERROR_WRITING_FEATURES;
+            }
         }
 
         result = MMAddPointRecordToMMDB(hMiraMonLayer, hMMFeature, nElemCount);
