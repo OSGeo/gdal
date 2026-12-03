@@ -583,11 +583,14 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
 
     CPLErrorReset();
 
+    const int nLayerCount = poSrcDS->GetLayerCount();
+
     /* -------------------------------------------------------------------- */
     /*      Use multidimensional raster API if available.                   */
     /* -------------------------------------------------------------------- */
     auto poSrcGroup = poSrcDS->GetRootGroup();
-    if (poSrcGroup != nullptr && GetMetadataItem(GDAL_DCAP_MULTIDIM_RASTER))
+    if (poSrcGroup != nullptr && GetMetadataItem(GDAL_DCAP_MULTIDIM_RASTER) &&
+        nLayerCount == 0)
     {
         CPLStringList aosDatasetCO;
         for (const char *pszOption : cpl::Iterate(papszOptions))
@@ -618,7 +621,6 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
 
     CPLDebug("GDAL", "Using default GDALDriver::CreateCopy implementation.");
 
-    const int nLayerCount = poSrcDS->GetLayerCount();
     if (nBands == 0 && nLayerCount == 0 &&
         GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr)
     {
@@ -626,9 +628,11 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
                  "GDALDriver::DefaultCreateCopy does not support zero band");
         return nullptr;
     }
-    if (poSrcDS->GetDriver() != nullptr &&
-        poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
-        poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr &&
+
+    auto poSrcDriver = poSrcDS->GetDriver();
+    if (poSrcDriver != nullptr &&
+        poSrcDriver->GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
+        poSrcDriver->GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr &&
         GetMetadataItem(GDAL_DCAP_RASTER) == nullptr &&
         GetMetadataItem(GDAL_DCAP_VECTOR) != nullptr)
     {
@@ -637,11 +641,9 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
                  "vector-only");
         return nullptr;
     }
-    else if (poSrcDS->GetDriver() != nullptr &&
-             poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_RASTER) ==
-                 nullptr &&
-             poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_VECTOR) !=
-                 nullptr &&
+    else if (poSrcDriver != nullptr &&
+             poSrcDriver->GetMetadataItem(GDAL_DCAP_RASTER) == nullptr &&
+             poSrcDriver->GetMetadataItem(GDAL_DCAP_VECTOR) != nullptr &&
              GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
              GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr)
     {
