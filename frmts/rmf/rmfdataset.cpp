@@ -174,7 +174,8 @@ CPLErr RMFRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
         static_cast<GUInt32>(nBlockYOff) == poGDS->nYTiles - 1)
         nRawYSize = nLastTileHeight;
 
-    GUInt32 nRawBytes = nRawXSize * nRawYSize * poGDS->sHeader.nBitDepth / 8;
+    GUInt32 nRawBytes =
+        DIV_ROUND_UP(nRawXSize * nRawYSize * poGDS->sHeader.nBitDepth, 8);
 
     // Direct read optimization
     if (poGDS->nBands == 1 && poGDS->sHeader.nBitDepth >= 8 &&
@@ -214,9 +215,10 @@ CPLErr RMFRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
     {
         if (poGDS->pabyCurrentTile == nullptr)
         {
-            GUInt32 nMaxTileBytes = poGDS->sHeader.nTileWidth *
-                                    poGDS->sHeader.nTileHeight *
-                                    poGDS->sHeader.nBitDepth / 8;
+            GUInt32 nMaxTileBytes = DIV_ROUND_UP(
+                poGDS->sHeader.nTileWidth * poGDS->sHeader.nTileHeight *
+                    poGDS->sHeader.nBitDepth,
+                8);
             poGDS->pabyCurrentTile = reinterpret_cast<GByte *>(
                 VSIMalloc(std::max(1U, nMaxTileBytes)));
             if (!poGDS->pabyCurrentTile)

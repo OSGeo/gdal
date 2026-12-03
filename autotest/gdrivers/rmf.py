@@ -921,3 +921,10 @@ def test_rmf_35():
 
 
 ###############################################################################
+
+
+def test_rmf_gh_15278():
+
+    ds = gdal.Open("data/rmf/rmf_lzw_oob.rsw")
+    with pytest.raises(Exception):
+        ds.GetRasterBand(1).Checksum()
