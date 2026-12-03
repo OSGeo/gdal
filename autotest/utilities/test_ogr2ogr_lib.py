@@ -3583,3 +3583,14 @@ def test_ogr2ogr_lib_warn_no_M_support(tmp_vsimem, quiet):
             gdal.CE_Warning, match="Attempt to write M geometries"
         ):
             gdal.VectorTranslate(tmp_vsimem / "out.geojson", src_ds)
+
+
+###############################################################################
+
+
+@pytest.mark.require_driver("DXF")
+def test_ogr2ogr_lib_create_field_failure_fixed_schema(tmp_vsimem):
+
+    gdal.VectorTranslate(tmp_vsimem / "out.dxf", "../ogr/data/poly.shp")
+    with ogr.Open(tmp_vsimem / "out.dxf") as ds:
+        assert ds.GetLayer(0).GetFeatureCount() == 10
