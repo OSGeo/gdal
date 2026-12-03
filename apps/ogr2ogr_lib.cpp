@@ -5256,7 +5256,8 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
     int iSrcFIDField = -1;
 
     // Fixed-schema layers (e.g. DXF, DGN) cannot create fields
-    const bool bCanCreateField = poDstLayer->TestCapability(OLCCreateField);
+    const bool bCanCreateField =
+        CPL_TO_BOOL(poDstLayer->TestCapability(OLCCreateField));
 
     // Initialize the index-to-index map to -1's
     std::vector<int> anMap(nSrcFieldCount, -1);
