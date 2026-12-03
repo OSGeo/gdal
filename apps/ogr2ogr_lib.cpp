@@ -5255,6 +5255,9 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
     const int nSrcFieldCount = poSrcFDefn->GetFieldCount();
     int iSrcFIDField = -1;
 
+    // Fixed-schema layers (e.g. DXF, DGN) cannot create fields
+    const bool bCanCreateField = poDstLayer->TestCapability(OLCCreateField);
+
     // Initialize the index-to-index map to -1's
     std::vector<int> anMap(nSrcFieldCount, -1);
 
@@ -5386,7 +5389,8 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                 {
                     anMap[iSrcField] = iDstField;
                 }
-                else if (poDstLayer->CreateField(&oFieldDefn) == OGRERR_NONE)
+                else if (bCanCreateField &&
+                         poDstLayer->CreateField(&oFieldDefn) == OGRERR_NONE)
                 {
                     /* now that we've created a field, GetLayerDefn() won't
                      * return NULL */
@@ -5408,7 +5412,7 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                         nDstFieldCount++;
                     }
                 }
-                else if (!psOptions->bSkipFailures)
+                else if (bCanCreateField && !psOptions->bSkipFailures)
                     return nullptr;
             }
         }
@@ -5620,7 +5624,8 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                 }
             }
 
-            if (poDstLayer->CreateField(&oFieldDefn) == OGRERR_NONE)
+            if (bCanCreateField &&
+                poDstLayer->CreateField(&oFieldDefn) == OGRERR_NONE)
             {
                 /* now that we've created a field, GetLayerDefn() won't return
                  * NULL */
@@ -5658,7 +5663,7 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                     nDstFieldCount++;
                 }
             }
-            else if (!psOptions->bSkipFailures)
+            else if (bCanCreateField && !psOptions->bSkipFailures)
                 return nullptr;
 
             if (m_bResolveDomains && !osDomainName.empty())
@@ -5670,7 +5675,8 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                     OGRFieldDefn oResolvedField(
                         CPLSPrintf("%s_resolved", oFieldDefn.GetNameRef()),
                         OFTString);
-                    if (poDstLayer->CreateField(&oResolvedField) == OGRERR_NONE)
+                    if (bCanCreateField &&
+                        poDstLayer->CreateField(&oResolvedField) == OGRERR_NONE)
                     {
                         TargetLayerInfo::ResolvedInfo resolvedInfo;
                         resolvedInfo.nSrcField = iField;
@@ -5678,7 +5684,7 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                         oMapResolved[nDstFieldCount] = resolvedInfo;
                         nDstFieldCount++;
                     }
-                    else if (!psOptions->bSkipFailures)
+                    else if (bCanCreateField && !psOptions->bSkipFailures)
                         return nullptr;
                 }
             }
