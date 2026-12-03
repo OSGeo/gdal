@@ -2675,6 +2675,12 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
                            BBOX_SUBFIELD_COUNT>>
         bboxBuffersPtr;
 
+    // Temporary arrays to hold modified geometry buffers
+    // Used if we need to change polygon orientation
+    std::vector<struct ArrowArray> modGeomArrays(nGeomFieldCount);
+    std::vector<std::vector<GByte>> modGeomData(nGeomFieldCount);
+    std::vector<std::array<const void *, 3>> modGeomBuffers(nGeomFieldCount);
+
     // Temporary arrays to hold the geometry bounding boxes.
     std::vector<struct ArrowArray> bboxStructArray;
     std::vector<struct ArrowSchema> bboxStructSchema;
@@ -2936,6 +2942,7 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
             return false;
         }
 
+        bool bInputModified = false;
         const auto psGeomArray = array->children[nIdx];
         const uint8_t *pabyValidity =
             psGeomArray->null_count != 0
@@ -2968,12 +2975,54 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
                                                         panOffsets32[iRow])
                                   : static_cast<size_t>(panOffsets64[iRow + 1] -
                                                         panOffsets64[iRow]);
-                GByte *pabyWkb =
-                    pabyData + (bUseOffsets32
-                                    ? panOffsets32[iRow]
-                                    : static_cast<size_t>(panOffsets64[iRow]));
+                const size_t nOffset =
+                    (bUseOffsets32 ? panOffsets32[iRow]
+                                   : static_cast<size_t>(panOffsets64[iRow]));
+
+                GByte *pabyWkb = pabyData + nOffset;
                 if (m_aeGeomEncoding[i] == OGRArrowGeomEncoding::WKB)
                 {
+                    if (!bInputModified &&
+                        MustFixupWKBGeometryBeforeWriting(pabyWkb, nLen))
+                    {
+                        bInputModified = true;
+                        size_t nSize =
+                            bUseOffsets32
+                                ? panOffsets32[psGeomArray->length]
+                                : static_cast<size_t>(
+                                      panOffsets64[psGeomArray->length]);
+                        auto &geomData = modGeomData[i];
+                        try
+                        {
+                            geomData.assign(pabyData, pabyData + nSize);
+                        }
+                        catch (const std::bad_alloc &)
+                        {
+                            CPLError(CE_Failure, CPLE_OutOfMemory,
+                                     "Out of memory in "
+                                     "OGRArrowWriterLayer::"
+                                     "WriteArrowBatchInternal()");
+                            return false;
+                        }
+
+                        auto &geomArray = modGeomArrays[i];
+                        geomArray.release = DummyFreeArray;
+                        geomArray.n_buffers = psGeomArray->n_buffers;
+                        geomArray.length = psGeomArray->length;
+                        geomArray.buffers = modGeomBuffers[i].data();
+
+                        modGeomBuffers[i][0] =
+                            psGeomArray->buffers[0];  // validity
+                        modGeomBuffers[i][1] =
+                            psGeomArray->buffers[1];             // offsets
+                        modGeomBuffers[i][2] = geomData.data();  // wkb
+
+                        array->children[nIdx] = &modGeomArrays[i];
+
+                        pabyData = geomData.data();
+                        pabyWkb = pabyData + nOffset;
+                    }
+
                     FixupWKBGeometryBeforeWriting(pabyWkb, nLen);
 
                     uint32_t nType = 0;
