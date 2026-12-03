@@ -6774,6 +6774,7 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
  * Additional field metadata can be specified through the ArrowSchema::metadata
  * field with the potential following items:
  * <ul>
+ * <li>"GDAL:OGR:type": value of OGRFieldDefn::GetType()</li>
  * <li>"GDAL:OGR:alternative_name": value of
  *     OGRFieldDefn::GetAlternativeNameRef()</li>
  * <li>"GDAL:OGR:comment": value of OGRFieldDefn::GetComment()</li>
@@ -6820,6 +6821,7 @@ bool OGRLayer::CreateFieldFromArrowSchema(const struct ArrowSchema *schema,
  * Additional field metadata can be specified through the ArrowSchema::metadata
  * field with the potential following items:
  * <ul>
+ * <li>"GDAL:OGR:type": value of OGRFieldDefn::GetType()</li>
  * <li>"GDAL:OGR:alternative_name": value of
  *     OGRFieldDefn::GetAlternativeNameRef()</li>
  * <li>"GDAL:OGR:comment": value of OGRFieldDefn::GetComment()</li>
