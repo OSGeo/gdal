@@ -21,6 +21,11 @@
  * OF THIS SOFTWARE.
  */
 
+/**
+ * @file tif_lzma.c
+ * @brief Implement filtered predictor-aware LZMA2 streaming.
+ */
+
 #include "tiffiop.h"
 #ifdef LZMA_SUPPORT
 /*
@@ -41,23 +46,49 @@
 /*
  * State block for each open TIFF file using LZMA2 compression/decompression.
  */
+/**
+ * @brief Own a filtered liblzma stream and predictor-prefixed methods.
+ * @ingroup libtiff_private_lzma
+ *
+ * Codec-owned state must remain live until cleanup. Internal buffers and
+ * dependency objects have the individual ownership described below;
+ * borrowed parent methods must remain callable.
+ */
 typedef struct
 {
+    /** @brief Predictor prefix, first in codec state. */
     TIFFPredictorState predict;
-    int read_error; /* whether a read error has occurred, and which should cause
-                       further reads in the same strip/tile to be aborted */
+    /**
+     * @brief Same-strile decode failure latch reset after successful predecode.
+     */
+    int read_error;
+    /** @brief Dependency stream owning internal allocations until lzma_end. */
     lzma_stream stream;
+    /**
+     * @brief Terminated delta/LZMA2 filter descriptors borrowing embedded
+     * option members.
+     */
     lzma_filter filters[LZMA_FILTERS_MAX + 1];
-    lzma_options_delta opt_delta; /* delta filter options */
-    lzma_options_lzma opt_lzma;   /* LZMA2 filter options */
-    int preset;                   /* compression level */
-    lzma_check check;             /* type of the integrity check */
-    int state;                    /* state flags */
+    /** @brief Embedded byte-delta options referenced by filters. */
+    lzma_options_delta opt_delta;
+    /** @brief Embedded LZMA2 options referenced by filters. */
+    lzma_options_lzma opt_lzma;
+    /**
+     * @brief Cached compression preset; setter stores even when option
+     * conversion fails.
+     */
+    int preset;
+    /** @brief Dependency integrity check, default LZMA_CHECK_NONE. */
+    lzma_check check;
+    /** @brief Initialised decode/encode mode bits. */
+    int state;
 #define LSTATE_INIT_DECODE 0x01
 #define LSTATE_INIT_ENCODE 0x02
 
-    TIFFVGetMethod vgetparent; /* super-class method */
-    TIFFVSetMethod vsetparent; /* super-class method */
+    /** @brief Borrowed parent tag getter restored during cleanup. */
+    TIFFVGetMethod vgetparent;
+    /** @brief Borrowed parent tag setter restored during cleanup. */
+    TIFFVSetMethod vsetparent;
 } LZMAState;
 
 #define GetLZMAState(tif) ((LZMAState *)(tif)->tif_data)
@@ -67,6 +98,17 @@ typedef struct
 static int LZMAEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s);
 static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s);
 
+/**
+ * @brief Describe a liblzma status using immutable text.
+ * @ingroup libtiff_private_lzma
+ *
+ * Returns static library-lifetime string literals; unknown or newly added
+ * codes use a generic message. Do not modify or free the borrowed text. No
+ * allocation, I/O, diagnostics or state effects.
+ *
+ * @param[in] ret Dependency status code to describe.
+ * @return Borrowed non-NULL terminated status description.
+ */
 static const char *LZMAStrerror(lzma_ret ret)
 {
     switch (ret)
@@ -111,12 +153,33 @@ static const char *LZMAStrerror(lzma_ret ret)
     }
 }
 
+/**
+ * @brief Accept LZMA tag fixup without changes.
+ * @ingroup libtiff_private_lzma
+ *
+ * No allocation, I/O, diagnostics, state or ownership effects.
+ *
+ * @param[in] tif Unused handle.
+ * @return One unconditionally.
+ */
 static int LZMAFixupTags(TIFF *tif)
 {
     (void)tif;
     return 1;
 }
 
+/**
+ * @brief Switch the liblzma stream to decode mode.
+ * @ingroup libtiff_private_lzma
+ *
+ * Ends a previous encode stream, clears mode and marks decode setup.
+ * Dependency allocations/views from the old mode can be invalidated. No
+ * payload I/O or caller storage ownership transfer.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @return One unconditionally.
+ */
 static int LZMASetupDecode(TIFF *tif)
 {
     LZMAState *sp = LZMADecoderState(tif);
@@ -136,6 +199,22 @@ static int LZMASetupDecode(TIFF *tif)
 
 /*
  * Setup state for decoding a strip.
+ */
+/**
+ * @brief Initialise the liblzma decoder for one strile.
+ * @ingroup libtiff_private_lzma
+ *
+ * Ensures decode mode, attaches raw input and checks size_t round-trip
+ * conversion, then calls lzma_stream_decoder with the memory limit
+ * disabled. Clears read_error only after successful setup. Dependency
+ * allocations remain codec-owned for cleanup; failures diagnose without
+ * rollback. No direct client I/O.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[in] s Unused sample-plane compatibility argument.
+ * @return One after decoder initialisation, zero on size rejection or
+ * dependency setup failure.
  */
 static int LZMAPreDecode(TIFF *tif, uint16_t s)
 {
@@ -175,6 +254,28 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
     return 1;
 }
 
+/**
+ * @brief Expand cached liblzma input into caller output.
+ * @ingroup libtiff_private_lzma
+ *
+ * Requires successful predecode. A latched same-strile error clears
+ * requested output and fails. Configures input/output and runs until
+ * filled/end/error; memory-limit recovery can reinitialise the decoder at
+ * reported usage and restore saved input. Short output clears its remaining
+ * tail and latches failure. Other dependency errors can diagnose yet return
+ * success if output is already full. Only successful completion commits
+ * rawcp/rawcc; stream and output can change before failure. No caller
+ * ownership transfer or direct client I/O.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[out] op Borrowed writable occ-byte decoded output, disjoint from
+ * raw/state storage.
+ * @param[in] occ Nonnegative decoded byte count representable by size_t.
+ * @param[in] s Unused sample-plane compatibility argument.
+ * @return One if requested output fills, zero on latched error, size
+ * rejection or short output; not a full-stream integrity guarantee.
+ */
 static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 {
     static const char module[] = "LZMADecode";
@@ -263,6 +364,18 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     return 1;
 }
 
+/**
+ * @brief Switch the liblzma stream to encode mode.
+ * @ingroup libtiff_private_lzma
+ *
+ * Ends previous decode state, clears mode and marks encode setup.
+ * Dependency allocations/views can be invalidated. Does not emit payload,
+ * allocate caller output or transfer ownership.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @return One unconditionally.
+ */
 static int LZMASetupEncode(TIFF *tif)
 {
     LZMAState *sp = LZMAEncoderState(tif);
@@ -280,6 +393,21 @@ static int LZMASetupEncode(TIFF *tif)
 
 /*
  * Reset encoding state at the start of a strip.
+ */
+/**
+ * @brief Initialise a filtered LZMA2 stream for one output strile.
+ * @ingroup libtiff_private_lzma
+ *
+ * Ensures encode mode, attaches positive-capacity raw output, checks size_t
+ * conversion and initialises the configured filter chain/integrity-check
+ * mode. Dependency setup can allocate; errors diagnose with partial state
+ * retained for cleanup. No payload flush or ownership transfer.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[in] s Unused sample-plane compatibility argument.
+ * @return One on encoder setup, zero on size rejection or dependency
+ * failure.
  */
 static int LZMAPreEncode(TIFF *tif, uint16_t s)
 {
@@ -313,13 +441,38 @@ static int LZMAPreEncode(TIFF *tif, uint16_t s)
 /*
  * Encode a chunk of pixels.
  */
+/**
+ * @brief Consume input through the active liblzma encoder.
+ * @ingroup libtiff_private_lzma
+ *
+ * Requires successful preencode and positive raw output capacity; a state
+ * not initialised for encoding is diagnosed and rejected. Checks
+ * size_t input conversion, calls lzma_code with RUN and flushes full raw
+ * buffers. Input remains unchanged. Dependency/flush failure can leave
+ * partial stream/file/cache progress and is not transactional; diagnostics
+ * follow the failing operation. No ownership transfer.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[in] bp Borrowed readable cc-byte input, consumed synchronously
+ * without modification.
+ * @param[in] cc Nonnegative input byte count representable by size_t.
+ * @param[in] s Unused sample-plane compatibility argument.
+ * @return One when input consumed, zero on wrong codec state or
+ * size/dependency/flush failure.
+ */
 static int LZMAEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "LZMAEncode";
     LZMAState *sp = LZMAEncoderState(tif);
 
     assert(sp != NULL);
-    assert(sp->state == LSTATE_INIT_ENCODE);
+    if (sp->state != LSTATE_INIT_ENCODE)
+    {
+        TIFFErrorExtR(tif, module,
+                      "LZMA codec state is not initialized for encoding");
+        return 0;
+    }
 
     (void)s;
     sp->stream.next_in = bp;
@@ -359,11 +512,33 @@ static int LZMAEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
  * Finish off an encoded strip by flushing the last
  * string and tacking on an End Of Information code.
  */
+/**
+ * @brief Finish the LZMA2 stream and flush produced output.
+ * @ingroup libtiff_private_lzma
+ *
+ * Runs FINISH until STREAM_END and flushes every nonempty raw extent.
+ * Requires valid preencode state; a state not initialised for encoding is
+ * diagnosed and rejected. Errors can leave an incomplete stream and
+ * changed file/cursor state. Does not persist the IFD or promise storage
+ * durability; no ownership transfer.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @return One after stream completion, zero on wrong codec state or
+ * dependency or flush failure.
+ */
 static int LZMAPostEncode(TIFF *tif)
 {
     static const char module[] = "LZMAPostEncode";
     LZMAState *sp = LZMAEncoderState(tif);
     lzma_ret ret;
+
+    if (sp->state != LSTATE_INIT_ENCODE)
+    {
+        TIFFErrorExtR(tif, module,
+                      "LZMA codec state is not initialized for encoding");
+        return 0;
+    }
 
     sp->stream.avail_in = 0;
     do
@@ -417,6 +592,18 @@ static int LZMAPostEncode(TIFF *tif)
     return 1;
 }
 
+/**
+ * @brief End the dependency stream and release LZMA codec state.
+ * @ingroup libtiff_private_lzma
+ *
+ * Restores predictor and saved tag hooks, ends active liblzma state, frees
+ * the outer Ext allocation, clears tif_data and installs default callbacks.
+ * Invalidates codec/dependency views. Does not finalise or flush pending
+ * payload, close the handle, or provide an error status.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ */
 static void LZMACleanup(TIFF *tif)
 {
     LZMAState *sp = GetLZMAState(tif);
@@ -439,6 +626,24 @@ static void LZMACleanup(TIFF *tif)
     _TIFFSetDefaultCompressionState(tif);
 }
 
+/**
+ * @brief Store LZMA preset or delegate a tag assignment.
+ * @ingroup libtiff_private_lzma
+ *
+ * TIFFTAG_LZMAPRESET consumes int, stores it, updates LZMA options without
+ * checking lzma_lzma_preset status and, in encode mode, reinitialises the
+ * stream immediately. Dependency reinitialisation errors diagnose but still
+ * return success. This can disturb an active frame; no rollback or
+ * ownership transfer. Other tags follow parent variadic contracts.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[in] tag Codec pseudo-tag or delegated tag identifier.
+ * @param[in,out] ap Live tag-specific va_list consumed synchronously; not
+ * retained.
+ * @return One for preset assignment including diagnosed reinitialisation
+ * errors, otherwise parent setter status.
+ */
 static int LZMAVSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     static const char module[] = "LZMAVSetField";
@@ -466,6 +671,21 @@ static int LZMAVSetField(TIFF *tif, uint32_t tag, va_list ap)
     /*NOTREACHED*/
 }
 
+/**
+ * @brief Retrieve LZMA preset or delegate a tag query.
+ * @ingroup libtiff_private_lzma
+ *
+ * TIFFTAG_LZMAPRESET consumes a non-NULL int* and writes the cached preset;
+ * other tags follow the parent getter contract. No allocation or ownership
+ * transfer for the preset.
+ *
+ * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
+ * state and valid raw buffers; serialise operations.
+ * @param[in] tag Codec pseudo-tag or delegated tag identifier.
+ * @param[in,out] ap Live tag-specific va_list consumed synchronously; not
+ * retained.
+ * @return One for preset retrieval, otherwise parent getter status.
+ */
 static int LZMAVGetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     LZMAState *sp = GetLZMAState(tif);
@@ -481,11 +701,28 @@ static int LZMAVGetField(TIFF *tif, uint32_t tag, va_list ap)
     return 1;
 }
 
+/**
+ * @brief Define the LZMA compression-preset pseudo-tag.
+ * @ingroup libtiff_private_lzma
+ *
+ * Immutable library-lifetime metadata merged into a handle; no caller
+ * ownership transfer.
+ */
 static const TIFFField lzmaFields[] = {
     {TIFFTAG_LZMAPRESET, 0, 0, TIFF_ANY, 0, TIFF_SETGET_INT, FIELD_PSEUDO, TRUE,
      FALSE, "LZMA2 Compression Preset", NULL},
 };
 
+/**
+ * @brief Report the empirical LZMA expansion heuristic.
+ * @ingroup libtiff_private_lzma
+ *
+ * Ignores the handle; no allocation, I/O, diagnostics, state or ownership
+ * effects. This estimate is not a universal bound.
+ *
+ * @param[in] tif Unused handle.
+ * @return Seven thousand.
+ */
 static uint64_t LZMAGetMaxCompressionRatio(TIFF *tif)
 {
     (void)tif;
@@ -588,3 +825,52 @@ bad:
     return 0;
 }
 #endif /* LZMA_SUPPORT */
+
+/**
+ * @def LSTATE_INIT_DECODE
+ * @brief Bit 0x01 of the codec state field: decoding has been set up.
+ * @ingroup libtiff_private_lzma
+ *
+ * Set by LZMASetupDecode(). Each setup first tears down the other mode, if
+ * active, and clears the field.
+ */
+
+/**
+ * @def LSTATE_INIT_ENCODE
+ * @brief Bit 0x02 of the codec state field: encoding has been set up.
+ * @ingroup libtiff_private_lzma
+ *
+ * Set by LZMASetupEncode(). Each setup first tears down the other mode, if
+ * active, and clears the field.
+ */
+
+/**
+ * @def GetLZMAState(tif)
+ * @brief Cast tif->tif_data to the LZMAState.
+ * @ingroup libtiff_private_lzma
+ *
+ * tif is evaluated once. Requires the codec to be initialised (tif_data
+ * non-NULL).
+ *
+ * @param[in] tif Handle whose codec state is returned.
+ */
+
+/**
+ * @def LZMADecoderState(tif)
+ * @brief Alias of GetLZMAState(), returning the LZMAState for decoding.
+ * @ingroup libtiff_private_lzma
+ *
+ * tif is evaluated once. Requires the codec to be initialised.
+ *
+ * @param[in] tif Handle whose codec state is returned.
+ */
+
+/**
+ * @def LZMAEncoderState(tif)
+ * @brief Alias of GetLZMAState(), returning the LZMAState for encoding.
+ * @ingroup libtiff_private_lzma
+ *
+ * tif is evaluated once. Requires the codec to be initialised.
+ *
+ * @param[in] tif Handle whose codec state is returned.
+ */

@@ -28,6 +28,11 @@
  * Directory Tag Get & Set Routines.
  * (and also some miscellaneous stuff)
  */
+/**
+ * @file tif_dir.c
+ * @brief Implement directory operations and shared owned-array copy helpers.
+ */
+
 #include "tiffiop.h"
 #include <float.h> /*--: for Rational2Double */
 #include <limits.h>
@@ -36,11 +41,48 @@
 /*
  * These are used in the backwards compatibility code...
  */
-#define DATATYPE_VOID 0   /* !untyped data */
-#define DATATYPE_INT 1    /* !signed integer data */
-#define DATATYPE_UINT 2   /* !unsigned integer data */
+/**
+ * @brief Identify legacy DataType untyped samples.
+ * @ingroup libtiff_private_tag_access
+ */
+#define DATATYPE_VOID 0 /* !untyped data */
+/**
+ * @brief Identify legacy DataType signed integer samples.
+ * @ingroup libtiff_private_tag_access
+ */
+#define DATATYPE_INT 1 /* !signed integer data */
+/**
+ * @brief Identify legacy DataType unsigned integer samples.
+ * @ingroup libtiff_private_tag_access
+ */
+#define DATATYPE_UINT 2 /* !unsigned integer data */
+/**
+ * @brief Identify legacy DataType IEEE floating-point samples.
+ * @ingroup libtiff_private_tag_access
+ */
 #define DATATYPE_IEEEFP 3 /* !IEEE floating point data */
 
+/**
+ * @brief Discard an old allocation and copy a replacement byte product.
+ * @ingroup libtiff_private_memory
+ *
+ * Detaches and clears *vpp before checking/copying, and frees the old
+ * allocation only after the copy, so the source may alias it. With a
+ * non-NULL source, checks the product silently through
+ * _TIFFMultiplySSize(NULL, ..., NULL) and allocates only a positive valid
+ * result. Failure leaves *vpp NULL and does not preserve old contents. An
+ * allocator limit may report a diagnostic, but other size/allocation failures
+ * have no direct diagnostic. The replacement uses the matching _TIFFfreeExt()
+ * context.
+ *
+ * @param[in,out] tif Matching live accounting handle, or NULL.
+ * @param[in,out] vpp Non-NULL owner slot for a compatible allocation, or a
+ * NULL allocation.
+ * @param[in] vp Readable source, or NULL to clear; may point into the old
+ * allocation.
+ * @param[in] nmemb Count representable by tmsize_t for the checked product.
+ * @param[in] elem_size Element byte size representable by tmsize_t.
+ */
 static void setByteArray(TIFF *tif, void **vpp, const void *vp, size_t nmemb,
                          size_t elem_size)
 {
@@ -67,6 +109,20 @@ void _TIFFsetByteArrayExt(TIFF *tif, void **vpp, const void *vp, uint32_t n)
     setByteArray(tif, vpp, vp, n, 1);
 }
 
+/**
+ * @brief Replace an owned string byte sequence with a copy.
+ * @ingroup libtiff_private_memory
+ *
+ * Delegates to setByteArray() with its destructive replacement, checked-
+ * product, ownership, and diagnostic rules. Allocation failure loses the old
+ * allocation and leaves a NULL result slot. Returns no status.
+ *
+ * @param[in,out] tif Matching live accounting handle, or NULL.
+ * @param[in,out] cpp Non-NULL owned-allocation slot; cleared before copying.
+ * @param[in] cp Readable source, or NULL to clear; may point into the old
+ * allocation.
+ * @param[in] n Number of bytes; no terminator is added.
+ */
 static void _TIFFsetNString(TIFF *tif, char **cpp, const char *cp, uint32_t n)
 {
     setByteArray(tif, (void **)cpp, cp, n, 1);
@@ -92,6 +148,20 @@ void _TIFFsetLongArrayExt(TIFF *tif, uint32_t **lpp, const uint32_t *lp,
     setByteArray(tif, (void **)lpp, lp, n, sizeof(uint32_t));
 }
 
+/**
+ * @brief Replace an owned 64-bit integer array with a copy.
+ * @ingroup libtiff_private_memory
+ *
+ * Delegates to setByteArray() with its destructive replacement, checked-
+ * product, ownership, and diagnostic rules. Allocation failure loses the old
+ * allocation and leaves a NULL result slot. Returns no status.
+ *
+ * @param[in,out] tif Matching live accounting handle, or NULL.
+ * @param[in,out] lpp Non-NULL owned-allocation slot; cleared before copying.
+ * @param[in] lp Readable source, or NULL to clear; may point into the old
+ * allocation.
+ * @param[in] n Number of uint64_t elements.
+ */
 static void _TIFFsetLong8Array(TIFF *tif, uint64_t **lpp, const uint64_t *lp,
                                uint32_t n)
 {
@@ -117,13 +187,35 @@ void _TIFFsetDoubleArrayExt(TIFF *tif, double **dpp, const double *dp,
     setByteArray(tif, (void **)dpp, dp, n, sizeof(double));
 }
 
+/**
+ * @brief Replace an owned double array with one repeated value.
+ * @ingroup libtiff_private_memory
+ *
+ * Frees the previous allocation before attempting the new one. The size
+ * multiplication is not overflow-checked here: callers must satisfy the
+ * representability precondition. Zero count or allocation failure leaves
+ * *vpp NULL and discards old data. Returns no status; only allocator policy
+ * diagnostics may be emitted. Release the replacement with the matching
+ * _TIFFfreeExt() context.
+ *
+ * @param[in,out] tif Matching live accounting handle, or NULL.
+ * @param[in,out] vpp Non-NULL owner slot for a matching double array or
+ * NULL.
+ * @param[in] value Value to assign to every new element.
+ * @param[in] nmemb Element count; its conversion and byte product must fit
+ * tmsize_t.
+ */
 static void setDoubleArrayOneValue(TIFF *tif, double **vpp, double value,
                                    size_t nmemb)
 {
+    tmsize_t bytes;
+
     if (*vpp)
         _TIFFfreeExt(tif, *vpp);
-    *vpp = (double *)_TIFFmallocExt(tif,
-                                    (tmsize_t)nmemb * (tmsize_t)sizeof(double));
+    /* Size the allocation in the same checked way as setByteArray(). */
+    bytes = _TIFFMultiplySSize(NULL, (tmsize_t)nmemb, (tmsize_t)sizeof(double),
+                               NULL);
+    *vpp = bytes ? (double *)_TIFFmallocExt(tif, bytes) : NULL;
     if (*vpp)
     {
         while (nmemb--)
@@ -164,8 +256,8 @@ static int setShortArrayWithCount(TIFF *tif, uint16_t **wpp, uint32_t *countp,
  * to.
  * @ingroup libtiff_private_tag_access
  *
- * Releases every plane, clears the recorded length with them, and unsets
- * FIELD_COLORMAP.  Safe to call when nothing is installed.
+ * Releases every plane, clears the recorded length and capacity with them,
+ * and unsets FIELD_COLORMAP.  Safe to call when nothing is installed.
  *
  * @param[in,out] tif Directory handle owning the planes.
  */
@@ -183,6 +275,7 @@ static void cancelColorMap(TIFF *tif)
         }
     }
     td->td_colormap_count = 0;
+    td->td_colormap_alloc = 0;
     TIFFClrFieldBit(tif, FIELD_COLORMAP);
 }
 
@@ -220,7 +313,8 @@ static void cancelTransferFunction(TIFF *tif)
  * All three planes hold @p count entries and are installed as a unit, so
  * that the length of the ColorMap never has to be derived from BitsPerSample
  * again.  A missing plane is rejected here rather than left as a NULL
- * pointer for TIFFWriteDirectory() to dereference.
+ * pointer for TIFFWriteDirectory() to dereference.  @p count is recorded as
+ * both the length and the capacity of the planes.
  *
  * @param[in,out] tif Directory handle receiving the ColorMap.
  * @param[in] ap Argument list positioned at three uint16_t arrays.
@@ -256,6 +350,7 @@ static int setColorMap(TIFF *tif, va_list ap, uint32_t count)
             return 0;
         }
     }
+    td->td_colormap_alloc = count;
     return 1;
 }
 
@@ -310,6 +405,38 @@ static int setTransferFunction(TIFF *tif, va_list ap, uint32_t count)
 
 /*
  * Install extra samples information.
+ */
+/**
+ * @def EXTRASAMPLE_COREL_UNASSALPHA
+ * @brief Recognise Corel's nonstandard unassociated-alpha code.
+ * @ingroup libtiff_private_tag_access
+ *
+ * setExtraSamples() repairs this value in the caller's array before copying
+ * it.
+ */
+
+/**
+ * @brief Validate and install extra-sample interpretations.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Reads promoted count and a mutable uint16_t array. Converts Corel value
+ * 999 to unassociated alpha in caller storage, even before a later element
+ * might fail. If the change makes a previously single-channel
+ * TransferFunction require three channels, warns and cancels it: every
+ * curve is freed, the recorded length is cleared, and FIELD_TRANSFERFUNCTION
+ * is unset. Replaces the owned
+ * sample-info copy destructively; copy allocation failure is not reflected in
+ * the return value.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
+ * locking.
+ * @param[in,out] ap Borrowed list containing promoted count and mutable
+ * array pointer.
+ * @param[out] v Non-NULL slot receiving the truncated uint16_t count for
+ * the caller diagnostic.
+ * @return One after accepted values/copy attempt; zero for excessive count,
+ * missing nonempty array, or invalid interpretation. Earlier repairs are
+ * retained.
  */
 static int setExtraSamples(TIFF *tif, va_list ap, uint32_t *v)
 {
@@ -366,6 +493,22 @@ static int setExtraSamples(TIFF *tif, va_list ap, uint32_t *v)
  * Count ink names separated by \0.  Returns
  * zero if the ink names are not as expected.
  */
+/**
+ * @brief Count terminated ink names within a byte extent.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Scans without copying or taking ownership. Every component must end
+ * within the extent. Uses a uint16_t counter, so callers must keep the
+ * number of names representable.
+ *
+ * @param[in] tif Non-NULL handle; used only for its name and to dispatch
+ * the diagnostic.
+ * @param[in] slen Byte extent of s; zero is reported as invalid.
+ * @param[in] s Readable borrowed sequence of null-terminated names spanning
+ * slen bytes.
+ * @return Number of names, or zero with a diagnostic for zero length or an
+ * unterminated final name.
+ */
 static uint16_t countInkNamesString(TIFF *tif, uint32_t slen, const char *s)
 {
     uint16_t i = 0;
@@ -394,10 +537,19 @@ bad:
     return (0);
 }
 
-/*
- * Remove the custom value at index i, whose value could not be set.
- * Keeping it would leave an entry with a non-zero count and a NULL value,
- * which the getters and the directory writer use as a valid field.
+/**
+ * @brief Remove a custom tag entry whose value could not be set.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Keeping such an entry would leave a non-zero count with a NULL value,
+ * which the getters and the directory writer treat as a valid field.
+ * Shifts later entries down by one and decrements the entry count, without
+ * shrinking the array. Does not free the entry's value, which the caller
+ * must already have released or detached, and does not change field bits.
+ *
+ * @param[in,out] td Directory whose custom-value array holds entry i.
+ * @param[in] i Index of the entry to remove, from zero to
+ * td_customValueCount - 1.
  */
 static void removeCustomValue(TIFFDirectory *td, int i)
 {
@@ -406,6 +558,44 @@ static void removeCustomValue(TIFFDirectory *td, int i)
     td->td_customValueCount--;
 }
 
+/**
+ * @brief Implement core and generic custom-tag storage.
+ * @ingroup libtiff_private_tag_access
+ *
+ * See @ref tag_arguments for exact promoted values, counts, array lengths,
+ * and exceptions. Changes update memory and dirty/field bits; file-
+ * directory persistence requires a later write/flush. An unregistered tag
+ * returns zero silently (and without va_end); registration and mutability
+ * are diagnosed by OkToChangeTag() in TIFFVSetField(), not here. Codec
+ * selection may clean up and
+ * reinitialise codec state. Core setters copy arrays/strings without taking
+ * ownership, but ExtraSamples may repair a caller element in place.
+ * Replacement copies the new value before releasing the old one, so input
+ * may alias the stored value it replaces. Failure can discard old values or
+ * alter codec/related tags; there is no rollback. A changed BitsPerSample
+ * sets the recorded length of a set ColorMap when the new length fits the
+ * allocated planes (so narrowing and widening again restores the entries),
+ * and otherwise cancels it with a warning; it always cancels a set
+ * TransferFunction with a warning. ColorMap and TransferFunction reject a
+ * NULL array before replacing anything, and report a copy failure after
+ * discarding the whole table. A custom tag whose new
+ * value cannot be stored is removed from the directory, together with any
+ * previous value, rather than left as an entry without a value. Some void
+ * array-copy helpers lose data on allocation failure of a core tag without
+ * changing the setter's success result. Diagnostics and
+ * errno alone do not establish success. The caller must already have passed
+ * OkToChangeTag(); codec overrides normally delegate here.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
+ * locking.
+ * @param[in] tag Registered core/custom tag number.
+ * @param[in,out] ap Borrowed promoted value list; see @ref tag_arguments.
+ * The helper traverses the supplied list and calls va_end(ap) on its
+ * normal and value-error exit paths, but not on the early unregistered-tag
+ * return; pass a dedicated copy when retaining another traversal.
+ * @return One when accepted, zero on detected failure; unchecked copy
+ * failures may still return one.
+ */
 static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     static const char module[] = "_TIFFVSetField";
@@ -447,10 +637,12 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
             /*
              * ColorMap and TransferFunction were allocated with
              * 2**BitsPerSample entries per plane, for the BitsPerSample in
-             * effect when they were set.  A different BitsPerSample leaves
-             * them the wrong length for the tag they describe, so cancel
-             * them, as SamplesPerPixel already does for SMinSampleValue and
-             * SMaxSampleValue (see
+             * effect when they were set.  A ColorMap keeps those planes for
+             * any BitsPerSample they are still long enough for, as below;
+             * beyond that capacity, and for the TransferFunction on any
+             * change, the tag would be the wrong length for the directory
+             * it describes, so cancel it, as SamplesPerPixel already does
+             * for SMinSampleValue and SMaxSampleValue (see
              * http://bugzilla.maptools.org/show_bug.cgi?id=2500), and as
              * SamplesPerPixel and ExtraSamples already do for the number of
              * TransferFunction curves (see
@@ -465,16 +657,17 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 if (TIFFFieldSet(tif, FIELD_COLORMAP))
                 {
                     /*
-                     * A narrower BitsPerSample needs fewer entries than are
-                     * already allocated, so the planes still describe the
-                     * directory and only the recorded length has to follow.
-                     * Discarding them would write a Palette image with no
-                     * ColorMap, which cannot be read back.
+                     * A BitsPerSample that needs no more entries than are
+                     * allocated leaves planes that still describe the
+                     * directory, so only the recorded length has to follow.
+                     * The capacity is kept, so narrowing and then widening
+                     * again restores the original entries.  Discarding the
+                     * planes would write a Palette image with no ColorMap,
+                     * which cannot be read back.
                      */
-                    uint64_t newcount =
-                        v < 32 ? (uint64_t)1 << v : (uint64_t)0;
+                    uint64_t newcount = v < 32 ? (uint64_t)1 << v : 0;
 
-                    if (newcount != 0 && newcount <= td->td_colormap_count)
+                    if (newcount != 0 && newcount <= td->td_colormap_alloc)
                         td->td_colormap_count = (uint32_t)newcount;
                     else
                     {
@@ -959,10 +1152,18 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
             {
                 TIFFTagValue *new_customValues;
 
+                const tmsize_t new_custom_count =
+                    (tmsize_t)td->td_customValueCount + 1;
+                const tmsize_t custom_values_size =
+                    _TIFFMultiplySSize(tif, (tmsize_t)sizeof(TIFFTagValue),
+                                       new_custom_count, module);
+                if (custom_values_size == 0)
+                {
+                    status = 0;
+                    goto end;
+                }
                 new_customValues = (TIFFTagValue *)_TIFFreallocExt(
-                    tif, td->td_customValues,
-                    (tmsize_t)(sizeof(TIFFTagValue) *
-                               (size_t)(td->td_customValueCount + 1)));
+                    tif, td->td_customValues, custom_values_size);
                 if (!new_customValues)
                 {
                     TIFFErrorExtR(tif, module,
@@ -1376,6 +1577,20 @@ badvalueifd8long8:
  * has commenced, unless its value has no effect
  * on the format of the data that is written.
  */
+/**
+ * @brief Check registration and tag mutability during writing.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Looks up the descriptor and its ok-to-change flag, allowing ImageLength
+ * after writing begins. Unknown or immutable tags dispatch an error. No
+ * values are consumed, no ownership changes, and only the lookup cache
+ * changes.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
+ * locking.
+ * @param[in] tag Requested tag number.
+ * @return One if permitted, zero if unknown or immutable.
+ */
 static int OkToChangeTag(TIFF *tif, uint32_t tag)
 {
     const TIFFField *fip = TIFFFindField(tif, tag, TIFF_ANY);
@@ -1475,6 +1690,33 @@ int TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                : 0;
 }
 
+/**
+ * @brief Implement core and generic custom-tag queries.
+ * @ingroup libtiff_private_tag_access
+ *
+ * See @ref tag_arguments for exact pointer types, counts, exceptions, and
+ * lifetimes. Values are read from the current in-memory directory, not
+ * reread wholesale from disk. Registered pseudo-tags bypass the presence-
+ * bit test and may have codec effects. Array/string results are borrowed
+ * and must not be freed or modified; replacement, unsetting, directory
+ * change, codec cleanup, or handle cleanup can invalidate them. Deferred
+ * strip/tile arrays may allocate and perform I/O. Missing fields normally
+ * return zero silently; codec, I/O, and allocation failures can dispatch
+ * diagnostics. Outputs are usable only on success, and failure need not
+ * preserve them. A custom tag without a stored value is reported as absent
+ * unless its count is passed back. No errno contract is provided. The
+ * dispatcher normally checks registration and presence first. The ordinary
+ * TransferFunction case consumes three output pointers even for one channel,
+ * unlike the one-pointer default fallback.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
+ * locking.
+ * @param[in] tag Registered core/custom tag number.
+ * @param[in,out] ap Borrowed output argument list; traversal and pointed-to
+ * outputs may change.
+ * @return One if supplied, zero if unsupported or failed; use outputs only
+ * on success.
+ */
 static int _TIFFVGetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     TIFFDirectory *td = &tif->tif_dir;
@@ -1879,6 +2121,20 @@ int TIFFVGetField(TIFF *tif, uint32_t tag, va_list ap)
                 : 0);
 }
 
+/**
+ * @brief Release and clear one directory-owned allocation.
+ * @ingroup libtiff_private_directory_navigation
+ *
+ * Source-local block macro capturing live tif and td variables. A NULL
+ * member is ignored; otherwise uses _TIFFfreeExt() with tif and clears the
+ * slot. The member selector is substituted three times; supply no side
+ * effects and only a compatible owned pointer. Does not alter scalar
+ * counts/flags or report a status. Borrowed views into released storage
+ * become invalid.
+ *
+ * @param[in,out] member Pointer-member selector relative to td, e.g.
+ * td_colormap[0].
+ */
 #define CleanupField(member)                                                   \
     {                                                                          \
         if (td->member)                                                        \
@@ -1919,6 +2175,7 @@ void TIFFFreeDirectory(TIFF *tif)
     CleanupField(td_colormap[1]);
     CleanupField(td_colormap[2]);
     td->td_colormap_count = 0;
+    td->td_colormap_alloc = 0;
     CleanupField(td_sampleinfo);
     CleanupField(td_subifd);
     CleanupField(td_inknames);
@@ -1962,6 +2219,13 @@ void TIFFFreeDirectory(TIFF *tif)
 
 /*
  * Client Tag extension support (from Niles Ritter).
+ */
+/**
+ * @brief Store the process-wide borrowed directory-extension callback.
+ * @ingroup libtiff_private_fields
+ *
+ * Replaced by TIFFSetTagExtender(); initialisation invokes it synchronously
+ * without locking. NULL disables extension.
  */
 static TIFFExtendProc _TIFFextender = (TIFFExtendProc)NULL;
 
@@ -2136,6 +2400,31 @@ int TIFFDefaultDirectory(TIFF *tif)
     return (1);
 }
 
+/**
+ * @brief Read one chain link and update traversal/map bookkeeping.
+ * @ingroup libtiff_private_directory_navigation
+ *
+ * Reads a mapped IFD or uses client seek/read callbacks without loading tag
+ * values. Validates/registers the starting pair and, for a nonzero next
+ * link, the following pair. A loop at the next link warns, clears that
+ * link, backs up its index, and still succeeds; a rejected starting pair
+ * errors, clears offset/index, and fails. Count/range/read failures
+ * dispatch diagnostics but leave outputs and map/I/O state partially
+ * changed; off may already be assigned. BigTIFF counts are limited to
+ * 65535. Some seek results and map-allocation errors are not propagated. No
+ * rollback, ownership transfer, or dirty-value flushing occurs.
+ *
+ * @param[in,out] tif Non-NULL live handle; caller must serialise access.
+ * @param[in,out] nextdiroff Non-NULL current nonzero IFD offset on entry;
+ * following offset (zero at chain end) on success. Not generally preserved
+ * on failure.
+ * @param[out] off Optional byte-offset output locating the current IFD's
+ * next-link field; valid only after success.
+ * @param[in,out] nextdirnum Non-NULL chain index associated with the input
+ * offset; incremented only for an accepted nonzero next link.
+ * @return One after reading a link, including next-link loop truncation;
+ * zero on rejected starting pair or detected count/link read failure.
+ */
 static int TIFFAdvanceDirectory(TIFF *tif, uint64_t *nextdiroff, uint64_t *off,
                                 tdir_t *nextdirnum)
 {
