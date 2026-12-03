@@ -7016,9 +7016,15 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
     const auto eType = poDstDS->GetRasterBand(1)->GetRasterDataType();
     const int nDataTypeSize = GDALGetDataTypeSizeBytes(eType);
     const int l_nBands = poDstDS->GetRasterCount();
-    GByte *pBlockBuffer = static_cast<GByte *>(
-        VSI_MALLOC3_VERBOSE(poDstDS->m_nBlockXSize, poDstDS->m_nBlockYSize,
-                            cpl::fits_on<int>(l_nBands * nDataTypeSize)));
+    const bool bOneBandAtATime =
+        poDstDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE &&
+        !poDstDS->m_bTileInterleave;
+    const size_t nSingleBandBandPixelCount =
+        static_cast<size_t>(poDstDS->m_nBlockXSize) * poDstDS->m_nBlockYSize;
+    const size_t nSingleBandBlockByteCount =
+        nSingleBandBandPixelCount * nDataTypeSize;
+    GByte *pBlockBuffer = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
+        nSingleBandBlockByteCount, bOneBandAtATime ? 1 : l_nBands));
     if (pBlockBuffer == nullptr)
     {
         eErr = CE_Failure;
@@ -7034,8 +7040,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
         CPLAssert(poDstDS->m_poMaskDS->m_nBlockYSize == poDstDS->m_nBlockYSize);
     }
 
-    if (poDstDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE &&
-        !poDstDS->m_bTileInterleave)
+    if (bOneBandAtATime)
     {
         int iBlock = 0;
         const int nBlocks = poDstDS->m_nBlocksPerBand *
@@ -7065,9 +7070,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                         if (nReqXSize < poDstDS->m_nBlockXSize ||
                             nReqYSize < poDstDS->m_nBlockYSize)
                         {
-                            memset(pBlockBuffer, 0,
-                                   static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                       poDstDS->m_nBlockYSize * nDataTypeSize);
+                            memset(pBlockBuffer, 0, nSingleBandBlockByteCount);
                         }
                         eErr = poSrcDS->GetRasterBand(i + 1)->RasterIO(
                             GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
@@ -7083,11 +7086,9 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     }
                     else if (poDstDS->m_bWriteEmptyTiles)
                     {
-                        GDALCopyWords64(
-                            &poDstDS->m_dfNoDataValue, GDT_Float64, 0,
-                            pBlockBuffer, eType, nDataTypeSize,
-                            static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                poDstDS->m_nBlockYSize);
+                        GDALCopyWords64(&poDstDS->m_dfNoDataValue, GDT_Float64,
+                                        0, pBlockBuffer, eType, nDataTypeSize,
+                                        nSingleBandBandPixelCount);
                         eErr = poDstDS->WriteEncodedTileOrStrip(
                             iBlock, pBlockBuffer, false);
                     }
@@ -7132,9 +7133,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                         if (nReqXSize < poDstDS->m_nBlockXSize ||
                             nReqYSize < poDstDS->m_nBlockYSize)
                         {
-                            memset(pBlockBuffer, 0,
-                                   static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                       poDstDS->m_nBlockYSize);
+                            memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
                         }
                         eErr = poSrcMaskBand->RasterIO(
                             GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
@@ -7153,9 +7152,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     }
                     else if (poDstDS->m_bWriteEmptyTiles)
                     {
-                        memset(pBlockBuffer, 0,
-                               static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                   poDstDS->m_nBlockYSize);
+                        memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
                         // Avoid any attempt to load from disk
                         poDstDS->m_poMaskDS->m_nLoadedBlock = iBlockMask;
                         eErr =
@@ -7203,9 +7200,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     nReqYSize < poDstDS->m_nBlockYSize)
                 {
                     memset(pBlockBuffer, 0,
-                           static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                               poDstDS->m_nBlockYSize * l_nBands *
-                               nDataTypeSize);
+                           nSingleBandBlockByteCount * l_nBands);
                 }
 
                 if (poDstDS->m_bTileInterleave)
@@ -7216,8 +7211,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                         nDataTypeSize,
                         static_cast<GSpacing>(nDataTypeSize) *
                             poDstDS->m_nBlockXSize,
-                        static_cast<GSpacing>(nDataTypeSize) *
-                            poDstDS->m_nBlockXSize * poDstDS->m_nBlockYSize,
+                        static_cast<GSpacing>(nSingleBandBlockByteCount),
                         nullptr);
                     if (eErr == CE_None)
                     {
@@ -7226,9 +7220,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                             eErr = poDstDS->WriteEncodedTileOrStrip(
                                 iBlock + i * poDstDS->m_nBlocksPerBand,
                                 pBlockBuffer + static_cast<size_t>(i) *
-                                                   poDstDS->m_nBlockXSize *
-                                                   poDstDS->m_nBlockYSize *
-                                                   nDataTypeSize,
+                                                   nSingleBandBlockByteCount,
                                 false);
                         }
                     }
@@ -7308,9 +7300,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     if (nReqXSize < poDstDS->m_nBlockXSize ||
                         nReqYSize < poDstDS->m_nBlockYSize)
                     {
-                        memset(pBlockBuffer, 0,
-                               static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                   poDstDS->m_nBlockYSize);
+                        memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
                     }
                     eErr = poSrcMaskBand->RasterIO(
                         GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
