@@ -22,6 +22,11 @@
  * OF THIS SOFTWARE.
  */
 
+/**
+ * @file tif_packbits.c
+ * @brief Implement the PackBits byte-run codec.
+ */
+
 #include "tif_bytecursor.h"
 #include "tiffiop.h"
 #ifdef PACKBITS_SUPPORT
@@ -34,6 +39,21 @@
 
 #ifndef PACKBITS_READ_ONLY
 
+/**
+ * @brief Allocate and cache the PackBits row byte extent.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Allocates a handle-owned tmsize_t slot and computes tile-row or scanline
+ * size. Requires no previous unreleased tif_data allocation. The calculated
+ * size is not checked here; chunk encoding requires it positive. No payload
+ * I/O.
+ *
+ * @param[in,out] tif Non-NULL live handle with matching validated geometry
+ * and codec methods; serialise access.
+ * @param[in] s Sample plane (ignored).
+ * @return One after allocation even if row size is zero, zero on allocation
+ * failure.
+ */
 static int PackBitsPreEncode(TIFF *tif, uint16_t s)
 {
     (void)s;
@@ -51,6 +71,19 @@ static int PackBitsPreEncode(TIFF *tif, uint16_t s)
     return (1);
 }
 
+/**
+ * @brief Release the PackBits cached row-size allocation.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Frees non-NULL tif_data using Ext allocation and clears the pointer, so
+ * a repeated call is harmless. PackBitsEncodeChunk() also calls it when
+ * encoding fails, because the caller then skips tif_postencode. No payload
+ * flush, I/O or separate diagnostic status.
+ *
+ * @param[in,out] tif Non-NULL live handle whose tif_data allocation, if
+ * any, is freed and reset to NULL; serialise access.
+ * @return One unconditionally.
+ */
 static int PackBitsPostEncode(TIFF *tif)
 {
     if (tif->tif_data)
@@ -61,6 +94,30 @@ static int PackBitsPostEncode(TIFF *tif)
 
 /*
  * Encode a run of pixels.
+ */
+/**
+ * @brief Encode one byte run region using PackBits packets.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Requires nonnegative input length and an allocated raw output buffer.
+ * Combines literal and repeated runs, caps packet lengths at 128, and
+ * flushes preserving pending literals as needed. If the raw buffer still
+ * lacks room for the next packet byte(s) after a flush, as can happen with
+ * a small caller-supplied buffer, it records the bytes already encoded in
+ * the raw cursor and count, emits an error and fails rather than overrun
+ * the buffer. Does not modify caller input. Output/cursors and file bytes
+ * can change before a failure; diagnostics follow I/O helpers. No returned
+ * ownership.
+ *
+ * @param[in,out] tif Non-NULL live handle with an allocated raw buffer; the
+ * raw cursor and count advance and TIFFFlushData1() can be called; serialise
+ * access.
+ * @param[in] buf Borrowed readable input covering the requested byte
+ * extent.
+ * @param[in] cc Nonnegative number of input bytes to encode.
+ * @param[in] s Sample plane (ignored).
+ * @return One after encoding, zero on flush failure or when the raw buffer
+ * is too small.
  */
 static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
 {
@@ -74,9 +131,13 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     int b;
     enum
     {
+        /** @brief Begin a new packet. */
         BASE,
+        /** @brief Extend the current literal packet. */
         LITERAL,
+        /** @brief Continue after a repeated-byte packet. */
         RUN,
+        /** @brief Remember a literal followed by a run for possible merging. */
         LITERAL_RUN
     } state;
 
@@ -243,6 +304,24 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
  * the decoder if data is read, for example, by scanlines
  * when it was encoded by strips.
  */
+/**
+ * @brief Split PackBits input into row-bounded encoding requests.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Requires positive cached rowsize and a nonnegative input extent. Breaks
+ * at row boundaries, permitting a final partial row. Stops at the first
+ * inner encoder failure and releases the preencode state with
+ * PackBitsPostEncode(), since the caller then returns without calling
+ * tif_postencode. Caller input remains borrowed; raw/file state can change.
+ *
+ * @param[in,out] tif Non-NULL live handle whose tif_data holds the cached
+ * row size from PackBitsPreEncode(); serialise access.
+ * @param[in] bp Borrowed readable input of cc bytes.
+ * @param[in] cc Nonnegative number of input bytes, split into row-sized
+ * chunks.
+ * @param[in] s Sample plane, forwarded unchanged to PackBitsEncode().
+ * @return One after encoding all chunks, zero if PackBitsEncode() fails.
+ */
 static int PackBitsEncodeChunk(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     tmsize_t rowsize = *(tmsize_t *)tif->tif_data;
@@ -271,6 +350,23 @@ static int PackBitsEncodeChunk(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 
 #endif
 
+/**
+ * @brief Expand PackBits packets into a bounded byte destination.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Consumes raw cached bytes, ignores -128 no-op packets and clips overlong
+ * output runs with warnings. Short input warns, clears the unfilled output
+ * tail, diagnoses and returns zero. Raw cursor/counts are updated even on
+ * incomplete output. No allocation/client I/O or ownership transfer;
+ * requires nonnegative output length and disjoint storage.
+ *
+ * @param[in,out] tif Non-NULL live handle whose raw cursor and count are
+ * consumed and updated; serialise access.
+ * @param[out] op Borrowed writable output of occ bytes.
+ * @param[in] occ Nonnegative decoded output byte extent.
+ * @param[in] s Sample plane (ignored).
+ * @return One when output extent is filled, zero when input cannot fill it.
+ */
 static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 {
     static const char module[] = "PackBitsDecode";
@@ -340,6 +436,16 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     return (1);
 }
 
+/**
+ * @brief Report the PackBits expansion heuristic.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Returns an empirical ratio without inspecting the handle, allocating,
+ * mutating state or doing I/O; not a validity proof or universal bound.
+ *
+ * @param[in] tif Handle (ignored).
+ * @return Sixty-four.
+ */
 static uint64_t PackBitsGetMaxCompressionRatio(TIFF *tif)
 {
     (void)tif;
