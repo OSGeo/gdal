@@ -310,7 +310,7 @@ jobs:
     runs-on: windows-2022
     env:
       generator: MinGW Makefiles
-      cache-name: cmake-mingw64
+      cache-name: cmake-ucrt64
     defaults:
       run:
         shell: msys2 {0}
@@ -328,16 +328,16 @@ jobs:
       - name: Install development packages
         uses: msys2/setup-msys2@e9898307ac31d1a803454791be09ab9973336e1c # v2.31.1
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
-          # Disable mingw-w64-x86_64-crypto++ as it crashes at runtime on eedai_3 test. Likely a build issue with crypto++ itself
+          # Disable mingw-w64-ucrt-x86_64-crypto++ as it crashes at runtime on eedai_3 test. Likely a build issue with crypto++ itself
           install: |
-            base-devel git mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-ccache
-            mingw-w64-x86_64-pcre mingw-w64-x86_64-xerces-c mingw-w64-x86_64-zstd mingw-w64-x86_64-libarchive
-            mingw-w64-x86_64-geos mingw-w64-x86_64-libspatialite mingw-w64-x86_64-proj
-            mingw-w64-x86_64-cgal mingw-w64-x86_64-libfreexl mingw-w64-x86_64-hdf5 mingw-w64-x86_64-muparser mingw-w64-x86_64-netcdf mingw-w64-x86_64-poppler  mingw-w64-x86_64-podofo mingw-w64-x86_64-postgresql
-            mingw-w64-x86_64-libgeotiff mingw-w64-x86_64-libpng mingw-w64-x86_64-libtiff mingw-w64-x86_64-openjpeg2
-            mingw-w64-x86_64-python-pip mingw-w64-x86_64-python-numpy mingw-w64-x86_64-python-pytest mingw-w64-x86_64-python-setuptools mingw-w64-x86_64-swig mingw-w64-x86_64-python-psutil mingw-w64-x86_64-blosc mingw-w64-x86_64-libavif mingw-w64-x86_64-make
+            base-devel git mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-pcre mingw-w64-ucrt-x86_64-xerces-c mingw-w64-ucrt-x86_64-zstd mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-geos mingw-w64-ucrt-x86_64-libspatialite mingw-w64-ucrt-x86_64-proj
+            mingw-w64-ucrt-x86_64-cgal mingw-w64-ucrt-x86_64-libfreexl mingw-w64-ucrt-x86_64-hdf5 mingw-w64-ucrt-x86_64-muparser mingw-w64-ucrt-x86_64-netcdf mingw-w64-ucrt-x86_64-poppler  mingw-w64-ucrt-x86_64-podofo mingw-w64-ucrt-x86_64-postgresql
+            mingw-w64-ucrt-x86_64-libgeotiff mingw-w64-ucrt-x86_64-libpng mingw-w64-ucrt-x86_64-libtiff mingw-w64-ucrt-x86_64-openjpeg2
+            mingw-w64-ucrt-x86_64-python-pip mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pytest mingw-w64-ucrt-x86_64-python-setuptools mingw-w64-ucrt-x86_64-swig mingw-w64-ucrt-x86_64-python-psutil mingw-w64-ucrt-x86_64-blosc mingw-w64-ucrt-x86_64-libavif mingw-w64-ucrt-x86_64-make
       - name: Setup cache
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         id: cache
