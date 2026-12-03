@@ -625,6 +625,13 @@ Vector related options
 Networking options
 ^^^^^^^^^^^^^^^^^^
 
+-  .. config:: GDAL_USE_CURL
+      :choices: YES, NO
+      :default: YES
+      :since: 3.14
+
+      Whether network access through the curl library should be enabled.
+
 -  .. config:: CPL_VSIL_CURL_ALLOWED_EXTENSIONS
       :choices: <comma-separated list>
 
