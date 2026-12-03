@@ -14,6 +14,7 @@
 #include "gdal_multidim.h"
 #include "gdal_pam.h"
 #include "gdal_pam_multidim.h"
+#include "gdal_cpp_functions.h"
 
 #include <algorithm>
 
@@ -728,8 +729,7 @@ CPLErr GDALRasterBandFromArray::IWriteBlock(int nBlockXOff, int nBlockYOff,
 
 CPLErr GDALRasterBandFromArray::AdviseRead(int nXOff, int nYOff, int nXSize,
                                            int nYSize, int nBufXSize,
-                                           int nBufYSize,
-                                           GDALDataType /*eBufType*/,
+                                           int nBufYSize, GDALDataType eBufType,
                                            CSLConstList papszOptions)
 {
     auto l_poDS(cpl::down_cast<GDALDatasetFromArray *>(poDS));
@@ -739,6 +739,25 @@ CPLErr GDALRasterBandFromArray::AdviseRead(int nXOff, int nYOff, int nXSize,
         nBufXSize, nBufYSize, 1, &nBand);
     if (eErr != CE_None || bStopProcessing)
         return eErr;
+
+    if ((nBufXSize < nXSize || nBufYSize < nYSize) && GetOverviewCount() > 0)
+    {
+        GDALRasterIOExtraArg sExtraArg;
+        INIT_RASTERIO_EXTRA_ARG(sExtraArg);
+        const int nOverview =
+            GDALBandGetBestOverviewLevel2(this, nXOff, nYOff, nXSize, nYSize,
+                                          nBufXSize, nBufYSize, &sExtraArg);
+        if (nOverview >= 0)
+        {
+            GDALRasterBand *poOverviewBand = GetOverview(nOverview);
+            if (poOverviewBand == nullptr)
+                return CE_Failure;
+
+            return poOverviewBand->AdviseRead(nXOff, nYOff, nXSize, nYSize,
+                                              nBufXSize, nBufYSize, eBufType,
+                                              papszOptions);
+        }
+    }
 
     const auto &poArray(l_poDS->m_poArray);
     std::vector<GUInt64> anArrayStartIdx = m_anOffset;
