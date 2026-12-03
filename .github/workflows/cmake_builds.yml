@@ -374,7 +374,7 @@ jobs:
             -DWERROR_DEV_FLAG=-Werror=dev \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_PREFIX_PATH=/mingw64 \
+            -DCMAKE_PREFIX_PATH=D:/a/_temp/msys64/ucrt64 \
             -DCMAKE_INSTALL_PREFIX=$PWD/install-gdal \
             "-DCMAKE_UNITY_BUILD=${CMAKE_UNITY_BUILD}" \
             -DGDAL_USE_MYSQL:BOOL=OFF \
