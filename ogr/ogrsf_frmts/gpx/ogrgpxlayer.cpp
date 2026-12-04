@@ -948,7 +948,9 @@ void OGRGPXLayer::dataHandlerCbk(const char *data, int nLen)
     {
         if (m_inExtensions && m_depthLevel > m_interestingDepthLevel + 2)
         {
-            if (data[0] == '\n')
+            // Skip indentation newlines, keep those inside text values
+            if (data[0] == '\n' && (m_osSubElementValue.empty() ||
+                                    m_osSubElementValue.back() == '>'))
                 return;
         }
         try
