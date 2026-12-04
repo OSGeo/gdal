@@ -3119,6 +3119,11 @@ template <> struct GetStats<parquet::ByteArrayStatistics>
                     v = std::move(rowGroupVal);
                 }
             }
+            else if (columnChunk->num_values() > 0)
+            {
+                bFound = false;
+                break;
+            }
         }
         return v;
     }
@@ -3151,7 +3156,7 @@ template <> struct GetStats<parquet::ByteArrayStatistics>
                     v = std::move(rowGroupVal);
                 }
             }
-            else
+            else if (columnChunk->num_values() > 0)
             {
                 bFound = false;
                 break;
