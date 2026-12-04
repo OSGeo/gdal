@@ -6695,7 +6695,7 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
                                     nWidthInBytes))
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "%s",
-                         (std::string("Invalid field format ") + format +
+                         (std::string("Invalid field format ") + childFormat +
                           " for field " + osFieldPrefix + fieldName)
                              .c_str());
                 return false;
@@ -6892,12 +6892,14 @@ static bool BuildOGRFieldInfo(
 {
     const char *fieldName = schema->name;
     const char *format = schema->format;
+
+    FieldInfo sInfo;
+    sInfo.osName = osFieldPrefix + fieldName;
+
     if (IsStructure(format))
     {
         if (IsArrowTimeStampWithOffsetField(schema))
         {
-            FieldInfo sInfo;
-            sInfo.osName = fieldName;
             sInfo.format = "+s";
             sInfo.eNominalFieldType = OFTDateTime;
             const std::string &osExpectedOGRFieldName =
@@ -6939,8 +6941,6 @@ static bool BuildOGRFieldInfo(
         return true;
     }
 
-    FieldInfo sInfo;
-
     if (schema->dictionary &&
         !IsKnownCodedFieldDomain(poLayer, schema->metadata))
     {
@@ -6958,7 +6958,6 @@ static bool BuildOGRFieldInfo(
         array = array->dictionary;
     }
 
-    sInfo.osName = osFieldPrefix + fieldName;
     sInfo.format = format;
     if (pszFIDName && sInfo.osName == pszFIDName)
     {
