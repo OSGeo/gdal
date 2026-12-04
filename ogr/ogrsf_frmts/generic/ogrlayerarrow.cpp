@@ -81,7 +81,7 @@ static inline bool IsFixedWidthBinary(const char *format)
     return format[0] == 'w' && format[1] == ':';
 }
 
-static inline int GetFixedWithBinary(const char *format)
+static inline int GetFixedWidthBinary(const char *format)
 {
     return atoi(format + strlen("w:"));
 }
@@ -3965,7 +3965,7 @@ static bool CompactArray(const struct ArrowSchema *schema,
     }
     else if (IsFixedWidthBinary(format))
     {
-        const int nWidth = GetFixedWithBinary(format);
+        const int nWidth = GetFixedWidthBinary(format);
         CompactFixedWidthArray(schema, array, nWidth, iStart,
                                abyValidityFromFilters, nNewLength);
     }
@@ -4435,7 +4435,7 @@ static void AddToArray(CPLJSONArray &oArray, const struct ArrowSchema *schema,
         oArray.Add(GetBinaryAsBase64<uint64_t>(array, nIdx));
     else if (IsFixedWidthBinary(schema->format))
         oArray.Add(GetValueFixedWithBinaryAsBase64(
-            array, GetFixedWithBinary(schema->format), nIdx));
+            array, GetFixedWidthBinary(schema->format), nIdx));
     else if (IsDecimal(schema->format))
     {
         int nPrecision = 0;
@@ -4561,7 +4561,7 @@ static void AddToDict(CPLJSONObject &oDict, const std::string &osKey,
         oDict.Add(osKey, GetBinaryAsBase64<uint64_t>(array, nIdx));
     else if (IsFixedWidthBinary(schema->format))
         oDict.Add(osKey, GetValueFixedWithBinaryAsBase64(
-                             array, GetFixedWithBinary(schema->format), nIdx));
+                             array, GetFixedWidthBinary(schema->format), nIdx));
     else if (IsDecimal(schema->format))
     {
         int nPrecision = 0;
@@ -4724,7 +4724,7 @@ static bool SetFieldForOtherFormats(OGRFeature &oFeature,
     else if (IsFixedWidthBinary(format))
     {
         // Fixed width binary
-        const int nWidth = GetFixedWithBinary(format);
+        const int nWidth = GetFixedWidthBinary(format);
         oFeature.SetField(iOGRFieldIndex, nWidth,
                           static_cast<const GByte *>(array->buffers[1]) +
                               nOffsettedIndex * nWidth);
@@ -5775,7 +5775,7 @@ static bool OGRCloneArrowArray(const struct ArrowSchema *schema,
             }
             else if (IsFixedWidthBinary(format))
             {
-                nEltSize = GetFixedWithBinary(format);
+                nEltSize = GetFixedWidthBinary(format);
             }
             else if (IsDecimal(format))
             {
@@ -6667,7 +6667,7 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
 
     if (IsFixedWidthBinary(format))
     {
-        return AddField(OFTBinary, OFSTNone, GetFixedWithBinary(format), 0);
+        return AddField(OFTBinary, OFSTNone, GetFixedWidthBinary(format), 0);
     }
 
     if (IsList(format) || IsLargeList(format) || IsFixedSizeList(format))
