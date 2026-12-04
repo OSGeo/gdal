@@ -3026,9 +3026,9 @@ bool GDALGeoPackageDataset::OpenRaster(
 
 const OGRSpatialReference *GDALGeoPackageDataset::GetSpatialRef() const
 {
-    if (GetLayerCount())
-        return GDALDataset::GetSpatialRef();
-    return GetSpatialRefRasterOnly();
+    if (nBands)
+        return GetSpatialRefRasterOnly();
+    return GetSpatialRefVectorOnly();
 }
 
 /************************************************************************/

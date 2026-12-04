@@ -1364,7 +1364,9 @@ static thread_local int tlsEnableLayersInGetSpatialRefCounter = 0;
  *
  * Since GDAL 3.12, the default implementation of this method will iterate over
  * vector layers and return their SRS if all geometry columns of all layers use
- * the same SRS, or nullptr otherwise.
+ * the same SRS, or nullptr otherwise. Since GDAL 3.14, if the raster has a
+ * spatial reference, it will be returned, and layers will not be taken
+ * into account.
  *
  * @since GDAL 3.0
  *
