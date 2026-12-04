@@ -90,7 +90,7 @@ struct BandMetadata
 }  // namespace
 
 /************************************************************************/
-/*                     GetThresholdMinTilesPerJob()                     */
+/*                   GetThresholdMinThreadsForSpawn()                   */
 /************************************************************************/
 
 static int GetThresholdMinThreadsForSpawn()
@@ -308,8 +308,8 @@ GDALRasterTileAlgorithm::GDALRasterTileAlgorithm(bool standaloneStep)
     auto &excludedValuesArg =
         AddArg("excluded-values", 0,
                _("Tuples of values (e.g. <R>,<G>,<B> or (<R1>,<G1>,<B1>),"
-                 "(<R2>,<G2>,<B2>)) that must beignored as contributing source "
-                 "pixels during (average) resampling"),
+                 "(<R2>,<G2>,<B2>)) that must be ignored as contributing "
+                 "source pixels during (average) resampling"),
                &m_excludedValues)
             .SetCategory(ADVANCED_RESAMPLING_CATEGORY);
     auto &excludedValuesPctThresholdArg =
