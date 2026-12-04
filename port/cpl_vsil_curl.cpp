@@ -740,7 +740,7 @@ int VSICurlHandle::Seek(vsi_l_offset nOffset, int nWhence)
     }
     else
     {
-        curOffset = GetFileSize(false) + nOffset;
+        curOffset = GetFileSize(true) + nOffset;
     }
     bEOF = false;
     return 0;
@@ -2649,6 +2649,19 @@ retry:
             CPLFree(sWriteFuncHeaderData.pBuffer);
             curl_easy_cleanup(hCurlHandle);
             goto retry;
+        }
+
+        if (response_code)
+        {
+            VSIErrorNum errNum =
+                (response_code == 403) ? VSIE_AccessDenied : VSIE_HttpError;
+            if (sWriteFuncData.pBuffer)
+                VSIError(errNum, "HTTP response code: %d: %s",
+                         static_cast<int>(response_code),
+                         sWriteFuncData.pBuffer);
+            else
+                VSIError(errNum, "HTTP response code: %d",
+                         static_cast<int>(response_code));
         }
 
         if (response_code >= 400 && szCurlErrBuf[0] != '\0')
