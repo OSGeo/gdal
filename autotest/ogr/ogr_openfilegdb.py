@@ -3051,3 +3051,13 @@ def test_ogr_openfilegdb_non_editable_field_with_default_value():
             (2, 1),
             (3, 0),
         ]
+
+
+###############################################################################
+
+
+def test_ogr_openfilegdb_createcopy_to_mem():
+
+    src_ds = gdal.Open("data/filegdb/featuredataset.gdb")
+    out_ds = gdal.GetDriverByName("MEM").CreateCopy("", src_ds)
+    assert out_ds.GetLayerCount() == src_ds.GetLayerCount()
