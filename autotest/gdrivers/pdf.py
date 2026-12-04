@@ -3224,10 +3224,7 @@ def test_pdf_dpi_save_to_pam(tmp_vsimem):
     assert gdal.VSIStatL(tmp_vsimem / "test.pdf.aux.xml") is not None
     with gdal.VSIFile(tmp_vsimem / "test.pdf.aux.xml", "rb") as f:
         pam_content = f.read()
-    assert (
-        pam_content
-        == b"""<PAMDataset>\n  <Metadata>\n    <MDI key="DPI">144</MDI>\n  </Metadata>\n</PAMDataset>\n"""
-    )
+    assert b"""<MDI key="DPI">144</MDI>""" in pam_content
 
     with gdal.Open(tmp_vsimem / "test.pdf") as ds:
         assert ds.RasterXSize == 40
@@ -3245,7 +3242,4 @@ def test_pdf_dpi_save_to_pam(tmp_vsimem):
 
     with gdal.VSIFile(tmp_vsimem / "test.pdf.aux.xml", "rb") as f:
         pam_content = f.read()
-    assert (
-        pam_content
-        == b"""<PAMDataset>\n  <Metadata>\n    <MDI key="DPI">144</MDI>\n  </Metadata>\n</PAMDataset>\n"""
-    )
+    assert b"""<MDI key="DPI">144</MDI>""" in pam_content

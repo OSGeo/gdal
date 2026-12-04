@@ -239,7 +239,7 @@ class PDFDataset final : public GDALPamDataset
     GByte *m_pabyCachedData = nullptr;
     int m_nLastBlockXOff = -1;
     int m_nLastBlockYOff = -1;
-    bool m_bCacheBlocksForOtherBands = false;
+    int m_nCacheBlocksForOtherBands = 0;
 
     OGRPolygon *m_poNeatLine = nullptr;
 
