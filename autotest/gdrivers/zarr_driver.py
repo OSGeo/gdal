@@ -9734,3 +9734,29 @@ def test_zarr_driver_v3_numcodecs_shuffle_invalid_elementsize():
 
     with pytest.raises(Exception, match="elementsize"):
         gdal.Open(dirname)
+
+
+###############################################################################
+# Test https://github.com/OSGeo/gdal/issues/15380
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_driver_v3_ovr_advise_read(tmp_path):
+
+    with gdal.GetDriverByName("GTiff").Create(
+        tmp_path / "in.tif", 4096, 4096, 1, gdal.GDT_Float32
+    ) as src_ds:
+        src_ds.GetRasterBand(1).Fill(1)
+        gdal.GetDriverByName("Zarr").CreateCopy(
+            tmp_path / "test.zarr",
+            src_ds,
+            options=["FORMAT=ZARR_V3", "BLOCKSIZE=256,256"],
+        )
+
+    with gdal.Open(tmp_path / "test.zarr", gdal.GA_Update) as ds:
+        ds.BuildOverviews("NEAR", [4])
+
+    with gdaltest.SetCacheMax(64 * 1024 * 1024), gdaltest.error_raised(gdal.CE_None):
+        gdal.Translate(
+            tmp_path / "out.tif", tmp_path / "test.zarr", width=1024, height=1024
+        )
