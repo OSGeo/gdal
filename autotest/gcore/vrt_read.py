@@ -2532,6 +2532,42 @@ def test_vrt_read_compute_statistics_mosaic_optimization_nodata_hidden():
 
 
 ###############################################################################
+# Test ComputeStatistics() mosaic optimization with a hole between sources
+# and no nodata value: pixels not covered by any source read as 0
+
+
+def test_vrt_read_compute_statistics_mosaic_optimization_hole_no_nodata():
+
+    src_ds = gdal.Translate("", gdal.Open("data/byte.tif"), format="MEM")
+    src_ds1 = gdal.Translate("", src_ds, options="-of MEM -srcwin 0 0 8 20")
+    # hole of 2 pixels at columns 9 and 10
+    src_ds2 = gdal.Translate("", src_ds, options="-of MEM -srcwin 10 0 10 20")
+    vrt_ds = gdal.BuildVRT("", [src_ds1, src_ds2])
+    vrt_materialized = gdal.Translate("", vrt_ds, format="MEM")
+
+    vrt_stats = vrt_ds.GetRasterBand(1).ComputeStatistics(False)
+    assert vrt_stats == pytest.approx(
+        vrt_materialized.GetRasterBand(1).ComputeStatistics(False)
+    )
+    # The pixels with a value of 0 in the hole must be included
+    # (otherwise the minimum is 90)
+    assert vrt_stats[0] == 0
+
+
+###############################################################################
+# Test ComputeStatistics() mosaic optimization on a band without sources
+
+
+def test_vrt_read_compute_statistics_mosaic_optimization_no_source():
+
+    vrt_ds = gdal.Open("""<VRTDataset rasterXSize="10" rasterYSize="10">
+  <VRTRasterBand dataType="Byte" band="1"/>
+</VRTDataset>""")
+
+    assert vrt_ds.GetRasterBand(1).ComputeStatistics(False) == [0, 0, 0, 0]
+
+
+###############################################################################
 # Test ComputeStatistics() mosaic optimization with nodata on source bands
 
 
