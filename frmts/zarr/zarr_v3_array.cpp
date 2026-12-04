@@ -1364,7 +1364,14 @@ bool ZarrV3Array::FlushSingleShard(const std::string &osFilename,
     {
         VSIStatBufL sStat;
         if (VSIStatL(osFilename.c_str(), &sStat) == 0)
-            VSIUnlink(osFilename.c_str());
+        {
+            if (VSIUnlink(osFilename.c_str()) != 0)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "Cannot delete %s",
+                         osFilename.c_str());
+                return false;
+            }
+        }
         return true;
     }
 
