@@ -259,14 +259,19 @@ def test_ogr_oapif_fc_links_next_geojson():
         "/subdir/oapif/collections/foo/items?limit=20",
         200,
         {"Content-Type": "application/geo+json"},
-        """{ "type": "FeatureCollection", "features": [
-                    {
-                        "type": "Feature",
-                        "properties": {
-                            "foo": "bar"
-                        }
+        """{ "type": "FeatureCollection",
+            "properties": {
+                "exceededTransferLimit": true
+            },
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "foo": "bar"
                     }
-                ] }""",
+                }
+            ]
+        }""",
     )
     with webserver.install_http_handler(handler):
         assert lyr.GetLayerDefn().GetFieldCount() == 1
@@ -279,6 +284,9 @@ def test_ogr_oapif_fc_links_next_geojson():
         200,
         {"Content-Type": "application/geo+json"},
         """{ "type": "FeatureCollection",
+                    "properties": {
+                        "exceededTransferLimit": true
+                    },
                     "links" : [
                         { "rel": "next", "type": "application/geo+json", "href": "/subdir/oapif/foo_next" }
                     ],
