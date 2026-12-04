@@ -7542,7 +7542,7 @@ LayerTranslator::GetSrcClipGeom(const OGRSpatialReference *poGeomSRS)
     ClipGeomDesc ret;
     ret.poGeom = poGeom;
     ret.poEnv = poGeom ? &m_oClipSrcEnv : nullptr;
-    ret.bGeomIsRectangle = m_bClipDstIsRectangle;
+    ret.bGeomIsRectangle = m_bClipSrcIsRectangle;
     return ret;
 }
 
