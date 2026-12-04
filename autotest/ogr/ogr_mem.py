@@ -1221,18 +1221,22 @@ def test_ogr_mem_arrow_stream_numpy_memlimit(limited_field):
     lyr.CreateFeature(f)
 
     f = ogr.Feature(lyr.GetLayerDefn())
+    multfactor = 1
     if limited_field == "str":
         f["str"] = "x" * 100
     elif limited_field == "strlist":
         f["strlist"] = ["x" * 100]
     elif limited_field == "int32list":
+        multfactor = 4
         f["int32list"] = [0] * 100
     elif limited_field == "int64list":
+        multfactor = 8
         f["int64list"] = [0] * 100
     elif limited_field == "float64list":
+        multfactor = 8
         f["float64list"] = [0] * 100
     elif limited_field == "boollist":
-        f["boollist"] = [False] * 100
+        f["boollist"] = [False] * 800
     elif limited_field == "binary":
         f["binary"] = b"x" * 100
     elif limited_field == "binary_fixed_width":
@@ -1251,7 +1255,9 @@ def test_ogr_mem_arrow_stream_numpy_memlimit(limited_field):
         f.SetGeometry(g)
     lyr.CreateFeature(f)
 
-    with gdaltest.config_option("OGR_ARROW_MEM_LIMIT", "100", thread_local=False):
+    with gdaltest.config_option(
+        "OGR_ARROW_MEM_LIMIT", str(100 * multfactor), thread_local=False
+    ):
         stream = lyr.GetArrowStreamAsNumPy(options=["USE_MASKED_ARRAYS=NO"])
         batches = [batch for batch in stream]
     assert len(batches) == 2

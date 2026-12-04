@@ -1208,7 +1208,7 @@ FillListArrayBool(struct ArrowArray *psChild,
         if (IsValidField(psRawField))
         {
             const unsigned nCount = GetFromList::getCount(psRawField);
-            if (nCount / 8 > static_cast<size_t>(nMemLimit - nOffset / 8))
+            if (nCount > static_cast<uint64_t>(nMemLimit) * 8 - nOffset)
             {
                 if (nFeatCount == 0)
                     return 0;
