@@ -53,6 +53,25 @@ class CPL_DLL OGRArrowArrayHelper
     //! Construct an helper from an already initialized array
     OGRArrowArrayHelper(struct ArrowArray *out_array, int nMaxBatchSize);
 
+    /** Returns true if nIdx bit of pabyData is set */
+    inline static bool IsBitSet(const uint8_t *pabyData, size_t nIdx)
+    {
+        return (pabyData[nIdx / 8] & (1 << (nIdx % 8))) != 0;
+    }
+
+    /** Return true if the iFeat row of psArray is set.
+     *
+     * This takes into account the offset of the array, and thus iFeat
+     * must be relative to it.
+     */
+    inline static bool IsNull(struct ArrowArray *psArray, size_t iFeat)
+    {
+        const uint8_t *pabyNull =
+            static_cast<const uint8_t *>(psArray->buffers[0]);
+        const size_t nIdx = static_cast<size_t>(iFeat + psArray->offset);
+        return pabyNull && !IsBitSet(pabyNull, nIdx);
+    }
+
     static bool SetNull(struct ArrowArray *psArray, int iFeat,
                         int nMaxBatchSize, bool bAlignedMalloc)
     {
