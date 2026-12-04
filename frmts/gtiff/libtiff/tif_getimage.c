@@ -984,7 +984,7 @@ static int calcCopyToRasterParameter(TIFFRGBAImage *img, uint32_t *raster,
                           "Width underflow in %s", funcName);
             return 0;
         }
-        *ptoskew = (int32_t)(rwidth - cpywidth);
+        *ptoskew = (int32_t)((int64_t)rwidth - (int64_t)cpywidth);
         *py = 0; /* start with first image line in raster */
     }
     return 1;
