@@ -2929,14 +2929,15 @@ def test_ogr2ogr_lib_reproject_arrow(tmp_vsimem, source_driver, force_reproj_thr
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(32631)
         srcLayer = srcDS.CreateLayer("test", srs=srs)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4500000)"))
-        srcLayer.CreateFeature(f)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        srcLayer.CreateFeature(f)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4000000)"))
-        srcLayer.CreateFeature(f)
+        for i in range(20):
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4500000)"))
+            srcLayer.CreateFeature(f)
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            srcLayer.CreateFeature(f)
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4000000)"))
+            srcLayer.CreateFeature(f)
 
     config_options = {"CPL_DEBUG": "ON", "OGR2OGR_USE_ARROW_API": "YES"}
     if force_reproj_threading:
@@ -2959,13 +2960,14 @@ def test_ogr2ogr_lib_reproject_arrow(tmp_vsimem, source_driver, force_reproj_thr
             assert "OGR2OGR: Using WriteArrowBatch()" in got_msg
 
             lyr = ds.GetLayer(0)
-            assert lyr.GetFeatureCount() == 3
-            f = lyr.GetNextFeature()
-            ogrtest.check_feature_geometry(f, "POINT(3 40.65085651557158)")
-            f = lyr.GetNextFeature()
-            assert f.GetGeometryRef() is None
-            f = lyr.GetNextFeature()
-            ogrtest.check_feature_geometry(f, "POINT(3 36.14471809881776)")
+            assert lyr.GetFeatureCount() == 3 * 20
+            for i in range(20):
+                f = lyr.GetNextFeature()
+                ogrtest.check_feature_geometry(f, "POINT(3 40.65085651557158)")
+                f = lyr.GetNextFeature()
+                assert f.GetGeometryRef() is None
+                f = lyr.GetNextFeature()
+                ogrtest.check_feature_geometry(f, "POINT(3 36.14471809881776)")
 
 
 ###############################################################################
