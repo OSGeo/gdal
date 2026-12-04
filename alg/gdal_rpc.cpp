@@ -524,6 +524,11 @@ static void *GDALCreateSimilarRPCTransformer(void *hTransformArg,
             papszOptions =
                 CSLSetNameValue(papszOptions, "RPC_DEM_MISSING_VALUE",
                                 CPLSPrintf("%.17g", psInfo->dfDEMMissingValue));
+
+        if (psInfo->pszDEMSRS != nullptr)
+            papszOptions =
+                CSLSetNameValue(papszOptions, "RPC_DEM_SRS", psInfo->pszDEMSRS);
+
         papszOptions =
             CSLSetNameValue(papszOptions, "RPC_DEM_APPLY_VDATUM_SHIFT",
                             (psInfo->bApplyDEMVDatumShift) ? "TRUE" : "FALSE");
