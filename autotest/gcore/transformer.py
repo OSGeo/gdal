@@ -1220,6 +1220,7 @@ def test_transformer_dem_overrride_srs():
 
 def test_transformer_rpc_dem_srs_multithreaded(tmp_vsimem):
 
+    gdaltest.importorskip_gdal_array()
     np = pytest.importorskip("numpy")
 
     # The DEM is in UTM 32N coordinates but has no SRS of its own, so it can
