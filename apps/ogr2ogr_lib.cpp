@@ -6213,6 +6213,7 @@ bool LayerTranslator::TranslateArrow(
                      m_bWrapDateline, m_osDateLineOffset, m_poUserSourceSRS,
                      nullptr, m_poOutputSRS, m_poGCPCoordTrans, false))
         {
+            schema.release(&schema);
             return false;
         }
     }

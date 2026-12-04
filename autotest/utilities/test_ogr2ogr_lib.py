@@ -2991,6 +2991,26 @@ def test_ogr2ogr_lib_reproject_arrow(tmp_vsimem, source_driver, force_reproj_thr
 
 
 ###############################################################################
+# Test -t_srs in Arrow code path in a situation where SetupCT fails
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.require_driver("GPKG")
+def test_ogr2ogr_lib_reproject_arrow_optim_setup_ct(tmp_vsimem):
+
+    src_filename = str(tmp_vsimem / "empty.gpkg")
+    with gdal.GetDriverByName("GPKG").Create(
+        src_filename, 0, 0, 0, gdal.GDT_Unknown
+    ) as srcDS:
+        srcDS.CreateLayer("empty")
+
+    with pytest.raises(Exception):
+        gdal.VectorTranslate(
+            tmp_vsimem / "out.gpkg", src_filename, format="GPKG", dstSRS="EPSG:4326"
+        )
+
+
+###############################################################################
 # Test -t_srs in Arrow code path in a situation where it cannot be triggered
 # currently (source CRS is crossing anti-meridian)
 
