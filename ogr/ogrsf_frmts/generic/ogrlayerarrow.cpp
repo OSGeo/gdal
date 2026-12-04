@@ -242,7 +242,7 @@ static inline const char *GetTimestampTimezone(const char *format)
 
 inline bool TestBit(const uint8_t *pabyData, size_t nIdx)
 {
-    return (pabyData[nIdx / 8] & (1 << (nIdx % 8))) != 0;
+    return OGRArrowArrayHelper::IsBitSet(pabyData, nIdx);
 }
 
 /************************************************************************/

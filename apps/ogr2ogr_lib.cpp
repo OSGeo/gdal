@@ -49,6 +49,7 @@
 #include "gdal_alg_priv.h"
 #include "gdal_priv.h"
 #include "gdal_thread_pool.h"
+#include "ograrrowarrayhelper.h"
 #include "ogr_api.h"
 #include "ogr_core.h"
 #include "ogr_feature.h"
@@ -6373,16 +6374,12 @@ bool LayerTranslator::TranslateArrow(
                 };
 
                 OGRWKBPointVisitor oVisitor(psInfo->m_aoReprojectionInfo[0]);
-                const GByte *pabyValidity =
-                    static_cast<const GByte *>(psGeomArray->buffers[0]);
-
                 for (size_t i = 0; i < static_cast<size_t>(nArrayLength); ++i)
                 {
-                    const size_t iShifted =
-                        static_cast<size_t>(i + psGeomArray->offset);
-                    if (!pabyValidity || (pabyValidity[iShifted >> 8] &
-                                          (1 << (iShifted % 8))) != 0)
+                    if (!OGRArrowArrayHelper::IsNull(psGeomArray, i))
                     {
+                        const size_t iShifted =
+                            static_cast<size_t>(i + psGeomArray->offset);
                         const auto nWKBSize =
                             panOffsets[iShifted + 1] - panOffsets[iShifted];
                         OGRWKBUpdatePoints(abyModifiedWKB.data() +
@@ -6409,19 +6406,16 @@ bool LayerTranslator::TranslateArrow(
                     return;
                 }
 
-                const GByte *pabyValidity =
-                    static_cast<const GByte *>(psGeomArray->buffers[0]);
                 const size_t iStart =
                     static_cast<size_t>(iThread * nArrayLength / nThreads);
                 const size_t iMax = static_cast<size_t>(
                     (iThread + 1) * nArrayLength / nThreads);
                 for (size_t i = iStart; i < iMax; ++i)
                 {
-                    const size_t iShifted =
-                        static_cast<size_t>(i + psGeomArray->offset);
-                    if (!pabyValidity || (pabyValidity[iShifted >> 8] &
-                                          (1 << (iShifted % 8))) != 0)
+                    if (!OGRArrowArrayHelper::IsNull(psGeomArray, i))
                     {
+                        const size_t iShifted =
+                            static_cast<size_t>(i + psGeomArray->offset);
                         const auto nWKBSize =
                             panOffsets[iShifted + 1] - panOffsets[iShifted];
                         if (!OGRWKBTransform(
