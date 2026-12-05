@@ -301,12 +301,12 @@ bool GDAL_KTX2_BASISU_CreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
 
     if (!osTempFilename.empty())
     {
-        if (CPLCopyFile(pszFilename, osTempFilename.c_str()) != 0)
+        bool ret = CPLCopyFile(pszFilename, osTempFilename.c_str()) == 0;
+        if (VSIUnlinkEmitFailure(osTempFilename.c_str()) != 0)
         {
-            VSIUnlink(osTempFilename.c_str());
-            return false;
+            ret = false;
         }
-        VSIUnlink(osTempFilename.c_str());
+        return ret;
     }
 
     if (pfnProgress)

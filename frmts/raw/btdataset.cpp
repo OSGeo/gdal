@@ -913,7 +913,7 @@ GDALDataset *BTDataset::Create(const char *pszFilename, int nXSize, int nYSize,
                  "Failed to extent file to its full size, out of disk space?");
 
         CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-        VSIUnlink(pszFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
         return nullptr;
     }
 
@@ -921,7 +921,7 @@ GDALDataset *BTDataset::Create(const char *pszFilename, int nXSize, int nYSize,
     {
         CPLError(CE_Failure, CPLE_FileIO,
                  "Failed to extent file to its full size, out of disk space?");
-        VSIUnlink(pszFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
         return nullptr;
     }
 

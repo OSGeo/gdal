@@ -6294,7 +6294,7 @@ CPLErr GDALRegenerateOverviewsMultiBand(
                 if (poTmpDS)
                 {
                     poTmpDS->MarkSuppressOnClose();
-                    VSIUnlink(osTmpFilename.c_str());
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                 }
             }
             if (!poTmpDS)

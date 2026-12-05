@@ -3460,7 +3460,15 @@ CPLErr GDALGeoPackageDataset::IFlushCacheWithErrCode(bool bAtClosing)
             {
                 poBand->InvalidateStatistics();
                 if (psPam && psPam->pszPamFilename)
-                    VSIUnlink(psPam->pszPamFilename);
+                {
+                    VSIStatBufL sStatBuf;
+                    if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+                        VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+                    {
+                        CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                                 psPam->pszPamFilename);
+                    }
+                }
             }
         }
 
@@ -9150,7 +9158,7 @@ static void GPKG_GDAL_GetMimeType(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/
@@ -9176,7 +9184,7 @@ static void GPKG_GDAL_GetBandCount(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/
@@ -9204,7 +9212,7 @@ static void GPKG_GDAL_HasColorTable(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/

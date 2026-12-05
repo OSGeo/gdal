@@ -2921,7 +2921,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
                         bUINT32_Ok = true;
                     }
                 }
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
             }
         }
 

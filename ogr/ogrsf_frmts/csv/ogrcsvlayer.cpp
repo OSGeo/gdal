@@ -1221,7 +1221,7 @@ char **OGRCSVLayer::AutodetectFieldTypes(CSLConstList papszOpenOptions,
     if (bStreaming)
     {
         VSIFCloseL(fp);
-        VSIUnlink(osTmpMemFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpMemFile.c_str()));
         VSIFree(pszData);
     }
 

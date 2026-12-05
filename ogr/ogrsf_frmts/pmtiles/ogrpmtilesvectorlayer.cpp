@@ -161,14 +161,14 @@ OGRwkbGeometryType OGRPMTilesVectorLayer::GuessGeometryType(
                 }
                 else if (eGeomType != poTileLayer->GetGeomType())
                 {
-                    VSIUnlink(osTmpFilename.c_str());
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                     return wkbUnknown;
                 }
                 if (nRunLength > 1)
                     oIterator.SkipRunLength();
             }
         }
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
 
         // Browse through tiles no longer than 1 sec
         time_t nNow;
@@ -231,7 +231,7 @@ GIntBig OGRPMTilesVectorLayer::GetTotalFeatureCount() const
                     oIterator.SkipRunLength();
             }
         }
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
     }
 
     return nFeatureCount;
@@ -321,7 +321,7 @@ OGRFeature *OGRPMTilesVectorLayer::GetFeature(GIntBig nFID)
             }
         }
     }
-    VSIUnlink(osTmpFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
 
     return poFeature.release();
 }
@@ -436,7 +436,7 @@ std::unique_ptr<OGRFeature> OGRPMTilesVectorLayer::GetNextSrcFeature()
             }
             else
             {
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
             }
         }
     }

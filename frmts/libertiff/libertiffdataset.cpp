@@ -1588,7 +1588,7 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                 auto poTmpDS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
                     osTmpFilename.c_str(), GDAL_OF_RASTER | GDAL_OF_INTERNAL,
                     apszAllowedDrivers, apszOpenOptions, nullptr));
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
                 if (!poTmpDS)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined, "Not a %s blob",

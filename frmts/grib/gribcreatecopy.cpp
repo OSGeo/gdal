@@ -1665,7 +1665,7 @@ bool GRIB2Section567Writer::WritePNG()
     if (poPNGDS == nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "PNG compression failed");
-        VSIUnlink(osTmpFile);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));  // in-mem
         delete poMEMDS;
         CPLFree(panData);
         return false;
@@ -1700,8 +1700,8 @@ bool GRIB2Section567Writer::WritePNG()
     const bool bOK =
         VSIFWriteL(pabyData, 1, nDataLengthSize, m_fp) == nDataLengthSize;
 
-    VSIUnlink(osTmpFile);
-    VSIUnlink((osTmpFile + ".aux.xml").c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));                         // in-mem
+    CPL_IGNORE_RET_VAL(VSIUnlink((osTmpFile + ".aux.xml").c_str()));  // in-mem
 
     return bOK;
 }
@@ -1851,7 +1851,7 @@ bool GRIB2Section567Writer::WriteJPEG2000(CSLConstList papszOptions)
     if (poJ2KDS == nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "JPEG2000 compression failed");
-        VSIUnlink(osTmpFile);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));  // in-mem
         delete poMEMDS;
         CPLFree(panData);
         return false;
@@ -1890,8 +1890,8 @@ bool GRIB2Section567Writer::WriteJPEG2000(CSLConstList papszOptions)
     const bool bOK =
         VSIFWriteL(pabyData, 1, nDataLengthSize, m_fp) == nDataLengthSize;
 
-    VSIUnlink(osTmpFile);
-    VSIUnlink((osTmpFile + ".aux.xml").c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));                         // in-mem
+    CPL_IGNORE_RET_VAL(VSIUnlink((osTmpFile + ".aux.xml").c_str()));  // in-mem
 
     return bOK;
 }

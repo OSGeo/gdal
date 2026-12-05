@@ -612,7 +612,7 @@ OGCAPIDataset::OpenTile(const CPLString &osURLPattern, int nMatrix, int nColumn,
             GDALDataset::Open((osPrefix + ":" + osTempFile).c_str(),
                               nOpenTileFlags, nullptr, papszOpenTileOptions);
 
-    VSIUnlink(osTempFile);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTempFile));
 
     return std::unique_ptr<GDALDataset>(result);
 }

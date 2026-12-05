@@ -32,7 +32,7 @@ TEST(testlog, test)
     szGot[nRead] = 0;
     VSIFCloseL(fp);
     CPLCleanupErrorMutex();
-    VSIUnlink(logname);
+    VSIUnlinkEmitFailure(logname);
 
     EXPECT_TRUE(strstr(szGot, "ERROR 1") != nullptr) << szGot;
     EXPECT_TRUE(strstr(szGot, "test") != nullptr) << szGot;

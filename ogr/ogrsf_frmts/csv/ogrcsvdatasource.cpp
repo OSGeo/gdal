@@ -249,8 +249,11 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Error while creating %s",
                  osTmpFilename.c_str());
-        VSIUnlink(osTmpFilename);
-        VSIUnlink(CPLResetExtensionSafe(osTmpFilename, "csvt").c_str());
+        VSIUnlinkEmitFailure(osTmpFilename);
+        if (bHasCSVT)
+        {
+            VSIUnlinkEmitFailure(osTmpCSVTFilename);
+        }
         return eErr;
     }
 
@@ -271,9 +274,11 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
             m_poCSVLayer = nullptr;
             return OGRERR_FAILURE;
         }
-        VSIUnlink(osTmpOriFilename);
+        VSIUnlinkEmitWarning(osTmpOriFilename);
         if (bHasCSVT)
-            VSIUnlink(osTmpOriCSVTFilename);
+        {
+            VSIUnlinkEmitWarning(osTmpOriCSVTFilename);
+        }
     }
 
     VSILFILE *fp = VSIFOpenL(osFilename, "rb+");
@@ -1233,14 +1238,20 @@ OGRErr OGRCSVDataSource::DeleteLayer(int iLayer)
         return OGRERR_FAILURE;
     }
 
-    for (const auto &osFilename : m_apoLayers[iLayer]->GetFileList())
-    {
-        VSIUnlink(osFilename.c_str());
-    }
+    const auto aoFileList = m_apoLayers[iLayer]->GetFileList();
 
     m_apoLayers.erase(m_apoLayers.begin() + iLayer);
 
-    return OGRERR_NONE;
+    OGRErr eErr = OGRERR_NONE;
+    for (const auto &osFilename : aoFileList)
+    {
+        if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+        {
+            eErr = OGRERR_FAILURE;
+        }
+    }
+
+    return eErr;
 }
 
 /************************************************************************/

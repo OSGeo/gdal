@@ -739,6 +739,74 @@ int VSIUnlink(const char *pszFilename)
 }
 
 /************************************************************************/
+/*                        VSIUnlinkEmitWarning()                        */
+/************************************************************************/
+
+/**
+ * \brief Delete a file.
+ *
+ * Deletes a file object from the file system.
+ *
+ * This method goes through the VSIFileHandler virtualization and may
+ * work on unusual filesystems such as in memory.
+ *
+ * In case of error a CE_Warning is emitted.
+ *
+ * Analog of the POSIX unlink() function.
+ *
+ * @param pszFilename the path of the file to be deleted. UTF-8 encoded.
+ *
+ * @return 0 on success or -1 on an error.
+ *
+ * @since 3.14
+ */
+
+int VSIUnlinkEmitWarning(const char *pszFilename)
+
+{
+    const int ret = VSIUnlink(pszFilename);
+    if (ret != 0)
+    {
+        CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s", pszFilename);
+    }
+    return ret;
+}
+
+/************************************************************************/
+/*                        VSIUnlinkEmitFailure()                        */
+/************************************************************************/
+
+/**
+ * \brief Delete a file.
+ *
+ * Deletes a file object from the file system.
+ *
+ * This method goes through the VSIFileHandler virtualization and may
+ * work on unusual filesystems such as in memory.
+ *
+ * In case of error a CE_Failure is emitted.
+ *
+ * Analog of the POSIX unlink() function.
+ *
+ * @param pszFilename the path of the file to be deleted. UTF-8 encoded.
+ *
+ * @return 0 on success or -1 on an error.
+ *
+ * @since 3.14
+ */
+
+int VSIUnlinkEmitFailure(const char *pszFilename)
+
+{
+    const int ret = VSIUnlink(pszFilename);
+    if (ret != 0)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s", pszFilename);
+    }
+    return ret;
+}
+
+/************************************************************************/
 /*                           VSIUnlinkBatch()                           */
 /************************************************************************/
 
@@ -2175,7 +2243,9 @@ int VSIFilesystemHandler::CopyFile(const char *pszSource, const char *pszTarget,
     }
 
     if (ret != 0)
-        VSIUnlink(pszTarget);
+    {
+        VSIUnlinkEmitFailure(pszTarget);
+    }
 
     return ret;
 }

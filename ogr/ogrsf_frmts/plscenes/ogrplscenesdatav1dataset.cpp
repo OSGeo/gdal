@@ -645,9 +645,9 @@ retry:
                 delete poFeat;
 
                 poOutDS->FlushCache(false);
-                VSIUnlink(osTmpFilename.c_str());
-                VSIUnlink(
-                    std::string(osTmpFilename).append(".aux.xml").c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
+                CPL_IGNORE_RET_VAL(VSIUnlink(
+                    std::string(osTmpFilename).append(".aux.xml").c_str()));
                 CPLPopErrorHandler();
                 CPL_IGNORE_RET_VAL(osTmpFilename);
             }

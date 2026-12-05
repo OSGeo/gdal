@@ -1914,7 +1914,7 @@ static OGRErr LoadDODDatum(OGRSpatialReference *poSRS, const char *pszDatumName)
         if (!osTmpFilename.empty())
         {
             CSVDeaccess(osTmpFilename.c_str());
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         }
 #endif
         return OGRERR_FAILURE;
@@ -1933,7 +1933,7 @@ static OGRErr LoadDODDatum(OGRSpatialReference *poSRS, const char *pszDatumName)
     if (!osTmpFilename.empty())
     {
         CSVDeaccess(osTmpFilename.c_str());
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         osTmpFilename.clear();
     }
 #endif
@@ -1977,7 +1977,7 @@ static OGRErr LoadDODDatum(OGRSpatialReference *poSRS, const char *pszDatumName)
         if (!osTmpFilename.empty())
         {
             CSVDeaccess(osTmpFilename.c_str());
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         }
 #endif
         return OGRERR_FAILURE;
@@ -1999,7 +1999,7 @@ static OGRErr LoadDODDatum(OGRSpatialReference *poSRS, const char *pszDatumName)
     if (!osTmpFilename.empty())
     {
         CSVDeaccess(osTmpFilename.c_str());
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         osTmpFilename.clear();
     }
 #endif

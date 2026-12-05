@@ -1371,8 +1371,9 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
 
         if (bAppendSubDS)
         {
-            VSIRmdir(
-                CPLFormFilenameSafe(pszName, pszArrayName, nullptr).c_str());
+            const std::string osFilename =
+                CPLFormFilenameSafe(pszName, pszArrayName, nullptr);
+            CPL_IGNORE_RET_VAL(VSIRmdir(osFilename.c_str()));
         }
         else
         {
@@ -1385,27 +1386,38 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
             {
                 for (const char *pszFile : aosFiles)
                 {
+                    const std::string osFilename =
+                        CPLFormFilenameSafe(pszName, pszFile, nullptr);
                     if (pszArrayName && strcmp(pszFile, pszArrayName) == 0)
                     {
-                        VSIRmdir(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                     .c_str());
+                        if (VSIRmdir(osFilename.c_str()) != 0)
+                        {
+                            CPLError(CE_Warning, CPLE_FileIO,
+                                     "Cannot remove %s", osFilename.c_str());
+                        }
                     }
                     else if (!pszArrayName &&
                              strcmp(pszFile,
                                     CPLGetBasenameSafe(pszName).c_str()) == 0)
                     {
-                        VSIRmdir(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                     .c_str());
+                        if (VSIRmdir(osFilename.c_str()) != 0)
+                        {
+                            CPLError(CE_Warning, CPLE_FileIO,
+                                     "Cannot remove %s", osFilename.c_str());
+                        }
                     }
                     else if (strcmp(pszFile, ".zgroup") == 0 ||
                              strcmp(pszFile, ".zmetadata") == 0 ||
                              strcmp(pszFile, "zarr.json") == 0)
                     {
-                        VSIUnlink(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                      .c_str());
+                        VSIUnlinkEmitWarning(osFilename.c_str());
                     }
                 }
-                VSIRmdir(pszName);
+                if (VSIRmdir(pszName) != 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot remove %s",
+                             pszName);
+                }
             }
         }
     };

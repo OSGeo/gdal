@@ -1273,8 +1273,6 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
                     GDALCreateScaledProgress(0, 1, pfnProgress, pProgressData));
             if (!writeTiles(poSrcDS, 0, GDALScaledProgress, progress.get()))
             {
-                if (!osTmpOvrFile.empty())
-                    VSIUnlink(osTmpOvrFile);
                 return nullptr;
             }
 
@@ -1305,7 +1303,7 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
                         nBands, &anBands[0], GDALScaledProgress, progress.get(),
                         nullptr) != CE_None)
                 {
-                    VSIUnlink(osTmpOvrFile);
+                    VSIUnlinkEmitFailure(osTmpOvrFile);
                     return nullptr;
                 }
 
@@ -1314,6 +1312,8 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
                     GDALDataset::Open(osTmpOvrFile));
                 if (!poOvrDS)
                     return nullptr;
+                poOvrDS->MarkSuppressOnClose();
+                osTmpOvrFile.clear();
                 const int nOvrs =
                     1 + poOvrDS->GetRasterBand(1)->GetOverviewCount();
                 for (int i = 0; i < nOvrs; i++)
@@ -1340,13 +1340,11 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
                                     progress.get()))
                     {
                         poOvrDS.reset();
-                        VSIUnlink(osTmpOvrFile);
                         return nullptr;
                     }
                 }
 
                 poOvrDS.reset();
-                VSIUnlink(osTmpOvrFile);
             }
         }
         else
@@ -1402,7 +1400,9 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
     catch (const std::exception &e)
     {
         if (!osTmpOvrFile.empty())
-            VSIUnlink(osTmpOvrFile);
+        {
+            VSIUnlinkEmitFailure(osTmpOvrFile);
+        }
         CPLError(CE_Failure, CPLE_AppDefined, "OpenEXR: %s", e.what());
         return nullptr;
     }

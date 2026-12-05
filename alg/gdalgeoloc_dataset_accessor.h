@@ -115,7 +115,7 @@ bool GDALGeoLocDatasetAccessors::AllocateBackMap()
         return false;
     }
     m_poBackmapTmpDataset->MarkSuppressOnClose();
-    VSIUnlink(m_poBackmapTmpDataset->GetDescription());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_poBackmapTmpDataset->GetDescription()));
     auto poBandX = m_poBackmapTmpDataset->GetRasterBand(1);
     auto poBandY = m_poBackmapTmpDataset->GetRasterBand(2);
 
@@ -135,7 +135,7 @@ bool GDALGeoLocDatasetAccessors::AllocateBackMap()
         return false;
     }
     m_poBackmapWeightsTmpDataset->MarkSuppressOnClose();
-    VSIUnlink(m_poBackmapWeightsTmpDataset->GetDescription());
+    VSIUnlinkEmitWarning(m_poBackmapWeightsTmpDataset->GetDescription());
     backMapWeightAccessor.SetBand(
         m_poBackmapWeightsTmpDataset->GetRasterBand(1));
 
@@ -219,7 +219,7 @@ bool GDALGeoLocDatasetAccessors::LoadGeoloc(bool bIsRegularGrid)
             return false;
         }
         m_poGeolocTmpDataset->MarkSuppressOnClose();
-        VSIUnlink(m_poGeolocTmpDataset->GetDescription());
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_poGeolocTmpDataset->GetDescription()));
 
         auto poXBand = m_poGeolocTmpDataset->GetRasterBand(1);
         auto poYBand = m_poGeolocTmpDataset->GetRasterBand(2);

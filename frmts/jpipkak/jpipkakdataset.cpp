@@ -794,7 +794,7 @@ int JPIPKAKDataset::Initialize(const char *pszDatasetName, int bReinitializing)
     }
 
     VSIFCloseL(fpLL);
-    VSIUnlink(osFileBoxName.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFileBoxName.c_str()));
 
     bNeedReinitialize = FALSE;
 

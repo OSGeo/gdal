@@ -259,7 +259,7 @@ CPLErr GDALWMSRasterBand::ReadBlocks(int x, int y, void *buffer, int bx0,
                             CPLError(ret, CPLE_AppDefined,
                                      "GDALWMS: EmptyBlock failed.");
                     }
-                    VSIUnlink(file_name);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(file_name));
                 }
             }
             else

@@ -43,7 +43,7 @@ void MetanameCleanup(void)
     {
         for( const auto& oIter: *pgoMapResourceFiles )
         {
-            VSIUnlink(oIter.second.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(oIter.second.c_str()));
         }
         delete pgoMapResourceFiles;
     }

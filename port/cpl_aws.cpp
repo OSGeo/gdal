@@ -1805,7 +1805,7 @@ static bool GetCredentialsFromProcess(const std::string &osCredentialProcess,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "credential_process failed with exit code %d: %s", nExitCode,
                  osCredentialProcess.c_str());
-        VSIUnlink(osMemFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFile.c_str()));
         return false;
     }
 
@@ -2662,7 +2662,7 @@ struct curl_slist *VSIS3HandleHelper::GetCurlHeaders(
             {
                 VSIStatBufL sStat;
                 if (VSIStatL(osCacheDir.c_str(), &sStat) != 0)
-                    VSIMkdir(osCacheDir.c_str(), 0755);
+                    CPL_IGNORE_RET_VAL(VSIMkdir(osCacheDir.c_str(), 0755));
                 const std::string osCloudCheck = CPLFormFilenameSafe(
                     osCacheDir.c_str(), "cloud_check_aws.txt", nullptr);
                 // Sidereal day, why not? "Aim for the stars, expect dust"

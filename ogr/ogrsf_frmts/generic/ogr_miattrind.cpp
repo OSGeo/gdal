@@ -132,7 +132,9 @@ OGRMILayerAttrIndex::~OGRMILayerAttrIndex()
     }
 
     if (bUnlinkINDFile)
-        VSIUnlink(pszMIINDFilename);
+    {
+        VSIUnlinkEmitWarning(pszMIINDFilename);
+    }
 
     for (int i = 0; i < nIndexCount; i++)
         delete papoIndexList[i];
@@ -556,7 +558,13 @@ OGRErr OGRMILayerAttrIndex::DropIndex(int iField)
     else
     {
         bUnlinkINDFile = TRUE;
-        VSIUnlink(pszMetadataFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(pszMetadataFilename) != 0 &&
+            VSIStatL(pszMetadataFilename, &sStatBuf) == 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     pszMetadataFilename);
+        }
 
         return OGRERR_NONE;
     }

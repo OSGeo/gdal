@@ -2211,7 +2211,7 @@ CPLErr PDFDataset::ReadPixels(int nReqXOff, int nReqYOff, int nReqXSize,
             m_bPdfToPpmFailed = true;
             eErr = CE_Failure;
         }
-        VSIUnlink(osTmpFilename);
+        VSIUnlinkEmitWarning(osTmpFilename);
     }
 #endif  // HAVE_PODOFO
 #ifdef HAVE_PDFIUM

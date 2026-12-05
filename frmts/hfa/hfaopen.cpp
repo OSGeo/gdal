@@ -1891,12 +1891,12 @@ HFAHandle HFACreateLL(const char *pszFilename)
         CPLString osSupFile = CPLFormCIFilenameSafe(osPath, osBasename, "rrd");
 
         if (VSIStatL(osSupFile, &sStatBuf) == 0)
-            VSIUnlink(osSupFile);
+            VSIUnlinkEmitWarning(osSupFile);
 
         osSupFile = CPLFormCIFilenameSafe(osPath, osBasename, "ige");
 
         if (VSIStatL(osSupFile, &sStatBuf) == 0)
-            VSIUnlink(osSupFile);
+            VSIUnlinkEmitWarning(osSupFile);
     }
 
     return psInfo;

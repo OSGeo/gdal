@@ -345,7 +345,7 @@ AVCE00WritePtr AVCE00WriteOpen(const char *pszCoverPath,
             pszInfoDir = CPLStrdup(psInfo->pszInfoPath);
             pszInfoDir[strlen(pszInfoDir) - 1] = '\0';
 
-            VSIMkdir(pszInfoDir, 0777);
+            CPL_IGNORE_RET_VAL(VSIMkdir(pszInfoDir, 0777));
             fp = VSIFOpenL(pszArcDir, "a+b");
 
             CPLFree(pszArcDir);

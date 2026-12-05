@@ -483,12 +483,12 @@ int OGRAPISpyOpenTakeSnapshot(const char *pszName, int bUpdate)
                     break;
                 i++;
             }
-            VSIMkdir(osSnapshotPath, 0777);
-            VSIMkdir(osBaseDir, 0777);
+            CPL_IGNORE_RET_VAL(VSIMkdir(osSnapshotPath, 0777));
+            CPL_IGNORE_RET_VAL(VSIMkdir(osBaseDir, 0777));
             osSrcDir = CPLFormFilenameSafe(osBaseDir, "source", nullptr);
-            VSIMkdir(osSrcDir, 0777);
+            CPL_IGNORE_RET_VAL(VSIMkdir(osSrcDir, 0777));
             osWorkingDir = CPLFormFilenameSafe(osBaseDir, "working", nullptr);
-            VSIMkdir(osWorkingDir, 0777);
+            CPL_IGNORE_RET_VAL(VSIMkdir(osWorkingDir, 0777));
 
             OGRAPISpyFileReopen();
             fprintf(fpSpyFile, "# Take snapshot of %s\n", pszName);

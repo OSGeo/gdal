@@ -2068,7 +2068,7 @@ TEST_F(test_gdal, GetRawBinaryLayout_GTIFF)
         EXPECT_EQ(sLayout.nLineOffset, 50);
         EXPECT_EQ(sLayout.nBandOffset, 50 * 50);
         poDS.reset();
-        VSIUnlink(tmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(tmpFilename));  // in-mem
     }
 
     {
@@ -2109,7 +2109,7 @@ TEST_F(test_gdal, GetRawBinaryLayout_GTIFF)
         EXPECT_EQ(sLayout.nLineOffset, 48 * 3);
         EXPECT_EQ(sLayout.nBandOffset, 1);
         poDS.reset();
-        VSIUnlink(tmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(tmpFilename));  // in-mem
     }
 
     {
@@ -2155,7 +2155,7 @@ TEST_F(test_gdal, GetRawBinaryLayout_GTIFF)
         EXPECT_EQ(sLayout.nLineOffset, 2 * 48);
         EXPECT_EQ(sLayout.nBandOffset, 2 * 48 * 32);
         poDS.reset();
-        VSIUnlink(tmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(tmpFilename));  // in-mem
     }
 }
 
@@ -2251,7 +2251,7 @@ TEST_F(test_gdal, GetRawBinaryLayout_FITS)
             EXPECT_EQ(sLayout.nLineOffset, 2 * 20);
             EXPECT_EQ(sLayout.nBandOffset, 2 * 20 * 20);
             poDS.reset();
-            VSIUnlink(tmpFilename);
+            VSIUnlinkEmitFailure(tmpFilename);
         }
     }
 }
@@ -2541,7 +2541,7 @@ TEST_F(test_gdal, TileMatrixSet)
             reinterpret_cast<GByte *>(const_cast<char *>(pszJSON)),
             strlen(pszJSON), false));
         auto poTMS = gdal::TileMatrixSet::parse("/vsimem/tmp.json");
-        VSIUnlink("/vsimem/tmp.json");
+        CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/tmp.json"));
 
         EXPECT_TRUE(poTMS != nullptr);
         if (poTMS)
@@ -3114,7 +3114,7 @@ TEST_F(test_gdal, PCIDSK_GetMetadataItem)
     }
 
     poDS.reset();
-    VSIUnlink("/vsimem/tmp.pix");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/tmp.pix"));
 }
 
 // Test GDALBufferHasOnlyNoData()
@@ -3685,7 +3685,7 @@ TEST_F(test_gdal, UnMarkSuppressOnClose)
                   0);
         VSIStatBufL sStat;
         EXPECT_TRUE(VSIStatL(pszFilename, &sStat) == 0);
-        VSIUnlink(pszFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));  // in-mem
     }
 }
 

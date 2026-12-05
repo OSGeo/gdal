@@ -702,7 +702,7 @@ void GTiffWriteJPEGTables(TIFF *hTIFF, const char *pszPhotometric,
         XTIFFClose(hTIFFTmp);
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTmp));
     }
-    VSIUnlink(osTmpFilenameIn);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilenameIn));  // in-mem
 }
 
 #if !defined(SUPPORTS_LIBTIFF_OPEN_OPTIONS)

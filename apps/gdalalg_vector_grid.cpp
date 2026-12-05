@@ -371,7 +371,7 @@ bool GDALVectorGridAbstractAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
 
             if (!m_standaloneStep)
             {
-                VSIUnlink(outputFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(outputFilename.c_str()));
                 poRetDS->MarkSuppressOnClose();
             }
 
