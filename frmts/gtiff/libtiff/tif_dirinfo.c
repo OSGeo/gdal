@@ -623,8 +623,12 @@ static void *td_lfind(const void *key, const void *base, size_t *nmemb,
 
     end = (char *)base + *nmemb * size;
     for (element = (char *)base; element < end; element += size)
+    {
         if (!compar(key, element)) /* key found */
+        {
             return element;
+        }
+    }
 
     return NULL;
 }
@@ -688,11 +692,15 @@ static int tagCompare(const void *a, const void *b)
     const TIFFField *tb = *(const TIFFField **)b;
     /* NB: be careful of return values for 16-bit platforms */
     if (ta->field_tag != tb->field_tag)
+    {
         return (int)ta->field_tag - (int)tb->field_tag;
+    }
     else
+    {
         return (ta->field_type == TIFF_ANY)
                    ? 0
                    : ((int)tb->field_type - (int)ta->field_type);
+    }
 }
 
 /**
@@ -716,11 +724,15 @@ static int tagNameCompare(const void *a, const void *b)
     int ret = strcmp(ta->field_name, tb->field_name);
 
     if (ret)
+    {
         return ret;
+    }
     else
+    {
         return (ta->field_type == TIFF_ANY)
                    ? 0
                    : ((int)tb->field_type - (int)ta->field_type);
+    }
 }
 
 int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n)
@@ -840,7 +852,9 @@ int TIFFFieldSetGetSize(const TIFFField *fip)
      * _DOUBLE_.
      */
     if (fip == NULL)
+    {
         return 0;
+    }
 
     switch (fip->set_get_field_type)
     {
@@ -913,7 +927,9 @@ int TIFFFieldSetGetSize(const TIFFField *fip)
 int TIFFFieldSetGetCountSize(const TIFFField *fip)
 {
     if (fip == NULL)
+    {
         return 0;
+    }
 
     switch (fip->set_get_field_type)
     {
@@ -984,11 +1000,15 @@ const TIFFField *TIFFFindField(TIFF *tif, uint32_t tag, TIFFDataType dt)
     const TIFFField **ret;
     if (tif->tif_foundfield && tif->tif_foundfield->field_tag == tag &&
         (dt == TIFF_ANY || dt == tif->tif_foundfield->field_type))
+    {
         return tif->tif_foundfield;
+    }
 
     /* If we are invoked with no field information, then just return. */
     if (!tif->tif_fields)
+    {
         return NULL;
+    }
 
     /* NB: use sorted search (e.g. binary search) */
 
@@ -1026,11 +1046,15 @@ static const TIFFField *_TIFFFindFieldByName(TIFF *tif, const char *field_name,
     if (tif->tif_foundfield &&
         streq(tif->tif_foundfield->field_name, field_name) &&
         (dt == TIFF_ANY || dt == tif->tif_foundfield->field_type))
+    {
         return (tif->tif_foundfield);
+    }
 
     /* If we are invoked with no field information, then just return. */
     if (!tif->tif_fields)
+    {
         return NULL;
+    }
 
     /* NB: use linear search since list is sorted by key#, not name */
 
@@ -1100,7 +1124,9 @@ const TIFFField *_TIFFFindOrRegisterField(TIFF *tif, uint32_t tag,
     {
         fld = _TIFFCreateAnonField(tif, tag, dt);
         if (fld == NULL || !_TIFFMergeFields(tif, fld, 1))
+        {
             return NULL;
+        }
     }
 
     return fld;
@@ -1114,7 +1140,9 @@ TIFFField *_TIFFCreateAnonField(TIFF *tif, uint32_t tag,
 
     fld = (TIFFField *)_TIFFmallocExt(tif, sizeof(TIFFField));
     if (fld == NULL)
+    {
         return NULL;
+    }
     _TIFFmemset(fld, 0, sizeof(TIFFField));
 
     fld->field_tag = tag;
@@ -1220,7 +1248,9 @@ static TIFFSetGetFieldType _TIFFSetGetType(TIFFDataType type, short count,
                                            unsigned char passcount)
 {
     if (type == TIFF_ASCII && count == TIFF_VARIABLE && passcount == 0)
+    {
         return TIFF_SETGET_ASCII;
+    }
 
     else if (count == 1 && passcount == 0)
     {
@@ -1519,7 +1549,9 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
     {
         case COMPRESSION_LZW:
             if (tag == TIFFTAG_PREDICTOR)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_PACKBITS:
             /* No codec-specific tags */
@@ -1532,7 +1564,9 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
             break;
         case COMPRESSION_JPEG:
             if (tag == TIFFTAG_JPEGTABLES)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_OJPEG:
             switch (tag)
@@ -1561,11 +1595,15 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
                     return 1;
                 case TIFFTAG_GROUP3OPTIONS:
                     if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX3)
+                    {
                         return 1;
+                    }
                     break;
                 case TIFFTAG_GROUP4OPTIONS:
                     if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX4)
+                    {
                         return 1;
+                    }
                     break;
                 default:
                     break;
@@ -1577,11 +1615,15 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
         case COMPRESSION_DEFLATE:
         case COMPRESSION_ADOBE_DEFLATE:
             if (tag == TIFFTAG_PREDICTOR)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_PIXARLOG:
             if (tag == TIFFTAG_PREDICTOR)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_SGILOG:
         case COMPRESSION_SGILOG24:
@@ -1589,15 +1631,21 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
             break;
         case COMPRESSION_LZMA:
             if (tag == TIFFTAG_PREDICTOR)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_ZSTD:
             if (tag == TIFFTAG_PREDICTOR)
+            {
                 return 1;
+            }
             break;
         case COMPRESSION_LERC:
             if (tag == TIFFTAG_LERC_PARAMETERS)
+            {
                 return 1;
+            }
             break;
         default:
             break;

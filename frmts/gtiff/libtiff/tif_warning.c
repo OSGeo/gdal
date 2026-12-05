@@ -92,7 +92,9 @@ void TIFFWarningExtR(TIFF *tif, const char *module, const char *fmt, ...)
                                            module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFwarningHandler)
     {

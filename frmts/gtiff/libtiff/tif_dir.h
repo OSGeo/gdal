@@ -172,7 +172,7 @@ typedef struct
     uint16_t td_compression;
     /** @brief PHOTOMETRIC_* interpretation. */
     uint16_t td_photometric;
-    /** @brief THRESHOLD_* bilevel rendering convention. */
+    /** @brief THRESHHOLD_* bilevel rendering convention. */
     uint16_t td_threshholding;
     /** @brief FILLORDER_* bit order within file bytes. */
     uint16_t td_fillorder;

@@ -70,7 +70,9 @@ typedef struct
 static inline int _TIFFByteCursorGetU8(TIFFByteCursor *c, uint8_t *out)
 {
     if (c->left <= 0)
+    {
         return 0;
+    }
     *out = *c->p++;
     c->left--;
     return 1;
@@ -92,7 +94,9 @@ static inline int _TIFFByteCursorFill(TIFFByteCursor *dst, uint8_t value,
                                       tmsize_t n)
 {
     if (n < 0 || n > dst->left)
+    {
         return 0;
+    }
     _TIFFmemset(dst->p, value, n);
     dst->p += n;
     dst->left -= n;
@@ -116,7 +120,9 @@ static inline int _TIFFByteCursorCopy(TIFFByteCursor *dst, TIFFByteCursor *src,
                                       tmsize_t n)
 {
     if (n < 0 || n > dst->left || n > src->left)
+    {
         return 0;
+    }
     _TIFFmemcpy(dst->p, src->p, n);
     dst->p += n;
     dst->left -= n;

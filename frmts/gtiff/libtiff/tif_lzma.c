@@ -226,7 +226,9 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
     assert(sp != NULL);
 
     if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    {
         tif->tif_setupdecode(tif);
+    }
 
     sp->stream.next_in = tif->tif_rawdata;
     sp->stream.avail_in = (size_t)tif->tif_rawcc;
@@ -321,7 +323,9 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
         lzma_ret ret = lzma_code(&sp->stream, LZMA_RUN);
         if (ret == LZMA_STREAM_END)
+        {
             break;
+        }
         if (ret == LZMA_MEMLIMIT_ERROR)
         {
             lzma_ret r =
@@ -418,7 +422,9 @@ static int LZMAPreEncode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE)
+    {
         tif->tif_setupencode(tif);
+    }
 
     sp->stream.next_out = tif->tif_rawdata;
     sp->stream.avail_out = (size_t)tif->tif_rawdatasize;
@@ -497,7 +503,9 @@ static int LZMAEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         {
             tif->tif_rawcc = tif->tif_rawdatasize;
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             sp->stream.next_out = tif->tif_rawdata;
             sp->stream.avail_out =
                 (size_t)
@@ -553,7 +561,9 @@ static int LZMAPostEncode(TIFF *tif)
                     tif->tif_rawcc =
                         tif->tif_rawdatasize - (tmsize_t)sp->stream.avail_out;
                     if (!TIFFFlushData1(tif))
+                    {
                         return 0;
+                    }
                     sp->stream.next_out = tif->tif_rawdata;
                     sp->stream.avail_out =
                         (size_t)
@@ -761,7 +771,9 @@ int TIFFInitLZMA(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LZMAState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = GetLZMAState(tif);
     memcpy(&sp->stream, &tmp_stream, sizeof(lzma_stream));
 

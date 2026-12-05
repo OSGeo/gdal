@@ -258,11 +258,15 @@ struct logLuvState
 static int LogLuvReserve(TIFF *tif, uint8_t **opp, tmsize_t *occ, tmsize_t need)
 {
     if (*occ >= need)
+    {
         return (1);
+    }
     tif->tif_rawcp = *opp;
     tif->tif_rawcc = tif->tif_rawdatasize - *occ;
     if (!TIFFFlushData1(tif))
+    {
         return (0);
+    }
     *opp = tif->tif_rawcp;
     *occ = tif->tif_rawdatasize - tif->tif_rawcc;
     return (1);
@@ -291,7 +295,9 @@ static int LogLuvFits(TIFF *tif, const char *module, const uint8_t *op,
                       tmsize_t need)
 {
     if (need <= (tmsize_t)(tif->tif_rawdata + tif->tif_rawdatasize - op))
+    {
         return (1);
+    }
     TIFFErrorExtR(tif, module,
                   "Raw data buffer of %" TIFF_SSIZE_FORMAT
                   " bytes is too small for SGILog encoding",
@@ -371,18 +377,24 @@ static int LogL16Decode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
             if (*bp >= 128)
             { /* run */
                 if (cc < 2)
+                {
                     break;
+                }
                 rc = *bp++ + (2 - 128);
                 b = (int16_t)(*bp++ << shft);
                 cc -= 2;
                 while (rc-- && i < npixels)
+                {
                     tp[i++] |= b;
+                }
             }
             else
             {               /* non-run */
                 rc = *bp++; /* nul is noop */
                 while (--cc && rc-- && i < npixels)
+                {
                     tp[i++] |= (int16_t)(*bp++ << shft);
+                }
             }
         }
         if (i != npixels)
@@ -399,9 +411,13 @@ static int LogL16Decode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         }
     }
     if (sp->user_datafmt == SGILOGDATAFMT_16BIT)
+    {
         L16toL16(sp, op, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, op, npixels);
+    }
     tif->tif_rawcp = (uint8_t *)bp;
     tif->tif_rawcc = cc;
     return (1);
@@ -480,9 +496,13 @@ static int LogLuvDecode24(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         return (0);
     }
     if (sp->user_datafmt == SGILOGDATAFMT_RAW)
+    {
         LuvRawToRaw(sp, op, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, op, npixels);
+    }
     return (1);
 }
 
@@ -553,18 +573,24 @@ static int LogLuvDecode32(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
             if (*bp >= 128)
             { /* run */
                 if (cc < 2)
+                {
                     break;
+                }
                 rc = *bp++ + (2 - 128);
                 b = (uint32_t)*bp++ << shft;
                 cc -= 2;
                 while (rc-- && i < npixels)
+                {
                     tp[i++] |= b;
+                }
             }
             else
             {               /* non-run */
                 rc = *bp++; /* nul is noop */
                 while (--cc && rc-- && i < npixels)
+                {
                     tp[i++] |= (uint32_t)*bp++ << shft;
+                }
             }
         }
         if (i != npixels)
@@ -581,9 +607,13 @@ static int LogLuvDecode32(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         }
     }
     if (sp->user_datafmt == SGILOGDATAFMT_RAW)
+    {
         LuvRawToRaw(sp, op, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, op, npixels);
+    }
     tif->tif_rawcp = (uint8_t *)bp;
     tif->tif_rawcc = cc;
     return (1);
@@ -763,9 +793,13 @@ static int LogL16Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         return (0);
     }
     if (sp->user_datafmt == SGILOGDATAFMT_16BIT)
+    {
         L16fromL16(sp, bp, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, bp, npixels);
+    }
     /* compress each byte string */
     op = tif->tif_rawcp;
     occ = tif->tif_rawdatasize - tif->tif_rawcc;
@@ -774,7 +808,9 @@ static int LogL16Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         for (i = 0; i < npixels; i += rc)
         {
             if (!LogLuvReserve(tif, &op, &occ, 4))
+            {
                 return (0);
+            }
             mask = 0xff << shft; /* find next run */
             for (beg = i; beg < npixels; beg += rc)
             {
@@ -782,34 +818,48 @@ static int LogL16Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                 rc = 1;
                 while (rc < 127 + 2 && beg + rc < npixels &&
                        (tp[beg + rc] & mask) == b)
+                {
                     rc++;
+                }
                 if (rc >= MINRUN)
+                {
                     break; /* long enough */
+                }
             }
             if (beg - i > 1 && beg - i < MINRUN)
             {
                 b = (int16_t)(tp[i] & mask); /*check short run */
                 j = i + 1;
                 while ((tp[j++] & mask) == b)
+                {
                     if (j == beg)
                     {
                         if (!LogLuvFits(tif, module, op, 2))
+                        {
                             return (0);
+                        }
                         *op++ = (uint8_t)(128 - 2 + j - i);
                         *op++ = (uint8_t)(b >> shft);
                         occ -= 2;
                         i = beg;
                         break;
                     }
+                }
             }
             while (i < beg)
             { /* write out non-run */
                 if ((j = beg - i) > 127)
+                {
                     j = 127;
+                }
                 if (!LogLuvReserve(tif, &op, &occ, j + 3))
+                {
                     return (0);
+                }
                 if (!LogLuvFits(tif, module, op, j + 1))
+                {
                     return (0);
+                }
                 *op++ = (uint8_t)j;
                 occ--;
                 while (j--)
@@ -821,13 +871,17 @@ static int LogL16Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
             if (rc >= MINRUN)
             { /* write out run */
                 if (!LogLuvFits(tif, module, op, 2))
+                {
                     return (0);
+                }
                 *op++ = (uint8_t)(128 - 2 + rc);
                 *op++ = (uint8_t)(tp[beg] >> shft & 0xff);
                 occ -= 2;
             }
             else
+            {
                 rc = 0;
+            }
         }
     }
     tif->tif_rawcp = op;
@@ -885,18 +939,26 @@ static int LogLuvEncode24(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         return (0);
     }
     if (sp->user_datafmt == SGILOGDATAFMT_RAW)
+    {
         LuvRawFromRaw(sp, bp, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, bp, npixels);
+    }
     /* write out encoded pixels */
     op = tif->tif_rawcp;
     occ = tif->tif_rawdatasize - tif->tif_rawcc;
     for (i = npixels; i--;)
     {
         if (!LogLuvReserve(tif, &op, &occ, 3))
+        {
             return (0);
+        }
         if (!LogLuvFits(tif, module, op, 3))
+        {
             return (0);
+        }
         *op++ = (uint8_t)(*tp >> 16);
         *op++ = (uint8_t)(*tp >> 8 & 0xff);
         *op++ = (uint8_t)(*tp++ & 0xff);
@@ -963,9 +1025,13 @@ static int LogLuvEncode32(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         return (0);
     }
     if (sp->user_datafmt == SGILOGDATAFMT_RAW)
+    {
         LuvRawFromRaw(sp, bp, npixels);
+    }
     else
+    {
         (*sp->tfunc)(sp, bp, npixels);
+    }
     /* compress each byte string */
     op = tif->tif_rawcp;
     occ = tif->tif_rawdatasize - tif->tif_rawcc;
@@ -975,41 +1041,57 @@ static int LogLuvEncode32(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         for (i = 0; i < npixels; i += rc)
         {
             if (!LogLuvReserve(tif, &op, &occ, 4))
+            {
                 return (0);
+            }
             for (beg = i; beg < npixels; beg += rc)
             {
                 b = tp[beg] & mask;
                 rc = 1;
                 while (rc < 127 + 2 && beg + rc < npixels &&
                        (tp[beg + rc] & mask) == b)
+                {
                     rc++;
+                }
                 if (rc >= MINRUN)
+                {
                     break; /* long enough */
+                }
             }
             if (beg - i > 1 && beg - i < MINRUN)
             {
                 b = tp[i] & mask; /* check short run */
                 j = i + 1;
                 while ((tp[j++] & mask) == b)
+                {
                     if (j == beg)
                     {
                         if (!LogLuvFits(tif, module, op, 2))
+                        {
                             return (0);
+                        }
                         *op++ = (uint8_t)(128 - 2 + j - i);
                         *op++ = (uint8_t)(b >> shft);
                         occ -= 2;
                         i = beg;
                         break;
                     }
+                }
             }
             while (i < beg)
             { /* write out non-run */
                 if ((j = beg - i) > 127)
+                {
                     j = 127;
+                }
                 if (!LogLuvReserve(tif, &op, &occ, j + 3))
+                {
                     return (0);
+                }
                 if (!LogLuvFits(tif, module, op, j + 1))
+                {
                     return (0);
+                }
                 *op++ = (uint8_t)j;
                 occ--;
                 while (j--)
@@ -1021,13 +1103,17 @@ static int LogLuvEncode32(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
             if (rc >= MINRUN)
             { /* write out run */
                 if (!LogLuvFits(tif, module, op, 2))
+                {
                     return (0);
+                }
                 *op++ = (uint8_t)(128 - 2 + rc);
                 *op++ = (uint8_t)(tp[beg] >> shft & 0xff);
                 occ -= 2;
             }
             else
+            {
                 rc = 0;
+            }
         }
     }
     tif->tif_rawcp = op;
@@ -1065,7 +1151,9 @@ static int LogLuvEncodeStrip(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     tmsize_t rowlen = TIFFScanlineSize(tif);
 
     if (rowlen == 0)
+    {
         return 0;
+    }
 
     if (cc % rowlen != 0)
     {
@@ -1110,7 +1198,9 @@ static int LogLuvEncodeTile(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     tmsize_t rowlen = TIFFTileRowSize(tif);
 
     if (rowlen == 0)
+    {
         return 0;
+    }
 
     if (cc % rowlen != 0)
     {
@@ -1164,7 +1254,9 @@ static uint32_t _TIFFRand(void)
 {
     static uint32_t nCounter = 0;
     if (!nCounter)
+    {
         nCounter = (uint32_t)(time(NULL) & UINT32_MAX);
+    }
     ++nCounter;
     uint32_t nCounterLocal =
         (uint32_t)(((uint64_t)(nCounter) * 1103515245U + 12345U) & UINT32_MAX);
@@ -1189,7 +1281,9 @@ static uint32_t _TIFFRand(void)
 static int tiff_itrunc(double x, int m)
 {
     if (m == SGILOGENCODE_NODITHER)
+    {
         return (int)x;
+    }
     return (int)(x + _TIFFRand() * (1. / TIFF_RAND_MAX) - .5);
 }
 
@@ -1202,7 +1296,9 @@ static
     double Y;
 
     if (!Le)
+    {
         return (0.);
+    }
     Y = exp(M_LN2 / 256. * (Le + .5) - M_LN2 * 64.);
     return (!(p16 & 0x8000) ? Y : -Y);
 }
@@ -1213,13 +1309,21 @@ static
     int LogL16fromY(double Y, int em) /* get 16-bit LogL from Y */
 {
     if (Y >= 1.8371976e19)
+    {
         return (0x7fff);
+    }
     if (Y <= -1.8371976e19)
+    {
         return (0xffff);
+    }
     if (Y > 5.4136769e-20)
+    {
         return tiff_itrunc(256. * (log2(Y) + 64.), em);
+    }
     if (Y < -5.4136769e-20)
+    {
         return (~0x7fff | tiff_itrunc(256. * (log2(-Y) + 64.), em));
+    }
     return (0);
 }
 
@@ -1557,7 +1661,9 @@ static
     double LogL10toY(int p10) /* compute luminance from 10-bit LogL */
 {
     if (p10 == 0)
+    {
         return (0.);
+    }
     return (exp(M_LN2 / 64. * (p10 + .5) - M_LN2 * 12.));
 }
 
@@ -1567,11 +1673,17 @@ static
     int LogL10fromY(double Y, int em) /* get 10-bit LogL from Y */
 {
     if (Y >= 15.742)
+    {
         return (0x3ff);
+    }
     else if (Y <= .00024283)
+    {
         return (0);
+    }
     else
+    {
         return tiff_itrunc(64. * (log2(Y) + 12.), em);
+    }
 }
 
 #define NANGLES 100
@@ -1604,13 +1716,17 @@ static int oog_encode(double u, double v) /* encode out-of-gamut chroma */
         double eps[NANGLES], ua, va, ang, epsa;
         int ui, vi, ustep;
         for (i = NANGLES; i--;)
+        {
             eps[i] = 2.;
+        }
         for (vi = UV_NVS; vi--;)
         {
             va = (double)UV_VSTART + ((double)vi + .5) * (double)UV_SQSIZ;
             ustep = uv_row[vi].nus - 1;
             if (vi == UV_NVS - 1 || vi == 0 || ustep <= 0)
+            {
                 ustep = 1;
+            }
             for (ui = uv_row[vi].nus - 1; ui >= 0; ui -= ustep)
             {
                 ua = (double)uv_row[vi].ustart +
@@ -1626,20 +1742,34 @@ static int oog_encode(double u, double v) /* encode out-of-gamut chroma */
             }
         }
         for (i = NANGLES; i--;) /* fill any holes */
+        {
             if (eps[i] > 1.5)
             {
                 int i1, i2;
                 for (i1 = 1; i1 < NANGLES / 2; i1++)
+                {
                     if (eps[(i + i1) % NANGLES] < 1.5)
+                    {
                         break;
+                    }
+                }
                 for (i2 = 1; i2 < NANGLES / 2; i2++)
+                {
                     if (eps[(i + NANGLES - i2) % NANGLES] < 1.5)
+                    {
                         break;
+                    }
+                }
                 if (i1 < i2)
+                {
                     oog_table[i] = oog_table[(i + i1) % NANGLES];
+                }
                 else
+                {
                     oog_table[i] = oog_table[(i + NANGLES - i2) % NANGLES];
+                }
             }
+        }
         initialized = 1;
     }
     i = (int)uv2ang(u, v); /* look up hue angle */
@@ -1665,17 +1795,25 @@ static
     }
 
     if ((double)v < (double)UV_VSTART)
+    {
         return oog_encode(u, v);
+    }
     vi = (unsigned int)tiff_itrunc(
         ((double)v - (double)UV_VSTART) * (1. / (double)UV_SQSIZ), em);
     if (vi >= UV_NVS)
+    {
         return oog_encode(u, v);
+    }
     if ((double)u < (double)uv_row[vi].ustart)
+    {
         return oog_encode(u, v);
+    }
     ui = tiff_itrunc(
         ((double)u - (double)uv_row[vi].ustart) * (1. / (double)UV_SQSIZ), em);
     if (ui >= uv_row[vi].nus)
+    {
         return oog_encode(u, v);
+    }
 
     return (uv_row[vi].ncum + ui);
 }
@@ -1690,7 +1828,9 @@ static
     unsigned int vi;
 
     if (c < 0 || c >= UV_NDIVS)
+    {
         return (-1);
+    }
     lower = 0; /* binary search */
     upper = UV_NVS;
     while (upper - lower > 1)
@@ -1698,9 +1838,13 @@ static
         vi = (lower + upper) >> 1;
         ui = c - uv_row[vi].ncum;
         if (ui > 0)
+        {
             lower = vi;
+        }
         else if (ui < 0)
+        {
             upper = vi;
+        }
         else
         {
             lower = vi;
@@ -1767,7 +1911,9 @@ static
     }
     Ce = uv_encode(u, v, em);
     if (Ce < 0) /* never happens */
+    {
         Ce = uv_encode(U_NEU, V_NEU, SGILOGENCODE_NODITHER);
+    }
     /* combine encodings */
     return (uint32_t)Le << 14 | (uint32_t)Ce;
 }
@@ -1947,18 +2093,28 @@ static void Luv24fromLuv48(LogLuvState *sp, uint8_t *op, tmsize_t n)
         int16_t luv2 = LogLuvLoad16NativeUnaligned(op + 2 * sizeof(int16_t));
 
         if (luv0 <= 0)
+        {
             Le = 0;
+        }
         else if (luv0 >= (1 << 12) + 3314)
+        {
             Le = (1 << 10) - 1;
+        }
         else if (sp->encode_meth == SGILOGENCODE_NODITHER)
+        {
             Le = (luv0 - 3314) >> 2;
+        }
         else
+        {
             Le = tiff_itrunc(.25 * (luv0 - 3314.), sp->encode_meth);
+        }
 
         Ce = uv_encode((luv1 + .5) / (1 << 15), (luv2 + .5) / (1 << 15),
                        sp->encode_meth);
         if (Ce < 0) /* never happens */
+        {
             Ce = uv_encode(U_NEU, V_NEU, SGILOGENCODE_NODITHER);
+        }
         *luv++ = (uint32_t)Le << 14 | (uint32_t)Ce;
         op += 3 * sizeof(int16_t);
     }
@@ -2011,17 +2167,29 @@ static
         v = 9. * (double)XYZ[1] / s;
     }
     if (u <= 0.)
+    {
         ue = 0;
+    }
     else
+    {
         ue = (unsigned int)tiff_itrunc(UVSCALE * u, em);
+    }
     if (ue > 255)
+    {
         ue = 255;
+    }
     if (v <= 0.)
+    {
         ve = 0;
+    }
     else
+    {
         ve = (unsigned int)tiff_itrunc(UVSCALE * v, em);
+    }
     if (ve > 255)
+    {
         ve = 255;
+    }
     /* combine encodings */
     return (Le << 16 | ue << 8 | ve);
 }
@@ -2327,7 +2495,9 @@ static int LogL16InitState(TIFF *tif)
 
     /* for some reason, we can't do this in TIFFInitLogL16 */
     if (sp->user_datafmt == SGILOGDATAFMT_UNKNOWN)
+    {
         sp->user_datafmt = LogL16GuessDataFmt(td);
+    }
     switch (sp->user_datafmt)
     {
         case SGILOGDATAFMT_FLOAT:
@@ -2345,16 +2515,24 @@ static int LogL16InitState(TIFF *tif)
             return (0);
     }
     if (isTiled(tif))
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_tilewidth, td->td_tilelength);
+    }
     else if (td->td_rowsperstrip < td->td_imagelength)
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_imagewidth, td->td_rowsperstrip);
+    }
     else
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_imagewidth, td->td_imagelength);
+    }
     if (sp->tbuflen == 0)
+    {
         return (0); /* already reported by multiply_ms() */
+    }
     _TIFFfreeExt(tif, sp->tbuf);
     sp->tbuf = NULL;
     if (multiply_ms(tif, module, sp->tbuflen, (tmsize_t)sizeof(int16_t)) == 0 ||
@@ -2419,11 +2597,15 @@ static int LogLuvGuessDataFmt(TIFFDirectory *td)
     {
         case 1:
             if (guess != SGILOGDATAFMT_RAW)
+            {
                 guess = SGILOGDATAFMT_UNKNOWN;
+            }
             break;
         case 3:
             if (guess == SGILOGDATAFMT_RAW)
+            {
                 guess = SGILOGDATAFMT_UNKNOWN;
+            }
             break;
         default:
             guess = SGILOGDATAFMT_UNKNOWN;
@@ -2466,7 +2648,9 @@ static int LogLuvInitState(TIFF *tif)
         return (0);
     }
     if (sp->user_datafmt == SGILOGDATAFMT_UNKNOWN)
+    {
         sp->user_datafmt = LogLuvGuessDataFmt(td);
+    }
     switch (sp->user_datafmt)
     {
         case SGILOGDATAFMT_FLOAT:
@@ -2488,16 +2672,24 @@ static int LogLuvInitState(TIFF *tif)
             return (0);
     }
     if (isTiled(tif))
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_tilewidth, td->td_tilelength);
+    }
     else if (td->td_rowsperstrip < td->td_imagelength)
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_imagewidth, td->td_rowsperstrip);
+    }
     else
+    {
         sp->tbuflen =
             multiply_ms(tif, module, td->td_imagewidth, td->td_imagelength);
+    }
     if (sp->tbuflen == 0)
+    {
         return (0); /* already reported by multiply_ms() */
+    }
     _TIFFfreeExt(tif, sp->tbuf);
     sp->tbuf = NULL;
     if (multiply_ms(tif, module, sp->tbuflen, (tmsize_t)sizeof(uint32_t)) ==
@@ -2554,7 +2746,9 @@ static int LogLuvSetupDecode(TIFF *tif)
     {
         case PHOTOMETRIC_LOGLUV:
             if (!LogLuvInitState(tif))
+            {
                 break;
+            }
             if (td->td_compression == COMPRESSION_SGILOG24)
             {
                 tif->tif_decoderow = LogLuvDecode24;
@@ -2594,7 +2788,9 @@ static int LogLuvSetupDecode(TIFF *tif)
             return (1);
         case PHOTOMETRIC_LOGL:
             if (!LogL16InitState(tif))
+            {
                 break;
+            }
             tif->tif_decoderow = LogL16Decode;
             switch (sp->user_datafmt)
             {
@@ -2643,7 +2839,9 @@ static int LogLuvSetupEncode(TIFF *tif)
     {
         case PHOTOMETRIC_LOGLUV:
             if (!LogLuvInitState(tif))
+            {
                 return (0);
+            }
             if (td->td_compression == COMPRESSION_SGILOG24)
             {
                 tif->tif_encoderow = LogLuvEncode24;
@@ -2681,7 +2879,9 @@ static int LogLuvSetupEncode(TIFF *tif)
             break;
         case PHOTOMETRIC_LOGL:
             if (!LogL16InitState(tif))
+            {
                 return (0);
+            }
             tif->tif_encoderow = LogL16Encode;
             switch (sp->user_datafmt)
             {
@@ -2804,7 +3004,9 @@ static void LogLuvCleanup(TIFF *tif)
     tif->tif_tagmethods.vsetfield = sp->vsetparent;
 
     if (sp->tbuf)
+    {
         _TIFFfreeExt(tif, sp->tbuf);
+    }
     _TIFFfreeExt(tif, sp);
     tif->tif_data = NULL;
 
@@ -2864,7 +3066,9 @@ static int LogLuvVSetField(TIFF *tif, uint32_t tag, va_list ap)
                     bps = 32;
                     fmt = SAMPLEFORMAT_UINT;
                     if (!TIFFSetField(tif, TIFFTAG_SAMPLESPERPIXEL, 1))
+                    {
                         return (0);
+                    }
                     break;
                 case SGILOGDATAFMT_8BIT:
                     bps = 8;
@@ -2883,13 +3087,19 @@ static int LogLuvVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 tif->tif_dir.td_photometric == PHOTOMETRIC_LOGLUV)
             {
                 if (!TIFFSetField(tif, TIFFTAG_SAMPLESPERPIXEL, 3))
+                {
                     return (0);
+                }
             }
 
             if (!TIFFSetField(tif, TIFFTAG_BITSPERSAMPLE, bps))
+            {
                 return (0);
+            }
             if (!TIFFSetField(tif, TIFFTAG_SAMPLEFORMAT, fmt))
+            {
                 return (0);
+            }
             /*
              * Must recalculate sizes should bits/sample change.
              */
@@ -2999,7 +3209,9 @@ int TIFFInitSGILog(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LogLuvState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = (LogLuvState *)tif->tif_data;
     _TIFFmemset((void *)sp, 0, sizeof(*sp));
     sp->user_datafmt = SGILOGDATAFMT_UNKNOWN;

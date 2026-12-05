@@ -93,7 +93,9 @@ void _TIFFErrorEarly(TIFFOpenOptions *opts, thandle_t clientdata,
                                       module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFerrorHandler)
     {
@@ -119,7 +121,9 @@ void TIFFErrorExtR(TIFF *tif, const char *module, const char *fmt, ...)
             tif, tif->tif_errorhandler_user_data, module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFerrorHandler)
     {

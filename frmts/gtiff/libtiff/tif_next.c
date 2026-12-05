@@ -125,7 +125,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
      * of ``min-is-black'').
      */
     for (op = (unsigned char *)buf, cc = occ; cc-- > 0;)
+    {
         *op++ = 0xff;
+    }
 
     bp = (unsigned char *)tif->tif_rawcp;
     cc = tif->tif_rawcc;
@@ -146,7 +148,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                  * The entire scanline is given as literal values.
                  */
                 if (cc < scanline)
+                {
                     goto bad;
+                }
                 _TIFFmemcpy(row, bp, scanline);
                 bp += scanline;
                 cc -= scanline;
@@ -159,11 +163,15 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                  * offset.
                  */
                 if (cc < 4)
+                {
                     goto bad;
+                }
                 off = (bp[0] * 256) + bp[1];
                 n = (bp[2] * 256) + bp[3];
                 if (cc < 4 + n || off + n > scanline)
+                {
                     goto bad;
+                }
                 _TIFFmemcpy(row + off, bp + 4, n);
                 bp += 4 + n;
                 cc -= 4 + n;
@@ -175,7 +183,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                 tmsize_t op_offset = 0;
                 uint32_t imagewidth = tif->tif_dir.td_imagewidth;
                 if (isTiled(tif))
+                {
                     imagewidth = tif->tif_dir.td_tilewidth;
+                }
 
                 /*
                  * The scanline is composed of a sequence of constant
@@ -195,9 +205,13 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                      */
                     while (n-- > 0 && npixels < imagewidth &&
                            op_offset < scanline)
+                    {
                         SETPIXEL(op, grey);
+                    }
                     if (npixels >= imagewidth)
+                    {
                         break;
+                    }
                     if (op_offset >= scanline)
                     {
                         TIFFErrorExtR(tif, module,
@@ -206,7 +220,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                         return (0);
                     }
                     if (cc == 0)
+                    {
                         goto bad;
+                    }
                     n = *bp++;
                     cc--;
                 }

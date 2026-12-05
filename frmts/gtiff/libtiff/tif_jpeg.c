@@ -341,18 +341,31 @@ int TIFFJPEGIsFullStripRequired_12(TIFF *tif);
  * in place of plain setjmp.  These macros will make it easier.
  */
 /**
- * @brief Save the calling environment for a later LONGJMP (plain setjmp).
+ * @brief Save the calling environment for a later LONGJMP.
  * @ingroup libtiff_private_jpeg
  *
  * Expands to setjmp(jbuf), evaluating jbuf once. Used only inside CALLJPEG
  * on JPEGState::exit_jmpbuf. The saved frame is valid only until the
  * function that expanded the macro returns.
  *
+ * On MinGW x86_64, setjmp() records the frame address and longjmp() then
+ * performs an SEH unwind (RtlUnwindEx) back to it. That unwind depends on
+ * the compiler's unwind data for every intermediate frame, and some GCC
+ * releases (16.2 at least) emit a call directly followed by the epilogue,
+ * which makes the unwind fail with STATUS_BAD_STACK and kills the process
+ * on any fatal libjpeg error. No frame between SETJMP and LONGJMP needs an
+ * unwind handler, so _setjmp() is given a NULL frame there to make
+ * longjmp() restore the saved registers directly.
+ *
  * @param[out] jbuf JMP_BUF lvalue that receives the saved environment.
  * @return 0 when called directly; the nonzero LONGJMP code (always 1 in
  * this file) when control returns here through LONGJMP.
  */
+#if defined(__MINGW32__) && defined(__x86_64__)
+#define SETJMP(jbuf) _setjmp((jbuf), NULL)
+#else
 #define SETJMP(jbuf) setjmp(jbuf)
+#endif
 /**
  * @brief Jump back to the frame saved by SETJMP (plain longjmp); never
  * returns.
@@ -1051,8 +1064,10 @@ static int TIFFjpeg_start_decompress(JPEGState *sp)
     sp->otherSettings.max_allowed_scan_number = 100;
     sz_max_allowed_scan_number = getenv("LIBTIFF_JPEG_MAX_ALLOWED_SCAN_NUMBER");
     if (sz_max_allowed_scan_number)
+    {
         sp->otherSettings.max_allowed_scan_number =
             (int)_TIFFParseUInt32(sz_max_allowed_scan_number, 100, INT_MAX);
+    }
 
     return CALLVJPEG(sp, jpeg_start_decompress(&sp->cinfo.d));
 }
@@ -1208,7 +1223,9 @@ static TIFF_JSAMPLE JPEGReadPacked12Sample(const uint8_t *buf,
 {
     const uint8_t *p = buf + (sample_index / 2) * 3;
     if ((sample_index & 1) != 0)
+    {
         return (TIFF_JSAMPLE)(((p[1] & 0x0f) << 8) | p[2]);
+    }
     return (TIFF_JSAMPLE)((p[0] << 4) | ((p[1] & 0xf0) >> 4));
 }
 
@@ -1397,7 +1414,9 @@ static boolean std_empty_output_buffer(j_compress_ptr cinfo)
 #endif
 
     if (!TIFFFlushData1(tif))
+    {
         return FALSE;
+    }
     sp->dest.next_output_byte = (JOCTET *)tif->tif_rawdata;
     sp->dest.free_in_buffer = (size_t)tif->tif_rawdatasize;
 
@@ -1497,7 +1516,9 @@ static boolean tables_empty_output_buffer(j_compress_ptr cinfo)
         _TIFFreallocExt(sp->tif, (void *)sp->otherSettings.jpegtables,
                         (tmsize_t)sp->otherSettings.jpegtables_length + 1000);
     if (newbuf == NULL)
+    {
         ERREXIT1(cinfo, JERR_OUT_OF_MEMORY, 100);
+    }
     sp->dest.next_output_byte =
         (JOCTET *)newbuf + sp->otherSettings.jpegtables_length;
     sp->dest.free_in_buffer = (size_t)1000;
@@ -1548,7 +1569,9 @@ static int TIFFjpeg_tables_dest(JPEGState *sp, TIFF *tif)
      * Initial size is 1000 bytes, which is usually adequate.
      */
     if (sp->otherSettings.jpegtables)
+    {
         _TIFFfreeExt(tif, sp->otherSettings.jpegtables);
+    }
     sp->otherSettings.jpegtables_length = 1000;
     sp->otherSettings.jpegtables = (void *)_TIFFmallocExt(
         tif, (tmsize_t)sp->otherSettings.jpegtables_length);
@@ -1797,7 +1820,9 @@ static int alloc_downsampled_buffers(TIFF *tif, jpeg_component_info *comp_info,
             sp, JPOOL_IMAGE, compptr->width_in_blocks * DCTSIZE,
             (JDIMENSION)(compptr->v_samp_factor * DCTSIZE));
         if (buf == NULL)
+        {
             return (0);
+        }
         sp->ds_buffer[ci] = buf;
     }
     sp->samplesperclump = samples_per_clump;
@@ -1972,7 +1997,9 @@ static int JPEGFixupTags(TIFF *tif)
         (tif->tif_dir.td_planarconfig == PLANARCONFIG_CONTIG) &&
         (tif->tif_dir.td_samplesperpixel == 3) &&
         !sp->otherSettings.ycbcrsampling_fetched)
+    {
         JPEGFixupTagsSubsampling(tif);
+    }
 #endif
 
     return (1);
@@ -2044,10 +2071,12 @@ static void JPEGFixupTagsSubsampling(TIFF *tif)
     m.filepositioned = 0;
     m.filebytesleft = TIFFGetStrileByteCount(tif, 0);
     if (!JPEGFixupTagsSubsamplingSec(&m))
+    {
         TIFFWarningExtR(
             tif, module,
             "Unable to auto-correct subsampling values, likely corrupt JPEG "
             "compressed data in first strip/tile; auto-correcting skipped");
+    }
     _TIFFfreeExt(tif, m.buffer);
 }
 
@@ -2077,16 +2106,24 @@ JPEGFixupTagsSubsamplingSec(struct JPEGFixupTagsSubsamplingData *data)
         while (1)
         {
             if (!JPEGFixupTagsSubsamplingReadByte(data, &m))
+            {
                 return (0);
+            }
             if (m == 255)
+            {
                 break;
+            }
         }
         while (1)
         {
             if (!JPEGFixupTagsSubsamplingReadByte(data, &m))
+            {
                 return (0);
+            }
             if (m != 255)
+            {
                 break;
+            }
         }
         switch (m)
         {
@@ -2119,12 +2156,18 @@ JPEGFixupTagsSubsamplingSec(struct JPEGFixupTagsSubsamplingData *data)
                 {
                     uint16_t n;
                     if (!JPEGFixupTagsSubsamplingReadWord(data, &n))
+                    {
                         return (0);
+                    }
                     if (n < 2)
+                    {
                         return (0);
+                    }
                     n = (uint16_t)(n - 2);
                     if (n > 0)
+                    {
                         JPEGFixupTagsSubsamplingSkip(data, n);
+                    }
                 }
                 break;
             case JPEG_MARKER_SOF0:  /* Baseline sequential Huffman */
@@ -2144,12 +2187,18 @@ JPEGFixupTagsSubsamplingSec(struct JPEGFixupTagsSubsamplingData *data)
                     uint8_t p;
                     uint8_t ph, pv;
                     if (!JPEGFixupTagsSubsamplingReadWord(data, &n))
+                    {
                         return (0);
+                    }
                     if (n != 8 + data->tif->tif_dir.td_samplesperpixel * 3)
+                    {
                         return (0);
+                    }
                     JPEGFixupTagsSubsamplingSkip(data, 7);
                     if (!JPEGFixupTagsSubsamplingReadByte(data, &p))
+                    {
                         return (0);
+                    }
                     ph = (p >> 4);
                     pv = (p & 15);
                     JPEGFixupTagsSubsamplingSkip(data, 1);
@@ -2157,7 +2206,9 @@ JPEGFixupTagsSubsamplingSec(struct JPEGFixupTagsSubsamplingData *data)
                     {
                         JPEGFixupTagsSubsamplingSkip(data, 1);
                         if (!JPEGFixupTagsSubsamplingReadByte(data, &p))
+                        {
                             return (0);
+                        }
                         if (p != 0x11)
                         {
                             TIFFWarningExtR(data->tif, module,
@@ -2226,7 +2277,9 @@ JPEGFixupTagsSubsamplingReadByte(struct JPEGFixupTagsSubsamplingData *data,
     {
         uint32_t m;
         if (data->filebytesleft == 0)
+        {
             return (0);
+        }
         if (!data->filepositioned)
         {
             if (TIFFSeekFile(data->tif, data->fileoffset, SEEK_SET) ==
@@ -2238,10 +2291,14 @@ JPEGFixupTagsSubsamplingReadByte(struct JPEGFixupTagsSubsamplingData *data,
         }
         m = data->buffersize;
         if ((uint64_t)m > data->filebytesleft)
+        {
             m = (uint32_t)data->filebytesleft;
+        }
         assert(m < 0x80000000UL);
         if (TIFFReadFile(data->tif, data->buffer, (tmsize_t)m) != (tmsize_t)m)
+        {
             return (0);
+        }
         data->buffercurrentbyte = (uint8_t *)data->buffer;
         data->bufferbytesleft = m;
         data->fileoffset += m;
@@ -2275,9 +2332,13 @@ JPEGFixupTagsSubsamplingReadWord(struct JPEGFixupTagsSubsamplingData *data,
     uint8_t ma;
     uint8_t mb;
     if (!JPEGFixupTagsSubsamplingReadByte(data, &ma))
+    {
         return (0);
+    }
     if (!JPEGFixupTagsSubsamplingReadByte(data, &mb))
+    {
         return (0);
+    }
     *result = (uint16_t)((ma << 8) | mb);
     return (1);
 }
@@ -2414,7 +2475,9 @@ int TIFFJPEGIsFullStripRequired(TIFF *tif)
 
 #if defined(JPEG_DUAL_MODE_8_12) && !defined(FROM_TIF_JPEG_12)
     if (tif->tif_dir.td_bitspersample == 12)
+    {
         return TIFFJPEGIsFullStripRequired_12(tif);
+    }
 #endif
 
     memset(&state, 0, sizeof(JPEGState));
@@ -2474,7 +2537,9 @@ static int JPEGComputeStrileWidthHeightBytesPerLine(TIFF *tif, uint16_t s)
         sp->strile_width = td->td_imagewidth;
         sp->strile_height = td->td_imagelength - tif->tif_dir.td_row;
         if (sp->strile_height > td->td_rowsperstrip)
+        {
             sp->strile_height = td->td_rowsperstrip;
+        }
         sp->bytesperline = TIFFScanlineSize(tif);
     }
     if (td->td_planarconfig == PLANARCONFIG_SEPARATE && s > 0)
@@ -2550,19 +2615,25 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
      * in case application didn't read the whole strip.
      */
     if (!TIFFjpeg_abort(sp))
+    {
         return (0);
+    }
     /*
      * Read the header for this strip/tile.
      */
 
     if (TIFFjpeg_read_header(sp, TRUE) != JPEG_HEADER_OK)
+    {
         return (0);
+    }
 
     tif->tif_rawcp = (uint8_t *)sp->src.next_input_byte;
     tif->tif_rawcc = (tmsize_t)sp->src.bytes_in_buffer;
 
     if (!JPEGComputeStrileWidthHeightBytesPerLine(tif, s))
+    {
         return 0;
+    }
 
     if (sp->cinfo.d.image_width < sp->strile_width ||
         sp->cinfo.d.image_height < sp->strile_height)
@@ -2739,7 +2810,9 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
         sp->cinfo.d.out_color_space = JCS_UNKNOWN;
         if (td->td_planarconfig == PLANARCONFIG_CONTIG &&
             (sp->h_sampling != 1 || sp->v_sampling != 1))
+        {
             downsampled_output = TRUE;
+        }
         /* XXX what about up-sampling? */
     }
     if (downsampled_output)
@@ -2763,13 +2836,17 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
     }
     /* Start JPEG decompressor */
     if (!TIFFjpeg_start_decompress(sp))
+    {
         return (0);
+    }
     /* Allocate downsampled-data buffers if needed */
     if (downsampled_output)
     {
         if (!alloc_downsampled_buffers(tif, sp->cinfo.d.comp_info,
                                        sp->cinfo.d.num_components))
+        {
             return (0);
+        }
         sp->scancount = DCTSIZE; /* mark buffer empty */
     }
     return (1);
@@ -2826,7 +2903,9 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
 
     nrows = cc / sp->bytesperline;
     if (cc % sp->bytesperline)
+    {
         TIFFWarningExtR(tif, tif->tif_name, "fractional scanline not read");
+    }
 
     if (nrows > (tmsize_t)sp->cinfo.d.image_height)
     {
@@ -2868,8 +2947,10 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
             }
 
             if (jpeg_row_bytes < sp->bytesperline)
+            {
                 memset(buf + jpeg_row_bytes, 0,
                        (size_t)(sp->bytesperline - jpeg_row_bytes));
+            }
 
             ++tif->tif_dir.td_row;
             buf += sp->bytesperline;
@@ -2942,7 +3023,9 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
 
     nrows = cc / sp->bytesperline;
     if (cc % sp->bytesperline)
+    {
         TIFFWarningExtR(tif, tif->tif_name, "fractional scanline not read");
+    }
 
     if (nrows > (tmsize_t)sp->cinfo.d.image_height)
     {
@@ -2996,9 +3079,8 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
 
                 if (sp->cinfo.d.data_precision == 12)
                 {
-                    tmsize_t value_count =
-                        (tmsize_t)sp->cinfo.d.output_width *
-                        sp->cinfo.d.num_components;
+                    tmsize_t value_count = (tmsize_t)sp->cinfo.d.output_width *
+                                           sp->cinfo.d.num_components;
                     tmsize_t iPair;
 
                     for (iPair = 0; iPair < value_count / 2; iPair++)
@@ -3014,15 +3096,16 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         out_ptr[2] = (unsigned char)(((in_ptr[1] & 0xff) >> 0));
                     }
                     if ((value_count & 1) != 0)
+                    {
                         JPEGWritePacked12Sample((uint8_t *)buf, value_count - 1,
                                                 line_work_buf[value_count - 1]);
+                    }
                     row_bytes = (value_count * 3 + 1) / 2;
                 }
                 else if (sp->cinfo.d.data_precision == 8)
                 {
-                    tmsize_t value_count =
-                        (tmsize_t)sp->cinfo.d.output_width *
-                        sp->cinfo.d.num_components;
+                    tmsize_t value_count = (tmsize_t)sp->cinfo.d.output_width *
+                                           sp->cinfo.d.num_components;
                     tmsize_t iValue;
 
                     for (iValue = 0; iValue < value_count; iValue++)
@@ -3036,8 +3119,10 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                 /* See the 8-bit JPEGDecode(): a downsampled separate-plane
                  * row is shorter than sp->bytesperline.  Zero the tail. */
                 if (row_bytes < sp->bytesperline)
+                {
                     memset(buf + row_bytes, 0,
                            (size_t)(sp->bytesperline - row_bytes));
+                }
             }
 
             ++tif->tif_dir.td_row;
@@ -3046,7 +3131,9 @@ static int JPEGDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
         } while (--nrows > 0);
 
         if (line_work_buf != NULL)
+        {
             _TIFFfreeExt(tif, line_work_buf);
+        }
     }
 
     /* Update information on consumed data */
@@ -3137,7 +3224,9 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     /* but that we tolerate) */
     if ((uint32_t)nrows > td->td_imagelength - tif->tif_dir.td_row &&
         !isTiled(tif))
+    {
         nrows = td->td_imagelength - tif->tif_dir.td_row;
+    }
 
     /* The downsampled-data decode loop below only writes up to the JPEG
      * codestream dimensions (and, due to the clump stride, may not cover the
@@ -3176,7 +3265,9 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
             tif, sp->strile_width, sp->h_sampling, sp->v_sampling,
             sp->cinfo.d.data_precision, "JPEGDecodeRaw");
         if (samplesperclumpline == 0 || bytesperclumpline == 0)
+        {
             return 0;
+        }
 
 #if defined(JPEG_LIB_MK1_OR_12BIT)
         tmpbuf = (unsigned short *)_TIFFCheckMalloc(
@@ -3206,7 +3297,9 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
             {
                 int n = sp->cinfo.d.max_v_samp_factor * DCTSIZE;
                 if (TIFFjpeg_read_raw_data(sp, sp->ds_buffer, n) != n)
+                {
                     goto error;
+                }
                 sp->scancount = 0;
             }
             /*
@@ -3260,7 +3353,9 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         for (nclump = clumps_per_line; nclump-- > 0;)
                         {
                             for (xpos = 0; xpos < hsamp; xpos++)
+                            {
                                 outptr[xpos] = (TIFF_JSAMPLE)*inptr++;
+                            }
                             outptr += samples_per_clump;
                         }
                     }
@@ -3297,9 +3392,11 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         out_ptr[2] = (unsigned char)(((in_ptr[1] & 0xff) >> 0));
                     }
                     if ((samplesperclumpline & 1) != 0)
+                    {
                         JPEGWritePacked12Sample(
                             (uint8_t *)buf, samplesperclumpline - 1,
                             (TIFF_JSAMPLE)tmpbuf[samplesperclumpline - 1]);
+                    }
                 }
             }
 #endif
@@ -3350,7 +3447,9 @@ static void unsuppress_quant_table(JPEGState *sp, int tblno)
     JQUANT_TBL *qtbl;
 
     if ((qtbl = sp->cinfo.c.quant_tbl_ptrs[tblno]) != NULL)
+    {
         qtbl->sent_table = FALSE;
+    }
 }
 
 /**
@@ -3370,7 +3469,9 @@ static void suppress_quant_table(JPEGState *sp, int tblno)
     JQUANT_TBL *qtbl;
 
     if ((qtbl = sp->cinfo.c.quant_tbl_ptrs[tblno]) != NULL)
+    {
         qtbl->sent_table = TRUE;
+    }
 }
 
 /**
@@ -3391,9 +3492,13 @@ static void unsuppress_huff_table(JPEGState *sp, int tblno)
     JHUFF_TBL *htbl;
 
     if ((htbl = sp->cinfo.c.dc_huff_tbl_ptrs[tblno]) != NULL)
+    {
         htbl->sent_table = FALSE;
+    }
     if ((htbl = sp->cinfo.c.ac_huff_tbl_ptrs[tblno]) != NULL)
+    {
         htbl->sent_table = FALSE;
+    }
 }
 
 /**
@@ -3414,9 +3519,13 @@ static void suppress_huff_table(JPEGState *sp, int tblno)
     JHUFF_TBL *htbl;
 
     if ((htbl = sp->cinfo.c.dc_huff_tbl_ptrs[tblno]) != NULL)
+    {
         htbl->sent_table = TRUE;
+    }
     if ((htbl = sp->cinfo.c.ac_huff_tbl_ptrs[tblno]) != NULL)
+    {
         htbl->sent_table = TRUE;
+    }
 }
 
 /**
@@ -3439,29 +3548,41 @@ static int prepare_JPEGTables(TIFF *tif)
 
     /* Initialize quant tables for current quality setting */
     if (!TIFFjpeg_set_quality(sp, sp->otherSettings.jpegquality, FALSE))
+    {
         return (0);
+    }
     /* Mark only the tables we want for output */
     /* NB: chrominance tables are currently used only with YCbCr */
     if (!TIFFjpeg_suppress_tables(sp, TRUE))
+    {
         return (0);
+    }
     if (sp->otherSettings.jpegtablesmode & JPEGTABLESMODE_QUANT)
     {
         unsuppress_quant_table(sp, 0);
         if (sp->photometric == PHOTOMETRIC_YCBCR)
+        {
             unsuppress_quant_table(sp, 1);
+        }
     }
     if (sp->otherSettings.jpegtablesmode & JPEGTABLESMODE_HUFF)
     {
         unsuppress_huff_table(sp, 0);
         if (sp->photometric == PHOTOMETRIC_YCBCR)
+        {
             unsuppress_huff_table(sp, 1);
+        }
     }
     /* Direct libjpeg output into otherSettings.jpegtables */
     if (!TIFFjpeg_tables_dest(sp, tif))
+    {
         return (0);
+    }
     /* Emit tables-only datastream */
     if (!TIFFjpeg_write_tables(sp))
+    {
         return (0);
+    }
 
     return (1);
 }
@@ -3579,15 +3700,23 @@ static int JPEGSetupEncode(TIFF *tif)
             if ((td->td_photometric == PHOTOMETRIC_MINISWHITE ||
                  td->td_photometric == PHOTOMETRIC_MINISBLACK) &&
                 td->td_samplesperpixel == 1)
+            {
                 sp->cinfo.c.in_color_space = JCS_GRAYSCALE;
+            }
             else if (td->td_photometric == PHOTOMETRIC_RGB &&
                      td->td_samplesperpixel == 3)
+            {
                 sp->cinfo.c.in_color_space = JCS_RGB;
+            }
             else if (td->td_photometric == PHOTOMETRIC_SEPARATED &&
                      td->td_samplesperpixel == 4)
+            {
                 sp->cinfo.c.in_color_space = JCS_CMYK;
+            }
             else
+            {
                 sp->cinfo.c.in_color_space = JCS_UNKNOWN;
+            }
         }
     }
     else
@@ -3596,7 +3725,9 @@ static int JPEGSetupEncode(TIFF *tif)
         sp->cinfo.c.in_color_space = JCS_UNKNOWN;
     }
     if (!TIFFjpeg_set_defaults(sp))
+    {
         return (0);
+    }
 
     /* mozjpeg by default enables progressive JPEG, which is illegal in
      * JPEG-in-TIFF */
@@ -3747,7 +3878,9 @@ static int JPEGSetupEncode(TIFF *tif)
 #endif
 
             if (!prepare_JPEGTables(tif))
+            {
                 return (0);
+            }
             /* Mark the field present */
             /* Can't use TIFFSetField since BEENWRITING is already set! */
             tif->tif_flags |= TIFF_DIRTYDIRECT;
@@ -3807,7 +3940,9 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
     assert(!sp->cinfo.comm.is_decompressor);
 
     if (!JPEGComputeStrileWidthHeightBytesPerLine(tif, s))
+    {
         return 0;
+    }
 
     if (sp->strile_width > (uint32_t)JPEG_MAX_DIMENSION ||
         sp->strile_height > (uint32_t)JPEG_MAX_DIMENSION)
@@ -3828,10 +3963,14 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
             if (sp->otherSettings.jpegcolormode != JPEGCOLORMODE_RGB)
             {
                 if (sp->h_sampling != 1 || sp->v_sampling != 1)
+                {
                     downsampled_input = TRUE;
+                }
             }
             if (!TIFFjpeg_set_colorspace(sp, JCS_YCbCr))
+            {
                 return (0);
+            }
             /*
              * Set Y sampling factors;
              * we assume jpeg_set_colorspace() set the rest to 1
@@ -3842,14 +3981,18 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
         else
         {
             if (!TIFFjpeg_set_colorspace(sp, sp->cinfo.c.in_color_space))
+            {
                 return (0);
+            }
             /* jpeg_set_colorspace set all sampling factors to 1 */
         }
     }
     else
     {
         if (!TIFFjpeg_set_colorspace(sp, JCS_UNKNOWN))
+        {
             return (0);
+        }
         sp->cinfo.c.comp_info[0].component_id = s;
         /* jpeg_set_colorspace() set sampling factors to 1 */
         if (sp->photometric == PHOTOMETRIC_YCBCR && s > 0)
@@ -3872,7 +4015,9 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
     /* should really be called when dealing with files with directories with */
     /* mixed qualities. see http://trac.osgeo.org/gdal/ticket/3539 */
     if (!TIFFjpeg_set_quality(sp, sp->otherSettings.jpegquality, FALSE))
+    {
         return (0);
+    }
     if (sp->otherSettings.jpegtablesmode & JPEGTABLESMODE_QUANT)
     {
         suppress_quant_table(sp, 0);
@@ -3896,10 +4041,14 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
          * https://gitlab.com/libtiff/libtiff/-/work_items/773#note_3009836854
          */
         if (sp->cinfo.c.data_precision == 8)
+        {
             sp->cinfo.c.optimize_coding = FALSE;
+        }
     }
     else
+    {
         sp->cinfo.c.optimize_coding = TRUE;
+    }
     if (downsampled_input)
     {
         /* Need to use raw-data interface to libjpeg */
@@ -3918,13 +4067,17 @@ static int JPEGPreEncode(TIFF *tif, uint16_t s)
     }
     /* Start JPEG compressor */
     if (!TIFFjpeg_start_compress(sp, FALSE))
+    {
         return (0);
+    }
     /* Allocate downsampled-data buffers if needed */
     if (downsampled_input)
     {
         if (!alloc_downsampled_buffers(tif, sp->cinfo.c.comp_info,
                                        sp->cinfo.c.num_components))
+        {
             return (0);
+        }
     }
     sp->scancount = 0;
     sp->encode_raw_error = FALSE;
@@ -3971,12 +4124,16 @@ static int JPEGEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     /* data is expected to be supplied in multiples of a scanline */
     nrows = cc / sp->bytesperline;
     if (cc % sp->bytesperline)
+    {
         TIFFWarningExtR(tif, tif->tif_name, "fractional scanline discarded");
+    }
 
     /* The last strip will be limited to image size */
     if (!isTiled(tif) &&
         tif->tif_dir.td_row + nrows > tif->tif_dir.td_imagelength)
+    {
         nrows = tif->tif_dir.td_imagelength - tif->tif_dir.td_row;
+    }
 
     if (sp->cinfo.c.data_precision == 12)
     {
@@ -4023,9 +4180,13 @@ static int JPEGEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
             bufptr[0] = (TIFF_JSAMPROW)buf;
         }
         if (TIFFjpeg_write_scanlines(sp, bufptr, 1) != 1)
+        {
             return (0);
+        }
         if (nrows > 0)
+        {
             tif->tif_dir.td_row++;
+        }
         buf += sp->bytesperline;
     }
 
@@ -4092,11 +4253,15 @@ static int JPEGEncodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
         tif, sp->cinfo.c.image_width, sp->h_sampling, sp->v_sampling,
         sp->cinfo.c.data_precision, "JPEGEncodeRaw");
     if (bytesperclumpline == 0)
+    {
         return 0;
+    }
 
     nrows = (cc / bytesperclumpline) * sp->v_sampling;
     if (cc % bytesperclumpline)
+    {
         TIFFWarningExtR(tif, tif->tif_name, "fractional scanline discarded");
+    }
 
     /* Cb,Cr both have sampling factors 1, so this is correct */
     clumps_per_line = sp->cinfo.c.comp_info[1].downsampled_width;
@@ -4136,8 +4301,10 @@ static int JPEGEncodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         for (nclump = clumps_per_line; nclump-- > 0;)
                         {
                             for (xpos = 0; xpos < hsamp; xpos++)
+                            {
                                 *outptr++ = JPEGReadPacked12Sample(
                                     buf, sample_index + xpos);
+                            }
                             sample_index += samples_per_clump;
                         }
                     }
@@ -4160,7 +4327,9 @@ static int JPEGEncodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                         for (nclump = clumps_per_line; nclump-- > 0;)
                         {
                             for (xpos = 0; xpos < hsamp; xpos++)
+                            {
                                 *outptr++ = (TIFF_JSAMPLE)inptr8[xpos];
+                            }
                             inptr8 += samples_per_clump;
                         }
                     }
@@ -4239,7 +4408,9 @@ static int JPEGPostEncode(TIFF *tif)
         }
         n = sp->cinfo.c.max_v_samp_factor * DCTSIZE;
         if (TIFFjpeg_write_raw_data(sp, sp->ds_buffer, n) != n)
+        {
             return (0);
+        }
     }
 
     return (TIFFjpeg_finish_compress(JState(tif)));
@@ -4268,9 +4439,13 @@ static void JPEGCleanup(TIFF *tif)
     tif->tif_tagmethods.vsetfield = sp->otherSettings.vsetparent;
     tif->tif_tagmethods.printdir = sp->otherSettings.printdir;
     if (sp->cinfo_initialized)
-        TIFFjpeg_destroy(sp);         /* release libjpeg resources */
+    {
+        TIFFjpeg_destroy(sp); /* release libjpeg resources */
+    }
     if (sp->otherSettings.jpegtables) /* tag value */
+    {
         _TIFFfreeExt(tif, sp->otherSettings.jpegtables);
+    }
     _TIFFfreeExt(tif, tif->tif_data); /* release local state */
     tif->tif_data = NULL;
 
@@ -4323,10 +4498,14 @@ static void JPEGResetUpsampled(TIFF *tif)
      * Should we really be doing this now if image size isn't set?
      */
     if (tif->tif_dir.td_tilesize > 0)
+    {
         tif->tif_dir.td_tilesize =
             isTiled(tif) ? TIFFTileSize(tif) : (tmsize_t)(-1);
+    }
     if (tif->tif_dir.td_scanlinesize > 0)
+    {
         tif->tif_dir.td_scanlinesize = TIFFScanlineSize(tif);
+    }
 }
 
 /**
@@ -4483,10 +4662,14 @@ static void JPEGPrintDir(TIFF *tif, FILE *fd, long flags)
     if (sp != NULL)
     {
         if (TIFFFieldSet(tif, FIELD_JPEGTABLES))
+        {
             fprintf(fd, "  JPEG Tables: (%" PRIu32 " bytes)\n",
                     sp->otherSettings.jpegtables_length);
+        }
         if (sp->otherSettings.printdir)
+        {
             (*sp->otherSettings.printdir)(tif, fd, flags);
+        }
     }
 }
 
@@ -4517,7 +4700,9 @@ static uint32_t JPEGDefaultStripSize(TIFF *tif, uint32_t s)
 
     s = (*sp->otherSettings.defsparent)(tif, s);
     if (s < td->td_imagelength)
+    {
         s = TIFFroundup_32(s, td->td_ycbcrsubsampling[1] * DCTSIZE);
+    }
     return (s);
 }
 
@@ -4593,11 +4778,17 @@ static int JPEGInitializeLibJPEG(TIFF *tif, int decompress)
     if (sp->cinfo_initialized)
     {
         if (!decompress && sp->cinfo.comm.is_decompressor)
+        {
             TIFFjpeg_destroy(sp);
+        }
         else if (decompress && !sp->cinfo.comm.is_decompressor)
+        {
             TIFFjpeg_destroy(sp);
+        }
         else
+        {
             return 1;
+        }
 
         sp->cinfo_initialized = 0;
     }
@@ -4608,12 +4799,16 @@ static int JPEGInitializeLibJPEG(TIFF *tif, int decompress)
     if (decompress)
     {
         if (!TIFFjpeg_create_decompress(sp))
+        {
             return (0);
+        }
     }
     else
     {
         if (!TIFFjpeg_create_compress(sp))
+        {
             return (0);
+        }
 #ifndef TIFF_JPEG_MAX_MEMORY_TO_USE
 #define TIFF_JPEG_MAX_MEMORY_TO_USE (10 * 1024 * 1024)
 #endif
@@ -4633,8 +4828,10 @@ static int JPEGInitializeLibJPEG(TIFF *tif, int decompress)
                 /* requires 1.5 MB which is above libjpeg 1MB default */
                 if (sp->cinfo.c.mem->max_memory_to_use <
                     TIFF_JPEG_MAX_MEMORY_TO_USE)
+                {
                     sp->cinfo.c.mem->max_memory_to_use =
                         TIFF_JPEG_MAX_MEMORY_TO_USE;
+                }
             }
         }
     }
@@ -4671,18 +4868,26 @@ static uint64_t JPEGGetMaxCompressionRatio(TIFF *tif)
         if (sp->h_sampling == 2 && sp->v_sampling == 2)
         {
             if (tif->tif_dir.td_bitspersample == 12)
+            {
                 return 768;
+            }
             else
+            {
                 return 512;
+            }
         }
 
         return 0; /* unknown */
     }
 
     if (tif->tif_dir.td_bitspersample == 12)
+    {
         return 384;
+    }
     else
+    {
         return 256;
+    }
 }
 
 /* Common to tif_jpeg.c and tif_jpeg_12.c */

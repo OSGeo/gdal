@@ -107,13 +107,17 @@ static int TIFFNoDecode(TIFF *tif, const char *method)
     const TIFFCodec *c = TIFFFindCODEC(tif->tif_dir.td_compression);
 
     if (c)
+    {
         TIFFErrorExtR(tif, tif->tif_name, "%s %s decoding is not implemented",
                       c->name, method);
+    }
     else
+    {
         TIFFErrorExtR(tif, tif->tif_name,
                       "Compression scheme %" PRIu16
                       " %s decoding is not implemented",
                       tif->tif_dir.td_compression, method);
+    }
     return (0);
 }
 
@@ -259,7 +263,9 @@ int TIFFSetCompressionScheme(TIFF *tif, int scheme)
 
     _TIFFSetDefaultCompressionState(tif);
     if (scheme == COMPRESSION_NONE)
+    {
         tif->tif_getmaxcompressionratio = _TIFFGetMaxCompressionRatioOne;
+    }
     /*
      * Don't treat an unknown compression scheme as an error.
      * This permits applications to open files with data that
@@ -272,7 +278,9 @@ int TIFFSetCompressionScheme(TIFF *tif, int scheme)
 uint64_t TIFFGetMaxCompressionRatio(TIFF *tif)
 {
     if (tif->tif_getmaxcompressionratio)
+    {
         return tif->tif_getmaxcompressionratio(tif);
+    }
     return 0;
 }
 
@@ -309,11 +317,19 @@ const TIFFCodec *TIFFFindCODEC(uint16_t scheme)
     codec_t *cd;
 
     for (cd = registeredCODECS; cd; cd = cd->next)
+    {
         if (cd->info->scheme == scheme)
+        {
             return ((const TIFFCodec *)cd->info);
+        }
+    }
     for (c = _TIFFBuiltinCODECS; c->name; c++)
+    {
         if (c->scheme == scheme)
+        {
             return (c);
+        }
+    }
     return NULL;
 }
 
@@ -351,12 +367,14 @@ void TIFFUnRegisterCODEC(TIFFCodec *c)
     codec_t **pcd;
 
     for (pcd = &registeredCODECS; (cd = *pcd) != NULL; pcd = &cd->next)
+    {
         if (cd->info == c)
         {
             *pcd = cd->next;
             _TIFFfreeExt(NULL, cd);
             return;
         }
+    }
     TIFFErrorExt(0, "TIFFUnRegisterCODEC",
                  "Cannot remove compression scheme %s; not registered",
                  c->name);

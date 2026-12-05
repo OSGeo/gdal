@@ -104,14 +104,18 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
     uint32_t strip;
 
     if (!WRITECHECKSTRIPS(tif, module))
+    {
         return (-1);
+    }
     /*
      * Handle delayed allocation of data buffer.  This
      * permits it to be sized more intelligently (using
      * directory information).
      */
     if (!BUFFERCHECK(tif))
+    {
         return (-1);
+    }
     tif->tif_flags |= TIFF_BUF4WRITE; /* not strictly sure this is right*/
 
     td = &tif->tif_dir;
@@ -154,18 +158,26 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
         sample_offset =
             _TIFFMultiply64(tif, sample, td->td_stripsperimage, module);
         if (sample_offset == 0 && sample != 0 && td->td_stripsperimage != 0)
+        {
             return (-1);
+        }
         strip64 =
             _TIFFAdd64(tif, sample_offset, row / td->td_rowsperstrip, module);
         if (strip64 == 0 &&
             (sample_offset != 0 || (row / td->td_rowsperstrip) != 0))
+        {
             return (-1);
+        }
         strip = _TIFFCastUInt64ToUInt32(tif, strip64, module);
         if (strip == 0 && strip64 != 0)
+        {
             return (-1);
+        }
     }
     else
+    {
         strip = row / td->td_rowsperstrip;
+    }
     /*
      * Check strip array to make sure there's space. We don't support
      * dynamically growing files that have data organized in separate
@@ -174,14 +186,18 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
      * strips array will be fully allocated above).
      */
     if (strip >= td->td_nstrips && !TIFFGrowStrips(tif, 1, module))
+    {
         return (-1);
+    }
     if (strip != tif->tif_dir.td_curstrip)
     {
         /*
          * Changing strips -- flush any data present.
          */
         if (!TIFFFlushData(tif))
+        {
             return (-1);
+        }
         tif->tif_dir.td_curstrip = strip;
         /*
          * Watch out for a growing image.  The value of strips/image
@@ -189,8 +205,10 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
          * imagelength is known).
          */
         if (strip >= td->td_stripsperimage && imagegrew)
+        {
             td->td_stripsperimage =
                 TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
+        }
         if (td->td_stripsperimage == 0)
         {
             TIFFErrorExtR(tif, module, "Zero strips per image");
@@ -198,11 +216,15 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
         }
         if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
                              td->td_rowsperstrip, tif->tif_dir.td_row))
+        {
             return (-1);
+        }
         if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
         {
             if (!(*tif->tif_setupencode)(tif))
+            {
                 return (-1);
+            }
             tif->tif_flags |= TIFF_CODERSETUP;
         }
 
@@ -213,7 +235,9 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
         tif->tif_curoff = 0;
 
         if (!(*tif->tif_preencode)(tif, sample))
+        {
             return (-1);
+        }
         tif->tif_flags |= TIFF_POSTENCODE;
     }
     /*
@@ -237,21 +261,27 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
             assert(td->td_stripsperimage != 0);
             if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
                                  td->td_rowsperstrip, tif->tif_dir.td_row))
+            {
                 return (-1);
+            }
             tif->tif_rawcp = tif->tif_rawdata;
         }
         /*
          * Seek forward to the desired row.
          */
         if (!(*tif->tif_seek)(tif, row - tif->tif_dir.td_row))
+        {
             return (-1);
+        }
         tif->tif_dir.td_row = row;
     }
 
     /* swab if needed - note that source buffer will be altered */
     if (!_TIFFCheckPostDecodeLength(tif, tif->tif_postdecode,
                                     tif->tif_dir.td_scanlinesize, module))
+    {
         return (-1);
+    }
     tif->tif_postdecode(tif, (uint8_t *)buf, tif->tif_dir.td_scanlinesize);
 
     status = (*tif->tif_encoderow)(tif, (uint8_t *)buf,
@@ -316,7 +346,9 @@ static int _TIFFReserveLargeEnoughWriteBuffer(TIFF *tif, uint32_t strip_or_tile)
             if (!(TIFFWriteBufferSetup(
                     tif, NULL,
                     (tmsize_t)TIFFroundup_64(safe_buffer_size, 1024))))
+            {
                 return 0;
+            }
         }
     }
     return 1;
@@ -336,7 +368,9 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     uint16_t sample;
 
     if (!WRITECHECKSTRIPS(tif, module))
+    {
         return ((tmsize_t)-1);
+    }
     /*
      * Check strip array to make sure there's space.
      * We don't support dynamically growing files that
@@ -364,7 +398,9 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
             return ((tmsize_t)-1);
         }
         if (!TIFFGrowStrips(tif, 1, module))
+        {
             return ((tmsize_t)-1);
+        }
         td->td_stripsperimage =
             TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
     }
@@ -374,7 +410,9 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
      * info.
      */
     if (!BUFFERCHECK(tif))
+    {
         return ((tmsize_t)-1);
+    }
 
     tif->tif_flags |= TIFF_BUF4WRITE;
 
@@ -399,11 +437,15 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
 
     if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
                          td->td_rowsperstrip, tif->tif_dir.td_row))
+    {
         return ((tmsize_t)-1);
+    }
     if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
     {
         if (!(*tif->tif_setupencode)(tif))
+        {
             return ((tmsize_t)-1);
+        }
         tif->tif_flags |= TIFF_CODERSETUP;
     }
 
@@ -414,37 +456,55 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     {
         /* swab if needed - note that source buffer will be altered */
         if (!_TIFFCheckPostDecodeLength(tif, tif->tif_postdecode, cc, module))
+        {
             return ((tmsize_t)(-1));
+        }
         tif->tif_postdecode(tif, (uint8_t *)data, cc);
 
         if (!isFillOrder(tif, td->td_fillorder) &&
             (tif->tif_flags & TIFF_NOBITREV) == 0)
+        {
             TIFFReverseBits((uint8_t *)data, cc);
+        }
 
         if (cc > 0 && !TIFFAppendToStrip(tif, strip, (uint8_t *)data, cc))
+        {
             return ((tmsize_t)-1);
+        }
         return (cc);
     }
 
     sample = (uint16_t)(strip / td->td_stripsperimage);
     if (!(*tif->tif_preencode)(tif, sample))
+    {
         return ((tmsize_t)-1);
+    }
 
     /* swab if needed - note that source buffer will be altered */
     if (!_TIFFCheckPostDecodeLength(tif, tif->tif_postdecode, cc, module))
+    {
         return ((tmsize_t)(-1));
+    }
     tif->tif_postdecode(tif, (uint8_t *)data, cc);
 
     if (!(*tif->tif_encodestrip)(tif, (uint8_t *)data, cc, sample))
+    {
         return ((tmsize_t)-1);
+    }
     if (!(*tif->tif_postencode)(tif))
+    {
         return ((tmsize_t)-1);
+    }
     if (!isFillOrder(tif, td->td_fillorder) &&
         (tif->tif_flags & TIFF_NOBITREV) == 0)
+    {
         TIFFReverseBits(tif->tif_rawdata, tif->tif_rawcc);
+    }
     if (tif->tif_rawcc > 0 &&
         !TIFFAppendToStrip(tif, strip, tif->tif_rawdata, tif->tif_rawcc))
+    {
         return ((tmsize_t)-1);
+    }
     tif->tif_rawcc = 0;
     tif->tif_rawcp = tif->tif_rawdata;
     return (cc);
@@ -466,7 +526,9 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
         return ((tmsize_t)-1);
     }
     if (!WRITECHECKSTRIPS(tif, module))
+    {
         return ((tmsize_t)-1);
+    }
     /*
      * Check strip array to make sure there's space.
      * We don't support dynamically growing files that
@@ -499,10 +561,14 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
             return ((tmsize_t)-1);
         }
         if (strip >= td->td_stripsperimage)
+        {
             td->td_stripsperimage =
                 TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
+        }
         if (!TIFFGrowStrips(tif, 1, module))
+        {
             return ((tmsize_t)-1);
+        }
     }
 
     if (tif->tif_dir.td_curstrip != strip)
@@ -520,7 +586,9 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
     }
     if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
                          td->td_rowsperstrip, tif->tif_dir.td_row))
+    {
         return ((tmsize_t)-1);
+    }
     return (TIFFAppendToStrip(tif, strip, (uint8_t *)data, cc) ? cc
                                                                : (tmsize_t)-1);
 }
@@ -536,11 +604,15 @@ tmsize_t TIFFWriteTile(TIFF *tif, void *buf, uint32_t x, uint32_t y, uint32_t z,
     uint32_t tile;
 
     if (!TIFFCheckTile(tif, x, y, z, s))
+    {
         return ((tmsize_t)(-1));
+    }
     /* An overflow returns 0, which is also a valid tile. */
     tile = _TIFFComputeTileExt(tif, x, y, z, s, &overflow);
     if (overflow)
+    {
         return ((tmsize_t)(-1));
+    }
     /*
      * NB: A tile size of -1 is used instead of tif_tilesize knowing
      *     that TIFFWriteEncodedTile will clamp this to the tile size.
@@ -570,7 +642,9 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
     uint32_t howmany32;
 
     if (!WRITECHECKTILES(tif, module))
+    {
         return ((tmsize_t)(-1));
+    }
     td = &tif->tif_dir;
     if (tile >= td->td_nstrips)
     {
@@ -584,7 +658,9 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
      * directory information).
      */
     if (!BUFFERCHECK(tif))
+    {
         return ((tmsize_t)(-1));
+    }
 
     tif->tif_flags |= TIFF_BUF4WRITE;
 
@@ -613,7 +689,9 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
     }
     if (TIFFSafeModMul32(tif, module, tile, howmany32, td->td_tilelength,
                          tif->tif_dir.td_row))
+    {
         return ((tmsize_t)(-1));
+    }
     howmany32 = TIFFhowmany_32(td->td_imagewidth, td->td_tilewidth);
     if (howmany32 == 0)
     {
@@ -622,12 +700,16 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
     }
     if (TIFFSafeModMul32(tif, module, tile, howmany32, td->td_tilewidth,
                          tif->tif_dir.td_col))
+    {
         return ((tmsize_t)(-1));
+    }
 
     if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
     {
         if (!(*tif->tif_setupencode)(tif))
+        {
             return ((tmsize_t)(-1));
+        }
         tif->tif_flags |= TIFF_CODERSETUP;
     }
     tif->tif_flags &= ~TIFF_POSTENCODE;
@@ -638,43 +720,63 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
      * (e.g. -1) and have the tile size used instead.
      */
     if (cc < 1 || cc > tif->tif_dir.td_tilesize)
+    {
         cc = tif->tif_dir.td_tilesize;
+    }
 
     /* shortcut to avoid an extra memcpy() */
     if (td->td_compression == COMPRESSION_NONE)
     {
         /* swab if needed - note that source buffer will be altered */
         if (!_TIFFCheckPostDecodeLength(tif, tif->tif_postdecode, cc, module))
+        {
             return ((tmsize_t)(-1));
+        }
         tif->tif_postdecode(tif, (uint8_t *)data, cc);
 
         if (!isFillOrder(tif, td->td_fillorder) &&
             (tif->tif_flags & TIFF_NOBITREV) == 0)
+        {
             TIFFReverseBits((uint8_t *)data, cc);
+        }
 
         if (cc > 0 && !TIFFAppendToStrip(tif, tile, (uint8_t *)data, cc))
+        {
             return ((tmsize_t)-1);
+        }
         return (cc);
     }
 
     sample = (uint16_t)(tile / td->td_stripsperimage);
     if (!(*tif->tif_preencode)(tif, sample))
+    {
         return ((tmsize_t)(-1));
+    }
     /* swab if needed - note that source buffer will be altered */
     if (!_TIFFCheckPostDecodeLength(tif, tif->tif_postdecode, cc, module))
+    {
         return ((tmsize_t)(-1));
+    }
     tif->tif_postdecode(tif, (uint8_t *)data, cc);
 
     if (!(*tif->tif_encodetile)(tif, (uint8_t *)data, cc, sample))
+    {
         return ((tmsize_t)-1);
+    }
     if (!(*tif->tif_postencode)(tif))
+    {
         return ((tmsize_t)(-1));
+    }
     if (!isFillOrder(tif, td->td_fillorder) &&
         (tif->tif_flags & TIFF_NOBITREV) == 0)
+    {
         TIFFReverseBits((uint8_t *)tif->tif_rawdata, tif->tif_rawcc);
+    }
     if (tif->tif_rawcc > 0 &&
         !TIFFAppendToStrip(tif, tile, tif->tif_rawdata, tif->tif_rawcc))
+    {
         return ((tmsize_t)(-1));
+    }
     tif->tif_rawcc = 0;
     tif->tif_rawcp = tif->tif_rawdata;
     return (cc);
@@ -699,7 +801,9 @@ tmsize_t TIFFWriteRawTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
         return ((tmsize_t)(-1));
     }
     if (!WRITECHECKTILES(tif, module))
+    {
         return ((tmsize_t)(-1));
+    }
     if (tile >= tif->tif_dir.td_nstrips)
     {
         TIFFErrorExtR(tif, module, "Tile %lu out of range, max %lu",
@@ -731,13 +835,17 @@ int TIFFSetupStrips(TIFF *tif)
     TIFFDirectory *td = &tif->tif_dir;
 
     if (isTiled(tif))
+    {
         td->td_stripsperimage = isUnspecified(tif, FIELD_TILEDIMENSIONS)
                                     ? td->td_samplesperpixel
                                     : TIFFNumberOfTiles(tif);
+    }
     else
+    {
         td->td_stripsperimage = isUnspecified(tif, FIELD_ROWSPERSTRIP)
                                     ? td->td_samplesperpixel
                                     : TIFFNumberOfStrips(tif);
+    }
     td->td_nstrips = td->td_stripsperimage;
     /* TIFFWriteDirectoryTagData has a limitation to 0x80000000U bytes */
     if (td->td_nstrips >=
@@ -748,18 +856,26 @@ int TIFFSetupStrips(TIFF *tif)
         return 0;
     }
     if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+    {
         td->td_stripsperimage /= td->td_samplesperpixel;
+    }
 
     if (td->td_stripoffset_p != NULL)
+    {
         _TIFFfreeExt(tif, td->td_stripoffset_p);
+    }
     td->td_stripoffset_p = (uint64_t *)_TIFFCheckMalloc(
         tif, td->td_nstrips, sizeof(uint64_t), "for \"StripOffsets\" array");
     if (td->td_stripbytecount_p != NULL)
+    {
         _TIFFfreeExt(tif, td->td_stripbytecount_p);
+    }
     td->td_stripbytecount_p = (uint64_t *)_TIFFCheckMalloc(
         tif, td->td_nstrips, sizeof(uint64_t), "for \"StripByteCounts\" array");
     if (td->td_stripoffset_p == NULL || td->td_stripbytecount_p == NULL)
+    {
         return (0);
+    }
     /*
      * Place data at the end-of-file
      * (by setting offsets to zero).
@@ -824,13 +940,19 @@ int TIFFWriteCheck(TIFF *tif, int tiles, const char *module)
     {
         tif->tif_dir.td_tilesize = TIFFTileSize(tif);
         if (tif->tif_dir.td_tilesize == 0)
+        {
             return (0);
+        }
     }
     else
+    {
         tif->tif_dir.td_tilesize = (tmsize_t)(-1);
+    }
     tif->tif_dir.td_scanlinesize = TIFFScanlineSize(tif);
     if (tif->tif_dir.td_scanlinesize == 0)
+    {
         return (0);
+    }
     tif->tif_flags |= TIFF_BEENWRITING;
 
     if (tif->tif_dir.td_stripoffset_entry.tdir_tag != 0 &&
@@ -885,12 +1007,16 @@ int TIFFWriteBufferSetup(TIFF *tif, void *bp, tmsize_t size)
 
         /* Adds 10% margin for cases where compression would expand a bit */
         if (size < TIFF_TMSIZE_T_MAX - size / 10)
+        {
             size += size / 10;
+        }
         /*
          * Make raw data buffer at least 8K
          */
         if (size < 8 * 1024)
+        {
             size = 8 * 1024;
+        }
         bp = NULL; /* NB: force malloc */
     }
     if (bp == NULL)
@@ -904,7 +1030,9 @@ int TIFFWriteBufferSetup(TIFF *tif, void *bp, tmsize_t size)
         tif->tif_flags |= TIFF_MYBUFFER;
     }
     else
+    {
         tif->tif_flags &= ~TIFF_MYBUFFER;
+    }
     tif->tif_rawdata = (uint8_t *)bp;
     tif->tif_rawdatasize = size;
     tif->tif_rawcc = 0;
@@ -960,7 +1088,9 @@ static int TIFFGrowStrips(TIFF *tif, uint32_t delta, const char *module)
     const tmsize_t arrays_size = _TIFFMultiplySSize(
         tif, (tmsize_t)new_nstrips, (tmsize_t)sizeof(uint64_t), module);
     if (arrays_size == 0)
+    {
         return (0);
+    }
     new_stripoffset =
         (uint64_t *)_TIFFreallocExt(tif, td->td_stripoffset_p, arrays_size);
     /*
@@ -968,11 +1098,15 @@ static int TIFFGrowStrips(TIFF *tif, uint32_t delta, const char *module)
      * dangling if the second realloc fails.
      */
     if (new_stripoffset)
+    {
         td->td_stripoffset_p = new_stripoffset;
+    }
     new_stripbytecount =
         (uint64_t *)_TIFFreallocExt(tif, td->td_stripbytecount_p, arrays_size);
     if (new_stripbytecount)
+    {
         td->td_stripbytecount_p = new_stripbytecount;
+    }
     if (new_stripoffset == NULL || new_stripbytecount == NULL)
     {
         td->td_nstrips = 0;
@@ -1050,7 +1184,9 @@ static int TIFFAppendToStrip(TIFF *tif, uint32_t strip, uint8_t *data,
     }
 
     if (tif->tif_curoff == 0)
+    {
         tif->tif_lastvalidoff = 0;
+    }
 
     if (td->td_stripoffset_p[strip] == 0 || tif->tif_curoff == 0)
     {
@@ -1098,7 +1234,9 @@ static int TIFFAppendToStrip(TIFF *tif, uint32_t strip, uint8_t *data,
 
     m = tif->tif_curoff + (uint64_t)cc;
     if (!(tif->tif_flags & TIFF_BIGTIFF))
+    {
         m = (uint32_t)m;
+    }
     if ((m < tif->tif_curoff) || (m < (uint64_t)cc))
     {
         TIFFErrorExtR(tif, module, "Maximum TIFF file size exceeded");
@@ -1123,9 +1261,13 @@ static int TIFFAppendToStrip(TIFF *tif, uint32_t strip, uint8_t *data,
         uint64_t toCopy = td->td_stripbytecount_p[strip];
 
         if (toCopy < 1024 * 1024)
+        {
             tempSize = (tmsize_t)toCopy;
+        }
         else
+        {
             tempSize = 1024 * 1024;
+        }
 
         offsetRead = td->td_stripoffset_p[strip];
         offsetWrite = TIFFSeekFile(tif, 0, SEEK_END);
@@ -1200,7 +1342,9 @@ static int TIFFAppendToStrip(TIFF *tif, uint32_t strip, uint8_t *data,
     td->td_stripbytecount_p[strip] += (uint64_t)cc;
 
     if ((int64_t)td->td_stripbytecount_p[strip] != old_byte_count)
+    {
         tif->tif_flags |= TIFF_DIRTYSTRIP;
+    }
 
     return (1);
 }
@@ -1216,7 +1360,9 @@ int TIFFFlushData1(TIFF *tif)
     {
         if (!isFillOrder(tif, tif->tif_dir.td_fillorder) &&
             (tif->tif_flags & TIFF_NOBITREV) == 0)
+        {
             TIFFReverseBits((uint8_t *)tif->tif_rawdata, tif->tif_rawcc);
+        }
         if (!TIFFAppendToStrip(tif,
                                isTiled(tif) ? tif->tif_dir.td_curtile
                                             : tif->tif_dir.td_curstrip,

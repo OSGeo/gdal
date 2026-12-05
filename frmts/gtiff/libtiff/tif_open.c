@@ -67,13 +67,17 @@ int _TIFFgetMode(TIFFOpenOptions *opts, thandle_t clientdata, const char *mode,
         case 'r':
             m = O_RDONLY;
             if (mode[1] == '+')
+            {
                 m = O_RDWR;
+            }
             break;
         case 'w':
         case 'a':
             m = O_RDWR | O_CREAT;
             if (mode[0] == 'w')
+            {
                 m |= O_TRUNC;
+            }
             break;
         default:
             _TIFFErrorEarly(opts, clientdata, module, "\"%s\": Bad mode", mode);
@@ -195,7 +199,9 @@ static void _TIFFEmitErrorAboveMaxCumulatedMemAlloc(TIFF *tif,
 void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
 {
     if (s <= 0)
+    {
         return NULL;
+    }
     if (tif != NULL && tif->tif_max_single_mem_alloc > 0 &&
         s > tif->tif_max_single_mem_alloc)
     {
@@ -213,7 +219,9 @@ void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
         }
         void *ptr = _TIFFmalloc(LEADING_AREA_TO_STORE_ALLOC_SIZE + s);
         if (!ptr)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(ptr, &s, sizeof(s));
         return (char *)ptr + LEADING_AREA_TO_STORE_ALLOC_SIZE;
@@ -224,7 +232,9 @@ void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
 void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
 {
     if (nmemb <= 0 || siz <= 0 || nmemb > TIFF_TMSIZE_T_MAX / siz)
+    {
         return NULL;
+    }
     if (tif != NULL && tif->tif_max_single_mem_alloc > 0)
     {
         if (nmemb * siz > tif->tif_max_single_mem_alloc)
@@ -246,7 +256,9 @@ void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
         }
         void *ptr = _TIFFcalloc(LEADING_AREA_TO_STORE_ALLOC_SIZE + s, 1);
         if (!ptr)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(ptr, &s, sizeof(s));
         return (char *)ptr + LEADING_AREA_TO_STORE_ALLOC_SIZE;
@@ -289,7 +301,9 @@ void *_TIFFreallocExt(TIFF *tif, void *p, tmsize_t s)
         void *newPtr =
             _TIFFrealloc(oldPtr, LEADING_AREA_TO_STORE_ALLOC_SIZE + s);
         if (newPtr == NULL)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc -= oldSize;
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(newPtr, &s, sizeof(s));
@@ -367,7 +381,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 
     m = _TIFFgetMode(opts, clientdata, mode, module);
     if (m == -1)
+    {
         goto bad2;
+    }
     /* Keep the length used for the allocation and the one used for the copy
      * in a single variable, so they cannot drift apart. */
     name_len = strlen(name) + 1;
@@ -447,11 +463,15 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      */
     tif->tif_flags = FILLORDER_MSB2LSB;
     if (m == O_RDONLY)
+    {
         tif->tif_flags |= TIFF_MAPPED;
+    }
 
 #ifdef STRIPCHOP_DEFAULT
     if (m == O_RDONLY || m == O_RDWR)
+    {
         tif->tif_flags |= STRIPCHOP_DEFAULT;
+    }
 #endif
 
     /*
@@ -510,18 +530,23 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      * for example, to get the unadulterated TIFF tag information.
      */
     for (cp = mode; *cp; cp++)
+    {
         switch (*cp)
         {
             case 'b':
 #if !WORDS_BIGENDIAN
                 if (m & O_CREAT)
+                {
                     tif->tif_flags |= TIFF_SWAB;
+                }
 #endif
                 break;
             case 'l':
 #if WORDS_BIGENDIAN
                 if ((m & O_CREAT))
+                {
                     tif->tif_flags |= TIFF_SWAB;
+                }
 #endif
                 break;
             case 'B':
@@ -542,38 +567,51 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                 break;
             case 'M':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |= TIFF_MAPPED;
+                }
                 break;
             case 'm':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags &= ~TIFF_MAPPED;
+                }
                 break;
             case 'C':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |= TIFF_STRIPCHOP;
+                }
                 break;
             case 'c':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags &= ~TIFF_STRIPCHOP;
+                }
                 break;
             case 'h':
                 tif->tif_flags |= TIFF_HEADERONLY;
                 break;
             case '8':
                 if (m & O_CREAT)
+                {
                     tif->tif_flags |= TIFF_BIGTIFF;
+                }
                 break;
             case 'D':
                 tif->tif_flags |= TIFF_DEFERSTRILELOAD;
                 break;
             case 'O':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |=
                         (TIFF_LAZYSTRILELOAD_ASKED | TIFF_DEFERSTRILELOAD);
+                }
                 break;
             default:
                 break;
         }
+    }
 
 #ifdef DEFER_STRILE_LOAD
     /* Compatibility with old DEFER_STRILE_LOAD compilation flag */
@@ -613,7 +651,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             _TIFFmemcpy(&tif_header_swapped, &tif->tif_header,
                         sizeof(TIFFHeaderUnion));
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort(&tif_header_swapped.common.tiff_version);
+            }
         }
         else
         {
@@ -649,7 +689,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
          * Setup default directory.
          */
         if (!TIFFDefaultDirectory(tif))
+        {
             goto bad;
+        }
         tif->tif_diroff = 0;
         tif->tif_lastdiroff = 0;
         tif->tif_setdirectory_force_absolute = FALSE;
@@ -700,7 +742,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 #endif
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabShort(&tif->tif_header.common.tiff_version);
+    }
     if ((tif->tif_header.common.tiff_version != TIFF_VERSION_CLASSIC) &&
         (tif->tif_header.common.tiff_version != TIFF_VERSION_BIG))
     {
@@ -714,7 +758,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     if (tif->tif_header.common.tiff_version == TIFF_VERSION_CLASSIC)
     {
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&tif->tif_header.classic.tiff_diroff);
+        }
         tif->tif_header_size = sizeof(TIFFHeaderClassic);
     }
     else
@@ -762,9 +808,13 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     {
         case 'r':
             if (!(tif->tif_flags & TIFF_BIGTIFF))
+            {
                 tif->tif_nextdiroff = tif->tif_header.classic.tiff_diroff;
+            }
             else
+            {
                 tif->tif_nextdiroff = tif->tif_header.big.tiff_diroff;
+            }
             /*
              * Try to use a memory-mapped file if the client
              * has not explicitly suppressed usage with the
@@ -779,7 +829,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                     assert((toff_t)tif->tif_size == n);
                 }
                 else
+                {
                     tif->tif_flags &= ~TIFF_MAPPED;
+                }
             }
             /*
              * Sometimes we do not want to read the first directory (for
@@ -794,7 +846,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             if (tif->tif_flags & TIFF_HEADERONLY)
             {
                 if (!TIFFDefaultDirectory(tif))
+                {
                     goto bad;
+                }
                 return (tif);
             }
 
@@ -813,7 +867,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
              * are written out (see TIFFWriteDirectory).
              */
             if (!TIFFDefaultDirectory(tif))
+            {
                 goto bad;
+            }
             return (tif);
         default:
             break;

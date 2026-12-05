@@ -106,9 +106,13 @@ int TIFFReInitJPEG_12(TIFF *tif, const JPEGOtherSettings *otherSettings,
     sp->otherSettings = *otherSettings;
 
     if (is_encode)
+    {
         return JPEGSetupEncode(tif);
+    }
     else
+    {
         return JPEGSetupDecode(tif);
+    }
 }
 
 #endif /* defined(JPEG_DUAL_MODE_8_12) */

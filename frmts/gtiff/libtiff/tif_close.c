@@ -43,7 +43,9 @@ void TIFFCleanup(TIFF *tif)
      * Flush buffered data and directory (if dirty).
      */
     if (tif->tif_mode != O_RDONLY)
+    {
         TIFFFlush(tif);
+    }
     TIFFFreeDirectory(tif);
 
     _TIFFCleanupIFDOffsetAndNumberMaps(tif);
@@ -67,7 +69,9 @@ void TIFFCleanup(TIFF *tif)
         tif->tif_rawdatasize = 0;
     }
     if (isMapped(tif))
+    {
         TIFFUnmapFileContents(tif, tif->tif_base, (toff_t)tif->tif_size);
+    }
 
     /*
      * Clean up custom fields.
@@ -104,7 +108,9 @@ void TIFFCleanup(TIFF *tif)
         for (i = 0; i < tif->tif_nfieldscompat; i++)
         {
             if (tif->tif_fieldscompat[i].allocated_size)
+            {
                 _TIFFfreeExt(tif, tif->tif_fieldscompat[i].fields);
+            }
         }
         _TIFFfreeExt(tif, tif->tif_fieldscompat);
     }

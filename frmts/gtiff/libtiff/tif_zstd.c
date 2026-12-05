@@ -165,7 +165,9 @@ static int ZSTDPreDecode(TIFF *tif, uint16_t s)
     assert(sp != NULL);
 
     if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    {
         tif->tif_setupdecode(tif);
+    }
 
     if (sp->dstream == NULL)
     {
@@ -314,7 +316,9 @@ static int ZSTDPreEncode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE)
+    {
         tif->tif_setupencode(tif);
+    }
 
     if (sp->cstream == NULL)
     {
@@ -398,7 +402,9 @@ static int ZSTDEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         {
             tif->tif_rawcc = tif->tif_rawdatasize;
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             sp->out_buffer.dst = tif->tif_rawcp;
             sp->out_buffer.pos = 0;
         }
@@ -451,7 +457,9 @@ static int ZSTDPostEncode(TIFF *tif)
         {
             tif->tif_rawcc = (tmsize_t)sp->out_buffer.pos;
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             sp->out_buffer.dst = tif->tif_rawcp;
             sp->out_buffer.pos = 0;
         }
@@ -622,7 +630,9 @@ int TIFFInitZSTD(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(ZSTDState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = GetZSTDState(tif);
 
     /*

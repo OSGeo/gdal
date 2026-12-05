@@ -147,15 +147,21 @@ static int PredictorSetup(TIFF *tif)
         uint64_t rowsize64 = _TIFFMultiply64(tif, td->td_bitspersample,
                                              td->td_tilewidth, module);
         if (td->td_planarconfig == PLANARCONFIG_CONTIG)
+        {
             rowsize64 =
                 _TIFFMultiply64(tif, rowsize64, td->td_samplesperpixel, module);
+        }
         sp->rowsize =
             _TIFFCastUInt64ToSSize(tif, TIFFhowmany8_64(rowsize64), module);
     }
     else
+    {
         sp->rowsize = TIFFScanlineSize(tif);
+    }
     if (sp->rowsize == 0)
+    {
         return 0;
+    }
 
     return 1;
 }
@@ -183,7 +189,9 @@ static int PredictorSetupDecode(TIFF *tif)
     /* will not be "canceled" so setupdecode() might be robust to */
     /* be called several times. */
     if (!(*sp->setupdecode)(tif) || !PredictorSetup(tif))
+    {
         return 0;
+    }
 
     if (sp->predictor == 2)
     {
@@ -294,7 +302,9 @@ static int PredictorSetupEncode(TIFF *tif)
     TIFFDirectory *td = &tif->tif_dir;
 
     if (!(*sp->setupencode)(tif) || !PredictorSetup(tif))
+    {
         return 0;
+    }
 
     if (sp->predictor == 2)
     {
@@ -917,7 +927,9 @@ static int fpAcc(TIFF *tif, uint8_t *cp0, tmsize_t cc)
 
     tmp = (uint8_t *)_TIFFmallocExt(tif, cc);
     if (!tmp)
+    {
         return 0;
+    }
 
     if (stride == 1)
     {
@@ -1047,7 +1059,9 @@ static int PredictorDecodeRow(TIFF *tif, uint8_t *op0, tmsize_t occ0,
         return (*sp->decodepfunc)(tif, op0, occ0);
     }
     else
+    {
         return 0;
+    }
 }
 
 /*
@@ -1097,14 +1111,18 @@ static int PredictorDecodeTile(TIFF *tif, uint8_t *op0, tmsize_t occ0,
         while (occ0 > 0)
         {
             if (!(*sp->decodepfunc)(tif, op0, rowsize))
+            {
                 return 0;
+            }
             occ0 -= rowsize;
             op0 += rowsize;
         }
         return 1;
     }
     else
+    {
         return 0;
+    }
 }
 
 /**
@@ -1271,7 +1289,9 @@ static int swabHorDiff16(TIFF *tif, uint8_t *cp0, tmsize_t cc)
     tmsize_t wc = cc / 2;
 
     if (!horDiff16(tif, cp0, cc))
+    {
         return 0;
+    }
 
     TIFFSwabArrayOfShort(wp, wc);
     return 1;
@@ -1344,7 +1364,9 @@ static int swabHorDiff32(TIFF *tif, uint8_t *cp0, tmsize_t cc)
     tmsize_t wc = cc / 4;
 
     if (!horDiff32(tif, cp0, cc))
+    {
         return 0;
+    }
 
     TIFFSwabArrayOfLong(wp, wc);
     return 1;
@@ -1417,7 +1439,9 @@ static int swabHorDiff64(TIFF *tif, uint8_t *cp0, tmsize_t cc)
     tmsize_t wc = cc / 8;
 
     if (!horDiff64(tif, cp0, cc))
+    {
         return 0;
+    }
 
     TIFFSwabArrayOfLong8(wp, wc);
     return 1;
@@ -1463,7 +1487,9 @@ static int fpDiff(TIFF *tif, uint8_t *cp0, tmsize_t cc)
 
     tmp = (uint8_t *)_TIFFmallocExt(tif, cc);
     if (!tmp)
+    {
         return 0;
+    }
 
     _TIFFmemcpy(tmp, cp0, cc);
     for (count = 0; count < wc; count++)
@@ -1483,9 +1509,11 @@ static int fpDiff(TIFF *tif, uint8_t *cp0, tmsize_t cc)
     cp = (uint8_t *)cp0;
     cp += cc - stride - 1;
     for (count = cc; count > stride; count -= stride)
+    {
         REPEAT4(stride,
                 cp[stride] = (unsigned char)((cp[stride] - cp[0]) & 0xff);
                 cp--)
+    }
     return 1;
 }
 
@@ -1743,7 +1771,9 @@ static void PredictorPrintDir(TIFF *tif, FILE *fd, long flags)
         fprintf(fd, "%d (0x%x)\n", sp->predictor, (unsigned)sp->predictor);
     }
     if (sp->printdir)
+    {
         (*sp->printdir)(tif, fd, flags);
+    }
 }
 
 int TIFFPredictorInit(TIFF *tif)

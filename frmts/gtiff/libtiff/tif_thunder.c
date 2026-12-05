@@ -222,7 +222,9 @@ static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
                  * where n is the lower-order 6 bits.
                  */
                 if (n == 0)
+                {
                     break;
+                }
                 if (npixels & 1)
                 {
                     op[0] |= (uint8_t)lastpixel;
@@ -231,34 +233,52 @@ static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
                     n--;
                 }
                 else
+                {
                     lastpixel |= lastpixel << 4;
+                }
                 npixels += n;
                 if (npixels > maxpixels)
+                {
                     break;
+                }
                 for (; n > 0; n -= 2)
+                {
                     *op++ = (uint8_t)lastpixel;
+                }
                 if (n == -1)
+                {
                     *--op &= 0xf0;
+                }
                 lastpixel &= 0xf;
                 break;
             case THUNDER_2BITDELTAS: /* 2-bit deltas */
                 if ((delta = ((n >> 4) & 3)) != DELTA2_SKIP)
+                {
                     SETPIXEL(op,
                              (unsigned)((int)lastpixel + twobitdeltas[delta]));
+                }
                 if ((delta = ((n >> 2) & 3)) != DELTA2_SKIP)
+                {
                     SETPIXEL(op,
                              (unsigned)((int)lastpixel + twobitdeltas[delta]));
+                }
                 if ((delta = (n & 3)) != DELTA2_SKIP)
+                {
                     SETPIXEL(op,
                              (unsigned)((int)lastpixel + twobitdeltas[delta]));
+                }
                 break;
             case THUNDER_3BITDELTAS: /* 3-bit deltas */
                 if ((delta = ((n >> 3) & 7)) != DELTA3_SKIP)
+                {
                     SETPIXEL(
                         op, (unsigned)((int)lastpixel + threebitdeltas[delta]));
+                }
                 if ((delta = (n & 7)) != DELTA3_SKIP)
+                {
                     SETPIXEL(
                         op, (unsigned)((int)lastpixel + threebitdeltas[delta]));
+                }
                 break;
             case THUNDER_RAW: /* raw data */
                 SETPIXEL(op, n);

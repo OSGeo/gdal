@@ -300,7 +300,9 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         sp->segment_width = td->td_imagewidth;
         sp->segment_height = td->td_imagelength - tif->tif_dir.td_row;
         if (sp->segment_height > td->td_rowsperstrip)
+        {
             sp->segment_height = td->td_rowsperstrip;
+        }
     }
 
     new_size_64 = (uint64_t)sp->segment_width * sp->segment_height *
@@ -369,7 +371,9 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         unsigned int mask_size =
             _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
         if (mask_size == 0)
+        {
             return 0;
+        }
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
         if (td->td_sampleformat == SAMPLEFORMAT_IEEEFP &&
             td->td_planarconfig == PLANARCONFIG_CONTIG)
@@ -378,7 +382,9 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
             mask_size =
                 _TIFFMultiply32(tif, mask_size, td->td_samplesperpixel, module);
             if (mask_size == 0)
+            {
                 return 0;
+            }
         }
 #endif
         if (sp->mask_size < mask_size)
@@ -447,14 +453,20 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_DECODE)
+    {
         tif->tif_setupdecode(tif);
+    }
 
     lerc_data_type = GetLercDataType(tif);
     if (lerc_data_type < 0)
+    {
         return 0;
+    }
 
     if (!SetupBuffers(tif, sp, module))
+    {
         return 0;
+    }
 
     if (sp->additional_compression != LERC_ADD_COMPRESSION_NONE)
     {
@@ -710,7 +722,9 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
     const unsigned nb_pixels =
         _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
     if (nb_pixels == 0)
+    {
         return 0;
+    }
 
 #if LERC_AT_LEAST_VERSION(3, 0, 0)
     if (nRequestedMasks > 1)
@@ -718,12 +732,16 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
         unsigned int num_bytes_needed =
             _TIFFMultiply32(tif, nb_pixels, td->td_samplesperpixel, module);
         if (num_bytes_needed == 0)
+        {
             return 0;
+        }
         num_bytes_needed =
             _TIFFMultiply32(tif, num_bytes_needed,
                             (uint32_t)(td->td_bitspersample / 8), module);
         if (num_bytes_needed == 0)
+        {
             return 0;
+        }
         if (sp->uncompressed_buffer_multiband_alloc < num_bytes_needed)
         {
             _TIFFfreeExt(tif, sp->uncompressed_buffer_multiband);
@@ -806,7 +824,9 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                 for (i = 0; i < nb_pixels; i++)
                 {
                     if (sp->mask_buffer[i] == 0)
+                    {
                         ((float *)sp->uncompressed_buffer)[i] = nan_float32;
+                    }
                 }
             }
             else
@@ -815,7 +835,9 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                 for (i = 0; i < nb_pixels; i++)
                 {
                     if (sp->mask_buffer[i] == 0)
+                    {
                         ((double *)sp->uncompressed_buffer)[i] = nan_float64;
+                    }
                 }
             }
         }
@@ -832,7 +854,9 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     for (int j = 0; j < td->td_samplesperpixel; j++)
                     {
                         if (sp->mask_buffer[i] == 0)
+                        {
                             ((float *)sp->uncompressed_buffer)[k] = nan_float32;
+                        }
                         ++k;
                     }
                 }
@@ -845,8 +869,10 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     for (int j = 0; j < td->td_samplesperpixel; j++)
                     {
                         if (sp->mask_buffer[i] == 0)
+                        {
                             ((double *)sp->uncompressed_buffer)[k] =
                                 nan_float64;
+                        }
                         ++k;
                     }
                 }
@@ -868,11 +894,15 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     {
                         if (sp->mask_buffer[i + (unsigned int)j * nb_pixels] ==
                             0)
+                        {
                             ((float *)sp->uncompressed_buffer)[k] = nan_float32;
+                        }
                         else
+                        {
                             ((float *)sp->uncompressed_buffer)[k] =
                                 ((float *)sp->uncompressed_buffer_multiband)
                                     [i + (unsigned int)j * nb_pixels];
+                        }
                         ++k;
                     }
                 }
@@ -886,12 +916,16 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     {
                         if (sp->mask_buffer[i + (unsigned int)j * nb_pixels] ==
                             0)
+                        {
                             ((double *)sp->uncompressed_buffer)[k] =
                                 nan_float64;
+                        }
                         else
+                        {
                             ((double *)sp->uncompressed_buffer)[k] =
                                 ((double *)sp->uncompressed_buffer_multiband)
                                     [i + (unsigned int)j * nb_pixels];
+                        }
                         ++k;
                     }
                 }
@@ -1011,14 +1045,20 @@ static int LERCPreEncode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE)
+    {
         tif->tif_setupencode(tif);
+    }
 
     lerc_data_type = GetLercDataType(tif);
     if (lerc_data_type < 0)
+    {
         return 0;
+    }
 
     if (!SetupBuffers(tif, sp, module))
+    {
         return 0;
+    }
 
     return 1;
 }
@@ -1130,7 +1170,9 @@ static int LERCPostEncode(TIFF *tif)
     const unsigned nb_pixels =
         _TIFFMultiply32(tif, sp->segment_width, sp->segment_height, module);
     if (nb_pixels == 0)
+    {
         return 0;
+    }
 
     /* Extract alpha mask (if containing only 0 and 255 values, */
     /* and compact array of regular bands */
@@ -1277,12 +1319,16 @@ static int LERCPostEncode(TIFF *tif)
                 unsigned int num_bytes_needed =
                     _TIFFMultiply32(tif, nb_pixels, dst_nbands, module);
                 if (num_bytes_needed == 0)
+                {
                     return 0;
+                }
                 num_bytes_needed = _TIFFMultiply32(
                     tif, num_bytes_needed, (uint32_t)(td->td_bitspersample / 8),
                     module);
                 if (num_bytes_needed == 0)
+                {
                     return 0;
+                }
                 if (sp->uncompressed_buffer_multiband_alloc < num_bytes_needed)
                 {
                     _TIFFfreeExt(tif, sp->uncompressed_buffer_multiband);
@@ -1488,7 +1534,9 @@ static int LERCPostEncode(TIFF *tif)
         int zlib_ret;
         int cappedQuality = sp->zipquality;
         if (cappedQuality > Z_BEST_COMPRESSION)
+        {
             cappedQuality = Z_BEST_COMPRESSION;
+        }
 
         memset(&strm, 0, sizeof(strm));
         strm.zalloc = NULL;
@@ -1582,7 +1630,9 @@ static int LERCPostEncode(TIFF *tif)
         tif->tif_rawdatasize = tif_rawdatasize_backup;
         tif->tif_rawdata = tif_rawdata_backup;
         if (!ret)
+        {
             return 0;
+        }
     }
 
     return 1;
@@ -1619,9 +1669,13 @@ static void LERCCleanup(TIFF *tif)
 
 #if LIBDEFLATE_SUPPORT
     if (sp->libdeflate_dec)
+    {
         libdeflate_free_decompressor(sp->libdeflate_dec);
+    }
     if (sp->libdeflate_enc)
+    {
         libdeflate_free_compressor(sp->libdeflate_enc);
+    }
 #endif
 
     _TIFFfreeExt(tif, sp);
@@ -1882,7 +1936,9 @@ int TIFFInitLERC(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFcallocExt(tif, 1, sizeof(LERCState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = GetLERCState(tif);
 
     /*

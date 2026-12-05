@@ -84,15 +84,23 @@ void TIFFCIELab16ToXYZ(TIFFCIELabToRGB *cielab, uint32_t l, int32_t a,
 
     tmp = (float)a / 256.0f / 500.0f + cby;
     if (tmp < 0.2069f)
+    {
         *X = cielab->X0 * (tmp - 0.13793f) / 7.787f;
+    }
     else
+    {
         *X = cielab->X0 * tmp * tmp * tmp;
+    }
 
     tmp = cby - (float)b / 256.0f / 200.0f;
     if (tmp < 0.2069f)
+    {
         *Z = cielab->Z0 * (tmp - 0.13793f) / 7.787f;
+    }
     else
+    {
         *Z = cielab->Z0 * tmp * tmp * tmp;
+    }
 }
 
 /**
@@ -365,7 +373,9 @@ int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma, float *refBlackWhite)
     _TIFFmemset(clamptab, 0, 256); /* v < 0 => 0 */
     ycbcr->clamptab = (clamptab += 256);
     for (i = 0; i < 256; i++)
+    {
         clamptab[i] = (TIFFRGBValue)i;
+    }
     _TIFFmemset(clamptab + 256, 255, 2 * 256); /* v > 255 => 255 */
     ycbcr->Cr_r_tab = (int *)(clamptab + 3 * 256);
     ycbcr->Cb_b_tab = ycbcr->Cr_r_tab + 256;

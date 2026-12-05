@@ -514,7 +514,9 @@ static int CheckReachedCounters(TIFF *tif, const char *module,
 static void Fax3ClearUnwritten(int has_buf, uint8_t *buf, tmsize_t occ)
 {
     if (has_buf)
+    {
         memset(buf, 0, (size_t)occ);
+    }
 }
 
 /**
@@ -683,9 +685,13 @@ RETRY_WITHOUT_EOL_2D:
         pb = sp->refruns;
         b1 = (int)*pb++;
         if (is1D)
+        {
             EXPAND1D(EOF2Da);
+        }
         else
+        {
             EXPAND2D(EOF2Da);
+        }
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         if (pa < thisrun + sp->nruns)
         {
@@ -743,16 +749,22 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
 
     /* Zero the final partial byte before filling it. */
     if (lastx & 7U)
+    {
         buf[lastx >> 3] = 0;
+    }
 
     if ((erun - runs) & 1)
+    {
         *erun++ = 0;
+    }
     x = 0;
     for (; runs < erun; runs += 2)
     {
         run = runs[0];
         if (x + run > lastx || run > lastx)
+        {
             run = runs[0] = (uint32_t)(lastx - x);
+        }
         if (run)
         {
             cp = buf + (x >> 3);
@@ -772,7 +784,9 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                          * Align to int64_tword boundary and fill.
                          */
                         for (; n && !isAligned(cp, int64_t); n--)
+                        {
                             *cp++ = 0x00;
+                        }
                         lp = (int64_t *)cp;
                         nw = (int32_t)((size_t)n / sizeof(int64_t));
                         n -= (int32_t)((size_t)nw * sizeof(int64_t));
@@ -786,15 +800,21 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                     run &= 7;
                 }
                 if (run)
+                {
                     cp[0] &= (unsigned char)(0xff >> run);
+                }
             }
             else
+            {
                 cp[0] &= (unsigned char)~(_fillmasks[run] >> bx);
+            }
             x += runs[0];
         }
         run = runs[1];
         if (x + run > lastx || run > lastx)
+        {
             run = runs[1] = lastx - x;
+        }
         if (run)
         {
             cp = buf + (x >> 3);
@@ -814,7 +834,9 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                          * Align to int64_t boundary and fill.
                          */
                         for (; n && !isAligned(cp, int64_t); n--)
+                        {
                             *cp++ = 0xff;
+                        }
                         lp = (int64_t *)cp;
                         nw = (int32_t)((size_t)n / sizeof(int64_t));
                         n -= (int32_t)((size_t)nw * sizeof(int64_t));
@@ -829,10 +851,14 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                 }
                 /* Explicit 0xff masking to make icc -check=conversions happy */
                 if (run)
+                {
                     cp[0] = (unsigned char)((cp[0] | (0xff00 >> run)) & 0xff);
+                }
             }
             else
+            {
                 cp[0] |= (unsigned char)(_fillmasks[run] >> bx);
+            }
             x += runs[1];
         }
     }
@@ -962,22 +988,32 @@ static int Fax3SetupState(TIFF *tif)
     {
         dsp->nruns = _TIFFMultiply32(tif, dsp->nruns, 2, module);
         if (dsp->nruns == 0)
+        {
             return (0);
+        }
     }
     /* totalRuns is the size actually allocated and cleared below. */
     totalRuns = _TIFFMultiply32(tif, dsp->nruns, 2, module);
     if (totalRuns == 0)
+    {
         return (0);
+    }
     dsp->runs = (uint32_t *)_TIFFCheckMalloc(tif, totalRuns, sizeof(uint32_t),
                                              "for Group 3/4 run arrays");
     if (dsp->runs == NULL)
+    {
         return (0);
+    }
     memset(dsp->runs, 0, totalRuns * sizeof(uint32_t));
     dsp->curruns = dsp->runs;
     if (needsRefLine)
+    {
         dsp->refruns = dsp->runs + dsp->nruns;
+    }
     else
+    {
         dsp->refruns = NULL;
+    }
     if (td->td_compression == COMPRESSION_CCITTFAX3 && is2DEncoding(dsp))
     { /* NB: default is 1D routine */
         tif->tif_decoderow = Fax3Decode2D;
@@ -1007,7 +1043,9 @@ static int Fax3SetupState(TIFF *tif)
         }
     }
     else /* 1d encoding */
+    {
         EncoderState(tif)->refline = NULL;
+    }
 
     return (1);
 }
@@ -1239,9 +1277,13 @@ static int Fax3PutEOL(TIFF *tif)
         if (align != sp->bit)
         {
             if (align > sp->bit)
+            {
                 align = sp->bit + (8 - align);
+            }
             else
+            {
                 align = sp->bit - align;
+            }
             tparm = (unsigned int)align;
             _PutBits(tif, 0, tparm);
         }
@@ -1293,7 +1335,9 @@ static int Fax3PreEncode(TIFF *tif, uint16_t s)
      * up being copied into the refline.
      */
     if (sp->refline)
+    {
         _TIFFmemset(sp->refline, 0x00, sp->b.rowbytes);
+    }
     if (is2DEncoding(sp))
     {
         float res = tif->tif_dir.td_yresolution;
@@ -1308,12 +1352,16 @@ static int Fax3PreEncode(TIFF *tif, uint16_t s)
          * and use 150 lpi to avoid problems with units conversion.)
          */
         if (tif->tif_dir.td_resolutionunit == RESUNIT_CENTIMETER)
+        {
             res *= 2.54f; /* convert to inches */
+        }
         sp->maxk = (res > 150 ? 4 : 2);
         sp->k = sp->maxk - 1;
     }
     else
+    {
         sp->k = sp->maxk = 0;
+    }
     sp->line = 0;
     return (1);
 }
@@ -1399,16 +1447,24 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
     {
         span = zeroruns[(*bp << n) & 0xff];
         if (span > 8 - n) /* table value too generous */
+        {
             span = 8 - n;
+        }
         if (span > bits) /* constrain span to bit range */
+        {
             span = bits;
+        }
         if (n + span < 8) /* doesn't extend to edge of byte */
+        {
             return (span);
+        }
         bits -= span;
         bp++;
     }
     else
+    {
         span = 0;
+    }
     if (bits >= (int32_t)(2 * 8 * sizeof(int64_t)))
     {
         int64_t *lp;
@@ -1418,7 +1474,9 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
         while (!isAligned(bp, int64_t))
         {
             if (*bp != 0x00)
+            {
                 return (span + zeroruns[*bp]);
+            }
             span += 8;
             bits -= 8;
             bp++;
@@ -1438,7 +1496,9 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
     while (bits >= 8)
     {
         if (*bp != 0x00) /* end of run */
+        {
             return (span + zeroruns[*bp]);
+        }
         span += 8;
         bits -= 8;
         bp++;
@@ -1481,16 +1541,24 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
     {
         span = oneruns[(*bp << n) & 0xff];
         if (span > 8 - n) /* table value too generous */
+        {
             span = 8 - n;
+        }
         if (span > bits) /* constrain span to bit range */
+        {
             span = bits;
+        }
         if (n + span < 8) /* doesn't extend to edge of byte */
+        {
             return (span);
+        }
         bits -= span;
         bp++;
     }
     else
+    {
         span = 0;
+    }
     if (bits >= (int32_t)(2 * 8 * sizeof(int64_t)))
     {
         int64_t *lp;
@@ -1500,7 +1568,9 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
         while (!isAligned(bp, int64_t))
         {
             if (*bp != 0xff)
+            {
                 return (span + oneruns[*bp]);
+            }
             span += 8;
             bits -= 8;
             bp++;
@@ -1521,7 +1591,9 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
     while (bits >= 8)
     {
         if (*bp != 0xff) /* end of run */
+        {
             return (span + oneruns[*bp]);
+        }
         span += 8;
         bits -= 8;
         bp++;
@@ -1584,24 +1656,36 @@ static int Fax3Encode1DRow(TIFF *tif, unsigned char *bp, uint32_t bits)
     {
         span = find0span(bp, (int32_t)bs, (int32_t)bits); /* white span */
         if (!putspan(tif, span, TIFFFaxWhiteCodes))
+        {
             return 0;
+        }
         bs += (uint32_t)span;
         if (bs >= bits)
+        {
             break;
+        }
         span = find1span(bp, (int32_t)bs, (int32_t)bits); /* black span */
         if (!putspan(tif, span, TIFFFaxBlackCodes))
+        {
             return 0;
+        }
         bs += (uint32_t)span;
         if (bs >= bits)
+        {
             break;
+        }
     }
     if (sp->b.mode & (FAXMODE_BYTEALIGN | FAXMODE_WORDALIGN))
     {
         if (sp->bit != 8) /* byte-align */
+        {
             Fax3FlushBits(tif, sp);
+        }
         if ((sp->b.mode & FAXMODE_WORDALIGN) &&
             !isAligned(tif->tif_rawcp, uint16_t))
+        {
             Fax3FlushBits(tif, sp);
+        }
     }
     return (1);
 }
@@ -1692,38 +1776,54 @@ static int Fax3Encode2DRow(TIFF *tif, unsigned char *bp, unsigned char *rp,
                 a2 = (uint32_t)finddiff2(bp, (int32_t)a1, (int32_t)bits,
                                          (int32_t)PIXEL(bp, a1));
                 if (!putcode(tif, &horizcode))
+                {
                     return 0;
+                }
                 if (a0 + a1 == 0 || PIXEL(bp, a0) == 0)
                 {
                     if (!putspan(tif, (int32_t)(a1 - a0), TIFFFaxWhiteCodes))
+                    {
                         return 0;
+                    }
                     if (!putspan(tif, (int32_t)(a2 - a1), TIFFFaxBlackCodes))
+                    {
                         return 0;
+                    }
                 }
                 else
                 {
                     if (!putspan(tif, (int32_t)(a1 - a0), TIFFFaxBlackCodes))
+                    {
                         return 0;
+                    }
                     if (!putspan(tif, (int32_t)(a2 - a1), TIFFFaxWhiteCodes))
+                    {
                         return 0;
+                    }
                 }
                 a0 = a2;
             }
             else
             { /* vertical mode */
                 if (!putcode(tif, &vcodes[d + 3]))
+                {
                     return 0;
+                }
                 a0 = a1;
             }
         }
         else
         { /* pass mode */
             if (!putcode(tif, &passcode))
+            {
                 return 0;
+            }
             a0 = b2;
         }
         if (a0 >= bits)
+        {
             break;
+        }
         a1 = (uint32_t)finddiff(bp, (int32_t)a0, (int32_t)bits,
                                 (int32_t)PIXEL(bp, a0));
         b1 = (uint32_t)finddiff(rp, (int32_t)a0, (int32_t)bits,
@@ -1771,20 +1871,26 @@ static int Fax3Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         if ((sp->b.mode & FAXMODE_NOEOL) == 0)
         {
             if (!Fax3PutEOL(tif))
+            {
                 return 0;
+            }
         }
         if (is2DEncoding(sp))
         {
             if (sp->tag == G3_1D)
             {
                 if (!Fax3Encode1DRow(tif, bp, sp->b.rowpixels))
+                {
                     return (0);
+                }
                 sp->tag = G3_2D;
             }
             else
             {
                 if (!Fax3Encode2DRow(tif, bp, sp->refline, sp->b.rowpixels))
+                {
                     return (0);
+                }
                 sp->k--;
             }
             if (sp->k == 0)
@@ -1793,12 +1899,16 @@ static int Fax3Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                 sp->k = sp->maxk - 1;
             }
             else
+            {
                 _TIFFmemcpy(sp->refline, bp, sp->b.rowbytes);
+            }
         }
         else
         {
             if (!Fax3Encode1DRow(tif, bp, sp->b.rowpixels))
+            {
                 return (0);
+            }
         }
         bp += sp->b.rowbytes;
         cc -= sp->b.rowbytes;
@@ -1823,7 +1933,9 @@ static int Fax3PostEncode(TIFF *tif)
     Fax3CodecState *sp = EncoderState(tif);
 
     if (sp->bit != 8)
+    {
         Fax3FlushBits(tif, sp);
+    }
     return (1);
 }
 
@@ -1855,7 +1967,9 @@ static int _Fax3Close(TIFF *tif)
             length++;
         }
         for (i = 0; i < 6; i++)
+        {
             Fax3PutBits(tif, code, length);
+        }
         Fax3FlushBits(tif, sp);
     }
     return 1;
@@ -1897,9 +2011,13 @@ static void Fax3Cleanup(TIFF *tif)
     tif->tif_tagmethods.printdir = sp->b.printdir;
 
     if (sp->runs)
+    {
         _TIFFfreeExt(tif, sp->runs);
+    }
     if (sp->refline)
+    {
         _TIFFfreeExt(tif, sp->refline);
+    }
 
     _TIFFfreeExt(tif, tif->tif_data);
     tif->tif_data = NULL;
@@ -1996,12 +2114,16 @@ static int Fax3VSetField(TIFF *tif, uint32_t tag, va_list ap)
         case TIFFTAG_GROUP3OPTIONS:
             /* XXX: avoid reading options if compression mismatches. */
             if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX3)
+            {
                 sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
+            }
             break;
         case TIFFTAG_GROUP4OPTIONS:
             /* XXX: avoid reading options if compression mismatches. */
             if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX4)
+            {
                 sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
+            }
             break;
         case TIFFTAG_BADFAXLINES:
             sp->badfaxlines = (uint32_t)va_arg(ap, uint32_t);
@@ -2017,9 +2139,13 @@ static int Fax3VSetField(TIFF *tif, uint32_t tag, va_list ap)
     }
 
     if ((fip = TIFFFieldWithTag(tif, tag)) != NULL)
+    {
         TIFFSetFieldBit(tif, fip->field_bit);
+    }
     else
+    {
         return 0;
+    }
 
     tif->tif_flags |= TIFF_DIRTYDIRECT;
     return 1;
@@ -2101,7 +2227,9 @@ static void Fax3PrintDir(TIFF *tif, FILE *fd, long flags)
         {
             fprintf(fd, "  Group 4 Options:");
             if (sp->groupoptions & GROUP4OPT_UNCOMPRESSED)
+            {
                 fprintf(fd, "%suncompressed data", sep);
+            }
         }
         else
         {
@@ -2118,7 +2246,9 @@ static void Fax3PrintDir(TIFF *tif, FILE *fd, long flags)
                 sep = "+";
             }
             if (sp->groupoptions & GROUP3OPT_UNCOMPRESSED)
+            {
                 fprintf(fd, "%suncompressed data", sep);
+            }
         }
         fprintf(fd, " (%" PRIu32 " = 0x%" PRIx32 ")\n", sp->groupoptions,
                 sp->groupoptions);
@@ -2144,12 +2274,18 @@ static void Fax3PrintDir(TIFF *tif, FILE *fd, long flags)
                 sp->cleanfaxdata);
     }
     if (TIFFFieldSet(tif, FIELD_BADFAXLINES))
+    {
         fprintf(fd, "  Bad Fax Lines: %" PRIu32 "\n", sp->badfaxlines);
+    }
     if (TIFFFieldSet(tif, FIELD_BADFAXRUN))
+    {
         fprintf(fd, "  Consecutive Bad Fax Lines: %" PRIu32 "\n",
                 sp->badfaxrun);
+    }
     if (sp->printdir)
+    {
         (*sp->printdir)(tif, fd, flags);
+    }
 }
 
 /**
@@ -2236,7 +2372,9 @@ static int InitCCITTFax3(TIFF *tif)
     sp->groupoptions = 0;
 
     if (sp->rw_mode == O_RDONLY) /* FIXME: improve for in place update */
+    {
         tif->tif_flags |= TIFF_NOBITREV; /* decoder does bit reversal */
+    }
     DecoderState(tif)->runs = NULL;
     TIFFSetField(tif, TIFFTAG_FAXFILLFUNC, _TIFFFax3fillruns);
     EncoderState(tif)->refline = NULL;
@@ -2284,7 +2422,9 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
         return TIFFSetField(tif, TIFFTAG_FAXMODE, FAXMODE_CLASSF);
     }
     else
+    {
         return 0;
+    }
 }
 
 /*
@@ -2371,7 +2511,9 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 #endif
         EXPAND2D(EOFG4);
         if (EOLcnt)
+        {
             goto EOFG4;
+        }
         if (((lastx + 7) >> 3) > (int)occ) /* check for buffer overrun */
         {
             Fax3ClearUnwritten(has_buf, buf, occ);
@@ -2393,7 +2535,9 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
     BADG4:
 #ifdef FAX3_DEBUG
         if (GetBits(13) != 0x1001)
+        {
             fputs("Bad EOFB\n", stderr);
+        }
 #endif
         ClrBits(13);
         if (((lastx + 7) >> 3) > (int)occ) /* check for buffer overrun */
@@ -2457,7 +2601,9 @@ static int Fax4Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     while (cc > 0)
     {
         if (!Fax3Encode2DRow(tif, bp, sp->refline, sp->b.rowpixels))
+        {
             return (0);
+        }
         _TIFFmemcpy(sp->refline, bp, sp->b.rowbytes);
         bp += sp->b.rowbytes;
         cc -= sp->b.rowbytes;
@@ -2487,7 +2633,9 @@ static int Fax4PostEncode(TIFF *tif)
     Fax3PutBits(tif, EOL, 12);
     Fax3PutBits(tif, EOL, 12);
     if (sp->bit != 8)
+    {
         Fax3FlushBits(tif, sp);
+    }
     return (1);
 }
 
@@ -2541,7 +2689,9 @@ int TIFFInitCCITTFax4(TIFF *tif, int scheme)
         return TIFFSetField(tif, TIFFTAG_FAXMODE, FAXMODE_NORTC);
     }
     else
+    {
         return (0);
+    }
 }
 
 /*
@@ -2629,7 +2779,9 @@ static int Fax3DecodeRLE(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
             int n = BitsAvail - (BitsAvail & ~15);
             ClrBits(n);
             if (BitsAvail == 0 && !isAligned(cp, uint16_t))
+            {
                 cp++;
+            }
         }
         buf += sp->b.rowbytes;
         occ -= sp->b.rowbytes;
@@ -2690,7 +2842,9 @@ int TIFFInitCCITTRLE(TIFF *tif, int scheme)
                             FAXMODE_NORTC | FAXMODE_NOEOL | FAXMODE_BYTEALIGN);
     }
     else
+    {
         return (0);
+    }
 }
 
 int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
@@ -2709,7 +2863,9 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
                             FAXMODE_NORTC | FAXMODE_NOEOL | FAXMODE_WORDALIGN);
     }
     else
+    {
         return (0);
+    }
 }
 #endif /* CCITT_SUPPORT */
 

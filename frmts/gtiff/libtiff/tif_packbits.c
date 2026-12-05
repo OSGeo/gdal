@@ -60,14 +60,20 @@ static int PackBitsPreEncode(TIFF *tif, uint16_t s)
 
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(tmsize_t));
     if (tif->tif_data == NULL)
+    {
         return (0);
+    }
     /*
      * Calculate the scanline/tile-width size in bytes.
      */
     if (isTiled(tif))
+    {
         *(tmsize_t *)tif->tif_data = TIFFTileRowSize(tif);
+    }
     else
+    {
         *(tmsize_t *)tif->tif_data = TIFFScanlineSize(tif);
+    }
     return (1);
 }
 
@@ -87,7 +93,9 @@ static int PackBitsPreEncode(TIFF *tif, uint16_t s)
 static int PackBitsPostEncode(TIFF *tif)
 {
     if (tif->tif_data)
+    {
         _TIFFfreeExt(tif, tif->tif_data);
+    }
     tif->tif_data = NULL;
     return (1);
 }
@@ -155,7 +163,9 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
         cc--;
         n = 1;
         for (; cc > 0 && b == *bp; cc--, bp++)
+        {
             n++;
+        }
     again:
         if (op + 2 >= ep)
         { /* insure space for new data */
@@ -170,17 +180,23 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                 slop = (long)(op - lastliteral);
                 tif->tif_rawcc += (tmsize_t)(lastliteral - tif->tif_rawcp);
                 if (!TIFFFlushData1(tif))
+                {
                     return (0);
+                }
                 op = tif->tif_rawcp;
                 while (slop-- > 0)
+                {
                     *op++ = *lastliteral++;
+                }
                 lastliteral = tif->tif_rawcp;
             }
             else
             {
                 tif->tif_rawcc += (tmsize_t)(op - tif->tif_rawcp);
                 if (!TIFFFlushData1(tif))
+                {
                     return (0);
+                }
                 op = tif->tif_rawcp;
             }
         }
@@ -245,7 +261,9 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                 else
                 { /* extend literal */
                     if (++(*lastliteral) == 127)
+                    {
                         state = BASE;
+                    }
                     *op++ = (uint8_t)b;
                 }
                 break;
@@ -286,7 +304,9 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
                     op[-2] = op[-1]; /* replicate */
                 }
                 else
+                {
                     state = RUN;
+                }
                 goto again;
             default:
                 break;
@@ -331,7 +351,9 @@ static int PackBitsEncodeChunk(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         tmsize_t chunk = rowsize;
 
         if (cc < chunk)
+        {
             chunk = cc;
+        }
 
         if (!PackBitsEncode(tif, bp, chunk, s))
         {
@@ -383,7 +405,9 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         if (n < 0)
         {                  /* replicate next byte -n+1 times */
             if (n == -128) /* nop */
+            {
                 continue;
+            }
             n = -n + 1;
             if (out.left < (tmsize_t)n)
             {
@@ -401,7 +425,9 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
                 break;
             }
             if (!_TIFFByteCursorFill(&out, c, (tmsize_t)n))
+            {
                 break; /* unreachable: n was clamped to out.left above */
+            }
         }
         else
         { /* copy next n+1 bytes literally */
@@ -421,7 +447,9 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
                 break;
             }
             if (!_TIFFByteCursorCopy(&out, &in, (tmsize_t)(n + 1)))
+            {
                 break; /* unreachable: both counts were checked above */
+            }
         }
     }
     tif->tif_rawcp = in.p;

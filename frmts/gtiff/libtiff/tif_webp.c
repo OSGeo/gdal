@@ -148,7 +148,9 @@ static void TWebPGetStrileDimensions(const TIFF *tif, uint32_t *width,
         *width = td->td_imagewidth;
         *height = td->td_imagelength - td->td_row;
         if (*height > td->td_rowsperstrip)
+        {
             *height = td->td_rowsperstrip;
+        }
     }
 }
 
@@ -648,7 +650,9 @@ static int TWebPPreDecode(TIFF *tif, uint16_t s)
     }
 
     if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    {
         tif->tif_setupdecode(tif);
+    }
 
     if (sp->psDecoder != NULL)
     {
@@ -808,7 +812,9 @@ static int TWebPPreEncode(TIFF *tif, uint16_t s)
 
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
+    {
         return 0;
+    }
 
     TWebPGetStrileDimensions(tif, &segment_width, &segment_height);
 
@@ -889,8 +895,10 @@ static int TWebPPostEncode(TIFF *tif)
      * this is the encode buffer, not a decode buffer left by switching to
      * reading on an "r+" handle. */
     if (sp->pBuffer != NULL && sp->buffer_offset < sp->buffer_size)
+    {
         memset(sp->pBuffer + sp->buffer_offset, 0,
                sp->buffer_size - sp->buffer_offset);
+    }
 
 #if WEBP_ENCODER_ABI_VERSION >= 0x0100
     if (sp->nSamples == 4)
@@ -1186,7 +1194,9 @@ int TIFFInitWebP(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(WebPState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = LState(tif);
 
     /*

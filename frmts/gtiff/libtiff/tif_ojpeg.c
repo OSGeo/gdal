@@ -155,18 +155,26 @@
 
 /* define LIBJPEG_ENCAP_EXTERNAL */
 /**
- * @brief Save the calling environment for a later LONGJMP (plain setjmp).
+ * @brief Save the calling environment for a later LONGJMP.
  * @ingroup libtiff_private_ojpeg
  *
  * Expands to setjmp(jbuf), evaluating jbuf once. Used as the controlling
  * expression of an if in each jpeg_*_encap wrapper on sp->exit_jmpbuf;
  * the saved frame is valid only until that wrapper returns.
  *
+ * On MinGW x86_64, _setjmp() is given a NULL frame so that longjmp()
+ * restores the saved registers directly instead of performing an SEH
+ * unwind, which some GCC releases break (see SETJMP in tif_jpeg.c).
+ *
  * @param[out] jbuf JMP_BUF lvalue that receives the saved environment.
  * @return 0 when called directly; the nonzero LONGJMP code (always 1 in
  * this file) when control returns here through LONGJMP.
  */
+#if defined(__MINGW32__) && defined(__x86_64__)
+#define SETJMP(jbuf) _setjmp((jbuf), NULL)
+#else
 #define SETJMP(jbuf) setjmp(jbuf)
+#endif
 /**
  * @brief Jump back to the frame saved by SETJMP (plain longjmp); never
  * returns.
@@ -1117,7 +1125,9 @@ static int OJPEGVGetField(TIFF *tif, uint32_t tag, va_list ap)
             break;
         case TIFFTAG_YCBCRSUBSAMPLING:
             if (sp->subsamplingcorrect_done == 0)
+            {
                 OJPEGSubsamplingCorrect(tif);
+            }
             *va_arg(ap, uint16_t *) = (uint16_t)sp->subsampling_hor;
             *va_arg(ap, uint16_t *) = (uint16_t)sp->subsampling_ver;
             break;
@@ -1204,7 +1214,9 @@ static int OJPEGVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 sp->qtable_offset_count = (uint8_t)ma;
                 mb = (uint64_t *)va_arg(ap, uint64_t *);
                 for (n = 0; n < ma; n++)
+                {
                     sp->qtable_offset[n] = mb[n];
+                }
             }
             break;
         case TIFFTAG_JPEGDCTABLES:
@@ -1220,7 +1232,9 @@ static int OJPEGVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 sp->dctable_offset_count = (uint8_t)ma;
                 mb = (uint64_t *)va_arg(ap, uint64_t *);
                 for (n = 0; n < ma; n++)
+                {
                     sp->dctable_offset[n] = mb[n];
+                }
             }
             break;
         case TIFFTAG_JPEGACTABLES:
@@ -1236,7 +1250,9 @@ static int OJPEGVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 sp->actable_offset_count = (uint8_t)ma;
                 mb = (uint64_t *)va_arg(ap, uint64_t *);
                 for (n = 0; n < ma; n++)
+                {
                     sp->actable_offset[n] = mb[n];
+                }
             }
             break;
         case TIFFTAG_JPEGPROC:
@@ -1250,7 +1266,9 @@ static int OJPEGVSetField(TIFF *tif, uint32_t tag, va_list ap)
     }
     fip = TIFFFieldWithTag(tif, tag);
     if (fip == NULL) /* shouldn't happen */
+    {
         return (0);
+    }
     TIFFSetFieldBit(tif, fip->field_bit);
     tif->tif_flags |= TIFF_DIRTYDIRECT;
     return (1);
@@ -1275,39 +1293,55 @@ static void OJPEGPrintDir(TIFF *tif, FILE *fd, long flags)
     (void)flags;
     assert(sp != NULL);
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGINTERCHANGEFORMAT))
+    {
         fprintf(fd, "  JpegInterchangeFormat: %" PRIu64 "\n",
                 (uint64_t)sp->jpeg_interchange_format);
+    }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGINTERCHANGEFORMATLENGTH))
+    {
         fprintf(fd, "  JpegInterchangeFormatLength: %" PRIu64 "\n",
                 (uint64_t)sp->jpeg_interchange_format_length);
+    }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGQTABLES))
     {
         fprintf(fd, "  JpegQTables:");
         for (m = 0; m < sp->qtable_offset_count; m++)
+        {
             fprintf(fd, " %" PRIu64, (uint64_t)sp->qtable_offset[m]);
+        }
         fprintf(fd, "\n");
     }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGDCTABLES))
     {
         fprintf(fd, "  JpegDcTables:");
         for (m = 0; m < sp->dctable_offset_count; m++)
+        {
             fprintf(fd, " %" PRIu64, (uint64_t)sp->dctable_offset[m]);
+        }
         fprintf(fd, "\n");
     }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGACTABLES))
     {
         fprintf(fd, "  JpegAcTables:");
         for (m = 0; m < sp->actable_offset_count; m++)
+        {
             fprintf(fd, " %" PRIu64, (uint64_t)sp->actable_offset[m]);
+        }
         fprintf(fd, "\n");
     }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGPROC))
+    {
         fprintf(fd, "  JpegProc: %" PRIu8 "\n", sp->jpeg_proc);
+    }
     if (TIFFFieldSet(tif, FIELD_OJPEG_JPEGRESTARTINTERVAL))
+    {
         fprintf(fd, "  JpegRestartInterval: %" PRIu16 "\n",
                 sp->restart_interval);
+    }
     if (sp->printdir)
+    {
         (*sp->printdir)(tif, fd, flags);
+    }
 }
 
 /**
@@ -1371,26 +1405,38 @@ static int OJPEGPreDecode(TIFF *tif, uint16_t s)
     OJPEGState *sp = (OJPEGState *)tif->tif_data;
     uint32_t m;
     if (sp->subsamplingcorrect_done == 0)
+    {
         OJPEGSubsamplingCorrect(tif);
+    }
     if (sp->readheader_done == 0)
     {
         if (OJPEGReadHeaderInfo(tif) == 0)
+        {
             return (0);
+        }
     }
     if (sp->sos_end[s].log == 0)
     {
         if (OJPEGReadSecondarySos(tif, s) == 0)
+        {
             return (0);
+        }
     }
     if (isTiled(tif))
+    {
         m = tif->tif_dir.td_curtile;
+    }
     else
+    {
         m = tif->tif_dir.td_curstrip;
+    }
     if ((sp->writeheader_done != 0) &&
         ((sp->write_cursample != s) || (sp->write_curstrile > m)))
     {
         if (sp->libjpeg_session_active != 0)
+        {
             OJPEGLibjpegSessionAbort(tif);
+        }
         sp->writeheader_done = 0;
     }
     if (sp->writeheader_done == 0)
@@ -1411,7 +1457,9 @@ static int OJPEGPreDecode(TIFF *tif, uint16_t s)
             sp->in_buffer_cur = 0;
         }
         if (OJPEGWriteHeaderInfo(tif) == 0)
+        {
             return (0);
+        }
     }
 
     sp->subsampling_convert_state = 0;
@@ -1421,12 +1469,16 @@ static int OJPEGPreDecode(TIFF *tif, uint16_t s)
         if (sp->libjpeg_jpeg_query_style == 0)
         {
             if (OJPEGPreDecodeSkipRaw(tif) == 0)
+            {
                 return (0);
+            }
         }
         else
         {
             if (OJPEGPreDecodeSkipScanlines(tif) == 0)
+            {
                 return (0);
+            }
         }
         sp->write_curstrile++;
     }
@@ -1460,7 +1512,9 @@ static int OJPEGPreDecodeSkipRaw(TIFF *tif)
         {
             sp->subsampling_convert_state += m;
             if (sp->subsampling_convert_state == sp->subsampling_convert_clines)
+            {
                 sp->subsampling_convert_state = 0;
+            }
             return (1);
         }
         m -= sp->subsampling_convert_clines - sp->subsampling_convert_state;
@@ -1472,7 +1526,9 @@ static int OJPEGPreDecodeSkipRaw(TIFF *tif)
         if (jpeg_read_raw_data_encap(sp, &(sp->libjpeg_jpeg_decompress_struct),
                                      sp->subsampling_convert_ycbcrimage,
                                      (uint32_t)sp->subsampling_ver * 8) == 0)
+        {
             return (0);
+        }
         m -= sp->subsampling_convert_clines;
     }
     if (m > 0)
@@ -1480,7 +1536,9 @@ static int OJPEGPreDecodeSkipRaw(TIFF *tif)
         if (jpeg_read_raw_data_encap(sp, &(sp->libjpeg_jpeg_decompress_struct),
                                      sp->subsampling_convert_ycbcrimage,
                                      (uint32_t)sp->subsampling_ver * 8) == 0)
+        {
             return (0);
+        }
         sp->subsampling_convert_state = m;
     }
     return (1);
@@ -1518,7 +1576,9 @@ static int OJPEGPreDecodeSkipScanlines(TIFF *tif)
     {
         if (jpeg_read_scanlines_encap(sp, &(sp->libjpeg_jpeg_decompress_struct),
                                       &sp->skip_buffer, 1) == 0)
+        {
             return (0);
+        }
     }
     return (1);
 }
@@ -1614,17 +1674,23 @@ static uint64_t OJPEGStrileRowStart(TIFF *tif, uint16_t s)
     uint32_t strile_row;
 
     if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+    {
         strile -= (uint32_t)s * td->td_stripsperimage;
+    }
     if (isTiled(tif))
     {
         uint32_t tiles_across =
             TIFFhowmany_32(td->td_imagewidth, td->td_tilewidth);
         if (tiles_across == 0)
+        {
             tiles_across = 1;
+        }
         strile_row = strile / tiles_across;
     }
     else
+    {
         strile_row = strile;
+    }
     return (uint64_t)strile_row * sp->strile_length;
 }
 
@@ -1671,7 +1737,9 @@ static int OJPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
         return (0);
     }
     if (cc <= 0)
+    {
         return (0);
+    }
     m = buf;
     n = cc;
     do
@@ -1708,7 +1776,9 @@ static int OJPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
             for (sy = 0; sy < sp->subsampling_ver; sy++)
             {
                 for (sx = 0; sx < sp->subsampling_hor; sx++)
+                {
                     *p++ = *r++;
+                }
                 r += sp->subsampling_convert_ylinelen - sp->subsampling_hor;
             }
             oy += sp->subsampling_hor;
@@ -1717,7 +1787,9 @@ static int OJPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
         }
         sp->subsampling_convert_state++;
         if (sp->subsampling_convert_state == sp->subsampling_convert_clines)
+        {
             sp->subsampling_convert_state = 0;
+        }
         m += sp->bytes_per_line;
         n -= sp->bytes_per_line;
         row += sp->subsampling_ver;
@@ -1761,7 +1833,9 @@ static int OJPEGDecodeScanlines(TIFF *tif, uint8_t *buf, tmsize_t cc,
         return (0);
     }
     if (cc <= 0)
+    {
         return (0);
+    }
     m = buf;
     n = cc;
     do
@@ -1770,7 +1844,9 @@ static int OJPEGDecodeScanlines(TIFF *tif, uint8_t *buf, tmsize_t cc,
                                       &m, 1) == 0)
         {
             if (row < sp->image_length)
+            {
                 return (0);
+            }
             /* The JPEG frame ends inside this last tile or strip.
              * The remaining lines are padding and have no JPEG data. */
             _TIFFmemset(m, 0, n);
@@ -1924,37 +2000,69 @@ static void OJPEGCleanup(TIFF *tif)
         tif->tif_tagmethods.vsetfield = sp->vsetparent;
         tif->tif_tagmethods.printdir = sp->printdir;
         if (sp->qtable[0] != 0)
+        {
             _TIFFfreeExt(tif, sp->qtable[0]);
+        }
         if (sp->qtable[1] != 0)
+        {
             _TIFFfreeExt(tif, sp->qtable[1]);
+        }
         if (sp->qtable[2] != 0)
+        {
             _TIFFfreeExt(tif, sp->qtable[2]);
+        }
         if (sp->qtable[3] != 0)
+        {
             _TIFFfreeExt(tif, sp->qtable[3]);
+        }
         if (sp->dctable[0] != 0)
+        {
             _TIFFfreeExt(tif, sp->dctable[0]);
+        }
         if (sp->dctable[1] != 0)
+        {
             _TIFFfreeExt(tif, sp->dctable[1]);
+        }
         if (sp->dctable[2] != 0)
+        {
             _TIFFfreeExt(tif, sp->dctable[2]);
+        }
         if (sp->dctable[3] != 0)
+        {
             _TIFFfreeExt(tif, sp->dctable[3]);
+        }
         if (sp->actable[0] != 0)
+        {
             _TIFFfreeExt(tif, sp->actable[0]);
+        }
         if (sp->actable[1] != 0)
+        {
             _TIFFfreeExt(tif, sp->actable[1]);
+        }
         if (sp->actable[2] != 0)
+        {
             _TIFFfreeExt(tif, sp->actable[2]);
+        }
         if (sp->actable[3] != 0)
+        {
             _TIFFfreeExt(tif, sp->actable[3]);
+        }
         if (sp->libjpeg_session_active != 0)
+        {
             OJPEGLibjpegSessionAbort(tif);
+        }
         if (sp->subsampling_convert_ycbcrbuf != 0)
+        {
             _TIFFfreeExt(tif, sp->subsampling_convert_ycbcrbuf);
+        }
         if (sp->subsampling_convert_ycbcrimage != 0)
+        {
             _TIFFfreeExt(tif, sp->subsampling_convert_ycbcrimage);
+        }
         if (sp->skip_buffer != 0)
+        {
             _TIFFfreeExt(tif, sp->skip_buffer);
+        }
         _TIFFfreeExt(tif, sp);
         tif->tif_data = NULL;
         _TIFFSetDefaultCompressionState(tif);
@@ -2001,9 +2109,11 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
          (tif->tif_dir.td_photometric != PHOTOMETRIC_ITULAB)))
     {
         if (sp->subsampling_tag != 0)
+        {
             TIFFWarningExtR(tif, module,
                             "Subsampling tag not appropriate for this "
                             "Photometric and/or SamplesPerPixel");
+        }
         sp->subsampling_hor = 1;
         sp->subsampling_ver = 1;
         sp->subsampling_force_desubsampling_inside_decompression = 0;
@@ -2025,6 +2135,7 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
             (sp->subsampling_force_desubsampling_inside_decompression == 0))
         {
             if (sp->subsampling_tag == 0)
+            {
                 TIFFWarningExtR(
                     tif, module,
                     "Subsampling tag is not set, yet subsampling inside JPEG "
@@ -2032,7 +2143,9 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
                     "] does not match default values [2,2]; assuming "
                     "subsampling inside JPEG data is correct",
                     sp->subsampling_hor, sp->subsampling_ver);
+            }
             else
+            {
                 TIFFWarningExtR(
                     tif, module,
                     "Subsampling inside JPEG data [%" PRIu8 ",%" PRIu8
@@ -2040,10 +2153,12 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
                     ",%" PRIu8
                     "]; assuming subsampling inside JPEG data is correct",
                     sp->subsampling_hor, sp->subsampling_ver, mh, mv);
+            }
         }
         if (sp->subsampling_force_desubsampling_inside_decompression != 0)
         {
             if (sp->subsampling_tag == 0)
+            {
                 TIFFWarningExtR(
                     tif, module,
                     "Subsampling tag is not set, yet subsampling inside JPEG "
@@ -2051,7 +2166,9 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
                     "values allowed in TIFF); assuming subsampling inside JPEG "
                     "data is correct and desubsampling inside JPEG "
                     "decompression");
+            }
             else
+            {
                 TIFFWarningExtR(
                     tif, module,
                     "Subsampling inside JPEG data does not match subsampling "
@@ -2060,14 +2177,17 @@ static void OJPEGSubsamplingCorrect(TIFF *tif)
                     "subsampling inside JPEG data is correct and desubsampling "
                     "inside JPEG decompression",
                     mh, mv);
+            }
         }
         if (sp->subsampling_force_desubsampling_inside_decompression == 0)
         {
             if (sp->subsampling_hor < sp->subsampling_ver)
+            {
                 TIFFWarningExtR(tif, module,
                                 "Subsampling values [%" PRIu8 ",%" PRIu8
                                 "] are not allowed in TIFF",
                                 sp->subsampling_hor, sp->subsampling_ver);
+            }
         }
     }
     sp->subsamplingcorrect_done = 1;
@@ -2113,7 +2233,9 @@ static int OJPEGReadHeaderInfo(TIFF *tif)
         sp->strile_width = sp->image_width;
         sp->strile_length = tif->tif_dir.td_rowsperstrip;
         if (sp->strile_length == (uint32_t)-1)
+        {
             sp->strile_length = sp->image_length;
+        }
         sp->strile_length_total = sp->image_length;
     }
     if (tif->tif_dir.td_samplesperpixel == 1)
@@ -2137,9 +2259,13 @@ static int OJPEGReadHeaderInfo(TIFF *tif)
         sp->samples_per_pixel = 3;
         sp->plane_sample_offset = 0;
         if (tif->tif_dir.td_planarconfig == PLANARCONFIG_CONTIG)
+        {
             sp->samples_per_pixel_per_plane = 3;
+        }
         else
+        {
             sp->samples_per_pixel_per_plane = 1;
+        }
     }
     if (sp->strile_length < sp->image_length)
     {
@@ -2184,7 +2310,9 @@ static int OJPEGReadHeaderInfo(TIFF *tif)
         }
     }
     if (OJPEGReadHeaderInfoSec(tif) == 0)
+    {
         return (0);
+    }
     sp->sos_end[0].log = 1;
     sp->sos_end[0].in_buffer_source = sp->in_buffer_source;
     sp->sos_end[0].in_buffer_next_strile = sp->in_buffer_next_strile;
@@ -2221,7 +2349,9 @@ static int OJPEGReadSecondarySos(TIFF *tif, uint16_t s)
     assert(sp->sos_end[s].log == 0);
     sp->plane_sample_offset = (uint8_t)(s - 1);
     while (sp->sos_end[sp->plane_sample_offset].log == 0)
+    {
         sp->plane_sample_offset--;
+    }
     sp->in_buffer_source =
         sp->sos_end[sp->plane_sample_offset].in_buffer_source;
     sp->in_buffer_next_strile =
@@ -2238,23 +2368,33 @@ static int OJPEGReadSecondarySos(TIFF *tif, uint16_t s)
         do
         {
             if (OJPEGReadByte(sp, &m) == 0)
+            {
                 return (0);
+            }
             if (m == 255)
             {
                 do
                 {
                     if (OJPEGReadByte(sp, &m) == 0)
+                    {
                         return (0);
+                    }
                     if (m != 255)
+                    {
                         break;
+                    }
                 } while (1);
                 if (m == JPEG_MARKER_SOS)
+                {
                     break;
+                }
             }
         } while (1);
         sp->plane_sample_offset++;
         if (OJPEGReadHeaderInfoSecStreamSos(tif) == 0)
+        {
             return (0);
+        }
         sp->sos_end[sp->plane_sample_offset].log = 1;
         sp->sos_end[sp->plane_sample_offset].in_buffer_source =
             sp->in_buffer_source;
@@ -2295,7 +2435,9 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
     uint32_t n;
     /* if a previous attempt failed, don't try again */
     if (sp->libjpeg_session_active != 0)
+    {
         return 0;
+    }
     sp->out_state = ososSoi;
     sp->restart_index = 0;
     jpeg_std_error(&(sp->libjpeg_jpeg_error_mgr));
@@ -2306,7 +2448,9 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
     sp->libjpeg_jpeg_decompress_struct.client_data = (void *)tif;
     if (jpeg_create_decompress_encap(
             sp, &(sp->libjpeg_jpeg_decompress_struct)) == 0)
+    {
         return (0);
+    }
     sp->libjpeg_session_active = 1;
     sp->libjpeg_jpeg_source_mgr.bytes_in_buffer = 0;
     sp->libjpeg_jpeg_source_mgr.init_source =
@@ -2322,7 +2466,9 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
     sp->libjpeg_jpeg_decompress_struct.src = &(sp->libjpeg_jpeg_source_mgr);
     if (jpeg_read_header_encap(sp, &(sp->libjpeg_jpeg_decompress_struct), 1) ==
         0)
+    {
         return (0);
+    }
     if ((sp->subsampling_force_desubsampling_inside_decompression == 0) &&
         (sp->samples_per_pixel_per_plane > 1))
     {
@@ -2337,13 +2483,17 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
             assert(sp->subsampling_convert_ycbcrimage == 0);
             /* Check for division by zero. */
             if (sp->subsampling_hor == 0 || sp->subsampling_ver == 0)
+            {
                 return (0);
+            }
             /* Check for potential overflow in subsampling_convert_ylinelen
              * computation.
              */
             if (sp->strile_width >
                 UINT32_MAX - ((uint32_t)sp->subsampling_hor * 8 - 1))
+            {
                 return (0);
+            }
             sp->subsampling_convert_ylinelen =
                 ((sp->strile_width + (uint32_t)sp->subsampling_hor * 8 - 1) /
                  ((uint32_t)sp->subsampling_hor * 8) *
@@ -2417,14 +2567,20 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
                                sp->subsampling_convert_ylines +
                                sp->subsampling_convert_clines);
             for (n = 0; n < sp->subsampling_convert_ylines; n++)
+            {
                 *m++ = sp->subsampling_convert_ybuf +
                        n * sp->subsampling_convert_ylinelen;
+            }
             for (n = 0; n < sp->subsampling_convert_clines; n++)
+            {
                 *m++ = sp->subsampling_convert_cbbuf +
                        n * sp->subsampling_convert_clinelen;
+            }
             for (n = 0; n < sp->subsampling_convert_clines; n++)
+            {
                 *m++ = sp->subsampling_convert_crbuf +
                        n * sp->subsampling_convert_clinelen;
+            }
             sp->subsampling_convert_clinelenout =
                 sp->strile_width / sp->subsampling_hor +
                 ((sp->strile_width % sp->subsampling_hor) != 0 ? 1 : 0);
@@ -2435,7 +2591,9 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
                 (uint64_t)sp->subsampling_convert_clinelenout *
                 ((uint64_t)sp->subsampling_ver * sp->subsampling_hor + 2);
             if (bpl > UINT32_MAX)
+            {
                 return (0);
+            }
             sp->bytes_per_line = (uint32_t)bpl;
 
             sp->lines_per_strile =
@@ -2453,12 +2611,16 @@ static int OJPEGWriteHeaderInfo(TIFF *tif)
             _TIFFMultiply32(tif, sp->samples_per_pixel_per_plane,
                             sp->strile_width, "OJPEGWriteHeaderInfo");
         if (sp->bytes_per_line == 0)
+        {
             return (0);
+        }
         sp->lines_per_strile = sp->strile_length;
     }
     if (jpeg_start_decompress_encap(sp,
                                     &(sp->libjpeg_jpeg_decompress_struct)) == 0)
+    {
         return (0);
+    }
     if (sp->libjpeg_jpeg_decompress_struct.image_width != sp->strile_width)
     {
         TIFFErrorExtR(tif, module,
@@ -2533,7 +2695,9 @@ static int OJPEGReadHeaderInfoSec(TIFF *tif)
     uint16_t n;
     uint8_t o;
     if (sp->file_size == 0)
+    {
         sp->file_size = TIFFGetFileSize(tif);
+    }
     if (sp->jpeg_interchange_format != 0)
     {
         if (sp->jpeg_interchange_format >= sp->file_size)
@@ -2549,8 +2713,10 @@ static int OJPEGReadHeaderInfoSec(TIFF *tif)
                 (sp->jpeg_interchange_format +
                      sp->jpeg_interchange_format_length >
                  sp->file_size))
+            {
                 sp->jpeg_interchange_format_length =
                     sp->file_size - sp->jpeg_interchange_format;
+            }
         }
     }
     sp->in_buffer_source = osibsNotSetYet;
@@ -2561,14 +2727,20 @@ static int OJPEGReadHeaderInfoSec(TIFF *tif)
     do
     {
         if (OJPEGReadBytePeek(sp, &m) == 0)
+        {
             return (0);
+        }
         if (m != 255)
+        {
             break;
+        }
         OJPEGReadByteAdvance(sp);
         do
         {
             if (OJPEGReadByte(sp, &m) == 0)
+            {
                 return (0);
+            }
         } while (m == 255);
         switch (m)
         {
@@ -2595,42 +2767,62 @@ static int OJPEGReadHeaderInfoSec(TIFF *tif)
                 /* this type of marker has data, but it has no use to us (and no
                  * place here) and should be skipped */
                 if (OJPEGReadWord(sp, &n) == 0)
+                {
                     return (0);
+                }
                 if (n < 2)
                 {
                     if (sp->subsamplingcorrect == 0)
+                    {
                         TIFFErrorExtR(tif, module, "Corrupt JPEG data");
+                    }
                     return (0);
                 }
                 if (n > 2)
+                {
                     OJPEGReadSkip(sp, (uint16_t)(n - 2));
+                }
                 break;
             case JPEG_MARKER_DRI:
                 if (OJPEGReadHeaderInfoSecStreamDri(tif) == 0)
+                {
                     return (0);
+                }
                 break;
             case JPEG_MARKER_DQT:
                 if (OJPEGReadHeaderInfoSecStreamDqt(tif) == 0)
+                {
                     return (0);
+                }
                 break;
             case JPEG_MARKER_DHT:
                 if (OJPEGReadHeaderInfoSecStreamDht(tif) == 0)
+                {
                     return (0);
+                }
                 break;
             case JPEG_MARKER_SOF0:
             case JPEG_MARKER_SOF1:
             case JPEG_MARKER_SOF3:
                 if (OJPEGReadHeaderInfoSecStreamSof(tif, m) == 0)
+                {
                     return (0);
+                }
                 if (sp->subsamplingcorrect != 0)
+                {
                     return (1);
+                }
                 break;
             case JPEG_MARKER_SOS:
                 if (sp->subsamplingcorrect != 0)
+                {
                     return (1);
+                }
                 assert(sp->plane_sample_offset == 0);
                 if (OJPEGReadHeaderInfoSecStreamSos(tif) == 0)
+                {
                     return (0);
+                }
                 break;
             default:
                 TIFFErrorExtR(tif, module,
@@ -2639,27 +2831,41 @@ static int OJPEGReadHeaderInfoSec(TIFF *tif)
         }
     } while (m != JPEG_MARKER_SOS);
     if (sp->subsamplingcorrect)
+    {
         return (1);
+    }
     if (sp->sof_log == 0)
     {
         if (OJPEGReadHeaderInfoSecTablesQTable(tif) == 0)
+        {
             return (0);
+        }
         sp->sof_marker_id = JPEG_MARKER_SOF0;
         for (o = 0; o < sp->samples_per_pixel; o++)
+        {
             sp->sof_c[o] = (uint8_t)o;
+        }
         sp->sof_hv[0] =
             (uint8_t)((sp->subsampling_hor << 4) | sp->subsampling_ver);
         for (o = 1; o < sp->samples_per_pixel; o++)
+        {
             sp->sof_hv[o] = 17;
+        }
         sp->sof_x = sp->strile_width;
         sp->sof_y = sp->strile_length_total;
         sp->sof_log = 1;
         if (OJPEGReadHeaderInfoSecTablesDcTable(tif) == 0)
+        {
             return (0);
+        }
         if (OJPEGReadHeaderInfoSecTablesAcTable(tif) == 0)
+        {
             return (0);
+        }
         for (o = 1; o < sp->samples_per_pixel; o++)
+        {
             sp->sos_cs[o] = o;
+        }
     }
     return (1);
 }
@@ -2685,14 +2891,18 @@ static int OJPEGReadHeaderInfoSecStreamDri(TIFF *tif)
     OJPEGState *sp = (OJPEGState *)tif->tif_data;
     uint16_t m;
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     if (m != 4)
     {
         TIFFErrorExtR(tif, module, "Corrupt DRI marker in JPEG data");
         return (0);
     }
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     sp->restart_interval = m;
     return (1);
 }
@@ -2724,15 +2934,21 @@ static int OJPEGReadHeaderInfoSecStreamDqt(TIFF *tif)
     uint8_t *nb;
     uint8_t o;
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     if (m <= 2)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module, "Corrupt DQT marker in JPEG data");
+        }
         return (0);
     }
     if (sp->subsamplingcorrect != 0)
+    {
         OJPEGReadSkip(sp, (uint16_t)(m - 2));
+    }
     else
     {
         m = (uint16_t)(m - 2);
@@ -2768,7 +2984,9 @@ static int OJPEGReadHeaderInfoSecStreamDqt(TIFF *tif)
                 return (0);
             }
             if (sp->qtable[o] != 0)
+            {
                 _TIFFfreeExt(tif, sp->qtable[o]);
+            }
             sp->qtable[o] = nb;
             m = (uint16_t)(m - 65);
         } while (m > 0);
@@ -2805,11 +3023,15 @@ static int OJPEGReadHeaderInfoSecStreamDht(TIFF *tif)
     uint8_t *nb;
     uint8_t o;
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     if (m <= 2)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module, "Corrupt DHT marker in JPEG data");
+        }
         return (0);
     }
     if (sp->subsamplingcorrect != 0)
@@ -2846,7 +3068,9 @@ static int OJPEGReadHeaderInfoSecStreamDht(TIFF *tif)
                 return (0);
             }
             if (sp->dctable[o] != 0)
+            {
                 _TIFFfreeExt(tif, sp->dctable[o]);
+            }
             sp->dctable[o] = nb;
         }
         else
@@ -2865,7 +3089,9 @@ static int OJPEGReadHeaderInfoSecStreamDht(TIFF *tif)
                 return (0);
             }
             if (sp->actable[o] != 0)
+            {
                 _TIFFfreeExt(tif, sp->actable[o]);
+            }
             sp->actable[o] = nb;
         }
     }
@@ -2906,21 +3132,29 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
         return (0);
     }
     if (sp->subsamplingcorrect == 0)
+    {
         sp->sof_marker_id = marker_id;
+    }
     /* Lf: data length */
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     if (m < 11)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module, "Corrupt SOF marker in JPEG data");
+        }
         return (0);
     }
     m = (uint16_t)(m - 8);
     if (m % 3 != 0)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module, "Corrupt SOF marker in JPEG data");
+        }
         return (0);
     }
     n = m / 3;
@@ -2936,23 +3170,31 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
     }
     /* P: Sample precision */
     if (OJPEGReadByte(sp, &o) == 0)
+    {
         return (0);
+    }
     if (o != 8)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module,
                           "JPEG compressed data indicates unexpected number of "
                           "bits per sample");
+        }
         return (0);
     }
     /* Y: Number of lines, X: Number of samples per line */
     if (sp->subsamplingcorrect)
+    {
         OJPEGReadSkip(sp, 4);
+    }
     else
     {
         /* Y: Number of lines */
         if (OJPEGReadWord(sp, &p) == 0)
+        {
             return (0);
+        }
         if (((uint32_t)p < sp->image_length) &&
             ((uint32_t)p < sp->strile_length_total))
         {
@@ -2963,7 +3205,9 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
         sp->sof_y = p;
         /* X: Number of samples per line */
         if (OJPEGReadWord(sp, &p) == 0)
+        {
             return (0);
+        }
         if (((uint32_t)p < sp->image_width) && ((uint32_t)p < sp->strile_width))
         {
             TIFFErrorExtR(tif, module,
@@ -2981,11 +3225,15 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
     }
     /* Nf: Number of image components in frame */
     if (OJPEGReadByte(sp, &o) == 0)
+    {
         return (0);
+    }
     if (o != n)
     {
         if (sp->subsamplingcorrect == 0)
+        {
             TIFFErrorExtR(tif, module, "Corrupt SOF marker in JPEG data");
+        }
         return (0);
     }
     /* per component stuff */
@@ -2995,12 +3243,18 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
     {
         /* C: Component identifier */
         if (OJPEGReadByte(sp, &o) == 0)
+        {
             return (0);
+        }
         if (sp->subsamplingcorrect == 0)
+        {
             sp->sof_c[q] = o;
+        }
         /* H: Horizontal sampling factor, and V: Vertical sampling factor */
         if (OJPEGReadByte(sp, &o) == 0)
+        {
             return (0);
+        }
         if (sp->subsamplingcorrect != 0)
         {
             if (q == 0)
@@ -3011,14 +3265,18 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
                      (sp->subsampling_hor != 4)) ||
                     ((sp->subsampling_ver != 1) && (sp->subsampling_ver != 2) &&
                      (sp->subsampling_ver != 4)))
+                {
                     sp->subsampling_force_desubsampling_inside_decompression =
                         1;
+                }
             }
             else
             {
                 if (o != 17)
+                {
                     sp->subsampling_force_desubsampling_inside_decompression =
                         1;
+                }
             }
         }
         else
@@ -3050,12 +3308,18 @@ static int OJPEGReadHeaderInfoSecStreamSof(TIFF *tif, uint8_t marker_id)
         }
         /* Tq: Quantization table destination selector */
         if (OJPEGReadByte(sp, &o) == 0)
+        {
             return (0);
+        }
         if (sp->subsamplingcorrect == 0)
+        {
             sp->sof_tq[q] = o;
+        }
     }
     if (sp->subsamplingcorrect == 0)
+    {
         sp->sof_log = 1;
+    }
     return (1);
 }
 
@@ -3091,7 +3355,9 @@ static int OJPEGReadHeaderInfoSecStreamSos(TIFF *tif)
     }
     /* Ls */
     if (OJPEGReadWord(sp, &m) == 0)
+    {
         return (0);
+    }
     if (m != 6 + sp->samples_per_pixel_per_plane * 2)
     {
         TIFFErrorExtR(tif, module, "Corrupt SOS marker in JPEG data");
@@ -3099,7 +3365,9 @@ static int OJPEGReadHeaderInfoSecStreamSos(TIFF *tif)
     }
     /* Ns */
     if (OJPEGReadByte(sp, &n) == 0)
+    {
         return (0);
+    }
     if (n != sp->samples_per_pixel_per_plane)
     {
         TIFFErrorExtR(tif, module, "Corrupt SOS marker in JPEG data");
@@ -3110,11 +3378,15 @@ static int OJPEGReadHeaderInfoSecStreamSos(TIFF *tif)
     {
         /* Cs */
         if (OJPEGReadByte(sp, &n) == 0)
+        {
             return (0);
+        }
         sp->sos_cs[sp->plane_sample_offset + o] = n;
         /* Td and Ta */
         if (OJPEGReadByte(sp, &n) == 0)
+        {
             return (0);
+        }
         sp->sos_tda[sp->plane_sample_offset + o] = n;
     }
     /* skip Ss, Se, Ah, en Al -> no check, as per Tom Lane recommendation, as
@@ -3189,12 +3461,16 @@ static int OJPEGReadHeaderInfoSecTablesQTable(TIFF *tif)
                 return (0);
             }
             if (sp->qtable[m] != 0)
+            {
                 _TIFFfreeExt(tif, sp->qtable[m]);
+            }
             sp->qtable[m] = ob;
             sp->sof_tq[m] = m;
         }
         else
+        {
             sp->sof_tq[m] = sp->sof_tq[m - 1];
+        }
     }
     return (1);
 }
@@ -3250,10 +3526,14 @@ static int OJPEGReadHeaderInfoSecTablesDcTable(TIFF *tif)
             TIFFSeekFile(tif, sp->dctable_offset[m], SEEK_SET);
             p = (uint32_t)TIFFReadFile(tif, o, 16);
             if (p != 16)
+            {
                 return (0);
+            }
             q = 0;
             for (n = 0; n < 16; n++)
+            {
                 q += o[n];
+            }
             ra = (uint32_t)(sizeof(uint32_t) + 21 + q);
             rb = (uint8_t *)_TIFFmallocExt(tif, ra);
             if (rb == 0)
@@ -3268,7 +3548,9 @@ static int OJPEGReadHeaderInfoSecTablesDcTable(TIFF *tif)
             rb[sizeof(uint32_t) + 3] = ((19 + q) & 255);
             rb[sizeof(uint32_t) + 4] = m;
             for (n = 0; n < 16; n++)
+            {
                 rb[sizeof(uint32_t) + 5 + n] = o[n];
+            }
             p = (uint32_t)TIFFReadFile(tif, &(rb[sizeof(uint32_t) + 21]), q);
             if (p != q)
             {
@@ -3276,12 +3558,16 @@ static int OJPEGReadHeaderInfoSecTablesDcTable(TIFF *tif)
                 return (0);
             }
             if (sp->dctable[m] != 0)
+            {
                 _TIFFfreeExt(tif, sp->dctable[m]);
+            }
             sp->dctable[m] = rb;
             sp->sos_tda[m] = (uint8_t)(m << 4);
         }
         else
+        {
             sp->sos_tda[m] = sp->sos_tda[m - 1];
+        }
     }
     return (1);
 }
@@ -3337,10 +3623,14 @@ static int OJPEGReadHeaderInfoSecTablesAcTable(TIFF *tif)
             TIFFSeekFile(tif, sp->actable_offset[m], SEEK_SET);
             p = (uint32_t)TIFFReadFile(tif, o, 16);
             if (p != 16)
+            {
                 return (0);
+            }
             q = 0;
             for (n = 0; n < 16; n++)
+            {
                 q += o[n];
+            }
             ra = (uint32_t)(sizeof(uint32_t) + 21 + q);
             rb = (uint8_t *)_TIFFmallocExt(tif, ra);
             if (rb == 0)
@@ -3355,7 +3645,9 @@ static int OJPEGReadHeaderInfoSecTablesAcTable(TIFF *tif)
             rb[sizeof(uint32_t) + 3] = ((19 + q) & 255);
             rb[sizeof(uint32_t) + 4] = (16 | m);
             for (n = 0; n < 16; n++)
+            {
                 rb[sizeof(uint32_t) + 5 + n] = o[n];
+            }
             p = (uint32_t)TIFFReadFile(tif, &(rb[sizeof(uint32_t) + 21]), q);
             if (p != q)
             {
@@ -3363,12 +3655,16 @@ static int OJPEGReadHeaderInfoSecTablesAcTable(TIFF *tif)
                 return (0);
             }
             if (sp->actable[m] != 0)
+            {
                 _TIFFfreeExt(tif, sp->actable[m]);
+            }
             sp->actable[m] = rb;
             sp->sos_tda[m] = (sp->sos_tda[m] | m);
         }
         else
+        {
             sp->sos_tda[m] = (sp->sos_tda[m] | (sp->sos_tda[m - 1] & 15));
+        }
     }
     return (1);
 }
@@ -3408,10 +3704,14 @@ static int OJPEGReadBufferFill(OJPEGState *sp)
             }
             m = OJPEG_BUFFER;
             if ((uint64_t)m > sp->in_buffer_file_togo)
+            {
                 m = (uint16_t)sp->in_buffer_file_togo;
+            }
             n = TIFFReadFile(sp->tif, sp->in_buffer, (tmsize_t)m);
             if (n <= 0)
+            {
                 return (0);
+            }
             assert(n > 0);
             assert(n <= OJPEG_BUFFER);
             assert(n < 65536);
@@ -3440,37 +3740,51 @@ static int OJPEGReadBufferFill(OJPEGState *sp)
                 break;
             case osibsStrile:
                 if (sp->in_buffer_next_strile == sp->in_buffer_strile_count)
+                {
                     sp->in_buffer_source = osibsEof;
+                }
                 else
                 {
                     int err = 0;
                     sp->in_buffer_file_pos = TIFFGetStrileOffsetWithErr(
                         sp->tif, sp->in_buffer_next_strile, &err);
                     if (err)
+                    {
                         return 0;
+                    }
                     if (sp->in_buffer_file_pos != 0)
                     {
                         uint64_t bytecount = TIFFGetStrileByteCountWithErr(
                             sp->tif, sp->in_buffer_next_strile, &err);
                         if (err)
+                        {
                             return 0;
+                        }
                         if (sp->in_buffer_file_pos >= sp->file_size)
+                        {
                             sp->in_buffer_file_pos = 0;
+                        }
                         else if (bytecount == 0)
+                        {
                             sp->in_buffer_file_togo =
                                 sp->file_size - sp->in_buffer_file_pos;
+                        }
                         else
                         {
                             sp->in_buffer_file_togo = bytecount;
                             if (sp->in_buffer_file_togo == 0)
+                            {
                                 sp->in_buffer_file_pos = 0;
+                            }
                             else if (sp->in_buffer_file_pos >
                                          UINT64_MAX - sp->in_buffer_file_togo ||
                                      sp->in_buffer_file_pos +
                                              sp->in_buffer_file_togo >
                                          sp->file_size)
+                            {
                                 sp->in_buffer_file_togo =
                                     sp->file_size - sp->in_buffer_file_pos;
+                            }
                         }
                     }
                     sp->in_buffer_next_strile++;
@@ -3502,7 +3816,9 @@ static int OJPEGReadByte(OJPEGState *sp, uint8_t *byte)
     if (sp->in_buffer_togo == 0)
     {
         if (OJPEGReadBufferFill(sp) == 0)
+        {
             return (0);
+        }
         assert(sp->in_buffer_togo > 0);
     }
     *byte = *(sp->in_buffer_cur);
@@ -3530,7 +3846,9 @@ static int OJPEGReadBytePeek(OJPEGState *sp, uint8_t *byte)
     if (sp->in_buffer_togo == 0)
     {
         if (OJPEGReadBufferFill(sp) == 0)
+        {
             return (0);
+        }
         assert(sp->in_buffer_togo > 0);
     }
     *byte = *(sp->in_buffer_cur);
@@ -3574,10 +3892,14 @@ static int OJPEGReadWord(OJPEGState *sp, uint16_t *word)
 {
     uint8_t m;
     if (OJPEGReadByte(sp, &m) == 0)
+    {
         return (0);
+    }
     *word = (uint16_t)(m << 8);
     if (OJPEGReadByte(sp, &m) == 0)
+    {
         return (0);
+    }
     *word |= m;
     return (1);
 }
@@ -3610,12 +3932,16 @@ static int OJPEGReadBlock(OJPEGState *sp, uint16_t len, void *mem)
         if (sp->in_buffer_togo == 0)
         {
             if (OJPEGReadBufferFill(sp) == 0)
+            {
                 return (0);
+            }
             assert(sp->in_buffer_togo > 0);
         }
         n = mlen;
         if (n > sp->in_buffer_togo)
+        {
             n = sp->in_buffer_togo;
+        }
         _TIFFmemcpy(mmem, sp->in_buffer_cur, n);
         sp->in_buffer_cur += n;
         sp->in_buffer_togo = (uint16_t)(sp->in_buffer_togo - n);
@@ -3645,7 +3971,9 @@ static void OJPEGReadSkip(OJPEGState *sp, uint16_t len)
     m = len;
     n = m;
     if (n > sp->in_buffer_togo)
+    {
         n = sp->in_buffer_togo;
+    }
     sp->in_buffer_cur += n;
     sp->in_buffer_togo = (uint16_t)(sp->in_buffer_togo - n);
     m = (uint16_t)(m - n);
@@ -3654,7 +3982,9 @@ static void OJPEGReadSkip(OJPEGState *sp, uint16_t len)
         assert(sp->in_buffer_togo == 0);
         n = m;
         if ((uint64_t)n > sp->in_buffer_file_togo)
+        {
             n = (uint16_t)sp->in_buffer_file_togo;
+        }
         sp->in_buffer_file_pos += n;
         sp->in_buffer_file_togo -= n;
         sp->in_buffer_file_pos_log = 0;
@@ -3744,7 +4074,9 @@ static int OJPEGWriteStream(TIFF *tif, void **mem, uint32_t *len)
                 break;
             case ososCompressed:
                 if (OJPEGWriteStreamCompressed(tif, mem, len) == 0)
+                {
                     return (0);
+                }
                 break;
             case ososRst:
                 OJPEGWriteStreamRst(tif, mem, len);
@@ -4025,7 +4357,9 @@ static int OJPEGWriteStreamCompressed(TIFF *tif, void **mem, uint32_t *len)
     if (sp->in_buffer_togo == 0)
     {
         if (OJPEGReadBufferFill(sp) == 0)
+        {
             return (0);
+        }
         assert(sp->in_buffer_togo > 0);
     }
     *len = sp->in_buffer_togo;
@@ -4037,9 +4371,13 @@ static int OJPEGWriteStreamCompressed(TIFF *tif, void **mem, uint32_t *len)
         {
             case osibsStrile:
                 if (sp->in_buffer_next_strile < sp->in_buffer_strile_count)
+                {
                     sp->out_state = ososRst;
+                }
                 else
+                {
                     sp->out_state = ososEoi;
+                }
                 break;
             case osibsEof:
                 sp->out_state = ososEoi;
@@ -4074,7 +4412,9 @@ static void OJPEGWriteStreamRst(TIFF *tif, void **mem, uint32_t *len)
     sp->out_buffer[1] = (uint8_t)(JPEG_MARKER_RST0 + sp->restart_index);
     sp->restart_index++;
     if (sp->restart_index == 8)
+    {
         sp->restart_index = 0;
+    }
     *len = 2;
     *mem = (void *)sp->out_buffer;
     sp->out_state = ososCompressed;
@@ -4107,7 +4447,9 @@ static int jpeg_create_decompress_encap(OJPEGState *sp,
                                         tiff_ojpeg_decompress_struct *cinfo)
 {
     if (SETJMP(sp->exit_jmpbuf))
+    {
         return 0;
+    }
     else
     {
         jpeg_create_decompress(cinfo);
@@ -4122,7 +4464,9 @@ static int jpeg_read_header_encap(OJPEGState *sp,
                                   uint8_t require_image)
 {
     if (SETJMP(sp->exit_jmpbuf))
+    {
         return 0;
+    }
     else
     {
         jpeg_read_header(cinfo, require_image);
@@ -4136,7 +4480,9 @@ static int jpeg_start_decompress_encap(OJPEGState *sp,
                                        tiff_ojpeg_decompress_struct *cinfo)
 {
     if (SETJMP(sp->exit_jmpbuf))
+    {
         return 0;
+    }
     else
     {
         jpeg_start_decompress(cinfo);
@@ -4151,7 +4497,9 @@ static int jpeg_read_scanlines_encap(OJPEGState *sp,
                                      void *scanlines, uint32_t max_lines)
 {
     if (SETJMP(sp->exit_jmpbuf))
+    {
         return 0;
+    }
     else
     {
         /* 0 when libjpeg has no more lines, e.g. when the file declares
@@ -4168,7 +4516,9 @@ static int jpeg_read_raw_data_encap(OJPEGState *sp,
                                     void *data, uint32_t max_lines)
 {
     if (SETJMP(sp->exit_jmpbuf))
+    {
         return 0;
+    }
     else
     {
         /* Same as jpeg_read_scanlines_encap(). */

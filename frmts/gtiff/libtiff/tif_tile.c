@@ -61,13 +61,21 @@ uint32_t _TIFFComputeTileExt(TIFF *tif, uint32_t x, uint32_t y, uint32_t z,
     bool overflow = false;
 
     if (td->td_imagedepth == 1)
+    {
         z = 0;
+    }
     if (dx == (uint32_t)-1)
+    {
         dx = td->td_imagewidth;
+    }
     if (dy == (uint32_t)-1)
+    {
         dy = td->td_imagelength;
+    }
     if (dz == (uint32_t)-1)
+    {
         dz = td->td_imagedepth;
+    }
     if (dx != 0 && dy != 0 && dz != 0)
     {
         uint32_t xpt = TIFFhowmany_32(td->td_imagewidth, dx);
@@ -79,13 +87,17 @@ uint32_t _TIFFComputeTileExt(TIFF *tif, uint32_t x, uint32_t y, uint32_t z,
         uint64_t tile64;
 
         if (overflow)
+        {
             goto overflowed;
+        }
         /* A product of two uint32_t values cannot overflow uint64_t. */
         tile64 = _TIFFAdd64Ext(tif, (uint64_t)xpt_ypt * (z / dz),
                                (uint64_t)xpt * (y / dy), module, &overflow);
         tile64 = _TIFFAdd64Ext(tif, tile64, x / dx, module, &overflow);
         if (overflow)
+        {
             goto overflowed;
+        }
         if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
         {
             if (s >= td->td_samplesperpixel)
@@ -101,13 +113,17 @@ uint32_t _TIFFComputeTileExt(TIFF *tif, uint32_t x, uint32_t y, uint32_t z,
         }
         tile = _TIFFCastUInt64ToUInt32Ext(tif, tile64, module, &overflow);
         if (overflow)
+        {
             goto overflowed;
+        }
     }
     return (tile);
 
 overflowed:
     if (pOverflowed != NULL)
+    {
         *pOverflowed = true;
+    }
     return (0);
 }
 
@@ -161,11 +177,17 @@ uint32_t TIFFNumberOfTiles(TIFF *tif)
     uint32_t ntiles;
 
     if (dx == (uint32_t)-1)
+    {
         dx = td->td_imagewidth;
+    }
     if (dy == (uint32_t)-1)
+    {
         dy = td->td_imagelength;
+    }
     if (dz == (uint32_t)-1)
+    {
         dz = td->td_imagedepth;
+    }
     ntiles =
         (dx == 0 || dy == 0 || dz == 0)
             ? 0
@@ -176,8 +198,10 @@ uint32_t TIFFNumberOfTiles(TIFF *tif)
                                   "TIFFNumberOfTiles"),
                   TIFFhowmany_32(td->td_imagedepth, dz), "TIFFNumberOfTiles");
     if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+    {
         ntiles = _TIFFMultiply32(tif, ntiles, td->td_samplesperpixel,
                                  "TIFFNumberOfTiles");
+    }
     return (ntiles);
 }
 
@@ -327,12 +351,20 @@ void _TIFFDefaultTileSize(TIFF *tif, uint32_t *tw, uint32_t *th)
 {
     (void)tif;
     if (*(int32_t *)tw < 1)
+    {
         *tw = 256;
+    }
     if (*(int32_t *)th < 1)
+    {
         *th = 256;
+    }
     /* roundup to a multiple of 16 per the spec */
     if (*tw & 0xf)
+    {
         *tw = TIFFroundup_32(*tw, 16);
+    }
     if (*th & 0xf)
+    {
         *th = TIFFroundup_32(*th, 16);
+    }
 }

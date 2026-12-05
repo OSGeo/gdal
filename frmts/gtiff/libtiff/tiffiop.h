@@ -3486,9 +3486,11 @@ extern "C"
         TIFFReadDirEntryErrIo = 3,
         /** @brief Value cannot be represented by the target integer type. */
         TIFFReadDirEntryErrRange = 4,
-        /** @brief Per-sample values differ where uniform values are required. */
+        /** @brief Per-sample values differ where uniform values are required.
+         */
         TIFFReadDirEntryErrPsdif = 5,
-        /** @brief Source or target array exceeds the configured sanity ceiling. */
+        /** @brief Source or target array exceeds the configured sanity ceiling.
+         */
         TIFFReadDirEntryErrSizesan = 6,
         /** @brief Allocation, policy, or large-request/file-size rejection. */
         TIFFReadDirEntryErrAlloc = 7,

@@ -351,7 +351,9 @@ int TIFFCheckpointDirectory(TIFF *tif)
     int rc;
     /* Setup the strips arrays, if they haven't already been. */
     if (tif->tif_dir.td_stripoffset_p == NULL)
+    {
         (void)TIFFSetupStrips(tif);
+    }
     rc = TIFFWriteDirectorySec(tif, TRUE, FALSE, NULL);
     (void)TIFFSetWriteOffset(tif, TIFFSeekFile(tif, 0, SEEK_END));
     return rc;
@@ -403,7 +405,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
 
     /* We don't need to do anything special if it hasn't been written. */
     if (tif->tif_diroff == 0)
+    {
         return TIFFWriteDirectory(tif);
+    }
 
     /*
      * Find and zero the pointer to this directory, so that TIFFLinkDirectory
@@ -455,7 +459,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     return (0);
                 }
                 if (tif->tif_flags & TIFF_SWAB)
+                {
                     TIFFSwabShort(&dircount);
+                }
                 (void)TIFFSeekFile(tif, nextdir + 2 + dircount * 12U, SEEK_SET);
                 if (!ReadOK(tif, &nextnextdir, 4))
                 {
@@ -463,7 +469,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     return (0);
                 }
                 if (tif->tif_flags & TIFF_SWAB)
+                {
                     TIFFSwabLong(&nextnextdir);
+                }
                 if (nextnextdir == tif->tif_diroff)
                 {
                     uint32_t m;
@@ -525,7 +533,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     return (0);
                 }
                 if (tif->tif_flags & TIFF_SWAB)
+                {
                     TIFFSwabLong8(&dircount64);
+                }
                 if (dircount64 > 0xFFFF)
                 {
                     TIFFErrorExtR(tif, module,
@@ -541,7 +551,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     return (0);
                 }
                 if (tif->tif_flags & TIFF_SWAB)
+                {
                     TIFFSwabLong8(&nextnextdir);
+                }
                 if (nextnextdir == tif->tif_diroff)
                 {
                     uint64_t m;
@@ -627,7 +639,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     void *dirmem;
     uint32_t m;
     if (tif->tif_mode == O_RDONLY)
+    {
         return (1);
+    }
 
     _TIFFFillStriles(tif);
 
@@ -695,7 +709,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
          * The second loop writes IFD entries to the file. */
         ndir = 0;
         if (dir == NULL)
+        {
             tif->tif_dir.td_dirdatasize_write = 0;
+        }
         if (isimage)
         {
             /*-- Step 1: Process named tags for an image with FIELD bits
@@ -705,142 +721,186 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                 if (!TIFFWriteDirectoryTagShortLong(tif, &ndir, dir,
                                                     TIFFTAG_IMAGEWIDTH,
                                                     tif->tif_dir.td_imagewidth))
+                {
                     goto bad;
+                }
                 if (!TIFFWriteDirectoryTagShortLong(
                         tif, &ndir, dir, TIFFTAG_IMAGELENGTH,
                         tif->tif_dir.td_imagelength))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_TILEDIMENSIONS))
             {
                 if (!TIFFWriteDirectoryTagShortLong(tif, &ndir, dir,
                                                     TIFFTAG_TILEWIDTH,
                                                     tif->tif_dir.td_tilewidth))
+                {
                     goto bad;
+                }
                 if (!TIFFWriteDirectoryTagShortLong(tif, &ndir, dir,
                                                     TIFFTAG_TILELENGTH,
                                                     tif->tif_dir.td_tilelength))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_RESOLUTION))
             {
                 if (!TIFFWriteDirectoryTagRational(
                         tif, &ndir, dir, TIFFTAG_XRESOLUTION,
                         (double)tif->tif_dir.td_xresolution))
+                {
                     goto bad;
+                }
                 if (!TIFFWriteDirectoryTagRational(
                         tif, &ndir, dir, TIFFTAG_YRESOLUTION,
                         (double)tif->tif_dir.td_yresolution))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_POSITION))
             {
                 if (!TIFFWriteDirectoryTagRational(
                         tif, &ndir, dir, TIFFTAG_XPOSITION,
                         (double)tif->tif_dir.td_xposition))
+                {
                     goto bad;
+                }
                 if (!TIFFWriteDirectoryTagRational(
                         tif, &ndir, dir, TIFFTAG_YPOSITION,
                         (double)tif->tif_dir.td_yposition))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_SUBFILETYPE))
             {
                 if (!TIFFWriteDirectoryTagLong(tif, &ndir, dir,
                                                TIFFTAG_SUBFILETYPE,
                                                tif->tif_dir.td_subfiletype))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_BITSPERSAMPLE))
             {
                 if (!TIFFWriteDirectoryTagShortPerSample(
                         tif, &ndir, dir, TIFFTAG_BITSPERSAMPLE,
                         tif->tif_dir.td_bitspersample))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_COMPRESSION))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_COMPRESSION,
                                                 tif->tif_dir.td_compression))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_PHOTOMETRIC))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_PHOTOMETRIC,
                                                 tif->tif_dir.td_photometric))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_THRESHHOLDING))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_THRESHHOLDING,
                                                 tif->tif_dir.td_threshholding))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_FILLORDER))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_FILLORDER,
                                                 tif->tif_dir.td_fillorder))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_ORIENTATION))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_ORIENTATION,
                                                 tif->tif_dir.td_orientation))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_SAMPLESPERPIXEL))
             {
                 if (!TIFFWriteDirectoryTagShort(
                         tif, &ndir, dir, TIFFTAG_SAMPLESPERPIXEL,
                         tif->tif_dir.td_samplesperpixel))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_ROWSPERSTRIP))
             {
                 if (!TIFFWriteDirectoryTagShortLong(
                         tif, &ndir, dir, TIFFTAG_ROWSPERSTRIP,
                         tif->tif_dir.td_rowsperstrip))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_MINSAMPLEVALUE))
             {
                 if (!TIFFWriteDirectoryTagShortPerSample(
                         tif, &ndir, dir, TIFFTAG_MINSAMPLEVALUE,
                         tif->tif_dir.td_minsamplevalue))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_MAXSAMPLEVALUE))
             {
                 if (!TIFFWriteDirectoryTagShortPerSample(
                         tif, &ndir, dir, TIFFTAG_MAXSAMPLEVALUE,
                         tif->tif_dir.td_maxsamplevalue))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_PLANARCONFIG))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_PLANARCONFIG,
                                                 tif->tif_dir.td_planarconfig))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_RESOLUTIONUNIT))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_RESOLUTIONUNIT,
                                                 tif->tif_dir.td_resolutionunit))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_PAGENUMBER))
             {
                 if (!TIFFWriteDirectoryTagShortArray(
                         tif, &ndir, dir, TIFFTAG_PAGENUMBER, 2,
                         &tif->tif_dir.td_pagenumber[0]))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_STRIPBYTECOUNTS))
             {
@@ -858,7 +918,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                             tif, &ndir, dir, TIFFTAG_STRIPBYTECOUNTS,
                             tif->tif_dir.td_nstrips,
                             tif->tif_dir.td_stripbytecount_p))
+                    {
                         goto bad;
+                    }
                 }
                 else
                 {
@@ -866,7 +928,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                             tif, &ndir, dir, TIFFTAG_TILEBYTECOUNTS,
                             tif->tif_dir.td_nstrips,
                             tif->tif_dir.td_stripbytecount_p))
+                    {
                         goto bad;
+                    }
                 }
             }
             if (TIFFFieldSet(tif, FIELD_STRIPOFFSETS))
@@ -897,7 +961,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                             tif, &ndir, dir, TIFFTAG_STRIPOFFSETS,
                             tif->tif_dir.td_nstrips,
                             tif->tif_dir.td_stripoffset_p))
+                    {
                         goto bad;
+                    }
                 }
                 else
                 {
@@ -905,13 +971,17 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                             tif, &ndir, dir, TIFFTAG_TILEOFFSETS,
                             tif->tif_dir.td_nstrips,
                             tif->tif_dir.td_stripoffset_p))
+                    {
                         goto bad;
+                    }
                 }
             }
             if (TIFFFieldSet(tif, FIELD_COLORMAP))
             {
                 if (!TIFFWriteDirectoryTagColormap(tif, &ndir, dir))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_EXTRASAMPLES))
             {
@@ -922,7 +992,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     TIFFGetFieldDefaulted(tif, TIFFTAG_EXTRASAMPLES, &na, &nb);
                     if (!TIFFWriteDirectoryTagShortArray(
                             tif, &ndir, dir, TIFFTAG_EXTRASAMPLES, na, nb))
+                    {
                         goto bad;
+                    }
                 }
             }
             if (TIFFFieldSet(tif, FIELD_SAMPLEFORMAT))
@@ -930,7 +1002,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                 if (!TIFFWriteDirectoryTagShortPerSample(
                         tif, &ndir, dir, TIFFTAG_SAMPLEFORMAT,
                         tif->tif_dir.td_sampleformat))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_SMINSAMPLEVALUE))
             {
@@ -938,7 +1012,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         tif, &ndir, dir, TIFFTAG_SMINSAMPLEVALUE,
                         tif->tif_dir.td_samplesperpixel,
                         tif->tif_dir.td_sminsamplevalue))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_SMAXSAMPLEVALUE))
             {
@@ -946,54 +1022,70 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         tif, &ndir, dir, TIFFTAG_SMAXSAMPLEVALUE,
                         tif->tif_dir.td_samplesperpixel,
                         tif->tif_dir.td_smaxsamplevalue))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_IMAGEDEPTH))
             {
                 if (!TIFFWriteDirectoryTagLong(tif, &ndir, dir,
                                                TIFFTAG_IMAGEDEPTH,
                                                tif->tif_dir.td_imagedepth))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_TILEDEPTH))
             {
                 if (!TIFFWriteDirectoryTagLong(tif, &ndir, dir,
                                                TIFFTAG_TILEDEPTH,
                                                tif->tif_dir.td_tiledepth))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_HALFTONEHINTS))
             {
                 if (!TIFFWriteDirectoryTagShortArray(
                         tif, &ndir, dir, TIFFTAG_HALFTONEHINTS, 2,
                         &tif->tif_dir.td_halftonehints[0]))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_YCBCRSUBSAMPLING))
             {
                 if (!TIFFWriteDirectoryTagShortArray(
                         tif, &ndir, dir, TIFFTAG_YCBCRSUBSAMPLING, 2,
                         &tif->tif_dir.td_ycbcrsubsampling[0]))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_YCBCRPOSITIONING))
             {
                 if (!TIFFWriteDirectoryTagShort(
                         tif, &ndir, dir, TIFFTAG_YCBCRPOSITIONING,
                         tif->tif_dir.td_ycbcrpositioning))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_REFBLACKWHITE))
             {
                 if (!TIFFWriteDirectoryTagRationalArray(
                         tif, &ndir, dir, TIFFTAG_REFERENCEBLACKWHITE, 6,
                         tif->tif_dir.td_refblackwhite))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_TRANSFERFUNCTION))
             {
                 if (!TIFFWriteDirectoryTagTransferfunction(tif, &ndir, dir))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_INKNAMES))
             {
@@ -1001,19 +1093,25 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         tif, &ndir, dir, TIFFTAG_INKNAMES,
                         (uint32_t)tif->tif_dir.td_inknameslen,
                         tif->tif_dir.td_inknames))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_NUMBEROFINKS))
             {
                 if (!TIFFWriteDirectoryTagShort(tif, &ndir, dir,
                                                 TIFFTAG_NUMBEROFINKS,
                                                 tif->tif_dir.td_numberofinks))
+                {
                     goto bad;
+                }
             }
             if (TIFFFieldSet(tif, FIELD_SUBIFD))
             {
                 if (!TIFFWriteDirectoryTagSubifd(tif, &ndir, dir))
+                {
                     goto bad;
+                }
             }
             /*-- Step 2: Process named tags for an image with FIELD bits
                          added by a codec.
@@ -1043,12 +1141,16 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 assert(o->field_readcount == TIFF_VARIABLE);
                                 assert(o->field_passcount == 0);
                                 if (!TIFFGetField(tif, o->field_tag, &pb))
+                                {
                                     break;
+                                }
                                 pa = (uint32_t)(strlen(pb) + 1);
                                 if (!TIFFWriteDirectoryTagAscii(
                                         tif, &ndir, dir, (uint16_t)o->field_tag,
                                         pa, pb))
+                                {
                                     goto bad;
+                                }
                             }
                             break;
                             case TIFF_SETGET_UINT16:
@@ -1058,11 +1160,15 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 assert(o->field_readcount == 1);
                                 assert(o->field_passcount == 0);
                                 if (!TIFFGetField(tif, o->field_tag, &p))
+                                {
                                     break;
+                                }
                                 if (!TIFFWriteDirectoryTagShort(
                                         tif, &ndir, dir, (uint16_t)o->field_tag,
                                         p))
+                                {
                                     goto bad;
+                                }
                             }
                             break;
                             case TIFF_SETGET_UINT32:
@@ -1072,11 +1178,15 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 assert(o->field_readcount == 1);
                                 assert(o->field_passcount == 0);
                                 if (!TIFFGetField(tif, o->field_tag, &p))
+                                {
                                     break;
+                                }
                                 if (!TIFFWriteDirectoryTagLong(
                                         tif, &ndir, dir, (uint16_t)o->field_tag,
                                         p))
+                                {
                                     goto bad;
+                                }
                             }
                             break;
                             case TIFF_SETGET_C32_UINT8:
@@ -1087,11 +1197,15 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 assert(o->field_readcount == TIFF_VARIABLE2);
                                 assert(o->field_passcount == 1);
                                 if (!TIFFGetField(tif, o->field_tag, &pa, &pb))
+                                {
                                     break;
+                                }
                                 if (!TIFFWriteDirectoryTagUndefinedArray(
                                         tif, &ndir, dir, (uint16_t)o->field_tag,
                                         pa, (uint8_t *)pb))
+                                {
                                     goto bad;
+                                }
                             }
                             break;
                             case TIFF_SETGET_UNDEFINED:
@@ -1167,61 +1281,81 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     if (!TIFFWriteDirectoryTagAscii(
                             tif, &ndir, dir, tag, count,
                             (char *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_UNDEFINED:
                     if (!TIFFWriteDirectoryTagUndefinedArray(
                             tif, &ndir, dir, tag, count,
                             (uint8_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_BYTE:
                     if (!TIFFWriteDirectoryTagByteArray(
                             tif, &ndir, dir, tag, count,
                             (uint8_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_SBYTE:
                     if (!TIFFWriteDirectoryTagSbyteArray(
                             tif, &ndir, dir, tag, count,
                             (int8_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_SHORT:
                     if (!TIFFWriteDirectoryTagShortArray(
                             tif, &ndir, dir, tag, count,
                             (uint16_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_SSHORT:
                     if (!TIFFWriteDirectoryTagSshortArray(
                             tif, &ndir, dir, tag, count,
                             (int16_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_LONG:
                     if (!TIFFWriteDirectoryTagLongArray(
                             tif, &ndir, dir, tag, count,
                             (uint32_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_SLONG:
                     if (!TIFFWriteDirectoryTagSlongArray(
                             tif, &ndir, dir, tag, count,
                             (int32_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_LONG8:
                     if (!TIFFWriteDirectoryTagLong8Array(
                             tif, &ndir, dir, tag, count,
                             (uint64_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_SLONG8:
                     if (!TIFFWriteDirectoryTagSlong8Array(
                             tif, &ndir, dir, tag, count,
                             (int64_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_RATIONAL:
                 {
@@ -1237,7 +1371,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 tif, &ndir, dir, tag, count,
                                 (double *)tif->tif_dir.td_customValues[m]
                                     .value))
+                        {
                             goto bad;
+                        }
                     }
                     else
                     {
@@ -1245,7 +1381,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         if (!TIFFWriteDirectoryTagRationalArray(
                                 tif, &ndir, dir, tag, count,
                                 (float *)tif->tif_dir.td_customValues[m].value))
+                        {
                             goto bad;
+                        }
                         /*-- ToDo: After Testing, this should be removed and
                          * tv_size==4 should be set as default. */
                         if (tv_size != 4)
@@ -1273,7 +1411,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                 tif, &ndir, dir, tag, count,
                                 (double *)tif->tif_dir.td_customValues[m]
                                     .value))
+                        {
                             goto bad;
+                        }
                     }
                     else
                     {
@@ -1281,7 +1421,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         if (!TIFFWriteDirectoryTagSrationalArray(
                                 tif, &ndir, dir, tag, count,
                                 (float *)tif->tif_dir.td_customValues[m].value))
+                        {
                             goto bad;
+                        }
                         /*-- ToDo: After Testing, this should be removed and
                          * tv_size==4 should be set as default. */
                         if (tv_size != 4)
@@ -1299,25 +1441,33 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     if (!TIFFWriteDirectoryTagFloatArray(
                             tif, &ndir, dir, tag, count,
                             (float *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_DOUBLE:
                     if (!TIFFWriteDirectoryTagDoubleArray(
                             tif, &ndir, dir, tag, count,
                             (double *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_IFD:
                     if (!TIFFWriteDirectoryTagIfdArray(
                             tif, &ndir, dir, tag, count,
                             (uint32_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_IFD8:
                     if (!TIFFWriteDirectoryTagIfdIfd8Array(
                             tif, &ndir, dir, tag, count,
                             (uint64_t *)tif->tif_dir.td_customValues[m].value))
+                    {
                         goto bad;
+                    }
                     break;
                 case TIFF_NOTYPE:
                 default:
@@ -1333,14 +1483,20 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         }
         /* "break" if IFD has been written above in second pass.*/
         if (dir != NULL)
+        {
             break;
+        }
 
         /* Evaluate IFD data size: Finally, add the size of the IFD tag entries
          * themselves. */
         if (!(tif->tif_flags & TIFF_BIGTIFF))
+        {
             tif->tif_dir.td_dirdatasize_write += 2 + ndir * 12 + 4;
+        }
         else
+        {
             tif->tif_dir.td_dirdatasize_write += 8 + ndir * 20 + 8;
+        }
 
         /* Setup a new directory within first pass. */
         dir = (TIFFDirEntry *)_TIFFCheckMalloc(tif, ndir, sizeof(TIFFDirEntry),
@@ -1363,7 +1519,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             if (tif->tif_diroff == 0)
             {
                 if (!TIFFLinkDirectory(tif))
+                {
                     goto bad;
+                }
             }
             else if (tif->tif_dir.td_dirdatasize_write >
                      tif->tif_dir.td_dirdatasize_read)
@@ -1374,7 +1532,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     dir = NULL;
                 }
                 if (!TIFFRewriteDirectorySec(tif, isimage, imagedone, pdiroff))
+                {
                     goto bad;
+                }
                 return (1);
             }
         }
@@ -1402,18 +1562,26 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         }
         /* Return IFD offset */
         if (pdiroff != NULL)
+        {
             *pdiroff = tif->tif_diroff;
+        }
         if (!(tif->tif_flags & TIFF_BIGTIFF))
+        {
             dirsize = 2 + ndir * 12 + 4;
+        }
         else
+        {
             dirsize = 8 + ndir * 20 + 8;
+        }
         /* Append IFD data stright after the IFD tag entries.
          * Data that does not fit into an IFD tag entry is written to the file
          * in the second pass of the while loop. That offset is stored in "dir".
          */
         tif->tif_dataoff = tif->tif_diroff + dirsize;
         if (!(tif->tif_flags & TIFF_BIGTIFF))
+        {
             tif->tif_dataoff = (uint32_t)tif->tif_dataoff;
+        }
         if ((tif->tif_dataoff < tif->tif_diroff) ||
             (tif->tif_dataoff < (uint64_t)dirsize))
         {
@@ -1421,7 +1589,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             goto bad;
         }
         if (tif->tif_dataoff & 1)
+        {
             tif->tif_dataoff++;
+        }
     } /* while() */
     if (isimage)
     {
@@ -1440,12 +1610,18 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     goto bad;
                 }
                 if (nb->tdir_tag == TIFFTAG_SUBIFD)
+                {
                     break;
+                }
             }
             if (!(tif->tif_flags & TIFF_BIGTIFF))
+            {
                 tif->tif_subifdoff = tif->tif_diroff + 2 + na * 12 + 8;
+            }
             else
+            {
                 tif->tif_subifdoff = tif->tif_diroff + 8 + na * 20 + 12;
+            }
         }
     }
     /* Copy/swab IFD entries from "dir" into "dirmem",
@@ -1464,23 +1640,31 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         n = (uint8_t *)dirmem;
         *(uint16_t *)n = (uint16_t)ndir;
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabShort((uint16_t *)n);
+        }
         n += 2;
         o = dir;
         for (m = 0; m < ndir; m++)
         {
             *(uint16_t *)n = o->tdir_tag;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort((uint16_t *)n);
+            }
             n += 2;
             *(uint16_t *)n = o->tdir_type;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort((uint16_t *)n);
+            }
             n += 2;
             nTmp = (uint32_t)o->tdir_count;
             _TIFFmemcpy(n, &nTmp, 4);
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong((uint32_t *)n);
+            }
             n += 4;
             /* This is correct. The data has been */
             /* swabbed previously in TIFFWriteDirectoryTagData */
@@ -1490,7 +1674,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         }
         nTmp = (uint32_t)tif->tif_nextdiroff;
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&nTmp);
+        }
         _TIFFmemcpy(n, &nTmp, 4);
     }
     else
@@ -1500,22 +1686,30 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         n = (uint8_t *)dirmem;
         *(uint64_t *)n = ndir;
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8((uint64_t *)n);
+        }
         n += 8;
         o = dir;
         for (m = 0; m < ndir; m++)
         {
             *(uint16_t *)n = o->tdir_tag;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort((uint16_t *)n);
+            }
             n += 2;
             *(uint16_t *)n = o->tdir_type;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort((uint16_t *)n);
+            }
             n += 2;
             _TIFFmemcpy(n, &o->tdir_count, 8);
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong8((uint64_t *)n);
+            }
             n += 8;
             _TIFFmemcpy(n, &o->tdir_offset, 8);
             n += 8;
@@ -1523,7 +1717,9 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         }
         _TIFFmemcpy(n, &tif->tif_nextdiroff, 8);
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8((uint64_t *)n);
+        }
     }
     _TIFFfreeExt(tif, dir);
     dir = NULL;
@@ -1585,13 +1781,17 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     if (isimage && !tif->tif_dir.td_iswrittentofile &&
         !((tif->tif_flags & TIFF_INSUBIFD) &&
           !(TIFFFieldSet(tif, FIELD_SUBIFD))))
+    {
         tif->tif_curdircount++;
+    }
 
     tif->tif_dir.td_iswrittentofile = TRUE;
 
     /* Reset SubIFD writing stage after last SubIFD has been written. */
     if (imagedone && (tif->tif_flags & TIFF_INSUBIFD) && tif->tif_nsubifd == 0)
+    {
         tif->tif_flags &= ~TIFF_INSUBIFD;
+    }
 
     /* Add or update this directory to the IFD list. */
     if (!_TIFFCheckDirNumberAndOffset(tif, tif->tif_curdir, tif->tif_diroff))
@@ -1619,9 +1819,13 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     return (1);
 bad:
     if (dir != NULL)
+    {
         _TIFFfreeExt(tif, dir);
+    }
     if (dirmem != NULL)
+    {
         _TIFFfreeExt(tif, dirmem);
+    }
     return (0);
 }
 
@@ -1639,9 +1843,13 @@ bad:
 static int8_t TIFFClampDoubleToInt8(double val)
 {
     if (val > 127)
+    {
         return 127;
+    }
     if (val < -128 || isnan(val))
+    {
         return -128;
+    }
     return (int8_t)val;
 }
 
@@ -1659,9 +1867,13 @@ static int8_t TIFFClampDoubleToInt8(double val)
 static int16_t TIFFClampDoubleToInt16(double val)
 {
     if (val > 32767)
+    {
         return 32767;
+    }
     if (val < -32768 || isnan(val))
+    {
         return -32768;
+    }
     return (int16_t)val;
 }
 
@@ -1679,9 +1891,13 @@ static int16_t TIFFClampDoubleToInt16(double val)
 static int32_t TIFFClampDoubleToInt32(double val)
 {
     if (val > 0x7FFFFFFF)
+    {
         return 0x7FFFFFFF;
+    }
     if (val < -0x7FFFFFFF - 1 || isnan(val))
+    {
         return -0x7FFFFFFF - 1;
+    }
     return (int32_t)val;
 }
 
@@ -1699,9 +1915,13 @@ static int32_t TIFFClampDoubleToInt32(double val)
 static uint8_t TIFFClampDoubleToUInt8(double val)
 {
     if (val < 0)
+    {
         return 0;
+    }
     if (val > 255 || isnan(val))
+    {
         return 255;
+    }
     return (uint8_t)val;
 }
 
@@ -1719,9 +1939,13 @@ static uint8_t TIFFClampDoubleToUInt8(double val)
 static uint16_t TIFFClampDoubleToUInt16(double val)
 {
     if (val < 0)
+    {
         return 0;
+    }
     if (val > 65535 || isnan(val))
+    {
         return 65535;
+    }
     return (uint16_t)val;
 }
 
@@ -1739,9 +1963,13 @@ static uint16_t TIFFClampDoubleToUInt16(double val)
 static uint32_t TIFFClampDoubleToUInt32(double val)
 {
     if (val < 0)
+    {
         return 0;
+    }
     if (val > 0xFFFFFFFFU || isnan(val))
+    {
         return 0xFFFFFFFFU;
+    }
     return (uint32_t)val;
 }
 
@@ -1796,7 +2024,9 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
             if (tif->tif_dir.td_bitspersample <= 32)
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((float *)conv)[i] = _TIFFClampDoubleToFloat(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagFloatArray(tif, ndir, dir, tag, count,
                                                      (float *)conv);
             }
@@ -1810,21 +2040,27 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
             if (tif->tif_dir.td_bitspersample <= 8)
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((int8_t *)conv)[i] = TIFFClampDoubleToInt8(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagSbyteArray(tif, ndir, dir, tag, count,
                                                      (int8_t *)conv);
             }
             else if (tif->tif_dir.td_bitspersample <= 16)
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((int16_t *)conv)[i] = TIFFClampDoubleToInt16(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagSshortArray(tif, ndir, dir, tag,
                                                       count, (int16_t *)conv);
             }
             else
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((int32_t *)conv)[i] = TIFFClampDoubleToInt32(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagSlongArray(tif, ndir, dir, tag, count,
                                                      (int32_t *)conv);
             }
@@ -1833,21 +2069,27 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
             if (tif->tif_dir.td_bitspersample <= 8)
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((uint8_t *)conv)[i] = TIFFClampDoubleToUInt8(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagByteArray(tif, ndir, dir, tag, count,
                                                     (uint8_t *)conv);
             }
             else if (tif->tif_dir.td_bitspersample <= 16)
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((uint16_t *)conv)[i] = TIFFClampDoubleToUInt16(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagShortArray(tif, ndir, dir, tag, count,
                                                      (uint16_t *)conv);
             }
             else
             {
                 for (i = 0; i < count; ++i)
+                {
                     ((uint32_t *)conv)[i] = TIFFClampDoubleToUInt32(value[i]);
+                }
                 ok = TIFFWriteDirectoryTagLongArray(tif, ndir, dir, tag, count,
                                                     (uint32_t *)conv);
             }
@@ -2083,7 +2325,9 @@ static int TIFFWriteDirectoryTagShortPerSample(TIFF *tif, uint32_t *ndir,
         return (0);
     }
     for (na = m, nb = 0; nb < tif->tif_dir.td_samplesperpixel; na++, nb++)
+    {
         *na = value;
+    }
     o = TIFFWriteDirectoryTagCheckedShortArray(
         tif, ndir, dir, tag, tif->tif_dir.td_samplesperpixel, m);
     _TIFFfreeExt(tif, m);
@@ -2258,8 +2502,10 @@ static int TIFFWriteDirectoryTagLong8Array(TIFF *tif, uint32_t *ndir,
 
     /* We always write Long8 for BigTIFF, no checking needed. */
     if (tif->tif_flags & TIFF_BIGTIFF)
+    {
         return (TIFFWriteDirectoryTagCheckedLong8Array(tif, ndir, dir, tag,
                                                        count, value));
+    }
 
     /*
     ** For classic tiff we want to verify everything is in range for long
@@ -2338,8 +2584,10 @@ static int TIFFWriteDirectoryTagSlong8Array(TIFF *tif, uint32_t *ndir,
 
     /* We always write SLong8 for BigTIFF, no checking needed. */
     if (tif->tif_flags & TIFF_BIGTIFF)
+    {
         return (TIFFWriteDirectoryTagCheckedSlong8Array(tif, ndir, dir, tag,
                                                         count, value));
+    }
 
     /*
     ** For classic tiff we want to verify everything is in range for signed-long
@@ -2675,10 +2923,14 @@ static int TIFFWriteDirectoryTagShortLong(TIFF *tif, uint32_t *ndir,
                                           uint32_t value)
 {
     if (value <= 0xFFFF)
+    {
         return (TIFFWriteDirectoryTagCheckedShort(tif, ndir, dir, tag,
                                                   (uint16_t)value));
+    }
     else
+    {
         return (TIFFWriteDirectoryTagCheckedLong(tif, ndir, dir, tag, value));
+    }
 }
 
 /**
@@ -2973,8 +3225,10 @@ static int TIFFWriteDirectoryTagIfdIfd8Array(TIFF *tif, uint32_t *ndir,
 
     /* We always write IFD8 for BigTIFF, no checking needed. */
     if (tif->tif_flags & TIFF_BIGTIFF)
+    {
         return TIFFWriteDirectoryTagCheckedIfd8Array(tif, ndir, dir, tag, count,
                                                      value);
+    }
 
     /*
     ** For classic tiff we want to verify everything is in range for IFD
@@ -3036,7 +3290,9 @@ static void EvaluateIFDdatasizeWrite(TIFF *tif, uint32_t count,
         /* LibTIFF increments write address to an even offset, thus datalength
          * written is also incremented. */
         if (datalength & 1)
+        {
             datalength++;
+        }
         tif->tif_dir.td_dirdatasize_write += datalength;
     }
     (*ndir)++;
@@ -3088,13 +3344,17 @@ static int TIFFWriteDirectoryTagColormap(TIFF *tif, uint32_t *ndir,
     }
     count64 = _TIFFMultiply64(tif, 3U, m, module);
     if (count64 == 0)
+    {
         return (0);
+    }
     count = _TIFFCastUInt64ToUInt32(tif, count64, module);
     total_values = _TIFFCastUInt64ToSSize(tif, count64, module);
     plane_bytes = _TIFFCastUInt64ToSSize(
         tif, _TIFFMultiply64(tif, m, sizeof(uint16_t), module), module);
     if (count == 0 || total_values == 0 || plane_bytes == 0)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, sizeof(uint16_t), ndir);
@@ -3170,7 +3430,9 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
     plane_bytes = _TIFFCastUInt64ToSSize(
         tif, _TIFFMultiply64(tif, m, sizeof(uint16_t), module), module);
     if (plane_bytes == 0)
+    {
         return (0);
+    }
     /* clang-format off */
     n = (tif->tif_dir.td_samplesperpixel - tif->tif_dir.td_extrasamples) > 1 ? 3 : 1;
     /* clang-format on */
@@ -3198,15 +3460,21 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
                          tif->tif_dir.td_transferfunction[2], plane_bytes) &&
             !_TIFFmemcmp(tif->tif_dir.td_transferfunction[0],
                          tif->tif_dir.td_transferfunction[1], plane_bytes))
+        {
             n = 1;
+        }
     }
     count64 = _TIFFMultiply64(tif, n, m, module);
     if (count64 == 0)
+    {
         return (0);
+    }
     count = _TIFFCastUInt64ToUInt32(tif, count64, module);
     total_values = _TIFFCastUInt64ToSSize(tif, count64, module);
     if (count == 0 || total_values == 0)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 2, ndir);
@@ -3222,10 +3490,14 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
     }
     _TIFFmemcpy(&o[0], tif->tif_dir.td_transferfunction[0], plane_bytes);
     if (n > 1)
+    {
         _TIFFmemcpy(&o[m], tif->tif_dir.td_transferfunction[1], plane_bytes);
+    }
     if (n > 2)
+    {
         _TIFFmemcpy(&o[2 * m], tif->tif_dir.td_transferfunction[2],
                     plane_bytes);
+    }
     p = TIFFWriteDirectoryTagCheckedShortArray(
         tif, ndir, dir, TIFFTAG_TRANSFERFUNCTION, count, o);
     _TIFFfreeExt(tif, o);
@@ -3267,7 +3539,9 @@ static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
     uint64_t m;
     int n;
     if (tif->tif_dir.td_nsubifd == 0)
+    {
         return (1);
+    }
     m = tif->tif_dataoff;
     if (!(tif->tif_flags & TIFF_BIGTIFF))
     {
@@ -3303,17 +3577,23 @@ static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
         _TIFFfreeExt(tif, o);
     }
     else
+    {
         n = TIFFWriteDirectoryTagCheckedIfd8Array(
             tif, ndir, dir, TIFFTAG_SUBIFD, tif->tif_dir.td_nsubifd,
             tif->tif_dir.td_subifd);
+    }
 
     if (dir == NULL)
+    {
         /* Just have evaluated IFD data size and incremented ndir
          * above in sub-functions. */
         return (n);
+    }
 
     if (!n)
+    {
         return (0);
+    }
     /*
      * Total hack: if this directory includes a SubIFD
      * tag then force the next <n> directories to be
@@ -3325,9 +3605,13 @@ static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
     tif->tif_flags |= TIFF_INSUBIFD;
     tif->tif_nsubifd = tif->tif_dir.td_nsubifd;
     if (tif->tif_dir.td_nsubifd == 1)
+    {
         tif->tif_subifdoff = 0;
+    }
     else
+    {
         tif->tif_subifdoff = m;
+    }
     return (1);
 }
 
@@ -3510,7 +3794,9 @@ static int TIFFWriteDirectoryTagCheckedShort(TIFF *tif, uint32_t *ndir,
     }
     m = value;
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabShort(&m);
+    }
     return (
         TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SHORT, 1, 2, &m));
 }
@@ -3560,7 +3846,9 @@ static int TIFFWriteDirectoryTagCheckedShortArray(TIFF *tif, uint32_t *ndir,
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfShort(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SHORT, count,
                                       count * 2, value));
 }
@@ -3609,7 +3897,9 @@ static int TIFFWriteDirectoryTagCheckedSshortArray(TIFF *tif, uint32_t *ndir,
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfShort((uint16_t *)value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SSHORT, count,
                                       count * 2, value));
 }
@@ -3645,7 +3935,9 @@ static int TIFFWriteDirectoryTagCheckedLong(TIFF *tif, uint32_t *ndir,
     }
     m = value;
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabLong(&m);
+    }
     return (
         TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_LONG, 1, 4, &m));
 }
@@ -3680,14 +3972,18 @@ static int TIFFWriteDirectoryTagCheckedLongArray(TIFF *tif, uint32_t *ndir,
                                                  uint32_t *value)
 {
     if (count > UINT32_MAX / 4)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 4, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_LONG, count,
                                       count * 4, value));
 }
@@ -3722,14 +4018,18 @@ static int TIFFWriteDirectoryTagCheckedSlongArray(TIFF *tif, uint32_t *ndir,
                                                   int32_t *value)
 {
     if (count > UINT32_MAX / 4)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 4, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong((uint32_t *)value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SLONG, count,
                                       count * 4, value));
 }
@@ -3773,14 +4073,18 @@ static int TIFFWriteDirectoryTagCheckedLong8Array(TIFF *tif, uint32_t *ndir,
         return (0);
     }
     if (count > UINT32_MAX / 8)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 8, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong8(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_LONG8, count,
                                       count * 8, value));
 }
@@ -3824,14 +4128,18 @@ static int TIFFWriteDirectoryTagCheckedSlong8Array(TIFF *tif, uint32_t *ndir,
         return (0);
     }
     if (count > UINT32_MAX / 8)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 8, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong8((uint64_t *)value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SLONG8, count,
                                       count * 8, value));
 }
@@ -3956,7 +4264,9 @@ static int TIFFWriteDirectoryTagCheckedRationalArray(TIFF *tif, uint32_t *ndir,
         DoubleToRational((double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong(m, count * 2);
+    }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_RATIONAL, count,
                                   count * 8, &m[0]);
     _TIFFfreeExt(tif, m);
@@ -4026,7 +4336,9 @@ static int TIFFWriteDirectoryTagCheckedSrationalArray(TIFF *tif, uint32_t *ndir,
         DoubleToSrational((double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong((uint32_t *)m, count * 2);
+    }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SRATIONAL, count,
                                   count * 8, &m[0]);
     _TIFFfreeExt(tif, m);
@@ -4097,7 +4409,9 @@ TIFFWriteDirectoryTagCheckedRationalDoubleArray(TIFF *tif, uint32_t *ndir,
         DoubleToRational((double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong(m, count * 2);
+    }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_RATIONAL, count,
                                   count * 8, &m[0]);
     _TIFFfreeExt(tif, m);
@@ -4166,7 +4480,9 @@ static int TIFFWriteDirectoryTagCheckedSrationalDoubleArray(
         DoubleToSrational((double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong((uint32_t *)m, count * 2);
+    }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SRATIONAL, count,
                                   count * 8, &m[0]);
     _TIFFfreeExt(tif, m);
@@ -4317,10 +4633,14 @@ static void ToRationalEuclideanGCD(double value, int blnUseSignedRange,
         {
             aux = (maxDenom - denomSum[0]) / denomSum[1];
             if (aux * 2 >= val || denomSum[1] >= maxDenom)
+            {
                 i = (MAX_ITERATIONS +
                      1); /* exit but execute rest of for-loop */
+            }
             else
+            {
                 break;
+            }
         }
         /* calculate next numerator to numSum2 and save previous one to numSum0;
          * numSum1 just copy of numSum2. */
@@ -4574,7 +4894,9 @@ static int TIFFWriteDirectoryTagCheckedFloatArray(TIFF *tif, uint32_t *ndir,
 {
     assert(sizeof(float) == 4);
     if (count > UINT32_MAX / 4)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 4, ndir);
@@ -4582,7 +4904,9 @@ static int TIFFWriteDirectoryTagCheckedFloatArray(TIFF *tif, uint32_t *ndir,
     }
     TIFFCvtNativeToIEEEFloat(tif, count, value);
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfFloat(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_FLOAT, count,
                                       count * 4, value));
 }
@@ -4619,7 +4943,9 @@ static int TIFFWriteDirectoryTagCheckedDoubleArray(TIFF *tif, uint32_t *ndir,
 {
     assert(sizeof(double) == 8);
     if (count > UINT32_MAX / 8)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 8, ndir);
@@ -4627,7 +4953,9 @@ static int TIFFWriteDirectoryTagCheckedDoubleArray(TIFF *tif, uint32_t *ndir,
     }
     TIFFCvtNativeToIEEEDouble(tif, count, value);
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfDouble(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_DOUBLE, count,
                                       count * 8, value));
 }
@@ -4661,14 +4989,18 @@ static int TIFFWriteDirectoryTagCheckedIfdArray(TIFF *tif, uint32_t *ndir,
                                                 uint32_t count, uint32_t *value)
 {
     if (count > UINT32_MAX / 4)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 4, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_IFD, count,
                                       count * 4, value));
 }
@@ -4705,14 +5037,18 @@ static int TIFFWriteDirectoryTagCheckedIfd8Array(TIFF *tif, uint32_t *ndir,
 {
     assert(tif->tif_flags & TIFF_BIGTIFF);
     if (count > UINT32_MAX / 8)
+    {
         return (0);
+    }
     if (dir == NULL) /* Just evaluate IFD data size and increment ndir. */
     {
         EvaluateIFDdatasizeWrite(tif, count, 8, ndir);
         return 1;
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfLong8(value, count);
+    }
     return (TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_IFD8, count,
                                       count * 8, value));
 }
@@ -4759,14 +5095,18 @@ static int TIFFWriteDirectoryTagData(TIFF *tif, uint32_t *ndir,
     {
         assert(dir[m].tdir_tag != tag);
         if (dir[m].tdir_tag > tag)
+        {
             break;
+        }
         m++;
     }
     if (m < (*ndir))
     {
         uint32_t n;
         for (n = *ndir; n > m; n--)
+        {
             dir[n] = dir[n - 1];
+        }
     }
     dir[m].tdir_tag = tag;
     dir[m].tdir_type = datatype;
@@ -4785,7 +5125,9 @@ static int TIFFWriteDirectoryTagData(TIFF *tif, uint32_t *ndir,
         na = tif->tif_dataoff;
         nb = na + datalength;
         if (!(tif->tif_flags & TIFF_BIGTIFF))
+        {
             nb = (uint32_t)nb;
+        }
         if ((nb < na) || (nb < datalength))
         {
             TIFFErrorExtR(tif, module, "Maximum TIFF file size exceeded");
@@ -4810,20 +5152,26 @@ static int TIFFWriteDirectoryTagData(TIFF *tif, uint32_t *ndir,
         }
         tif->tif_dataoff = nb;
         if (tif->tif_dataoff & 1)
+        {
             tif->tif_dataoff++;
+        }
         if (!(tif->tif_flags & TIFF_BIGTIFF))
         {
             uint32_t o;
             o = (uint32_t)na;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong(&o);
+            }
             _TIFFmemcpy(&dir[m].tdir_offset, &o, 4);
         }
         else
         {
             dir[m].tdir_offset.toff_long8 = na;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong8(&dir[m].tdir_offset.toff_long8);
+            }
         }
     }
     (*ndir)++;
@@ -4877,7 +5225,9 @@ static int TIFFLinkDirectory(TIFF *tif)
             uint32_t m;
             m = (uint32_t)tif->tif_diroff;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong(&m);
+            }
             (void)TIFFSeekFile(tif, tif->tif_subifdoff, SEEK_SET);
             if (!WriteOK(tif, &m, 4))
             {
@@ -4893,7 +5243,9 @@ static int TIFFLinkDirectory(TIFF *tif)
              * by tif->tif_flags &= ~TIFF_INSUBIFD;.
              */
             if (--tif->tif_nsubifd)
+            {
                 tif->tif_subifdoff += 4;
+            }
             return (1);
         }
         else
@@ -4901,7 +5253,9 @@ static int TIFFLinkDirectory(TIFF *tif)
             uint64_t m;
             m = tif->tif_diroff;
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong8(&m);
+            }
             (void)TIFFSeekFile(tif, tif->tif_subifdoff, SEEK_SET);
             if (!WriteOK(tif, &m, 8))
             {
@@ -4917,7 +5271,9 @@ static int TIFFLinkDirectory(TIFF *tif)
              * by tif->tif_flags &= ~TIFF_INSUBIFD;.
              */
             if (--tif->tif_nsubifd)
+            {
                 tif->tif_subifdoff += 8;
+            }
             return (1);
         }
     }
@@ -4932,7 +5288,9 @@ static int TIFFLinkDirectory(TIFF *tif)
         uint32_t nextdir;
         m = (uint32_t)(tif->tif_diroff);
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&m);
+        }
         if (tif->tif_header.classic.tiff_diroff == 0)
         {
             /*
@@ -4947,7 +5305,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (!tif->tif_dir.td_iswrittentofile)
+            {
                 tif->tif_curdircount = 0;
+            }
             return (1);
         }
         /*
@@ -4987,7 +5347,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort(&dircount);
+            }
             (void)TIFFSeekFile(tif, nextdir + 2 + dircount * 12U, SEEK_SET);
             if (!ReadOK(tif, &nextnextdir, 4))
             {
@@ -4995,7 +5357,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong(&nextnextdir);
+            }
             if (nextnextdir == 0)
             {
                 (void)TIFFSeekFile(tif, nextdir + 2 + dircount * 12U, SEEK_SET);
@@ -5018,7 +5382,9 @@ static int TIFFLinkDirectory(TIFF *tif)
         uint64_t nextdir;
         m = tif->tif_diroff;
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8(&m);
+        }
         if (tif->tif_header.big.tiff_diroff == 0)
         {
             /*
@@ -5033,7 +5399,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (!tif->tif_dir.td_iswrittentofile)
+            {
                 tif->tif_curdircount = 0;
+            }
             return (1);
         }
         /*
@@ -5071,7 +5439,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong8(&dircount64);
+            }
             if (dircount64 > 0xFFFF)
             {
                 TIFFErrorExtR(tif, module,
@@ -5086,7 +5456,9 @@ static int TIFFLinkDirectory(TIFF *tif)
                 return (0);
             }
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabLong8(&nextnextdir);
+            }
             if (nextnextdir == 0)
             {
                 (void)TIFFSeekFile(tif, nextdir + 8 + dircount64 * 20,
@@ -5192,7 +5564,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
             return 0;
         }
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabShort(&dircount);
+        }
         dirsize = 12;
         read_offset += 2;
     }
@@ -5206,7 +5580,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
             return 0;
         }
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8(&dircount64);
+        }
         dircount = (uint16_t)dircount64;
         dirsize = 20;
         read_offset += 8;
@@ -5226,10 +5602,14 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         memcpy(&entry_tag, direntry_raw + 0, sizeof(uint16_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabShort(&entry_tag);
+        }
 
         if (entry_tag == tag)
+        {
             break;
+        }
 
         read_offset += (uint64_t)dirsize;
     }
@@ -5246,7 +5626,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     /* -------------------------------------------------------------------- */
     memcpy(&entry_type, direntry_raw + 2, sizeof(uint16_t));
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabShort(&entry_type);
+    }
 
     if (!(tif->tif_flags & TIFF_BIGTIFF))
     {
@@ -5254,23 +5636,31 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         memcpy(&value, direntry_raw + 4, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&value);
+        }
         entry_count = value;
 
         memcpy(&value, direntry_raw + 8, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&value);
+        }
         entry_offset = value;
     }
     else
     {
         memcpy(&entry_count, direntry_raw + 4, sizeof(uint64_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8(&entry_count);
+        }
 
         memcpy(&entry_offset, direntry_raw + 12, sizeof(uint64_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8(&entry_offset);
+        }
     }
 
     /* -------------------------------------------------------------------- */
@@ -5327,28 +5717,44 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     if (TIFFDataWidth(in_datatype) == 8 && !(tif->tif_flags & TIFF_BIGTIFF))
     {
         if (in_datatype == TIFF_LONG8)
+        {
             datatype = entry_type == TIFF_SHORT ? TIFF_SHORT : TIFF_LONG;
+        }
         else if (in_datatype == TIFF_SLONG8)
+        {
             datatype = TIFF_SLONG;
+        }
         else if (in_datatype == TIFF_IFD8)
+        {
             datatype = TIFF_IFD;
+        }
         else
+        {
             datatype = in_datatype;
+        }
     }
     else
     {
         if (in_datatype == TIFF_LONG8 &&
             (entry_type == TIFF_SHORT || entry_type == TIFF_LONG ||
              entry_type == TIFF_LONG8))
+        {
             datatype = (TIFFDataType)entry_type;
+        }
         else if (in_datatype == TIFF_SLONG8 &&
                  (entry_type == TIFF_SLONG || entry_type == TIFF_SLONG8))
+        {
             datatype = (TIFFDataType)entry_type;
+        }
         else if (in_datatype == TIFF_IFD8 &&
                  (entry_type == TIFF_IFD || entry_type == TIFF_IFD8))
+        {
             datatype = (TIFFDataType)entry_type;
+        }
         else
+        {
             datatype = in_datatype;
+        }
     }
 
     /* -------------------------------------------------------------------- */
@@ -5358,11 +5764,15 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     buf_to_write = (uint8_t *)_TIFFCheckMalloc(
         tif, count, TIFFDataWidth(datatype), "for field buffer.");
     if (!buf_to_write)
+    {
         return 0;
+    }
 
     if (datatype == in_datatype)
+    {
         memcpy(buf_to_write, data,
                (size_t)count * (size_t)TIFFDataWidth(datatype));
+    }
     else if (datatype == TIFF_SLONG && in_datatype == TIFF_SLONG8)
     {
         tmsize_t i;
@@ -5423,11 +5833,17 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     if (TIFFDataWidth(datatype) > 1 && (tif->tif_flags & TIFF_SWAB))
     {
         if (TIFFDataWidth(datatype) == 2)
+        {
             TIFFSwabArrayOfShort((uint16_t *)buf_to_write, count);
+        }
         else if (TIFFDataWidth(datatype) == 4)
+        {
             TIFFSwabArrayOfLong((uint32_t *)buf_to_write, count);
+        }
         else if (TIFFDataWidth(datatype) == 8)
+        {
             TIFFSwabArrayOfLong8((uint64_t *)buf_to_write, count);
+        }
     }
 
     /* -------------------------------------------------------------------- */
@@ -5534,7 +5950,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     entry_count = (uint64_t)count;
     memcpy(direntry_raw + 2, &entry_type, sizeof(uint16_t));
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabShort((uint16_t *)(direntry_raw + 2));
+    }
 
     if (!(tif->tif_flags & TIFF_BIGTIFF))
     {
@@ -5543,22 +5961,30 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
         value = (uint32_t)entry_count;
         memcpy(direntry_raw + 4, &value, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong((uint32_t *)(direntry_raw + 4));
+        }
 
         value = (uint32_t)entry_offset;
         memcpy(direntry_raw + 8, &value, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong((uint32_t *)(direntry_raw + 8));
+        }
     }
     else
     {
         memcpy(direntry_raw + 4, &entry_count, sizeof(uint64_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8((uint64_t *)(direntry_raw + 4));
+        }
 
         memcpy(direntry_raw + 12, &entry_offset, sizeof(uint64_t));
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong8((uint64_t *)(direntry_raw + 12));
+        }
     }
 
     /* -------------------------------------------------------------------- */

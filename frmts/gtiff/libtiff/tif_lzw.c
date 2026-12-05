@@ -397,7 +397,9 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
     {
         tif->tif_setupdecode(tif);
         if (sp->dec_codetab == NULL)
+        {
             return (0);
+        }
     }
 
     /*
@@ -665,17 +667,25 @@ begin:
     GetNextCodeLZW();
     codep = dec_codetab + (unsigned long)code;
     if (code >= CODE_FIRST)
+    {
         goto code_above_or_equal_to_258;
+    }
     if (code < 256)
+    {
         goto code_below_256;
+    }
     if (code == CODE_EOI)
+    {
         goto after_loop;
+    }
     goto code_clear;
 
 code_below_256:
 {
     if (codep > free_entp)
+    {
         goto error_code;
+    }
     free_entp->next = oldcodep;
     free_entp->firstchar = oldcodep->firstchar;
     free_entp->length = (uint16_t)(oldcodep->length + 1);
@@ -685,7 +695,9 @@ code_below_256:
     if (++free_entp > maxcodep)
     {
         if (++nbits > BITS_MAX) /* should not happen for a conformant encoder */
+        {
             nbits = BITS_MAX;
+        }
         nbitsmask = MAXCODE(nbits);
         maxcodep = dec_codetab + nbitsmask - 1;
         if (free_entp >= &dec_codetab[CSIZE])
@@ -702,7 +714,9 @@ code_below_256:
     *op++ = (uint8_t)code;
     occ--;
     if (occ == 0)
+    {
         goto after_loop;
+    }
     goto begin;
 }
 
@@ -715,7 +729,9 @@ code_above_or_equal_to_258:
     if (codep >= free_entp)
     {
         if (codep != free_entp)
+        {
             goto error_code;
+        }
         free_entp->value = oldcodep->firstchar;
     }
     else
@@ -731,7 +747,9 @@ code_above_or_equal_to_258:
     if (++free_entp > maxcodep)
     {
         if (++nbits > BITS_MAX) /* should not happen for a conformant encoder */
+        {
             nbits = BITS_MAX;
+        }
         nbitsmask = MAXCODE(nbits);
         maxcodep = dec_codetab + nbitsmask - 1;
         if (free_entp >= &dec_codetab[CSIZE])
@@ -808,7 +826,9 @@ code_above_or_equal_to_258:
         op += len;
         occ -= len;
         if (occ == 0)
+        {
             goto after_loop;
+        }
         goto begin;
     }
 
@@ -836,7 +856,9 @@ code_above_or_equal_to_258:
     op += len;
     occ -= len;
     if (occ == 0)
+    {
         goto after_loop;
+    }
     goto begin;
 }
 
@@ -851,7 +873,9 @@ code_clear:
         GetNextCodeLZW();
     } while (code == CODE_CLEAR); /* consecutive CODE_CLEAR codes */
     if (code == CODE_EOI)
+    {
         goto after_loop;
+    }
     if (code > CODE_EOI)
     {
         goto error_code;
@@ -860,7 +884,9 @@ code_clear:
     occ--;
     oldcodep = dec_codetab + code;
     if (occ == 0)
+    {
         goto after_loop;
+    }
     goto begin;
 }
 }
@@ -1082,7 +1108,9 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
     {
         NextCode(tif, sp, bp, code, GetNextCodeCompat, dec_bitsleft);
         if (code == CODE_EOI)
+        {
             break;
+        }
         if (code == CODE_CLEAR)
         {
             do
@@ -1096,7 +1124,9 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
                 NextCode(tif, sp, bp, code, GetNextCodeCompat, dec_bitsleft);
             } while (code == CODE_CLEAR); /* consecutive CODE_CLEAR codes */
             if (code == CODE_EOI)
+            {
                 break;
+            }
             if (code > CODE_CLEAR)
             {
                 memset(op0, 0, (size_t)occ0);
@@ -1146,7 +1176,9 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
         if (++free_entp > maxcodep)
         {
             if (++nbits > BITS_MAX) /* should not happen */
+            {
                 nbits = BITS_MAX;
+            }
             nbitsmask = MAXCODE(nbits);
             maxcodep = sp->dec_codetab + nbitsmask;
         }
@@ -1417,7 +1449,9 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 
     (void)s;
     if (sp == NULL)
+    {
         return (0);
+    }
 
     assert(sp->enc_hashtab != NULL);
 
@@ -1468,7 +1502,9 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
              */
             disp = HSIZE - h;
             if (h == 0)
+            {
                 disp = 1;
+            }
             do
             {
                 /*
@@ -1476,7 +1512,9 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                  * wraparound problems with segments.
                  */
                 if ((h -= (int)disp) < 0)
+                {
                     h += HSIZE;
+                }
                 hp = &sp->enc_hashtab[h];
                 if (hp->hash == fcode)
                 {
@@ -1498,7 +1536,9 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         {
             tif->tif_rawcc = (tmsize_t)(op - tif->tif_rawdata);
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             op = tif->tif_rawdata;
         }
         PutNextCode(op, ent);
@@ -1552,7 +1592,9 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                     maxcode = MAXCODE(BITS_MIN);
                 }
                 else
+                {
                     sp->enc_ratio = rat;
+                }
             }
         }
     hit:;
@@ -1605,7 +1647,9 @@ static int LZWPostEncode(TIFF *tif)
     {
         tif->tif_rawcc = (tmsize_t)(op - tif->tif_rawdata);
         if (!TIFFFlushData1(tif))
+        {
             return 0;
+        }
         op = tif->tif_rawdata;
     }
     if (sp->enc_oldcode != (hcode_t)-1)
@@ -1639,7 +1683,9 @@ static int LZWPostEncode(TIFF *tif)
     PutNextCode(op, CODE_EOI);
     /* Explicit 0xff masking to make icc -check=conversions happy */
     if (nextbits > 0)
+    {
         *op++ = (unsigned char)((nextdata << (8 - nextbits)) & 0xff);
+    }
     tif->tif_rawcc = (tmsize_t)(op - tif->tif_rawdata);
     (void)outcount;
     return (1);
@@ -1678,7 +1724,9 @@ static void cl_hash(LZWCodecState *sp)
         hp -= 8;
     } while (i >= 0);
     for (i += 8; i > 0; i--, hp--)
+    {
         hp->hash = -1;
+    }
 }
 
 #endif
@@ -1703,10 +1751,14 @@ static void LZWCleanup(TIFF *tif)
     assert(tif->tif_data != NULL);
 
     if (LZWDecoderState(tif)->dec_codetab)
+    {
         _TIFFfreeExt(tif, LZWDecoderState(tif)->dec_codetab);
+    }
 
     if (LZWEncoderState(tif)->enc_hashtab)
+    {
         _TIFFfreeExt(tif, LZWEncoderState(tif)->enc_hashtab);
+    }
 
     _TIFFfreeExt(tif, tif->tif_data);
     tif->tif_data = NULL;
@@ -1749,7 +1801,9 @@ int TIFFInitLZW(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LZWCodecState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     LZWDecoderState(tif)->dec_codetab = NULL;
     LZWDecoderState(tif)->dec_decode = NULL;
     LZWEncoderState(tif)->enc_hashtab = NULL;

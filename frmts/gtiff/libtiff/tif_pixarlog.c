@@ -932,17 +932,29 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
         ToLinearF == NULL || ToLinear16 == NULL || ToLinear8 == NULL)
     {
         if (FromLT2)
+        {
             _TIFFfreeExt(tif, FromLT2);
+        }
         if (From14)
+        {
             _TIFFfreeExt(tif, From14);
+        }
         if (From8)
+        {
             _TIFFfreeExt(tif, From8);
+        }
         if (ToLinearF)
+        {
             _TIFFfreeExt(tif, ToLinearF);
+        }
         if (ToLinear16)
+        {
             _TIFFfreeExt(tif, ToLinear16);
+        }
         if (ToLinear8)
+        {
             _TIFFfreeExt(tif, ToLinear8);
+        }
         sp->FromLT2 = NULL;
         sp->From14 = NULL;
         sp->From8 = NULL;
@@ -961,7 +973,9 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
     }
 
     for (i = nlin; i < TSIZE; i++)
+    {
         ToLinearF[j++] = (float)(b * exp(c * i));
+    }
 
     ToLinearF[2048] = ToLinearF[2047];
 
@@ -978,7 +992,9 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
     {
         if ((i * linstep) * (i * linstep) >
             (double)ToLinearF[j] * (double)ToLinearF[j + 1])
+        {
             j++;
+        }
         FromLT2[i] = (uint16_t)j;
     }
 
@@ -992,7 +1008,9 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
     {
         while ((i / 16383.) * (i / 16383.) >
                (double)ToLinearF[j] * (double)ToLinearF[j + 1])
+        {
             j++;
+        }
         From14[i] = (uint16_t)j;
     }
 
@@ -1001,7 +1019,9 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
     {
         while ((i / 255.) * (i / 255.) >
                (double)ToLinearF[j] * (double)ToLinearF[j + 1])
+        {
             j++;
+        }
         From8[i] = (uint16_t)j;
     }
 
@@ -1048,23 +1068,33 @@ static int PixarLogGuessDataFmt(TIFFDirectory *td)
     {
         case 32:
             if (format == SAMPLEFORMAT_IEEEFP)
+            {
                 guess = PIXARLOGDATAFMT_FLOAT;
+            }
             break;
         case 16:
             if (format == SAMPLEFORMAT_VOID || format == SAMPLEFORMAT_UINT)
+            {
                 guess = PIXARLOGDATAFMT_16BIT;
+            }
             break;
         case 12:
             if (format == SAMPLEFORMAT_VOID || format == SAMPLEFORMAT_INT)
+            {
                 guess = PIXARLOGDATAFMT_12BITPICIO;
+            }
             break;
         case 11:
             if (format == SAMPLEFORMAT_VOID || format == SAMPLEFORMAT_UINT)
+            {
                 guess = PIXARLOGDATAFMT_11BITLOG;
+            }
             break;
         case 8:
             if (format == SAMPLEFORMAT_VOID || format == SAMPLEFORMAT_UINT)
+            {
                 guess = PIXARLOGDATAFMT_8BIT;
+            }
             break;
         default:
             break;
@@ -1111,9 +1141,13 @@ static tmsize_t add_ms(tmsize_t m1, tmsize_t m2)
     assert(m1 >= 0 && m2 >= 0);
     /* if either input is zero, assume overflow already occurred */
     if (m1 == 0 || m2 == 0)
+    {
         return 0;
+    }
     else if (m1 > TIFF_TMSIZE_T_MAX - m2)
+    {
         return 0;
+    }
 
     return m1 + m2;
 }
@@ -1165,7 +1199,9 @@ static int PixarLogSetupDecode(TIFF *tif)
     /* PredictorSetupDecode() if this function succeeds but */
     /* PredictorSetup() fails */
     if ((sp->state & PLSTATE_INIT) != 0)
+    {
         return 1;
+    }
 
     if (isTiled(tif))
     {
@@ -1177,7 +1213,9 @@ static int PixarLogSetupDecode(TIFF *tif)
         segment_width = td->td_imagewidth;
         segment_height = td->td_rowsperstrip;
         if (segment_height > td->td_imagelength)
+        {
             segment_height = td->td_imagelength;
+        }
     }
 
     /* Make sure no byte swapping happens on the data
@@ -1193,22 +1231,32 @@ static int PixarLogSetupDecode(TIFF *tif)
      * than pass its zero result on to be reported again. */
     tbuf_size = multiply_ms(tif, module, sp->stride, segment_width);
     if (tbuf_size != 0)
+    {
         tbuf_size = multiply_ms(tif, module, tbuf_size, segment_height);
+    }
     if (tbuf_size != 0)
+    {
         tbuf_size =
             multiply_ms(tif, module, tbuf_size, (tmsize_t)sizeof(uint16_t));
+    }
     /* add one more stride in case input ends mid-stride */
     tbuf_size =
         add_ms(tbuf_size, (tmsize_t)(sizeof(uint16_t) * (size_t)sp->stride));
     if (tbuf_size == 0)
+    {
         return (0); /* TODO: this is an error return without error report
                        through TIFFErrorExt */
+    }
     sp->tbuf = (uint16_t *)_TIFFmallocExt(tif, tbuf_size);
     if (sp->tbuf == NULL)
+    {
         return (0);
+    }
     sp->tbuf_size = tbuf_size;
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
+    {
         sp->user_datafmt = PixarLogGuessDataFmt(td);
+    }
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
         _TIFFfreeExt(tif, sp->tbuf);
@@ -1456,7 +1504,9 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     up = sp->tbuf;
     /* Swap bytes in the data if from a different endian machine. */
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabArrayOfShort(up, nsamples);
+    }
 
     /*
      * if llen is not an exact multiple of nsamples, the decode operation
@@ -1506,9 +1556,13 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
                 /* For stride == 3 (RGB), horizontalAccumulate8abgr expands to 4
                  * bytes/pixel (ABGR) */
                 if (sp->stride == 3)
+                {
                     op += (unsigned long)row_width * 4;
+                }
                 else
+                {
                     op += (unsigned long)llen * sizeof(unsigned char);
+                }
                 break;
             default:
                 TIFFErrorExtR(tif, module, "Unsupported bits/sample: %" PRIu16,
@@ -1520,7 +1574,9 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     /* A partial final row was not reconstructed. Do not expose its old data. */
     if (op - op_start < occ)
+    {
         memset(op, 0, (size_t)(occ - (op - op_start)));
+    }
 
     return (1);
 }
@@ -1557,7 +1613,9 @@ static int PixarLogSetupEncode(TIFF *tif)
      * encode: td_rowsperstrip is (uint32_t)-1 for tiled images and when
      * RowsPerStrip is not set, and the image may still grow. */
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
+    {
         sp->user_datafmt = PixarLogGuessDataFmt(td);
+    }
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
         TIFFErrorExtR(tif, module,
@@ -2038,7 +2096,9 @@ static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         uint16_t *new_tbuf = (uint16_t *)_TIFFCheckRealloc(
             tif, sp->tbuf, n, sizeof(uint16_t), "PixarLog encoding");
         if (new_tbuf == NULL)
+        {
             return 0;
+        }
         sp->tbuf = new_tbuf;
         sp->tbuf_size = n * (tmsize_t)sizeof(uint16_t);
     }
@@ -2092,7 +2152,9 @@ static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         {
             tif->tif_rawcc = tif->tif_rawdatasize;
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             sp->stream.next_out = tif->tif_rawdata;
             sp->stream.avail_out =
                 (uInt)tif
@@ -2141,7 +2203,9 @@ static int PixarLogPostEncode(TIFF *tif)
                     tif->tif_rawcc =
                         tif->tif_rawdatasize - sp->stream.avail_out;
                     if (!TIFFFlushData1(tif))
+                    {
                         return 0;
+                    }
                     sp->stream.next_out = tif->tif_rawdata;
                     sp->stream.avail_out =
                         (uInt)tif->tif_rawdatasize; /* this is a safe typecast,
@@ -2254,26 +2318,44 @@ static void PixarLogCleanup(TIFF *tif)
     tif->tif_tagmethods.vsetfield = sp->vsetparent;
 
     if (sp->FromLT2)
+    {
         _TIFFfreeExt(tif, sp->FromLT2);
+    }
     if (sp->From14)
+    {
         _TIFFfreeExt(tif, sp->From14);
+    }
     if (sp->From8)
+    {
         _TIFFfreeExt(tif, sp->From8);
+    }
     if (sp->ToLinearF)
+    {
         _TIFFfreeExt(tif, sp->ToLinearF);
+    }
     if (sp->ToLinear16)
+    {
         _TIFFfreeExt(tif, sp->ToLinear16);
+    }
     if (sp->ToLinear8)
+    {
         _TIFFfreeExt(tif, sp->ToLinear8);
+    }
     if (sp->state & PLSTATE_INIT)
     {
         if (tif->tif_mode == O_RDONLY)
+        {
             inflateEnd(&sp->stream);
+        }
         else
+        {
             deflateEnd(&sp->stream);
+        }
     }
     if (sp->tbuf)
+    {
         _TIFFfreeExt(tif, sp->tbuf);
+    }
     _TIFFfreeExt(tif, sp);
     tif->tif_data = NULL;
 
@@ -2460,7 +2542,9 @@ int TIFFInitPixarLog(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(PixarLogState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = (PixarLogState *)tif->tif_data;
     _TIFFmemset(sp, 0, sizeof(*sp));
     sp->stream.data_type = Z_BINARY;

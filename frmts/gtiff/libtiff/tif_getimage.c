@@ -144,7 +144,9 @@ static char const *const orientationStrings[] = {
 static uint16_t checkedOrientation(uint16_t orientation)
 {
     if (orientation < 1 || orientation > 8)
+    {
         return 0;
+    }
     return orientation;
 }
 
@@ -404,7 +406,9 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
     uint32_t n_color;
 
     if (!TIFFRGBAImageOK(tif, emsg))
+    {
         return 0;
+    }
 
     /* Initialize to normal values */
     img->row_offset = 0;
@@ -451,7 +455,9 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
                                            */
                 if (img->samplesperpixel >
                     3) /* correct info about alpha channel */
+                {
                     img->alpha = EXTRASAMPLE_ASSOCALPHA;
+                }
                 break;
             case EXTRASAMPLE_ASSOCALPHA: /* data is pre-multiplied */
             case EXTRASAMPLE_UNASSALPHA: /* data is not pre-multiplied */
@@ -464,7 +470,9 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
 
 #ifdef DEFAULT_EXTRASAMPLE_AS_ALPHA
     if (!TIFFGetField(tif, TIFFTAG_PHOTOMETRIC, &img->photometric))
+    {
         img->photometric = PHOTOMETRIC_MINISWHITE;
+    }
 
     if (extrasamples == 0 && img->samplesperpixel == 4 &&
         img->photometric == PHOTOMETRIC_RGB)
@@ -483,9 +491,13 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
         {
             case 1:
                 if (isCCITTCompression(tif))
+                {
                     img->photometric = PHOTOMETRIC_MINISWHITE;
+                }
                 else
+                {
                     img->photometric = PHOTOMETRIC_MINISBLACK;
+                }
                 break;
             case 3:
                 img->photometric = PHOTOMETRIC_RGB;
@@ -545,6 +557,7 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
         case PHOTOMETRIC_YCBCR:
             /* It would probably be nice to have a reality check here. */
             if (planarconfig == PLANARCONFIG_CONTIG)
+            {
                 /* can rely on libjpeg to convert to RGB */
                 /* XXX should restore current state on exit */
                 switch (compress)
@@ -564,6 +577,7 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
                         /* do nothing */;
                         break;
                 }
+            }
             /*
              * TODO: if at all meaningful and useful, make more complete
              * support check here, or better still, refactor to let supporting
@@ -758,57 +772,89 @@ static int setorientation(TIFFRGBAImage *img)
         case ORIENTATION_LEFTTOP:
             if (img->req_orientation == ORIENTATION_TOPRIGHT ||
                 img->req_orientation == ORIENTATION_RIGHTTOP)
+            {
                 flip_ret = FLIP_HORIZONTALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTRIGHT ||
                      img->req_orientation == ORIENTATION_RIGHTBOT)
+            {
                 flip_ret = FLIP_HORIZONTALLY | FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTLEFT ||
                      img->req_orientation == ORIENTATION_LEFTBOT)
+            {
                 flip_ret = FLIP_VERTICALLY;
+            }
             else
+            {
                 flip_ret = 0;
+            }
             break;
         case ORIENTATION_TOPRIGHT:
         case ORIENTATION_RIGHTTOP:
             if (img->req_orientation == ORIENTATION_TOPLEFT ||
                 img->req_orientation == ORIENTATION_LEFTTOP)
+            {
                 flip_ret = FLIP_HORIZONTALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTRIGHT ||
                      img->req_orientation == ORIENTATION_RIGHTBOT)
+            {
                 flip_ret = FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTLEFT ||
                      img->req_orientation == ORIENTATION_LEFTBOT)
+            {
                 flip_ret = FLIP_HORIZONTALLY | FLIP_VERTICALLY;
+            }
             else
+            {
                 flip_ret = 0;
+            }
             break;
         case ORIENTATION_BOTRIGHT:
         case ORIENTATION_RIGHTBOT:
             if (img->req_orientation == ORIENTATION_TOPLEFT ||
                 img->req_orientation == ORIENTATION_LEFTTOP)
+            {
                 flip_ret = FLIP_HORIZONTALLY | FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_TOPRIGHT ||
                      img->req_orientation == ORIENTATION_RIGHTTOP)
+            {
                 flip_ret = FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTLEFT ||
                      img->req_orientation == ORIENTATION_LEFTBOT)
+            {
                 flip_ret = FLIP_HORIZONTALLY;
+            }
             else
+            {
                 flip_ret = 0;
+            }
             break;
         case ORIENTATION_BOTLEFT:
         case ORIENTATION_LEFTBOT:
             if (img->req_orientation == ORIENTATION_TOPLEFT ||
                 img->req_orientation == ORIENTATION_LEFTTOP)
+            {
                 flip_ret = FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_TOPRIGHT ||
                      img->req_orientation == ORIENTATION_RIGHTTOP)
+            {
                 flip_ret = FLIP_HORIZONTALLY | FLIP_VERTICALLY;
+            }
             else if (img->req_orientation == ORIENTATION_BOTRIGHT ||
                      img->req_orientation == ORIENTATION_RIGHTBOT)
+            {
                 flip_ret = FLIP_HORIZONTALLY;
+            }
             else
+            {
                 flip_ret = 0;
+            }
             break;
         default: /* NOTREACHED */
             flip_ret = 0;
@@ -1126,7 +1172,9 @@ static int gtTileContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                                    (uint64_t)(uint32_t)leftmost_fromskew *
                                        img->samplesperpixel *
                                        img->bitspersample))
+    {
         return 0;
+    }
 
     /* Determine if YCbCr subsampling requires block-aware pos calculation. */
     int ycbcr_subsampled = 0;
@@ -1351,7 +1399,9 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
     bufsize =
         _TIFFMultiplySSize(tif, alpha ? 4 : 3, tilesize, "gtTileSeparate");
     if (bufsize == 0)
+    {
         return 0;
+    }
 
     switch (img->photometric)
     {
@@ -1382,7 +1432,9 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
     if (!checkColOffsetByteAligned(img, "gtTileSeparate",
                                    (uint64_t)(uint32_t)leftmost_fromskew *
                                        img->bitspersample))
+    {
         return 0;
+    }
     for (row = 0; ret != 0 && row < hcpy; row += nrow)
     {
         rowstoread = th - ((uint32_t)row + (uint32_t)img->row_offset) % th;
@@ -1608,7 +1660,9 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                                    (uint64_t)(uint32_t)img->col_offset *
                                        img->samplesperpixel *
                                        img->bitspersample))
+    {
         return 0;
+    }
 
     TIFFGetFieldDefaulted(tif, TIFFTAG_YCBCRSUBSAMPLING, &subsamplinghor,
                           &subsamplingver);
@@ -1667,7 +1721,9 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         nrow = row + rowstoread > hcpy ? hcpy - row : rowstoread;
         nrowsub = nrow;
         if ((nrowsub % subsamplingver) != 0)
+        {
             nrowsub += subsamplingver - nrowsub % subsamplingver;
+        }
         /* temp = number of rows to read from beginning of current strip over
          * current row till last row to read within current strip.
          * -> rowsToReadFromStripStart */
@@ -1822,13 +1878,17 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
     if (!checkColOffsetByteAligned(img, "gtStripSeparate",
                                    (uint64_t)(uint32_t)img->col_offset *
                                        img->bitspersample))
+    {
         return 0;
+    }
 
     stripsize = TIFFStripSize(tif);
     bufsize =
         _TIFFMultiplySSize(tif, alpha ? 4 : 3, stripsize, "gtStripSeparate");
     if (bufsize == 0)
+    {
         return 0;
+    }
 
     switch (img->photometric)
     {
@@ -3464,8 +3524,10 @@ DECLARESepPutFunc(putRGBseparate16bittile)
     for (; h > 0; --h)
     {
         for (x = 0; x < w; x++)
+        {
             *cp++ = PACK(img->Bitdepth16To8[*wr++], img->Bitdepth16To8[*wg++],
                          img->Bitdepth16To8[*wb++]);
+        }
         SKEW(wr, wg, wb, fromskew);
         cp += toskew;
     }
@@ -3518,8 +3580,10 @@ DECLARESepPutFunc(putRGBAAseparate16bittile)
     for (; h > 0; --h)
     {
         for (x = 0; x < w; x++)
+        {
             *cp++ = PACK4(img->Bitdepth16To8[*wr++], img->Bitdepth16To8[*wg++],
                           img->Bitdepth16To8[*wb++], img->Bitdepth16To8[*wa++]);
+        }
         SKEW4(wr, wg, wb, wa, fromskew);
         cp += toskew;
     }
@@ -3875,7 +3939,9 @@ DECLAREContigPutFunc(putcontig8bitYCbCr44tile)
                 pp += 18;
             }
             if (h <= 4)
+            {
                 break;
+            }
             h -= 4;
             cp += incr;
             cp1 += incr;
@@ -4011,7 +4077,9 @@ DECLAREContigPutFunc(putcontig8bitYCbCr42tile)
                 pp += 10;
             }
             if (h <= 2)
+            {
                 break;
+            }
             h -= 2;
             cp += incr;
             cp1 += incr;
@@ -4520,7 +4588,9 @@ static int initYCbCrConversion(TIFFRGBAImage *img)
     }
 
     if (TIFFYCbCrToRGBInit(img->ycbcr, luma, refBlackWhite) < 0)
+    {
         return 0;
+    }
     return 1;
 }
 
@@ -4581,9 +4651,13 @@ static tileContigRoutine initCIELabConversion(TIFFRGBAImage *img)
     }
 
     if (img->bitspersample == 8)
+    {
         return putcontig8bitCIELab8;
+    }
     else if (img->bitspersample == 16)
+    {
         return putcontig8bitCIELab16;
+    }
     return NULL;
 }
 
@@ -4616,7 +4690,9 @@ static int makebwmap(TIFFRGBAImage *img)
     uint32_t *p;
 
     if (nsamples == 0)
+    {
         nsamples = 1;
+    }
 
     img->BWmap = (uint32_t **)_TIFFmallocExt(
         img->tif,
@@ -4697,7 +4773,9 @@ static int setupMap(TIFFRGBAImage *img)
 
     /* treat 16 bit the same as eight bit */
     if (img->bitspersample == 16)
+    {
         range = 255;
+    }
 
     img->Map = (TIFFRGBValue *)_TIFFmallocExt(
         img->tif, (tmsize_t)((size_t)(range + 1) * sizeof(TIFFRGBValue)));
@@ -4710,12 +4788,16 @@ static int setupMap(TIFFRGBAImage *img)
     if (img->photometric == PHOTOMETRIC_MINISWHITE)
     {
         for (x = 0; x <= range; x++)
+        {
             img->Map[x] = (TIFFRGBValue)(((range - x) * 255) / range);
+        }
     }
     else
     {
         for (x = 0; x <= range; x++)
+        {
             img->Map[x] = (TIFFRGBValue)((x * 255) / range);
+        }
     }
     if (img->bitspersample <= 16 &&
         (img->photometric == PHOTOMETRIC_MINISBLACK ||
@@ -4726,7 +4808,9 @@ static int setupMap(TIFFRGBAImage *img)
          * unpacking tables for samples <= 8 bits.
          */
         if (!makebwmap(img))
+        {
             return 0;
+        }
         /* no longer need Map, free it */
         _TIFFfreeExt(img->tif, img->Map);
         img->Map = NULL;
@@ -4756,8 +4840,12 @@ static int checkcmap(TIFFRGBAImage *img)
     uint32_t n = img->tif->tif_dir.td_colormap_count;
 
     while (n-- > 0)
+    {
         if (*r++ >= 256 || *g++ >= 256 || *b++ >= 256)
+        {
             return 16;
+        }
+    }
     return 8;
 }
 
@@ -4898,12 +4986,16 @@ static int buildMap(TIFFRGBAImage *img)
         case PHOTOMETRIC_YCBCR:
         case PHOTOMETRIC_SEPARATED:
             if (img->bitspersample == 8)
+            {
                 break;
+            }
             /* fall through... */
         case PHOTOMETRIC_MINISBLACK:
         case PHOTOMETRIC_MINISWHITE:
             if (!setupMap(img))
+            {
                 return 0;
+            }
             break;
         case PHOTOMETRIC_PALETTE:
             /*
@@ -4911,16 +5003,22 @@ static int buildMap(TIFFRGBAImage *img)
              * like an old-style 8-bit colormap).
              */
             if (checkcmap(img) == 16)
+            {
                 cvtcmap(img);
+            }
             else
+            {
                 TIFFWarningExtR(img->tif, TIFFFileName(img->tif),
                                 "Assuming 8-bit colormap");
+            }
             /*
              * Use mapping table and colormap to construct
              * unpacking tables for samples < 8 bits.
              */
             if (img->bitspersample <= 8 && !makecmap(img))
+            {
                 return 0;
+            }
             break;
         default:
             break;
@@ -4958,33 +5056,45 @@ static int PickContigCase(TIFFRGBAImage *img)
                 case 8:
                     if (img->alpha == EXTRASAMPLE_ASSOCALPHA &&
                         img->samplesperpixel >= 4)
+                    {
                         img->put.contig = putRGBAAcontig8bittile;
+                    }
                     else if (img->alpha == EXTRASAMPLE_UNASSALPHA &&
                              img->samplesperpixel >= 4)
                     {
                         if (BuildMapUaToAa(img))
+                        {
                             img->put.contig = putRGBUAcontig8bittile;
+                        }
                     }
                     else if (img->samplesperpixel >= 3)
+                    {
                         img->put.contig = putRGBcontig8bittile;
+                    }
                     break;
                 case 16:
                     if (img->alpha == EXTRASAMPLE_ASSOCALPHA &&
                         img->samplesperpixel >= 4)
                     {
                         if (BuildMapBitdepth16To8(img))
+                        {
                             img->put.contig = putRGBAAcontig16bittile;
+                        }
                     }
                     else if (img->alpha == EXTRASAMPLE_UNASSALPHA &&
                              img->samplesperpixel >= 4)
                     {
                         if (BuildMapBitdepth16To8(img) && BuildMapUaToAa(img))
+                        {
                             img->put.contig = putRGBUAcontig16bittile;
+                        }
                     }
                     else if (img->samplesperpixel >= 3)
                     {
                         if (BuildMapBitdepth16To8(img))
+                        {
                             img->put.contig = putRGBcontig16bittile;
+                        }
                     }
                     break;
                 default:
@@ -4997,9 +5107,13 @@ static int PickContigCase(TIFFRGBAImage *img)
                 if (img->bitspersample == 8)
                 {
                     if (!img->Map)
+                    {
                         img->put.contig = putRGBcontig8bitCMYKtile;
+                    }
                     else
+                    {
                         img->put.contig = putRGBcontig8bitCMYKMaptile;
+                    }
                 }
             }
             break;
@@ -5036,9 +5150,13 @@ static int PickContigCase(TIFFRGBAImage *img)
                         break;
                     case 8:
                         if (img->alpha && img->samplesperpixel == 2)
+                        {
                             img->put.contig = putagreytile;
+                        }
                         else
+                        {
                             img->put.contig = putgreytile;
+                        }
                         break;
                     case 4:
                         img->put.contig = put4bitbwtile;
@@ -5118,7 +5236,9 @@ static int PickContigCase(TIFFRGBAImage *img)
             if (img->samplesperpixel == 3 && buildMap(img))
             {
                 if (img->bitspersample == 8 || img->bitspersample == 16)
+                {
                     img->put.contig = initCIELabConversion(img);
+                }
                 break;
             }
             break;
@@ -5163,30 +5283,42 @@ static int PickSeparateCase(TIFFRGBAImage *img)
             {
                 case 8:
                     if (img->alpha == EXTRASAMPLE_ASSOCALPHA)
+                    {
                         img->put.separate = putRGBAAseparate8bittile;
+                    }
                     else if (img->alpha == EXTRASAMPLE_UNASSALPHA)
                     {
                         if (BuildMapUaToAa(img))
+                        {
                             img->put.separate = putRGBUAseparate8bittile;
+                        }
                     }
                     else
+                    {
                         img->put.separate = putRGBseparate8bittile;
+                    }
                     break;
                 case 16:
                     if (img->alpha == EXTRASAMPLE_ASSOCALPHA)
                     {
                         if (BuildMapBitdepth16To8(img))
+                        {
                             img->put.separate = putRGBAAseparate16bittile;
+                        }
                     }
                     else if (img->alpha == EXTRASAMPLE_UNASSALPHA)
                     {
                         if (BuildMapBitdepth16To8(img) && BuildMapUaToAa(img))
+                        {
                             img->put.separate = putRGBUAseparate16bittile;
+                        }
                     }
                     else
                     {
                         if (BuildMapBitdepth16To8(img))
+                        {
                             img->put.separate = putRGBseparate16bittile;
+                        }
                     }
                     break;
                 default:
@@ -5255,7 +5387,9 @@ static int BuildMapUaToAa(TIFFRGBAImage *img)
     for (na = 0; na < 256; na++)
     {
         for (nv = 0; nv < 256; nv++)
+        {
             *m++ = (uint8_t)((nv * na + 127) / 255);
+        }
     }
     return 1;
 }
@@ -5286,7 +5420,9 @@ static int BuildMapBitdepth16To8(TIFFRGBAImage *img)
     }
     m = img->Bitdepth16To8;
     for (n = 0; n < 65536; n++)
+    {
         *m++ = (uint8_t)((n + 128) / 257);
+    }
     return 1;
 }
 
@@ -5349,9 +5485,13 @@ int TIFFReadRGBAStripExt(TIFF *tif, uint32_t row, uint32_t *raster,
         img.col_offset = 0;
 
         if (row + rowsperstrip > img.height)
+        {
             rows_to_read = img.height - row;
+        }
         else
+        {
             rows_to_read = rowsperstrip;
+        }
 
         ok = TIFFRGBAImageGet(&img, raster, img.width, rows_to_read);
 
@@ -5443,14 +5583,22 @@ int TIFFReadRGBATileExt(TIFF *tif, uint32_t col, uint32_t row, uint32_t *raster,
      */
 
     if (row + tile_ysize > img.height)
+    {
         read_ysize = img.height - row;
+    }
     else
+    {
         read_ysize = tile_ysize;
+    }
 
     if (col + tile_xsize > img.width)
+    {
         read_xsize = img.width - col;
+    }
     else
+    {
         read_xsize = tile_xsize;
+    }
 
     /*
      * Read the chunk of imagery.
@@ -5472,7 +5620,9 @@ int TIFFReadRGBATileExt(TIFF *tif, uint32_t col, uint32_t row, uint32_t *raster,
      */
 
     if (read_xsize == tile_xsize && read_ysize == tile_ysize)
+    {
         return ok;
+    }
 
     for (i_row = 0; i_row < read_ysize; i_row++)
     {

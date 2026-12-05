@@ -61,24 +61,36 @@ uint32_t _TIFFParseUInt32(const char *str, uint32_t default_value,
     uint32_t val = 0;
 
     if (str == NULL)
+    {
         return default_value;
+    }
     while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\v' ||
            *str == '\f' || *str == '\r')
+    {
         str++;
+    }
     if (*str == '+')
+    {
         str++;
+    }
     if (*str < '0' || *str > '9')
+    {
         return default_value;
+    }
     do
     {
         const uint32_t digit = (uint32_t)(*str - '0');
         if (digit > max_value || val > (max_value - digit) / 10)
+        {
             return default_value;
+        }
         val = val * 10 + digit;
         str++;
     } while (*str >= '0' && *str <= '9');
     if (*str != '\0')
+    {
         return default_value;
+    }
     return val;
 }
 
@@ -170,7 +182,9 @@ uint32_t _TIFFMultiply32Ext(TIFF *tif, uint32_t first, uint32_t second,
     {
         TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
         if (pOverflowed != NULL)
+        {
             *pOverflowed = true;
+        }
         return 0;
     }
 
@@ -187,7 +201,9 @@ uint64_t _TIFFAdd64Ext(TIFF *tif, uint64_t first, uint64_t second,
             TIFFErrorExtR(tif, where, "Integer overflow in %s", where);
         }
         if (pOverflowed != NULL)
+        {
             *pOverflowed = true;
+        }
         return 0;
     }
 
@@ -204,7 +220,9 @@ uint32_t _TIFFCastUInt64ToUInt32Ext(TIFF *tif, uint64_t val, const char *module,
             TIFFErrorExtR(tif, module, "Integer overflow");
         }
         if (pOverflowed != NULL)
+        {
             *pOverflowed = true;
+        }
         return 0;
     }
     return (uint32_t)val;
@@ -214,7 +232,9 @@ tmsize_t _TIFFComputeRowOffset(TIFF *tif, tmsize_t rowstride, uint32_t row,
                                const char *where)
 {
     if (row == 0)
+    {
         return 0;
+    }
     return _TIFFMultiplySSize(tif, rowstride, (tmsize_t)row, where);
 }
 
@@ -223,7 +243,9 @@ uint64_t _TIFFComputeBitOffset(TIFF *tif, uint32_t col, uint16_t spp,
 {
     uint64_t samples = _TIFFMultiply64(tif, col, spp, where);
     if (samples == 0 && col != 0)
+    {
         return 0;
+    }
     return _TIFFMultiply64(tif, samples, bps, where);
 }
 
@@ -237,11 +259,15 @@ uint64_t _TIFFComputeRowSize64(TIFF *tif, uint32_t width, uint16_t spp,
     uint64_t samples = _TIFFMultiply64(tif, width, spp, where);
     uint64_t bits;
     if (samples == 0)
+    {
         return 0;
+    }
 
     bits = _TIFFMultiply64(tif, samples, bps, where);
     if (bits == 0)
+    {
         return 0;
+    }
 
     return TIFFhowmany8_64(bits);
 }
@@ -318,13 +344,17 @@ static int TIFFDefaultTransferFunction(TIFF *tif, TIFFDirectory *td)
     // This otherwise leads to insane amounts, resulting in denial of service
     // See https://github.com/OSGeo/gdal/issues/10875
     if (td->td_bitspersample > 24)
+    {
         return 0;
+    }
 
     n = (tmsize_t)(1ULL << td->td_bitspersample);
     nbytes = (tmsize_t)((uint64_t)n * sizeof(uint16_t));
     tf[0] = (uint16_t *)_TIFFmallocExt(tif, nbytes);
     if (tf[0] == NULL)
+    {
         return 0;
+    }
     tf[0][0] = 0;
     for (i = 1; i < n; i++)
     {
@@ -336,11 +366,15 @@ static int TIFFDefaultTransferFunction(TIFF *tif, TIFFDirectory *td)
     {
         tf[1] = (uint16_t *)_TIFFmallocExt(tif, nbytes);
         if (tf[1] == NULL)
+        {
             goto bad;
+        }
         _TIFFmemcpy(tf[1], tf[0], nbytes);
         tf[2] = (uint16_t *)_TIFFmallocExt(tif, nbytes);
         if (tf[2] == NULL)
+        {
             goto bad;
+        }
         _TIFFmemcpy(tf[2], tf[0], nbytes);
     }
     td->td_transferfunction_count = (uint32_t)n;
@@ -348,11 +382,17 @@ static int TIFFDefaultTransferFunction(TIFF *tif, TIFFDirectory *td)
 
 bad:
     if (tf[0])
+    {
         _TIFFfreeExt(tif, tf[0]);
+    }
     if (tf[1])
+    {
         _TIFFfreeExt(tif, tf[1]);
+    }
     if (tf[2])
+    {
         _TIFFfreeExt(tif, tf[2]);
+    }
     tf[0] = tf[1] = tf[2] = 0;
     return 0;
 }
@@ -381,7 +421,9 @@ static int TIFFDefaultRefBlackWhite(TIFF *tif, TIFFDirectory *td)
 
     td->td_refblackwhite = (float *)_TIFFmallocExt(tif, 6 * sizeof(float));
     if (td->td_refblackwhite == NULL)
+    {
         return 0;
+    }
     if (td->td_photometric == PHOTOMETRIC_YCBCR)
     {
         /*
@@ -402,10 +444,14 @@ static int TIFFDefaultRefBlackWhite(TIFF *tif, TIFFDirectory *td)
         {
             td->td_refblackwhite[2 * i + 0] = 0;
             if (td->td_bitspersample < 64)
+            {
                 td->td_refblackwhite[2 * i + 1] =
                     (float)((1ULL << td->td_bitspersample) - 1ULL);
+            }
             else
+            {
                 td->td_refblackwhite[2 * i + 1] = (float)UINT64_MAX;
+            }
         }
     }
     return 1;
@@ -424,7 +470,9 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
     TIFFDirectory *td = &tif->tif_dir;
 
     if (TIFFVGetField(tif, tag, ap))
+    {
         return (1);
+    }
     switch (tag)
     {
         case TIFFTAG_SUBFILETYPE:
@@ -501,10 +549,14 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
         case TIFFTAG_DOTRANGE:
             *va_arg(ap, uint16_t *) = 0;
             if (td->td_bitspersample <= 16)
+            {
                 *va_arg(ap, uint16_t *) =
                     (uint16_t)((1U << td->td_bitspersample) - 1);
+            }
             else
+            {
                 *va_arg(ap, uint16_t *) = 65535;
+            }
             return (1);
         case TIFFTAG_INKSET:
             *va_arg(ap, uint16_t *) = INKSET_CMYK;
@@ -575,7 +627,9 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             return (1);
         case TIFFTAG_REFERENCEBLACKWHITE:
             if (!td->td_refblackwhite && !TIFFDefaultRefBlackWhite(tif, td))
+            {
                 return (0);
+            }
             *va_arg(ap, const float **) = td->td_refblackwhite;
             return (1);
         default:
@@ -602,18 +656,26 @@ int TIFFGetFieldDefaulted(TIFF *tif, uint32_t tag, ...)
 float _TIFFClampDoubleToFloat(double val)
 {
     if (val > (double)FLT_MAX)
+    {
         return FLT_MAX;
+    }
     if (val < -(double)FLT_MAX)
+    {
         return -FLT_MAX;
+    }
     return (float)val;
 }
 
 uint32_t _TIFFClampDoubleToUInt32(double val)
 {
     if (val < 0)
+    {
         return 0;
+    }
     if (val > 0xFFFFFFFFU || isnan(val))
+    {
         return 0xFFFFFFFFU;
+    }
     return (uint32_t)val;
 }
 

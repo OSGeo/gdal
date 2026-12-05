@@ -79,7 +79,9 @@ static int DumpModeEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
 
         n = cc;
         if (tif->tif_rawcc + n > tif->tif_rawdatasize)
+        {
             n = tif->tif_rawdatasize - tif->tif_rawcc;
+        }
 
         assert(n > 0);
 
@@ -88,13 +90,17 @@ static int DumpModeEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
          * data buffer to avoid extra copy.
          */
         if (tif->tif_rawcp != pp)
+        {
             _TIFFmemcpy(tif->tif_rawcp, pp, n);
+        }
         tif->tif_rawcp += n;
         tif->tif_rawcc += n;
         pp += n;
         cc -= n;
         if (tif->tif_rawcc >= tif->tif_rawdatasize && !TIFFFlushData1(tif))
+        {
             return (0);
+        }
     }
     return (1);
 }
@@ -141,7 +147,9 @@ static int DumpModeDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
      * data buffer to avoid extra copy.
      */
     if (tif->tif_rawcp != buf)
+    {
         _TIFFmemcpy(buf, tif->tif_rawcp, cc);
+    }
     tif->tif_rawcp += cc;
     tif->tif_rawcc -= cc;
     return (1);

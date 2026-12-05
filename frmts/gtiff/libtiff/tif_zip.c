@@ -248,7 +248,9 @@ static int ZIPPreDecode(TIFF *tif, uint16_t s)
     assert(sp != NULL);
 
     if ((sp->state & ZSTATE_INIT_DECODE) == 0)
+    {
         tif->tif_setupdecode(tif);
+    }
 
 #if LIBDEFLATE_SUPPORT
     sp->libdeflate_state = -1;
@@ -317,7 +319,9 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
 #if LIBDEFLATE_SUPPORT
     if (sp->libdeflate_state == 1)
+    {
         return 0;
+    }
 
     /* If we have libdeflate support and we are asked to read a whole */
     /* strip/tile, then go for using it */
@@ -326,30 +330,44 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         TIFFDirectory *td = &tif->tif_dir;
 
         if (sp->libdeflate_state == 0)
+        {
             break;
+        }
         if (sp->subcodec == DEFLATE_SUBCODEC_ZLIB)
+        {
             break;
+        }
 
         /* Check if we are in the situation where we can use libdeflate */
         if (isTiled(tif))
         {
             if (TIFFTileSize64(tif) != (uint64_t)occ)
+            {
                 break;
+            }
         }
         else
         {
             uint32_t strip_height = td->td_imagelength - tif->tif_dir.td_row;
             if (strip_height > td->td_rowsperstrip)
+            {
                 strip_height = td->td_rowsperstrip;
+            }
             if (TIFFVStripSize64(tif, strip_height) != (uint64_t)occ)
+            {
                 break;
+            }
         }
 
         /* Check for overflow */
         if ((size_t)tif->tif_rawcc != (uint64_t)tif->tif_rawcc)
+        {
             break;
+        }
         if ((size_t)occ != (uint64_t)occ)
+        {
             break;
+        }
 
         /* Go for decompression using libdeflate */
         {
@@ -384,7 +402,9 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
              * again with zlib, which stops at occ and ignores the extra data.
              */
             if (res == LIBDEFLATE_INSUFFICIENT_SPACE)
+            {
                 break;
+            }
 
             memset(op, 0, (size_t)occ);
             TIFFErrorExtR(tif, module, "Decoding error at scanline %lu",
@@ -415,7 +435,9 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         tif->tif_rawcc -= (avail_in_before - sp->stream.avail_in);
         occ -= (avail_out_before - sp->stream.avail_out);
         if (state == Z_STREAM_END)
+        {
             break;
+        }
         if (state == Z_DATA_ERROR)
         {
             memset(sp->stream.next_out, 0, (size_t)occ);
@@ -476,7 +498,9 @@ static int ZIPSetupEncode(TIFF *tif)
 
     cappedQuality = sp->zipquality;
     if (cappedQuality > Z_BEST_COMPRESSION)
+    {
         cappedQuality = Z_BEST_COMPRESSION;
+    }
 
     if (deflateInit(&sp->stream, cappedQuality) != Z_OK)
     {
@@ -514,7 +538,9 @@ static int ZIPPreEncode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
     if (sp->state != ZSTATE_INIT_ENCODE)
+    {
         tif->tif_setupencode(tif);
+    }
 
 #if LIBDEFLATE_SUPPORT
     sp->libdeflate_state = -1;
@@ -576,7 +602,9 @@ static int ZIPEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 
 #if LIBDEFLATE_SUPPORT
     if (sp->libdeflate_state == 1)
+    {
         return 0;
+    }
 
     /* If we have libdeflate support and we are asked to write a whole */
     /* strip/tile, then go for using it */
@@ -585,34 +613,50 @@ static int ZIPEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         TIFFDirectory *td = &tif->tif_dir;
 
         if (sp->libdeflate_state == 0)
+        {
             break;
+        }
         if (sp->subcodec == DEFLATE_SUBCODEC_ZLIB)
+        {
             break;
+        }
 
         /* Libdeflate does not support the 0-compression level */
         if (sp->zipquality == Z_NO_COMPRESSION)
+        {
             break;
+        }
 
         /* Check if we are in the situation where we can use libdeflate */
         if (isTiled(tif))
         {
             if (TIFFTileSize64(tif) != (uint64_t)cc)
+            {
                 break;
+            }
         }
         else
         {
             uint32_t strip_height = td->td_imagelength - tif->tif_dir.td_row;
             if (strip_height > td->td_rowsperstrip)
+            {
                 strip_height = td->td_rowsperstrip;
+            }
             if (TIFFVStripSize64(tif, strip_height) != (uint64_t)cc)
+            {
                 break;
+            }
         }
 
         /* Check for overflow */
         if ((size_t)tif->tif_rawdatasize != (uint64_t)tif->tif_rawdatasize)
+        {
             break;
+        }
         if ((size_t)cc != (uint64_t)cc)
+        {
             break;
+        }
 
         /* Go for compression using libdeflate */
         {
@@ -660,7 +704,9 @@ static int ZIPEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
             tif->tif_rawcc = (tmsize_t)nCompressedBytes;
 
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
 
             return 1;
         }
@@ -686,7 +732,9 @@ static int ZIPEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         {
             tif->tif_rawcc = tif->tif_rawdatasize;
             if (!TIFFFlushData1(tif))
+            {
                 return 0;
+            }
             sp->stream.next_out = tif->tif_rawdata;
             sp->stream.avail_out =
                 TIFF_CLAMP_UINT64_TO_INT32_MAX((uint64_t)tif->tif_rawdatasize);
@@ -731,7 +779,9 @@ static int ZIPPostEncode(TIFF *tif)
 
 #if LIBDEFLATE_SUPPORT
     if (sp->libdeflate_state == 1)
+    {
         return 1;
+    }
 #endif
 
     sp->stream.avail_in = 0;
@@ -747,7 +797,9 @@ static int ZIPPostEncode(TIFF *tif)
                     tif->tif_rawcc =
                         tif->tif_rawdatasize - sp->stream.avail_out;
                     if (!TIFFFlushData1(tif))
+                    {
                         return 0;
+                    }
                     sp->stream.next_out = tif->tif_rawdata;
                     sp->stream.avail_out =
                         (uint64_t)tif->tif_rawdatasize <= 0xFFFFFFFFU
@@ -800,9 +852,13 @@ static void ZIPCleanup(TIFF *tif)
 
 #if LIBDEFLATE_SUPPORT
     if (sp->libdeflate_dec)
+    {
         libdeflate_free_decompressor(sp->libdeflate_dec);
+    }
     if (sp->libdeflate_enc)
+    {
         libdeflate_free_compressor(sp->libdeflate_enc);
+    }
 #endif
 
     _TIFFfreeExt(tif, sp);
@@ -854,7 +910,9 @@ static int ZIPVSetField(TIFF *tif, uint32_t tag, va_list ap)
             {
                 int cappedQuality = sp->zipquality;
                 if (cappedQuality > Z_BEST_COMPRESSION)
+                {
                     cappedQuality = Z_BEST_COMPRESSION;
+                }
                 if (deflateParams(&sp->stream, cappedQuality,
                                   Z_DEFAULT_STRATEGY) != Z_OK)
                 {
@@ -1041,7 +1099,9 @@ int TIFFInitZIP(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFcallocExt(tif, 1, sizeof(ZIPState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
+    }
     sp = GetZIPState(tif);
     sp->stream.zalloc = TIFF_zalloc;
     sp->stream.zfree = TIFF_zfree;
