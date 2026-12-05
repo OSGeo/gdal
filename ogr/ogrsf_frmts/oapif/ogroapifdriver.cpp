@@ -1886,12 +1886,17 @@ void OGROAPIFLayer::EstablishFeatureDefn()
     if (!m_poDS->DownloadJSon(osURL, oDoc))
         return;
 
+    CPLJSONObject oProperties = oDoc.GetRoot().GetObj("properties");
+    if (oProperties.IsValid())
+    {
+        oProperties.Delete("exceededTransferLimit");
+    }
+
     const CPLString osTmpFilename(VSIMemGenerateHiddenFilename("oapif.json"));
     oDoc.Save(osTmpFilename);
-    const char *const apszOpenOptions[] = {"FEATURE_SERVER_PAGING=NO", nullptr};
     std::unique_ptr<GDALDataset> poDS(GDALDataset::FromHandle(
         GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL, nullptr,
-                   apszOpenOptions, nullptr)));
+                   nullptr, nullptr)));
     VSIUnlink(osTmpFilename);
     if (!poDS.get())
         return;
@@ -2140,15 +2145,19 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                 }
             }
 
+            CPLJSONObject oProperties = m_oCurDoc.GetRoot().GetObj("properties");
+            if (oProperties.IsValid())
+            {
+                oProperties.Delete("exceededTransferLimit");
+            }
+
             const CPLString osTmpFilename(
                 VSIMemGenerateHiddenFilename("oapif.json"));
             m_oCurDoc.Save(osTmpFilename);
-            const char *const apszOpenOptions[] = {"FEATURE_SERVER_PAGING=NO",
-                                                   nullptr};
             m_poUnderlyingDS =
                 std::unique_ptr<GDALDataset>(GDALDataset::FromHandle(
                     GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL,
-                               nullptr, apszOpenOptions, nullptr)));
+                               nullptr, nullptr, nullptr)));
             VSIUnlink(osTmpFilename);
             if (!m_poUnderlyingDS.get())
             {
