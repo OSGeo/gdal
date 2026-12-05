@@ -1398,6 +1398,9 @@ CPLHTTPResult *CPLHTTPFetchEx(const char *pszURL, CSLConstList papszOptions,
     return nullptr;
 #else
 
+    if (!CPLHTTPEnabledEmitError())
+        return nullptr;
+
     /* -------------------------------------------------------------------- */
     /*      Are we using a persistent named session?  If so, search for     */
     /*      or create it.                                                   */
@@ -1788,6 +1791,9 @@ CPLHTTPResult **CPLHTTPMultiFetch(const char *const *papszURL, int nURLCount,
              "remote requests not supported.");
     return nullptr;
 #else  /* def HAVE_CURL */
+
+    if (!CPLHTTPEnabledEmitError())
+        return nullptr;
 
     /* -------------------------------------------------------------------- */
     /*      Are we using a persistent named session?  If so, search for     */
@@ -2786,19 +2792,63 @@ void CPLHTTPRestoreSigPipeHandler(void *old_handler)
 /************************************************************************/
 
 /**
- * \brief Return if CPLHTTP services can be useful
+ * \brief Return if CPLHTTP services can be used.
  *
- * Those services depend on GDAL being build with libcurl support.
+ * Those services depend on GDAL being built with libcurl support and if
+ * it is enabled at runtime (it may be disabled starting with GDAL 3.14
+ * by setting the configuration option GDAL_USE_CURL to NO.)
  *
- * @return TRUE if libcurl support is enabled
+ * That function does not emit any error when it returns FALSE.
+ *
+ * @return TRUE if libcurl support is enabled at build time and runtime
  */
 int CPLHTTPEnabled()
 
 {
 #ifdef HAVE_CURL
-    return TRUE;
+    const bool bEnabled =
+        CPLTestBool(CPLGetConfigOption("GDAL_USE_CURL", "YES"));
+    return bEnabled;
 #else
     return FALSE;
+#endif
+}
+
+/************************************************************************/
+/*                      CPLHTTPEnabledEmitError()                       */
+/************************************************************************/
+
+/**
+ * \brief Return if CPLHTTP services can be used.
+ *
+ * Those services depend on GDAL being built with libcurl support and if
+ * it is enabled at runtime (it may be disabled
+ * by setting the configuration option GDAL_USE_CURL to NO.)
+ *
+ * That function emits a CPL error when it returns FALSE.
+ *
+ * @return TRUE if libcurl support is enabled at build time and runtime
+ *
+ * @since 3.14
+ */
+bool CPLHTTPEnabledEmitError()
+
+{
+#ifdef HAVE_CURL
+    const char *pszValue = CPLGetConfigOption("GDAL_USE_CURL", "YES");
+    const bool bEnabled = CPLTestBool(pszValue);
+    if (!bEnabled)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined,
+                 "Curl network access has been disabled at runtime with "
+                 "GDAL_USE_CURL=%s",
+                 pszValue);
+    }
+    return bEnabled;
+#else
+    CPLError(CE_Failure, CPLE_AppDefined,
+             "Curl network access has been disabled at build time");
+    return false;
 #endif
 }
 

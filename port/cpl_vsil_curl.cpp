@@ -1113,6 +1113,9 @@ bool VSICurlFilesystemHandlerBase::RemoveDoneHandle(CURL *easyHandle)
 // Perform work on handle and wait for completion.
 void VSICurlFilesystemHandlerBase::Perform(CURL *easyHandle)
 {
+    if (!CPLHTTPEnabledEmitError())
+        return;
+
     std::unique_lock l(m_runMutex);
 
     m_handles.push_back(Handle(easyHandle));
@@ -6411,6 +6414,12 @@ long CurlRequestHelper::perform(CURL *hCurlHandle, struct curl_slist *headers,
                                 VSICurlFilesystemHandlerBase *poFS,
                                 IVSIS3LikeHandleHelper *poS3HandleHelper)
 {
+    if (!CPLHTTPEnabledEmitError())
+    {
+        curl_slist_free_all(headers);
+        return 0;
+    }
+
     RunThreadUser threadUser(*poFS);
 
     unchecked_curl_easy_setopt(hCurlHandle, CURLOPT_HTTPHEADER, headers);

@@ -83,6 +83,7 @@ typedef size_t (*CPLHTTPFetchWriteFunc)(void *pBuffer, size_t nSize,
 /*! @endcond */
 
 int CPL_DLL CPLHTTPEnabled(void);
+bool CPL_DLL CPLHTTPEnabledEmitError(void);
 CPLHTTPResult CPL_DLL *CPLHTTPFetch(const char *pszURL,
                                     CSLConstList papszOptions);
 CPLHTTPResult CPL_DLL *

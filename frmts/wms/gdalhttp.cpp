@@ -148,6 +148,9 @@ CPLErr WMSHTTPFetchMulti(WMSHTTPRequest *pasRequest, int nRequestCount)
     if (nRequestCount == 0)
         return CE_None;
 
+    if (!CPLHTTPEnabledEmitError())
+        return CE_Failure;
+
     const char *max_conn_opt =
         CSLFetchNameValue(const_cast<char **>(pasRequest->options), "MAXCONN");
     max_conn =
