@@ -825,6 +825,16 @@ def test_vsicurl_test_clear_cache():
 ###############################################################################
 
 
+def test_vsicurl_unsupported_protocol():
+
+    with pytest.raises(Exception, match="url foo does not use a supported protocol"):
+        with gdal.VSIFile("/vsicurl?url=foo", "rb") as _:
+            pass
+
+
+###############################################################################
+
+
 def test_vsicurl_test_retry(server):
 
     handler = webserver.SequentialHandler()
