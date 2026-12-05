@@ -2143,9 +2143,8 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
             const CPLString osTmpFilename(
                 VSIMemGenerateHiddenFilename("oapif.json"));
             m_oCurDoc.Save(osTmpFilename);
-            const char *const apszOpenOptions[] = {
-                "FEATURE_SERVER_PAGING=NO",
-                nullptr};
+            const char *const apszOpenOptions[] = {"FEATURE_SERVER_PAGING=NO",
+                                                   nullptr};
             m_poUnderlyingDS =
                 std::unique_ptr<GDALDataset>(GDALDataset::FromHandle(
                     GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL,
