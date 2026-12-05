@@ -105,7 +105,7 @@ OGRGPSBabelDriverIdentifyInternal(GDALOpenInfo *poOpenInfo,
             VSILFILE *tmpfp = VSIFOpenL(osTmpFileName, "wb");
             bGPSBabelFound = CPLSpawn(apszArgs, nullptr, tmpfp, FALSE) == 0;
             VSIFCloseL(tmpfp);
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
         }
     }
 

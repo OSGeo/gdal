@@ -720,8 +720,8 @@ static bool GenerateTile(
         }
     }
 
-    VSIMkdir(osDirZ.c_str(), 0755);
-    VSIMkdir(osDirX.c_str(), 0755);
+    CPL_IGNORE_RET_VAL(VSIMkdir(osDirZ.c_str(), 0755));
+    CPL_IGNORE_RET_VAL(VSIMkdir(osDirX.c_str(), 0755));
 
     const bool bSupportsCreateOnlyVisibleAtCloseTime =
         m_poDstDriver->GetMetadataItem(
@@ -1385,7 +1385,7 @@ static bool GenerateTile(
         bRet = VSIFCloseL(fp) == 0 && bRet &&
                VSIRename(osTmpFilename.c_str(), osFilename.c_str()) == 0;
         if (!bRet)
-            VSIUnlink(osTmpFilename.c_str());
+            VSIUnlinkEmitFailure(osTmpFilename.c_str());
 
         return bRet;
     }
@@ -1467,14 +1467,15 @@ static bool GenerateTile(
             bRet = VSIRename(osTmpFilename.c_str(), osFilename.c_str()) == 0;
             if (bAuxXML)
             {
-                VSIRename((osTmpFilename + ".aux.xml").c_str(),
-                          (osFilename + ".aux.xml").c_str());
+                CPL_IGNORE_RET_VAL(
+                    VSIRename((osTmpFilename + ".aux.xml").c_str(),
+                              (osFilename + ".aux.xml").c_str()));
             }
         }
     }
     else
     {
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
     }
     return bRet;
 }
@@ -1510,8 +1511,8 @@ GenerateOverviewTile(GDALDataset &oSrcDS, GDALDriver *m_poDstDriver,
             return true;
     }
 
-    VSIMkdir(osDirZ.c_str(), 0755);
-    VSIMkdir(osDirX.c_str(), 0755);
+    CPL_IGNORE_RET_VAL(VSIMkdir(osDirZ.c_str(), 0755));
+    CPL_IGNORE_RET_VAL(VSIMkdir(osDirX.c_str(), 0755));
 
     const bool bSupportsCreateOnlyVisibleAtCloseTime =
         m_poDstDriver->GetMetadataItem(
@@ -1764,9 +1765,10 @@ GenerateOverviewTile(GDALDataset &oSrcDS, GDALDriver *m_poDstDriver,
             if (bBlank)
             {
                 poOutDS.reset();
-                VSIUnlink(osTmpFilename.c_str());
+                VSIUnlinkEmitWarning(osTmpFilename.c_str());
                 if (bAuxXML)
-                    VSIUnlink((osTmpFilename + ".aux.xml").c_str());
+                    CPL_IGNORE_RET_VAL(
+                        VSIUnlink((osTmpFilename + ".aux.xml").c_str()));
                 return true;
             }
         }
@@ -1780,14 +1782,15 @@ GenerateOverviewTile(GDALDataset &oSrcDS, GDALDriver *m_poDstDriver,
             bRet = VSIRename(osTmpFilename.c_str(), osFilename.c_str()) == 0;
             if (bAuxXML)
             {
-                VSIRename((osTmpFilename + ".aux.xml").c_str(),
-                          (osFilename + ".aux.xml").c_str());
+                CPL_IGNORE_RET_VAL(
+                    VSIRename((osTmpFilename + ".aux.xml").c_str(),
+                              (osFilename + ".aux.xml").c_str()));
             }
         }
     }
     else
     {
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
     }
     return bRet;
 }
@@ -5247,7 +5250,7 @@ bool GDALRasterTileAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         return aosCreationOptions;
     };
 
-    VSIMkdir(m_outputDir.c_str(), 0755);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_outputDir.c_str(), 0755));
     VSIStatBufL sStat;
     if (VSIStatL(m_outputDir.c_str(), &sStat) != 0 || !VSI_ISDIR(sStat.st_mode))
     {

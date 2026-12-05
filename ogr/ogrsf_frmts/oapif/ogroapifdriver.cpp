@@ -1891,7 +1891,7 @@ void OGROAPIFLayer::EstablishFeatureDefn()
     std::unique_ptr<GDALDataset> poDS(GDALDataset::FromHandle(
         GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL, nullptr,
                    nullptr, nullptr)));
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     if (!poDS.get())
         return;
     OGRLayer *poLayer = poDS->GetLayer(0);
@@ -2146,7 +2146,7 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                 std::unique_ptr<GDALDataset>(GDALDataset::FromHandle(
                     GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL,
                                nullptr, nullptr, nullptr)));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
             if (!m_poUnderlyingDS.get())
             {
                 return nullptr;

@@ -4033,7 +4033,7 @@ static void NITFLoadLocationTable(NITFImage *psImage)
     psImage->pasLocations =
         NITFReadRPFLocationTable(fpTemp, &psImage->nLocCount);
     CPL_IGNORE_RET_VAL_INT(VSIFCloseL(fpTemp));
-    VSIUnlink(szTempFileName);
+    CPL_IGNORE_RET_VAL_INT(VSIUnlink(szTempFileName));  // in-mem
 
     if (psImage->nLocCount == 0)
         return;

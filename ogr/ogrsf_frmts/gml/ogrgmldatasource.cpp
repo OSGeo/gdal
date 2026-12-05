@@ -272,7 +272,9 @@ CPLErr OGRGMLDataSource::Close(GDALProgressFunc, void *)
         if (poReader)
         {
             if (bOutIsTempFile)
-                VSIUnlink(poReader->GetSourceFileName());
+            {
+                VSIUnlinkEmitWarning(poReader->GetSourceFileName());
+            }
             delete poReader;
             poReader = nullptr;
         }
@@ -281,7 +283,8 @@ CPLErr OGRGMLDataSource::Close(GDALProgressFunc, void *)
 
         if (m_bUnlinkXSDFilename)
         {
-            VSIUnlink(osXSDFilename);
+            if (VSIUnlinkEmitFailure(osXSDFilename) != 0)
+                eErr = CE_Failure;
             m_bUnlinkXSDFilename = false;
         }
 

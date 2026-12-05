@@ -149,7 +149,7 @@ OGRIDFDataSource::~OGRIDFDataSource()
     delete m_poTmpDS;
     if (m_bDestroyTmpDS)
     {
-        VSIUnlink(osTmpFilename);
+        VSIUnlinkEmitFailure(osTmpFilename);
     }
     if (m_fpL)
     {
@@ -193,7 +193,7 @@ std::pair<GDALDataset *, bool> OGRIDFDataSource::Parse() const
                     CPLGetBasenameSafe(m_osFilename).c_str());
                 osTmpFilename += ".gpkg";
             }
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
             {
                 CPLConfigOptionSetter oSetter1("OGR_SQLITE_JOURNAL", "OFF",
                                                false);

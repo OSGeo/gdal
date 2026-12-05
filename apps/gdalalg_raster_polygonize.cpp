@@ -186,7 +186,7 @@ bool GDALRasterPolygonizeAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
 #if !defined(__APPLE__)
             // For some unknown reason, unlinking the file on MacOSX
             // leads to later "disk I/O error". See https://github.com/OSGeo/gdal/issues/13794
-            VSIUnlink(poNewRetDS->GetDescription());
+            CPL_IGNORE_RET_VAL(VSIUnlink(poNewRetDS->GetDescription()));
 #endif
         }
 

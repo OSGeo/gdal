@@ -256,13 +256,17 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
           (CPLString(pszDataSource).endsWith(".shp.zip") ||
            CPLString(pszDataSource).endsWith(".SHP.ZIP")))))
     {
-        VSIUnlink(pszDataSource);
+        if (VSIUnlinkEmitFailure(pszDataSource) != 0)
+        {
+            return CE_Failure;
+        }
         return CE_None;
     }
 
     const char *const *papszExtensions =
         OGRShapeDataSource::GetExtensionsForDeletion();
 
+    CPLErr eErr = CE_None;
     if (VSI_ISREG(sStatBuf.st_mode) &&
         (EQUAL(osExt, "shp") || EQUAL(osExt, "shx") || EQUAL(osExt, "dbf")))
     {
@@ -270,8 +274,11 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
         {
             const std::string osFile =
                 CPLResetExtensionSafe(pszDataSource, papszExtensions[iExt]);
-            if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
-                VSIUnlink(osFile.c_str());
+            if (VSIStatL(osFile.c_str(), &sStatBuf) == 0 &&
+                VSIUnlinkEmitFailure(osFile.c_str()) != 0)
+            {
+                eErr = CE_Failure;
+            }
         }
     }
     else if (VSI_ISDIR(sStatBuf.st_mode))
@@ -283,15 +290,19 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
             if (CSLFindString(papszExtensions,
                               CPLGetExtensionSafe(pszEntry).c_str()) != -1)
             {
-                VSIUnlink(CPLFormFilenameSafe(pszDataSource, pszEntry, nullptr)
-                              .c_str());
+                const std::string osFilename =
+                    CPLFormFilenameSafe(pszDataSource, pszEntry, nullptr);
+                if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+                {
+                    eErr = CE_Failure;
+                }
             }
         }
 
-        VSIRmdir(pszDataSource);
+        CPL_IGNORE_RET_VAL(VSIRmdir(pszDataSource));
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

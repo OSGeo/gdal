@@ -3284,7 +3284,7 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
                                           m_nRawThermalImageHeight,
                                           std::move(poBand), GetDescription());
         poRawDS->SetDescription(pszConnectionString);
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         return poRawDS;
     }
 
@@ -3305,7 +3305,7 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
         auto poRawDS =
             GDALDataset::Open(osTmpFilename.c_str(), GDAL_OF_RASTER, nullptr,
                               aosPNGOpenOptions.List(), nullptr);
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         if (poRawDS == nullptr)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Invalid raw thermal image");
@@ -3317,7 +3317,7 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
 
     CPLError(CE_Failure, CPLE_AppDefined,
              "Unrecognized format for raw thermal image");
-    VSIUnlink(osTmpFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
     return nullptr;
 }
 
@@ -3347,7 +3347,7 @@ JPGDatasetCommon::OpenEmbeddedImage(const char *pszConnectionString)
 
     auto poEmbeddedDS = GDALDataset::Open(osTmpFilename.c_str(), GDAL_OF_RASTER,
                                           nullptr, nullptr, nullptr);
-    VSIUnlink(osTmpFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
     if (poEmbeddedDS == nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Invalid embedded image");
@@ -4626,7 +4626,7 @@ void JPGAddEXIF(GDALDataType eWorkDT, GDALDataset *poSrcDS,
         GDALClose(poMemDS);
         if (bExifOverviewSuccess)
             pabyOvr = VSIGetMemFileBuffer(osTmpFile, &nJPEGIfByteCount, TRUE);
-        VSIUnlink(osTmpFile);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));  // in-mem
 
         // cppcheck-suppress knownConditionTrueFalse
         if (pabyOvr == nullptr)
@@ -4919,7 +4919,7 @@ GDALDataset *JPGDataset::CreateCopy(const char *pszFilename,
 
                     if (eErr != CE_None)
                     {
-                        VSIUnlink(pszFilename);
+                        VSIUnlinkEmitFailure(pszFilename);
                         return nullptr;
                     }
                 }
@@ -5378,7 +5378,7 @@ GDALDataset *JPGDataset::CreateCopyStage2(
 
     if (eErr != CE_None)
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkEmitFailure(pszFilename);
         return nullptr;
     }
 
@@ -5398,7 +5398,7 @@ GDALDataset *JPGDataset::CreateCopyStage2(
 
         if (eErr != CE_None)
         {
-            VSIUnlink(pszFilename);
+            VSIUnlinkEmitFailure(pszFilename);
             return nullptr;
         }
     }

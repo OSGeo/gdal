@@ -571,7 +571,8 @@ CPLErr STACTARawDataset::IRasterIO(
                         if (poTileDS)
                             poTileDS->MarkSuppressOnClose();
                         else
-                            VSIUnlink(osMEMFilename);
+                            CPL_IGNORE_RET_VAL(
+                                VSIUnlink(osMEMFilename));  // in-mem
                     }
                     else if (bDownloadWholeMetaTile ||
                              (!STARTS_WITH(osURL, "http://") &&

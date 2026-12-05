@@ -202,7 +202,7 @@ OGRWFSJoinLayer::~OGRWFSJoinLayer()
     if (poBaseDS != nullptr)
         GDALClose(poBaseDS);
 
-    VSIRmdirRecursive(m_osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
 }
 
 /************************************************************************/
@@ -472,7 +472,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
         return nullptr;
     }
 
-    VSIMkdir(m_osTmpDir.c_str(), 0);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
 
     GByte *pabyData = psResult->pabyData;
     int nDataLen = psResult->nDataLen;
@@ -491,7 +491,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
     CPLString osTmpFileName;
 
     osTmpFileName = m_osTmpDir + "/file.gfs";
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     osTmpFileName = m_osTmpDir + "/file.gml";
 

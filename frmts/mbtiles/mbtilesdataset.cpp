@@ -912,7 +912,7 @@ MBTilesDataset::~MBTilesDataset()
 
     if (!m_osMetadataMemFilename.empty())
     {
-        VSIUnlink(m_osMetadataMemFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osMetadataMemFilename));
     }
 }
 
@@ -1491,7 +1491,7 @@ MBTilesVectorLayer::~MBTilesVectorLayer()
         GDALDatasetReleaseResultSet(m_poDS->hDS, m_hTileIteratorLyr);
     if (!m_osTmpFilename.empty())
     {
-        VSIUnlink(m_osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilename));
     }
     if (m_hTileDS)
         GDALClose(m_hTileDS);
@@ -1673,7 +1673,7 @@ GIntBig MBTilesVectorLayer::GetFeatureCount(int bForce)
 
                 if (!m_osTmpFilename.empty())
                 {
-                    VSIUnlink(m_osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilename));
                 }
                 m_osTmpFilename = VSIMemGenerateHiddenFilename(
                     CPLSPrintf("mvt_%d_%d.pbf", m_nX, m_nY));
@@ -1757,7 +1757,7 @@ OGRFeature *MBTilesVectorLayer::GetNextSrcFeature()
 
             if (!m_osTmpFilename.empty())
             {
-                VSIUnlink(m_osTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilename));
             }
             m_osTmpFilename = VSIMemGenerateHiddenFilename(
                 CPLSPrintf("mvt_%d_%d.pbf", m_nX, m_nY));
@@ -1913,7 +1913,7 @@ OGRFeature *MBTilesVectorLayer::GetFeature(GIntBig nFID)
     }
     GDALClose(hTileDS);
 
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
 
     return poFeature;
 }
@@ -2534,7 +2534,7 @@ static int MBTilesGetBandCountAndTileSize(bool bIsVSICURL, GDALDatasetH &hDS,
                                       apszAllowedDrivers, nullptr, nullptr);
     if (hDSTile == nullptr)
     {
-        VSIUnlink(osMemFileName.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName.c_str()));
         OGR_F_Destroy(hFeat);
         GDALDatasetReleaseResultSet(hDS, hSQLLyr);
         return -1;
@@ -2549,7 +2549,7 @@ static int MBTilesGetBandCountAndTileSize(bool bIsVSICURL, GDALDatasetH &hDS,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Unsupported tile characteristics");
         GDALClose(hDSTile);
-        VSIUnlink(osMemFileName.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName.c_str()));
         OGR_F_Destroy(hFeat);
         GDALDatasetReleaseResultSet(hDS, hSQLLyr);
         return -1;
@@ -2571,7 +2571,7 @@ static int MBTilesGetBandCountAndTileSize(bool bIsVSICURL, GDALDatasetH &hDS,
     }
 
     GDALClose(hDSTile);
-    VSIUnlink(osMemFileName.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName.c_str()));
     OGR_F_Destroy(hFeat);
     GDALDatasetReleaseResultSet(hDS, hSQLLyr);
 
@@ -2995,7 +2995,7 @@ bool MBTilesDataset::CreateInternal(const char *pszFilename, int nXSize,
     m_osBounds = CSLFetchNameValueDef(papszOptions, "BOUNDS", "");
     m_osCenter = CSLFetchNameValueDef(papszOptions, "CENTER", "");
 
-    VSIUnlink(pszFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
     SetDescription(pszFilename);
 
     int rc;

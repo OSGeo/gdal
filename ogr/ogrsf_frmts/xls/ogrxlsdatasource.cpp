@@ -45,7 +45,7 @@ OGRXLSDataSource::~OGRXLSDataSource()
 #ifdef _WIN32
     if (!m_osTempFilename.empty())
     {
-        VSIUnlink(m_osTempFilename);
+        VSIUnlinkEmitWarning(m_osTempFilename);
     }
 #endif
 }

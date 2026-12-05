@@ -1096,7 +1096,7 @@ CPLErr GDALDriver::QuietDeleteForCreateCopy(const char *pszFilename,
                 if (!cpl::contains(oSetExistingDestFilesFoundInSource,
                                    osFilename))
                 {
-                    VSIUnlink(osFilename.c_str());
+                    VSIUnlinkEmitWarning(osFilename.c_str());
                 }
             }
         }

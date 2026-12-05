@@ -1886,7 +1886,7 @@ GDALMultiDimTranslate(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
 
     if (psOptions && psOptions->bOverwrite && !EQUAL(pszDest, ""))
     {
-        VSIRmdirRecursive(pszDest);
+        CPL_IGNORE_RET_VAL(VSIRmdirRecursive(pszDest));
     }
     else if (psOptions && psOptions->bNoOverwrite && !EQUAL(pszDest, ""))
     {

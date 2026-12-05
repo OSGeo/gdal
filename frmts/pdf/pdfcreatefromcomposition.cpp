@@ -2395,7 +2395,7 @@ GDALDataset *GDALPDFCreateFromCompositionFile(const char *pszPDFFilename,
 
 #ifdef EMBED_RESOURCE_FILES
         if (!osTmpFilename.empty())
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
 #endif
     }
 

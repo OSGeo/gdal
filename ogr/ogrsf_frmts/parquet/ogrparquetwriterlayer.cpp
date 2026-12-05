@@ -75,7 +75,7 @@ bool OGRParquetWriterLayer::CopyTmpGpkgLayerToFinalFile()
 
     CPLDebug("PARQUET", "CopyTmpGpkgLayerToFinalFile(): start...");
 
-    VSIUnlink(m_poTmpGPKG->GetDescription());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_poTmpGPKG->GetDescription()));
 
     OGRFeature oFeat(m_poFeatureDefn);
 

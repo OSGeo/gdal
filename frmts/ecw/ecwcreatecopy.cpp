@@ -882,7 +882,7 @@ CPLErr GDALECWCompressor::Initialize(
                 return CE_Failure;
             }
             VSIFCloseL(fpVSIL);
-            VSIUnlink(pszFilename);
+            VSIUnlinkEmitFailure(pszFilename);
             fpVSIL = nullptr;
         }
     }

@@ -79,7 +79,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
     if (!VSIIngestFile(nullptr, "/vsitar//vsimem/input.tar/filename", &paby,
                        &nSize, -1))
     {
-        VSIUnlink("/vsimem/input.tar");
+        CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/input.tar"));
         return 0;
     }
     const std::string osFilename(reinterpret_cast<const char *>(paby));
@@ -89,7 +89,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
     nSize = 0;
     int ret = VSIIngestFile(nullptr, "/vsitar//vsimem/input.tar/content", &paby,
                             &nSize, -1);
-    VSIUnlink("/vsimem/input.tar");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/input.tar"));
     if (!ret)
     {
         return 0;
@@ -108,7 +108,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
         VSIFree(paby);
     }
 
-    VSIRmdirRecursive("/vsimem/");
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive("/vsimem/"));
 
     return 0;
 }

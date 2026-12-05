@@ -225,7 +225,7 @@ void GDALPamProxyDB::SaveDB()
                  "Failed to write complete %s Pam Proxy DB.\n%s",
                  osDBName.c_str(), VSIStrerror(errno));
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpDB));
-        VSIUnlink(osDBName.c_str());
+        VSIUnlinkEmitWarning(osDBName.c_str());
         if (hLock)
             CPLUnlockFile(hLock);
         return;
@@ -249,7 +249,7 @@ void GDALPamProxyDB::SaveDB()
                      "Failed to write complete %s Pam Proxy DB.\n%s",
                      osDBName.c_str(), VSIStrerror(errno));
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpDB));
-            VSIUnlink(osDBName.c_str());
+            VSIUnlinkEmitWarning(osDBName.c_str());
             if (hLock)
                 CPLUnlockFile(hLock);
             return;

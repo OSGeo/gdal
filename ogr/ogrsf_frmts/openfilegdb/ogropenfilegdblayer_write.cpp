@@ -3044,7 +3044,10 @@ bool OGROpenFileGDBLayer::RollbackEmulatedTransaction()
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
                     osThisDirname.c_str(), *papszIter, nullptr);
-                VSIUnlink(osDestFilename.c_str());
+                if (VSIUnlinkEmitFailure(osDestFilename.c_str()) != 0)
+                {
+                    bRet = false;
+                }
             }
         }
         CSLDestroy(papszFiles);

@@ -367,7 +367,14 @@ OGRTileDBDataset::ICreateLayer(const char *pszName,
         {
             VSIStatBufL sStat;
             if (VSIStatL(osFilename.c_str(), &sStat) != 0)
-                VSIMkdir(osFilename.c_str(), 0755);
+            {
+                if (VSIMkdir(osFilename.c_str(), 0755) != 0)
+                {
+                    CPLError(CE_Failure, CPLE_FileIO, "Cannot create %s",
+                             osFilename.c_str());
+                    return nullptr;
+                }
+            }
         }
         osFilename = CPLFormFilenameSafe(osFilename.c_str(), pszName, nullptr);
     }

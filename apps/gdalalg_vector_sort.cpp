@@ -80,7 +80,8 @@ class GDALFileFeatureStore : public GDALFeatureStore
         {
             // Unlink immediately so that the file is cleaned up if the process is killed
             // (at least on Linux)
-            VSIUnlink(m_fileName.c_str());
+            if (VSIUnlink(m_fileName.c_str()) == 0)
+                m_fileName.clear();
         }
     }
 
@@ -91,7 +92,8 @@ class GDALFileFeatureStore : public GDALFeatureStore
             VSIFCloseL(m_file);
         }
 
-        VSIUnlink(m_fileName.c_str());
+        if (!m_fileName.empty())
+            VSIUnlinkEmitFailure(m_fileName.c_str());
     }
 
     std::unique_ptr<OGRFeature> Load(std::size_t i) override

@@ -184,7 +184,7 @@ bool OGRShapeDataSource::OpenZip(GDALOpenInfo *poOpenInfo,
             sStat.st_mtime < time(nullptr) - 2 * knREFRESH_LOCK_FILE_DELAY_SEC)
         {
             CPLDebug("Shape", "Deleting stalled %s", osLockFile.c_str());
-            VSIUnlink(osLockFile);
+            VSIUnlinkEmitWarning(osLockFile);
         }
     }
 
@@ -1324,16 +1324,22 @@ OGRErr OGRShapeDataSource::DeleteLayer(int iLayer)
 
     const char *const *papszExtensions =
         OGRShapeDataSource::GetExtensionsForDeletion();
+    OGRErr eErr = OGRERR_NONE;
     for (int iExt = 0; papszExtensions[iExt] != nullptr; iExt++)
     {
         const std::string osFile = CPLResetExtensionSafe(
             osLayerFilename.c_str(), papszExtensions[iExt]);
         VSIStatBufL sStatBuf;
         if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
-            VSIUnlink(osFile.c_str());
+        {
+            if (VSIUnlinkEmitFailure(osFile.c_str()) != 0)
+            {
+                eErr = OGRERR_FAILURE;
+            }
+        }
     }
 
-    return OGRERR_NONE;
+    return eErr;
 }
 
 /************************************************************************/
@@ -1436,7 +1442,7 @@ void OGRShapeDataSource::RemoveLockFile()
     m_psLockFile = nullptr;
     CPLString osLockFile(GetDescription());
     osLockFile += ".gdal.lock";
-    VSIUnlink(osLockFile);
+    VSIUnlinkEmitWarning(osLockFile);
 }
 
 /************************************************************************/
@@ -1505,7 +1511,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
         {
             VSIFCloseL(m_psLockFile);
             m_psLockFile = nullptr;
-            VSIUnlink(osLockFile);
+            VSIUnlinkEmitWarning(osLockFile);
         }
         else
         {
@@ -1550,7 +1556,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
     }
     CPLDebug("Shape", "Uncompressing to %s", osTemporaryDir.c_str());
 
-    VSIRmdirRecursive(osTemporaryDir);
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTemporaryDir));
     if (VSIMkdir(osTemporaryDir, 0755) != 0)
         return returnError();
     for (int i = 0; i < aosFiles.size(); i++)
@@ -1564,7 +1570,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
                 CPLFormFilenameSafe(osTemporaryDir, pszFilename, nullptr));
             if (CPLCopyFile(osDestFile, osSrcFile) != 0)
             {
-                VSIRmdirRecursive(osTemporaryDir);
+                CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTemporaryDir));
                 return returnError();
             }
         }
@@ -1600,7 +1606,7 @@ bool OGRShapeDataSource::RecompressIfNeeded(
 
     CPLStringList aosFiles(VSIReadDir(m_osTemporaryUnzipDir));
     CPLString osTmpZip(m_osTemporaryUnzipDir + ".zip");
-    VSIUnlink(osTmpZip);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpZip));
     CPLString osTmpZipWithVSIZip("/vsizip/{" + osTmpZip + '}');
 
     std::map<CPLString, int> oMapLayerOrder;
@@ -1704,7 +1710,8 @@ bool OGRShapeDataSource::RecompressIfNeeded(
             return returnError();
         bool bCopyOK = CopyInPlace(fpTarget, osTmpZip);
         VSIFCloseL(fpTarget);
-        VSIUnlink(osTmpZip);
+        if (VSIUnlink(osTmpZip) != 0)
+            bCopyOK = false;
         if (!bCopyOK)
         {
             return returnError();
@@ -1719,7 +1726,10 @@ bool OGRShapeDataSource::RecompressIfNeeded(
         }
     }
 
-    VSIRmdirRecursive(m_osTemporaryUnzipDir);
+    if (VSIRmdirRecursive(m_osTemporaryUnzipDir) != 0)
+    {
+        return returnError();
+    }
     m_osTemporaryUnzipDir.clear();
 
     for (auto &poLayer : m_apoLayers)

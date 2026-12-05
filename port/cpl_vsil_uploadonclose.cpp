@@ -100,7 +100,15 @@ VSIUploadOnCloseHandle::~VSIUploadOnCloseHandle()
 {
     VSIUploadOnCloseHandle::Close();
     if (!m_osTmpFilename.empty())
-        VSIUnlink(m_osTmpFilename.c_str());
+    {
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(m_osTmpFilename.c_str()) != 0 &&
+            VSIStatL(m_osTmpFilename.c_str(), &sStatBuf) == 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     m_osTmpFilename.c_str());
+        }
+    }
 }
 
 /************************************************************************/

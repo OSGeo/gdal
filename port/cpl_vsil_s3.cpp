@@ -1970,14 +1970,22 @@ VSIVirtualHandleUniquePtr VSICurlFilesystemHandlerBaseWritable::Open(
                             poExistingFile.get(), static_cast<vsi_l_offset>(-1),
                             nullptr, nullptr, nullptr) != 0)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                VSIStatBufL sStatBuf;
+                if (VSIUnlink(osTmpFilename.c_str()) != 0 &&
+                    VSIStatL(osTmpFilename.c_str(), &sStatBuf) == 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                             osTmpFilename.c_str());
+                }
                 return nullptr;
             }
         }
 
         auto fpTemp =
             VSIFilesystemHandler::OpenStatic(osTmpFilename.c_str(), pszAccess);
-        VSIUnlink(osTmpFilename.c_str());
+        // If we can't delete it right now (Windows), we'll delete it on
+        // close
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         if (!fpTemp)
         {
             return nullptr;
@@ -4743,7 +4751,7 @@ bool IVSIS3LikeFSHandler::Sync(const char *pszSource, const char *pszTarget,
                     {
                         // Suppress target file as we're going to open in wb+
                         // mode for parallelized writing
-                        VSIUnlink(osSubTarget.c_str());
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osSubTarget.c_str()));
                     }
                     else if (bSupportsParallelMultipartUpload)
                     {
@@ -4954,7 +4962,7 @@ bool IVSIS3LikeFSHandler::Sync(const char *pszSource, const char *pszTarget,
                     {
                         // Suppress target file as we're going to open in wb+
                         // mode for parallelized writing
-                        VSIUnlink(osTarget.c_str());
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osTarget.c_str()));
                     }
                     else if (bSupportsParallelMultipartUpload)
                     {

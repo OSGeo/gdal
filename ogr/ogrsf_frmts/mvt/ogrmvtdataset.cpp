@@ -1980,7 +1980,7 @@ OGRMVTDataset::~OGRMVTDataset()
 {
     VSIFree(m_pabyData);
     if (!m_osMetadataMemFilename.empty())
-        VSIUnlink(m_osMetadataMemFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osMetadataMemFilename));
     if (m_poSRS)
         m_poSRS->Release();
 }
@@ -3718,7 +3718,7 @@ CPLErr OGRMVTWriterDataset::Close(GDALProgressFunc, void *)
         if (!m_osTempDB.empty() && !m_bReuseTempFile &&
             CPLTestBool(CPLGetConfigOption("OGR_MVT_REMOVE_TEMP_FILE", "YES")))
         {
-            VSIUnlink(m_osTempDB);
+            CPL_IGNORE_RET_VAL(VSIUnlink(m_osTempDB));
         }
 
         if (GDALDataset::Close() != CE_None)
@@ -4660,7 +4660,7 @@ static void GZIPCompress(std::string &oTileBuffer)
             oTileBuffer.assign(reinterpret_cast<char *>(pabyCompressed),
                                static_cast<size_t>(nCompressedSize));
         }
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     }
 }
 
@@ -5459,13 +5459,13 @@ bool OGRMVTWriterDataset::CreateOutput()
                 osZDirname.c_str(), CPLSPrintf("%d", nX), nullptr));
             if (nZ != nLastZ)
             {
-                VSIMkdir(osZDirname.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osZDirname.c_str(), 0755));
                 nLastZ = nZ;
                 nLastX = -1;
             }
             if (nX != nLastX)
             {
-                VSIMkdir(osXDirname.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osXDirname.c_str(), 0755));
                 nLastX = nX;
             }
             const std::string osTileFilename(
@@ -6162,7 +6162,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
             return nullptr;
         }
 
-        VSIUnlink(pszFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
     }
     else
     {
@@ -6194,7 +6194,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     CPLString osTempDB = CSLFetchNameValueDef(papszOptions, "TEMPORARY_DB",
                                               osTempDBDefault.c_str());
     if (!bReuseTempFile)
-        VSIUnlink(osTempDB);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTempDB));
 
     sqlite3 *hDB = nullptr;
     if (sqlite3_open_v2(osTempDB, &hDB,
@@ -6217,7 +6217,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     if (!poDS->m_bReuseTempFile &&
         CPLTestBool(CPLGetConfigOption("OGR_MVT_REMOVE_TEMP_FILE", "YES")))
     {
-        VSIUnlink(osTempDB);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTempDB));
     }
 
     if (poDS->m_bReuseTempFile)

@@ -2818,7 +2818,7 @@ void OGRGeoPackageTableLayer::StartAsyncRTree()
     m_osAsyncDBAttachName = "temp_rtree_";
     m_osAsyncDBAttachName += CPLMD5String(m_pszTableName);
 
-    VSIUnlink(m_osAsyncDBName.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_osAsyncDBName.c_str()));
     CPLDebug("GPKG", "Creating background RTree DB %s",
              m_osAsyncDBName.c_str());
     if (sqlite3_open_v2(m_osAsyncDBName.c_str(), &m_hAsyncDBHandle,
@@ -2884,7 +2884,7 @@ void OGRGeoPackageTableLayer::StartAsyncRTree()
             m_bErrorDuringRTreeThread = true;
             sqlite3_close(m_hAsyncDBHandle);
             m_hAsyncDBHandle = nullptr;
-            VSIUnlink(m_osAsyncDBName.c_str());
+            VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
         }
     }
     else
@@ -2907,7 +2907,7 @@ void OGRGeoPackageTableLayer::RemoveAsyncRTreeTempDB()
             CPLSPrintf("DETACH DATABASE \"%s\"",
                        SQLEscapeName(m_osAsyncDBAttachName.c_str()).c_str()));
         m_osAsyncDBAttachName.clear();
-        VSIUnlink(m_osAsyncDBName.c_str());
+        VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
         m_osAsyncDBName.clear();
     }
 }
@@ -3146,7 +3146,7 @@ void OGRGeoPackageTableLayer::AsyncRTreeThreadFunction()
             sqlite3_close(m_hAsyncDBHandle);
             m_hAsyncDBHandle = nullptr;
 
-            VSIUnlink(m_osAsyncDBName.c_str());
+            VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
 
             m_oQueueRTreeEntries.clear();
         }

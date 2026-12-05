@@ -249,7 +249,7 @@ bool GMLASWriter::Write(GDALProgressFunc pfnProgress, void *pProgressData)
     {
         const bool bOK = m_oConf.Load(osConfigFile);
         if (bUnlinkAfterUse)
-            VSIUnlink(osConfigFile.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osConfigFile.c_str()));
         if (!bOK)
         {
             CPLError(CE_Failure, CPLE_AppDefined,
@@ -495,7 +495,8 @@ bool GMLASWriter::Write(GDALProgressFunc pfnProgress, void *pProgressData)
 
     // Write .xsd
     if (bWFS2FeatureCollection)
-        VSIUnlink(CPLResetExtensionSafe(m_osFilename, "xsd").c_str());
+        CPL_IGNORE_RET_VAL(
+            VSIUnlink(CPLResetExtensionSafe(m_osFilename, "xsd").c_str()));
     else if (bGenerateXSD && !WriteXSD(osOutXSDFilename, aoXSDs))
         return false;
 
@@ -666,7 +667,8 @@ bool GMLASWriter::WriteXMLHeader(
     }
 
     // Delete potentially existing .gfs file
-    VSIUnlink(CPLResetExtensionSafe(m_osFilename, "gfs").c_str());
+    CPL_IGNORE_RET_VAL(
+        VSIUnlink(CPLResetExtensionSafe(m_osFilename, "gfs").c_str()));
 
     std::map<CPLString, CPLString> aoWrittenPrefixes;
     aoWrittenPrefixes[szXSI_PREFIX] = szXSI_URI;

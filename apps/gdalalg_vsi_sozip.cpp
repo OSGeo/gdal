@@ -156,7 +156,8 @@ bool GDALVSISOZIPCreateBaseAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
     CPLStringList aosOptionsCreateZip;
     if (m_overwrite)
     {
-        VSIUnlink(m_zipFilename.c_str());
+        // File may not exists
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_zipFilename.c_str()));
     }
     else
     {

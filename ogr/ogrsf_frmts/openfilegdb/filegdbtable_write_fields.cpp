@@ -859,11 +859,17 @@ bool FileGDBTable::DeleteField(int iField)
 
                 if (iField != m_iObjectIdField)
                 {
-                    VSIUnlink(
-                        CPLResetExtensionSafe(
-                            m_osFilename.c_str(),
-                            (m_apoIndexes[i]->GetIndexName() + ".atx").c_str())
-                            .c_str());
+                    const std::string osATXFilename(CPLResetExtensionSafe(
+                        m_osFilename.c_str(),
+                        (m_apoIndexes[i]->GetIndexName() + ".atx").c_str()));
+                    VSIStatBufL sStatBuf;
+                    if (VSIUnlink(osATXFilename.c_str()) != 0 &&
+                        VSIStatL(osATXFilename.c_str(), &sStatBuf) == 0)
+                    {
+                        CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                                 osATXFilename.c_str());
+                        bRet = false;
+                    }
                 }
 
                 m_apoIndexes.erase(m_apoIndexes.begin() + i);

@@ -2009,7 +2009,9 @@ bool GMLReader::ParseXMLHugeFile(const char *pszOutputFilename,
 
     gmlHugeFileCleanUp(&helper);
     if (bSqliteIsTempFile)
-        VSIUnlink(pszSQLiteFilename);
+    {
+        VSIUnlinkEmitWarning(pszSQLiteFilename);
+    }
     return true;
 }
 

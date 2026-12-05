@@ -86,7 +86,7 @@ static bool IsArrowIPCStream(GDALOpenInfo *poOpenInfo)
                 arrow::ipc::RecordBatchStreamReader::Open(infile, options);
             CPLDebug("ARROW", "RecordBatchStreamReader::Open(): %s",
                      result.status().message().c_str());
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
             return result.ok();
         }
 

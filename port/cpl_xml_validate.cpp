@@ -1145,7 +1145,7 @@ int CPLValidateXML(const char *pszXMLFilename, const char *pszXSDFilename,
     CPLXMLSchemaPtr pSchema = CPLLoadXMLSchema(
         !osTmpXSDFilename.empty() ? osTmpXSDFilename.c_str() : pszXSDFilename);
     if (!osTmpXSDFilename.empty())
-        VSIUnlink(osTmpXSDFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpXSDFilename));
     if (pSchema == nullptr)
         return FALSE;
 
