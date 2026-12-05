@@ -261,7 +261,7 @@ bool GDALExternalAlgorithmBase::Run(
         ret = WEXITSTATUS(ret);
 #endif
 
-    if (m_osTempInputFilename.empty() &&
+    if (!m_osTempInputFilename.empty() &&
         m_osTempInputFilename != m_osTempOutputFilename)
     {
         VSIUnlink(m_osTempInputFilename.c_str());
