@@ -91,8 +91,15 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
     const CPLCompressor *psZSTDDecompressor = CPLGetDecompressor("zstd");
     CPLAssert(psZSTDDecompressor);
 
-    poFile->Seek(0, SEEK_END);
-    const vsi_l_offset nSize64 = poFile->Tell();
+    VSIErrorReset();
+    const vsi_l_offset nSize64 =
+        poFile->Seek(0, SEEK_END) != 0 ? 0 : poFile->Tell();
+    if (nSize64 == 0 && VSIGetLastErrorNo() != VSIE_None)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "%s: cannot get file size: %s",
+                 pszFilename, VSIGetLastErrorMsg());
+        return ret;
+    }
     if (nSize64 < HEADER_SIZE)
     {
         CPLError(CE_Failure, CPLE_NotSupported, "%s: too small file",
@@ -112,10 +119,15 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
         return ret;
 
     auto *pabyRaw = ret.first.get();
+    VSIErrorReset();
     if (poFile->Seek(0, SEEK_SET) != 0 || poFile->Read(pabyRaw, nSize) != nSize)
     {
-        CPLError(CE_Failure, CPLE_FileIO, "%s: cannot ingest file",
-                 pszFilename);
+        std::string osError;
+        if (VSIGetLastErrorNo() != VSIE_None)
+            osError = std::string(": ").append(VSIGetLastErrorMsg());
+        CPLError(CE_Failure, CPLE_FileIO, "%s: cannot ingest file%s",
+                 pszFilename, osError.c_str());
+        ret.first.reset();
         return ret;
     }
 
@@ -137,6 +149,7 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "%s: Icechunk signature not found", pszFilename);
+        ret.first.reset();
         return ret;
     }
 
@@ -146,6 +159,7 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "%s: Icechunk version %d not supported", pszFilename,
                  nVersion);
+        ret.first.reset();
         return ret;
     }
     if (pnVersion)
@@ -158,6 +172,7 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "%s: Got file type %d, expected %d", pszFilename, nFileType,
                  nExpectedFileType);
+        ret.first.reset();
         return ret;
     }
 
@@ -169,6 +184,7 @@ DecompressFile(const char *pszFilename, VSIVirtualHandle *poFile,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "%s: Icechunk compression algorithm %d not supported",
                  pszFilename, nCompressionAlgo);
+        ret.first.reset();
         return ret;
     }
 
