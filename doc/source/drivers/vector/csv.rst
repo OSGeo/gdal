@@ -496,7 +496,7 @@ The following layer creation options are supported:
       :default: YES
       :since: 3.12
 
-      Whether to write a header line with the field names.
+      Whether to write a header line with the field names. (Note the HEADERS open option also influences this output.)
 
 -  .. lco:: GEOMETRY_NAME
       :since: 2.1
