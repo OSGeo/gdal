@@ -368,6 +368,18 @@ StartsWithVSICurlPrefix(const char *pszFilename,
 }
 
 /************************************************************************/
+/*                        IsSupportedProtocol()                         */
+/************************************************************************/
+
+static bool IsSupportedProtocol(const char *pszFilename)
+{
+    return STARTS_WITH(pszFilename, "http://") ||
+           STARTS_WITH(pszFilename, "https://") ||
+           STARTS_WITH(pszFilename, "ftp://") ||
+           STARTS_WITH(pszFilename, "file://");
+}
+
+/************************************************************************/
 /*                     VSICurlGetURLFromFilename()                      */
 /************************************************************************/
 
@@ -396,10 +408,7 @@ static std::string VSICurlGetURLFromFilename(
     }
 
     pszFilename += strlen("/vsicurl/");
-    if (!STARTS_WITH(pszFilename, "http://") &&
-        !STARTS_WITH(pszFilename, "https://") &&
-        !STARTS_WITH(pszFilename, "ftp://") &&
-        !STARTS_WITH(pszFilename, "file://"))
+    if (!IsSupportedProtocol(pszFilename))
     {
         if (*pszFilename == '?')
             pszFilename++;
@@ -613,6 +622,12 @@ static std::string VSICurlGetURLFromFilename(
         {
             CPLError(CE_Failure, CPLE_IllegalArg, "Missing url parameter");
             return pszFilename;
+        }
+        else if (!IsSupportedProtocol(osURL.c_str()))
+        {
+            CPLError(CE_Failure, CPLE_IllegalArg,
+                     "url %s does not use a supported protocol", osURL.c_str());
+            return "";
         }
 
         return osURL;
@@ -2143,7 +2158,7 @@ retry:
             oFileProp.fileSize = 0;
             oFileProp.bIsDirectory = true;
         }
-        else if (osURL.back() == '/')
+        else if (!osURL.empty() && osURL.back() == '/')
         {
             oFileProp.bIsDirectory = true;
         }

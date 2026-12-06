@@ -899,6 +899,67 @@ bool VSISetFileMetadata( const char * path,
                          char** options = NULL );
 %clear char **;
 
+#ifdef SWIGPYTHON
+
+%exception wrapper_VSIFOpenL {
+    const int bLocalUseExceptions = GetUseExceptions();
+    if ( bLocalUseExceptions ) {
+        pushErrorHandler();
+    }
+    $action
+    if ( bLocalUseExceptions ) {
+        popErrorHandler();
+    }
+%#ifndef SED_HACKS
+    if( result == NULL && bLocalUseExceptions ) {
+      CPLErr eclass = CPLGetLastErrorType();
+      if ( eclass == CE_Failure || eclass == CE_Fatal ) {
+        SWIG_exception( SWIG_RuntimeError, CPLGetLastErrorMsg() );
+      }
+    }
+%#endif
+    if( result != NULL && bLocalUseExceptions ) {
+%#ifdef SED_HACKS
+        CPLErr eclass = CPLGetLastErrorType();
+        if( eclass == CE_Failure )
+        {
+            VSIFCloseL(result);
+            result = NULL;
+        }
+%#endif
+    }
+}
+%exception wrapper_VSIFOpenExL {
+    const int bLocalUseExceptions = GetUseExceptions();
+    if ( bLocalUseExceptions ) {
+        pushErrorHandler();
+    }
+    $action
+    if ( bLocalUseExceptions ) {
+        popErrorHandler();
+    }
+%#ifndef SED_HACKS
+    if( result == NULL && bLocalUseExceptions ) {
+      CPLErr eclass = CPLGetLastErrorType();
+      if ( eclass == CE_Failure || eclass == CE_Fatal ) {
+        SWIG_exception( SWIG_RuntimeError, CPLGetLastErrorMsg() );
+      }
+    }
+%#endif
+    if( result != NULL && bLocalUseExceptions ) {
+%#ifdef SED_HACKS
+        CPLErr eclass = CPLGetLastErrorType();
+        if( eclass == CE_Failure )
+        {
+            VSIFCloseL(result);
+            result = NULL;
+        }
+%#endif
+    }
+}
+
+#endif
+
 %apply Pointer NONNULL {VSILFILE* fp};
 
 %rename (VSIFOpenL) wrapper_VSIFOpenL;
