@@ -316,7 +316,7 @@ const OGRFeatureDefn *OGRUnionLayer::GetLayerDefn() const
                     *(apoGeomFields[0].get())));
         }
 
-        int nDstFieldCount = 0;
+        int nDstFieldCount = poFeatureDefn->GetFieldCount();
         std::map<std::string, int> oMapDstFieldNameToIdx;
 
         for (auto &oLayer : m_apoSrcLayers)
