@@ -1793,6 +1793,37 @@ def test_vrt_pixelfn_reclassify_nan(tmp_vsimem):
     )
 
 
+def test_vrt_pixelfn_reclassify_nodata_is_nan(tmp_vsimem):
+
+    np = pytest.importorskip("numpy")
+    gdaltest.importorskip_gdal_array()
+
+    with gdal.GetDriverByName("GTiff").Create(
+        tmp_vsimem / "src.tif", 2, 1, 1, gdal.GDT_Float32
+    ) as src:
+        src.GetRasterBand(1).SetNoDataValue(float("nan"))
+        src.WriteArray(np.array([[0, float("nan")]]))
+
+    xml = f"""
+    <VRTDataset rasterXSize="2" rasterYSize="1">
+      <VRTRasterBand dataType="Float32" band="1" subclass="VRTDerivedRasterBand">
+        <PixelFunctionType>reclassify</PixelFunctionType>
+        <PixelFunctionArguments mapping="0=1 ; no_data=2" />
+        <SimpleSource>
+          <SourceFilename>{tmp_vsimem / "src.tif"}</SourceFilename>
+          <SourceBand>1</SourceBand>
+        </SimpleSource>
+        <NoDataValue>nan</NoDataValue>
+      </VRTRasterBand>
+    </VRTDataset>"""
+
+    dst = gdal.Open(xml).ReadAsArray()
+    np.testing.assert_array_equal(
+        dst,
+        np.array([[1, 2]]),
+    )
+
+
 @gdaltest.enable_exceptions()
 @pytest.mark.parametrize(
     "pixelfn,values,nodata_value,pixelfn_args,expected",

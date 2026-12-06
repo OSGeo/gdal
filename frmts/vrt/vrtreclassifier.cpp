@@ -233,7 +233,10 @@ CPLErr Reclassifier::Init(const char *pszText,
                 return CE_Failure;
             }
 
-            sInt.SetToConstant(noDataValue.value());
+            if (std::isnan(noDataValue.value()))
+                bFromNaN = true;
+            else
+                sInt.SetToConstant(noDataValue.value());
             end = const_cast<char *>(start + 7);
         }
         else if (STARTS_WITH_CI(start, "NAN"))
