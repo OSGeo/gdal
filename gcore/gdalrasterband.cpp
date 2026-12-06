@@ -7685,6 +7685,7 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
             {
                 nThreads = GDALGetNumThreads(CPLGetNumCPUs(),
                                              /* bDefaultToAllCPUs = */ false);
+                psThreadPool = GDALGetGlobalThreadPool(nThreads);
             }
 
             int nNewChunkXSize = nChunkXSize;
