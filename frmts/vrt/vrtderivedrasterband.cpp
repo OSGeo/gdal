@@ -997,7 +997,7 @@ CPLErr VRTDerivedRasterBand::GetPixelFunctionArguments(
                         return CE_Failure;
                     }
 
-                    if (osVal.empty())
+                    if (osVal.empty() && osArgName != "source_names")
                     {
                         osVal = CPLSPrintf("%.17g", dfVal);
                     }
