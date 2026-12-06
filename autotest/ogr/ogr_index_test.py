@@ -95,16 +95,16 @@ def test_ogr_index_can_join_without_index(tmp_path):
     expect = ["Value 5", "Value 10", "Value 9", "Value 4", "Value 3", "Value 1"]
 
     with create_index_p_test_file(tmp_path), create_join_t_test_file(tmp_path):
-        p_ds = ogr.OpenShared(tmp_path / "index_p.mif", update=0)
+        with ogr.OpenShared(tmp_path / "index_p.mif", update=0) as p_ds:
 
-        with p_ds.ExecuteSQL(
-            "SELECT * FROM index_p p "
-            + 'LEFT JOIN "{}".join_t j ON p.PKEY = j.SKEY '.format(
-                (tmp_path / "join_t.dbf").as_posix()
-            )
-        ) as sql_lyr:
+            with p_ds.ExecuteSQL(
+                "SELECT * FROM index_p p "
+                + 'LEFT JOIN "{}".join_t j ON p.PKEY = j.SKEY '.format(
+                    (tmp_path / "join_t.dbf").as_posix()
+                )
+            ) as sql_lyr:
 
-            ogrtest.check_features_against_list(sql_lyr, "VALUE", expect)
+                ogrtest.check_features_against_list(sql_lyr, "VALUE", expect)
 
 
 ###############################################################################
@@ -125,12 +125,12 @@ def test_ogr_index_indexed_single_integer_lookup_works(tmp_path):
     expect = ["Value 5"]
 
     with create_join_t_test_file(tmp_path, create_index=True):
-        s_ds = ogr.OpenShared(tmp_path / "join_t.dbf", update=1)
+        with ogr.OpenShared(tmp_path / "join_t.dbf", update=1) as s_ds:
 
-        s_lyr = s_ds.GetLayerByName("join_t")
-        s_lyr.SetAttributeFilter("SKEY = 5")
+            s_lyr = s_ds.GetLayerByName("join_t")
+            s_lyr.SetAttributeFilter("SKEY = 5")
 
-        ogrtest.check_features_against_list(s_lyr, "VALUE", expect)
+            ogrtest.check_features_against_list(s_lyr, "VALUE", expect)
 
 
 ###############################################################################
@@ -141,12 +141,12 @@ def test_ogr_index_indexed_single_string_works(tmp_path):
     expect = [5]
 
     with create_join_t_test_file(tmp_path, create_index=True):
-        s_ds = ogr.OpenShared(tmp_path / "join_t.dbf", update=1)
-        s_lyr = s_ds.GetLayerByName("join_t")
+        with ogr.OpenShared(tmp_path / "join_t.dbf", update=1) as s_ds:
+            s_lyr = s_ds.GetLayerByName("join_t")
 
-        s_lyr.SetAttributeFilter("VALUE='Value 5'")
+            s_lyr.SetAttributeFilter("VALUE='Value 5'")
 
-        ogrtest.check_features_against_list(s_lyr, "SKEY", expect)
+            ogrtest.check_features_against_list(s_lyr, "SKEY", expect)
 
 
 ###############################################################################
@@ -157,11 +157,11 @@ def test_ogr_index_unimplemented_range_query_works(tmp_path):
     expect = [0, 1, 2]
 
     with create_join_t_test_file(tmp_path, create_index=True):
-        s_ds = ogr.OpenShared(tmp_path / "join_t.dbf", update=1)
-        s_lyr = s_ds.GetLayerByName("join_t")
-        s_lyr.SetAttributeFilter("SKEY < 3")
+        with ogr.OpenShared(tmp_path / "join_t.dbf", update=1) as s_ds:
+            s_lyr = s_ds.GetLayerByName("join_t")
+            s_lyr.SetAttributeFilter("SKEY < 3")
 
-        ogrtest.check_features_against_list(s_lyr, "SKEY", expect)
+            ogrtest.check_features_against_list(s_lyr, "SKEY", expect)
 
 
 ###############################################################################
@@ -174,15 +174,15 @@ def test_ogr_index_indexed_join_works(tmp_path):
     with create_index_p_test_file(tmp_path), create_join_t_test_file(
         tmp_path, create_index=True
     ):
-        p_ds = ogr.OpenShared(tmp_path / "index_p.mif", update=0)
-        with p_ds.ExecuteSQL(
-            "SELECT * FROM index_p p "
-            + 'LEFT JOIN "{}".join_t j ON p.PKEY = j.SKEY '.format(
-                (tmp_path / "join_t.dbf").as_posix()
-            )
-        ) as sql_lyr:
+        with ogr.OpenShared(tmp_path / "index_p.mif", update=0) as p_ds:
+            with p_ds.ExecuteSQL(
+                "SELECT * FROM index_p p "
+                + 'LEFT JOIN "{}".join_t j ON p.PKEY = j.SKEY '.format(
+                    (tmp_path / "join_t.dbf").as_posix()
+                )
+            ) as sql_lyr:
 
-            ogrtest.check_features_against_list(sql_lyr, "VALUE", expect)
+                ogrtest.check_features_against_list(sql_lyr, "VALUE", expect)
 
 
 ###############################################################################
@@ -209,15 +209,15 @@ def test_ogr_index_attribute_filter_works_after_drop_index(tmp_path):
     expect = ["Value 5"]
 
     with create_join_t_test_file(tmp_path, create_index=True):
-        s_ds = ogr.OpenShared(tmp_path / "join_t.dbf", update=1)
-        s_lyr = s_ds.GetLayerByName("join_t")
+        with ogr.OpenShared(tmp_path / "join_t.dbf", update=1) as s_ds:
+            s_lyr = s_ds.GetLayerByName("join_t")
 
-        s_ds.ExecuteSQL("DROP INDEX ON join_t USING value")
-        s_ds.ExecuteSQL("DROP INDEX ON join_t USING skey")
+            s_ds.ExecuteSQL("DROP INDEX ON join_t USING value")
+            s_ds.ExecuteSQL("DROP INDEX ON join_t USING skey")
 
-        s_lyr.SetAttributeFilter("SKEY = 5")
+            s_lyr.SetAttributeFilter("SKEY = 5")
 
-        ogrtest.check_features_against_list(s_lyr, "VALUE", expect)
+            ogrtest.check_features_against_list(s_lyr, "VALUE", expect)
 
 
 ###############################################################################
