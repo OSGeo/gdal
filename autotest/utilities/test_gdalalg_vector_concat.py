@@ -480,3 +480,16 @@ def test_gdalalg_vector_concat_write_failure(tmp_path):
     alg["output"] = tmp_path / "does_not_exist" / "out.shp"
     with pytest.raises(Exception, match="Failed to create file"):
         alg.Run()
+
+
+def test_gdalalg_vector_concat_output_crs_no_geom():
+
+    alg = get_alg()
+    alg["input"] = "../ogr/data/idlink.dbf"
+    alg["output"] = ""
+    alg["output-format"] = "MEM"
+    alg["output-crs"] = "EPSG:4326"
+    assert alg.Run()
+    ds = alg["output"].GetDataset()
+    assert ds.GetLayerCount() == 1
+    assert ds.GetLayer(0).GetName() == "idlink"

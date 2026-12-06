@@ -356,7 +356,8 @@ bool GDALVectorConcatAlgorithm::RunStep(GDALPipelineStepRunContext &)
                           poLayer->GetName()) != m_inputLayerNames.end())
             {
                 if (!m_dstCrs.empty() && m_srsCrs.empty() &&
-                    poLayer->GetSpatialRef() == nullptr)
+                    poLayer->GetSpatialRef() == nullptr &&
+                    poLayer->GetGeomType() != wkbNone)
                 {
                     ReportError(
                         CE_Failure, CPLE_AppDefined,
