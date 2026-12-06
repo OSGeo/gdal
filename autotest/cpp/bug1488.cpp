@@ -64,7 +64,7 @@ static void worker_thread1(void *)
                                      myProgress, nullptr);
     (void)eErr;
     GDALClose(hDataset);
-    VSIUnlink("/vsimem/thread1.tif");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/thread1.tif"));
     bThread1Finished = TRUE;
 }
 
@@ -79,7 +79,7 @@ static void worker_thread2(void *)
                        hSrc, TRUE, tops, myProgress, nullptr);
     GDALClose(hDataset);
     GDALClose(hSrc);
-    VSIUnlink("/vsimem/thread2.tif");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/thread2.tif"));
     bThread2Finished = TRUE;
 }
 
@@ -106,8 +106,8 @@ TEST(bug1488, test)
 
             CPLSetErrorHandler(myErrorHandler);
 
-            VSISync(szSrcDataset, "/vsimem/thread1.tif", nullptr, nullptr,
-                    nullptr, nullptr);
+            CPL_IGNORE_RET_VAL(VSISync(szSrcDataset, "/vsimem/thread1.tif",
+                                       nullptr, nullptr, nullptr, nullptr));
 
             CPLJoinableThread *t1 =
                 CPLCreateJoinableThread(worker_thread1, nullptr);

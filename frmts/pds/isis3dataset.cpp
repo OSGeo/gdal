@@ -3563,7 +3563,7 @@ CPLString ISIS3Dataset::SerializeAsPDL(const CPLJSONObject &oObj)
     VSIFCloseL(fpTmp);
     CPLString osContent(reinterpret_cast<char *>(
         VSIGetMemFileBuffer(osTmpFile, nullptr, FALSE)));
-    VSIUnlink(osTmpFile);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));  // in-mem
     return osContent;
 }
 

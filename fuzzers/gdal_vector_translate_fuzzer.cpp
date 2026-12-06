@@ -144,7 +144,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
     CSLDestroy(papszArgv);
     GDALClose(hSrcDS);
 
-    VSIRmdirRecursive("/vsimem/");
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive("/vsimem/"));
 
     CPLPopErrorHandler();
 

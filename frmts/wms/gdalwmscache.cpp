@@ -144,7 +144,7 @@ class GDALWMSFileCache final : public GDALWMSCacheImpl
             {
                 const std::string osPath = CPLFormFilenameSafe(
                     m_soPath, papszList[toDelete[i]], nullptr);
-                VSIUnlink(osPath.c_str());
+                VSIUnlinkEmitWarning(osPath.c_str());
             }
         }
 
@@ -181,7 +181,7 @@ class GDALWMSFileCache final : public GDALWMSCacheImpl
         // Recursive makedirs, ignoring errors
         MakeDirs(CPLGetDirnameSafe(pszPath).c_str());
 
-        VSIMkdir(pszPath, 0744);
+        CPL_IGNORE_RET_VAL(VSIMkdir(pszPath, 0744));
     }
 
     static bool IsPathExists(const char *pszPath)

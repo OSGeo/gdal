@@ -184,7 +184,7 @@ OGRWFSDataSource::~OGRWFSDataSource()
     CPLFree(papoLayers);
 
     if (!osLayerMetadataTmpFileName.empty())
-        VSIUnlink(osLayerMetadataTmpFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osLayerMetadataTmpFileName));
     delete poLayerMetadataDS;
     delete poLayerGetCapabilitiesDS;
 
@@ -2106,7 +2106,7 @@ void OGRWFSDataSource::LoadMultipleLayerDefn(const char *pszLayerName,
         bLoadMultipleLayerDefn = false;
     }
 
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     CPLDestroyXMLNode(psXML);
 }

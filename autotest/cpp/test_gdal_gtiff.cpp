@@ -249,7 +249,7 @@ TEST_F(test_gdal_gtiff, set_nodata_value_on_int64)
               CE_None);
     EXPECT_EQ(nVal, 1);
     poDS.reset();
-    VSIUnlink(osTmpFile.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile.c_str()));  // in-mem
 }
 
 // Test interaction between PAM and IMAGE_STRUCTURE metadata domain

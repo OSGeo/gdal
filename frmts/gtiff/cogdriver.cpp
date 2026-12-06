@@ -75,7 +75,7 @@ static CPLString GetTmpFilename(const char *pszFilename, const char *pszExt)
         osTmpFilename = pszFilename;
     osTmpFilename += '.';
     osTmpFilename += pszExt;
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     return osTmpFilename;
 }
 
@@ -735,15 +735,15 @@ GDALCOGCreator::~GDALCOGCreator()
         {
             CPLString osProjectedDSName(m_poReprojectedDS->GetDescription());
             m_poReprojectedDS.reset();
-            VSIUnlink(osProjectedDSName);
+            VSIUnlinkEmitFailure(osProjectedDSName);
         }
         if (!m_osTmpOverviewFilename.empty())
         {
-            VSIUnlink(m_osTmpOverviewFilename);
+            VSIUnlinkEmitFailure(m_osTmpOverviewFilename);
         }
         if (!m_osTmpMskOverviewFilename.empty())
         {
-            VSIUnlink(m_osTmpMskOverviewFilename);
+            VSIUnlinkEmitFailure(m_osTmpMskOverviewFilename);
         }
     }
 }

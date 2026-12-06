@@ -43,9 +43,9 @@ OGRXLSDataSource::~OGRXLSDataSource()
     if (xlshandle)
         freexl_close(xlshandle);
 #ifdef _WIN32
-    if (m_osTempFilename.empty())
+    if (!m_osTempFilename.empty())
     {
-        VSIUnlink(m_osTempFilename);
+        VSIUnlinkEmitWarning(m_osTempFilename);
     }
 #endif
 }

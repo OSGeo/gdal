@@ -664,11 +664,11 @@ int main(int nArgc, char **papszArgv)
                 if (bExtractSHPInMem)
                 {
                     snprintf(szFilename, sizeof(szFilename), "%s.SHP", szRadix);
-                    VSIUnlink(szFilename);
+                    VSIUnlinkEmitFailure(szFilename);
                     snprintf(szFilename, sizeof(szFilename), "%s.SHX", szRadix);
-                    VSIUnlink(szFilename);
+                    VSIUnlinkEmitFailure(szFilename);
                     snprintf(szFilename, sizeof(szFilename), "%s.DBF", szRadix);
-                    VSIUnlink(szFilename);
+                    VSIUnlinkEmitFailure(szFilename);
                 }
             }
         }

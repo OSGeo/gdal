@@ -206,8 +206,9 @@ GDALRasterPixelInfoAlgorithm::~GDALRasterPixelInfoAlgorithm()
 {
     if (!m_osTmpFilename.empty())
     {
-        VSIRmdir(CPLGetPathSafe(m_osTmpFilename.c_str()).c_str());
-        VSIUnlink(m_osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(
+            VSIRmdir(CPLGetPathSafe(m_osTmpFilename.c_str()).c_str()));
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilename.c_str()));
     }
 }
 
@@ -411,7 +412,8 @@ bool GDALRasterPixelInfoAlgorithm::RunStep(GDALPipelineStepRunContext &)
         {
             osOutFilename = VSIMemGenerateHiddenFilename("subdir");
             osOutFilename += "/out.csv";
-            VSIMkdir(CPLGetPathSafe(osOutFilename.c_str()).c_str(), 0755);
+            CPL_IGNORE_RET_VAL(
+                VSIMkdir(CPLGetPathSafe(osOutFilename.c_str()).c_str(), 0755));
             m_osTmpFilename = osOutFilename;
         }
     }

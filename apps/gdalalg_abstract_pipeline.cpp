@@ -1308,7 +1308,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                          forAutoComplete;
 
         if (!osTmpJSONFilename.empty())
-            VSIUnlink(osTmpJSONFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpJSONFilename.c_str()));
 
         if (!bOK)
         {

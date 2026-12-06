@@ -1025,7 +1025,7 @@ static bool DealWithCOGOptions(CPLStringList &aosCreateOptions, int nSrcCount,
         COGRemoveWarpingOptions(aosCreateOptions);
     }
     GDALClose(hTmpDS);
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     return bRet;
 }
 
@@ -4189,7 +4189,7 @@ static GDALDatasetH GDALWarpCreateOutput(
             if (oSetExistingDestFilesFoundInSource.find(osFilename) ==
                 oSetExistingDestFilesFoundInSource.end())
             {
-                VSIUnlink(osFilename.c_str());
+                VSIUnlinkEmitWarning(osFilename.c_str());
             }
         }
     }

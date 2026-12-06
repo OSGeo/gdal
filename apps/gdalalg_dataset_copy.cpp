@@ -87,7 +87,7 @@ bool GDALDatasetCopyRenameCommonAlgorithm::RunImpl(GDALProgressFunc, void *)
         }
         else if (EQUAL(pszType, "File"))
         {
-            VSIUnlink(m_destination.c_str());
+            VSIUnlinkEmitWarning(m_destination.c_str());
         }
         else if (EQUAL(pszType, "Directory"))
         {

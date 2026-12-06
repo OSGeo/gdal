@@ -1082,7 +1082,7 @@ static void mkdir_r(string const &fname)
         loc = fname.find_first_of("\\/", loc);
         if (loc == string::npos)
             break;
-        VSIMkdir(fname.substr(0, loc).c_str(), 0);
+        CPL_IGNORE_RET_VAL(VSIMkdir(fname.substr(0, loc).c_str(), 0));
     }
 }
 

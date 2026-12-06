@@ -85,7 +85,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
             CPLDebug("OGR-VFK",
                      "Internal DB (%s) already exists and will be overwritten",
                      m_pszDBname);
-            VSIUnlink(osDbName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
         }
         else
         {
@@ -97,7 +97,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
                          "be older than the associated VFK file.",
                          osDbName.c_str());
                 m_bNewDb = true;
-                VSIUnlink(osDbName);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
             }
             else
             {
@@ -171,7 +171,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
                          "Closing SQLite DB failed: %s",
                          sqlite3_errmsg(m_poDB));
             }
-            VSIUnlink(osDbName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
             if (SQLITE_OK != sqlite3_open(osDbName, &m_poDB))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
@@ -261,7 +261,7 @@ VFKReaderSQLite::~VFKReaderSQLite()
     if (CPLTestBool(CPLGetConfigOption("OGR_VFK_DB_DELETE", "NO")))
     {
         CPLDebug("OGR-VFK", "Internal DB (%s) deleted", m_pszDBname);
-        VSIUnlink(m_pszDBname);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_pszDBname));
     }
     delete[] m_pszDBname;
 }

@@ -953,7 +953,7 @@ VSIGSHandleHelper::GetCurlHeaders(const std::string &osVerb,
             {
                 VSIStatBufL sStat;
                 if (VSIStatL(osCacheDir.c_str(), &sStat) != 0)
-                    VSIMkdir(osCacheDir.c_str(), 0755);
+                    CPL_IGNORE_RET_VAL(VSIMkdir(osCacheDir.c_str(), 0755));
                 const std::string osCloudCheck = CPLFormFilenameSafe(
                     osCacheDir.c_str(), "cloud_check_gcs.txt", nullptr);
                 // Sidereal day, why not? "Aim for the stars, expect dust"

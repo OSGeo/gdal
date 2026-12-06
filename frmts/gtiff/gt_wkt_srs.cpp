@@ -3605,7 +3605,7 @@ CPLErr GTIFWktFromMemBufEx(int nSize, unsigned char *pabyBuffer,
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "TIFF/GeoTIFF structure is corrupt.");
-        VSIUnlink(osFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
         CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
         return CE_Failure;
     }
@@ -3743,7 +3743,7 @@ CPLErr GTIFWktFromMemBufEx(int nSize, unsigned char *pabyBuffer,
     XTIFFClose(hTIFF);
     CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
 
-    VSIUnlink(osFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
 
     if (phSRS && *phSRS == nullptr)
         return CE_Failure;
@@ -3797,7 +3797,7 @@ CPLErr GTIFMemBufFromSRS(OGRSpatialReferenceH hSRS,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "TIFF/GeoTIFF structure is corrupt.");
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpL));
-        VSIUnlink(osFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
         return CE_Failure;
     }
 

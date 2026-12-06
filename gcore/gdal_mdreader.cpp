@@ -726,7 +726,13 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
     osRPCFilename.replace(found, osRPCFilename.size() - found, "_RPC.TXT");
     if (papszMD == nullptr)
     {
-        VSIUnlink(osRPCFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(osRPCFilename) != 0 &&
+            VSIStatL(osRPCFilename, &sStatBuf) == 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     osRPCFilename.c_str());
+        }
         return CE_None;
     }
 
@@ -762,7 +768,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkEmitFailure(osRPCFilename);
             return CE_Failure;
         }
 
@@ -780,7 +786,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkEmitFailure(osRPCFilename);
             return CE_Failure;
         }
 
@@ -795,7 +801,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      apszRPCTXT20ValItems[i], osRPCFilename.c_str(),
                      apszRPCTXT20ValItems[i], pszRPCVal);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkEmitFailure(osRPCFilename);
             CSLDestroy(papszItems);
             return CE_Failure;
         }
@@ -824,7 +830,13 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
     const CPLString osRPBFilename = CPLResetExtensionSafe(pszFilename, "RPB");
     if (papszMD == nullptr)
     {
-        VSIUnlink(osRPBFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(osRPBFilename) != 0 &&
+            VSIStatL(osRPBFilename, &sStatBuf) == 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     osRPBFilename.c_str());
+        }
         return CE_None;
     }
 
@@ -873,7 +885,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPBMap[i], osRPBFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPBFilename);
+            VSIUnlinkEmitFailure(osRPBFilename);
             return CE_Failure;
         }
 
@@ -902,7 +914,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                          apszRPBMap[i], osRPBFilename.c_str(), apszRPBMap[i],
                          pszRPBVal);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-                VSIUnlink(osRPBFilename);
+                VSIUnlinkEmitFailure(osRPBFilename);
                 CSLDestroy(papszItems);
                 return CE_Failure;
             }

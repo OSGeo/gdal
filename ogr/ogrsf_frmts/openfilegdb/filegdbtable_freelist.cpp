@@ -762,7 +762,15 @@ void FileGDBTable::DeleteFreeList()
 {
     m_bFreelistCanBeDeleted = false;
     m_nHasFreeList = -1;
-    VSIUnlink(CPLResetExtensionSafe(m_osFilename.c_str(), "freelist").c_str());
+    const std::string osFilename(
+        CPLResetExtensionSafe(m_osFilename.c_str(), "freelist").c_str());
+    VSIStatBufL sStatBuf;
+    if (VSIUnlink(osFilename.c_str()) != 0 &&
+        VSIStatL(osFilename.c_str(), &sStatBuf) == 0)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                 osFilename.c_str());
+    }
 }
 
 } /* namespace OpenFileGDB */

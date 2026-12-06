@@ -2186,8 +2186,9 @@ GDALVectorTranslateCreateCopy(GDALDriver *poDriver, const char *pszDest,
         if (hIdentifyingDriver != nullptr &&
             EQUAL(GDALGetDescription(hIdentifyingDriver), "GML"))
         {
-            VSIUnlink(pszDest);
-            VSIUnlink(CPLResetExtensionSafe(pszDest, "gfs").c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(pszDest));
+            CPL_IGNORE_RET_VAL(
+                VSIUnlink(CPLResetExtensionSafe(pszDest, "gfs").c_str()));
         }
     }
 

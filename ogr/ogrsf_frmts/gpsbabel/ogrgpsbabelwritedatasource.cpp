@@ -106,7 +106,7 @@ bool OGRGPSBabelWriteDataSource::Convert()
             }
         }
 
-        VSIUnlink(osTmpFileName.c_str());
+        VSIUnlinkEmitWarning(osTmpFileName.c_str());
         osTmpFileName = "";
     }
 

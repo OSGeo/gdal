@@ -3745,7 +3745,10 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
         return nullptr;
     }
     VSIFCloseL(fpVSIL);
-    VSIUnlink(pszFilename);
+    if (VSIUnlinkEmitFailure(pszFilename) != 0)
+    {
+        return nullptr;
+    }
 
     HDF4ImageDataset *poDS = new HDF4ImageDataset();
 

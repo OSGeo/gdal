@@ -164,14 +164,23 @@ bool GMLASXSDCache::CacheAllGML321()
                             (osVSIZIPFilename + "/" + aosFiles[i]).c_str()) ==
                         0)
                     {
-                        VSIRename(osTmpfilename.c_str(),
-                                  osCachedFileName.c_str());
-                        bSuccess = true;
+                        if (VSIRename(osTmpfilename.c_str(),
+                                      osCachedFileName.c_str()) == 0)
+                        {
+                            bSuccess = true;
+                        }
+                        else
+                        {
+                            CPLError(CE_Failure, CPLE_FileIO,
+                                     "Cannot rename %s to %s",
+                                     osTmpfilename.c_str(),
+                                     osCachedFileName.c_str());
+                        }
                     }
                 }
             }
         }
-        VSIUnlink(osZIPFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osZIPFilename.c_str()));
     }
     CPLHTTPDestroyResult(psResult);
     if (!bSuccess)
@@ -231,14 +240,23 @@ bool GMLASXSDCache::CacheAllISO20070417()
                             (osVSIZIPFilename + "/" + aosFiles[i]).c_str()) ==
                         0)
                     {
-                        VSIRename(osTmpfilename.c_str(),
-                                  osCachedFileName.c_str());
-                        bSuccess = true;
+                        if (VSIRename(osTmpfilename.c_str(),
+                                      osCachedFileName.c_str()) == 0)
+                        {
+                            bSuccess = true;
+                        }
+                        else
+                        {
+                            CPLError(CE_Failure, CPLE_FileIO,
+                                     "Cannot rename %s to %s",
+                                     osTmpfilename.c_str(),
+                                     osCachedFileName.c_str());
+                        }
                     }
                 }
             }
         }
-        VSIUnlink(osZIPFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osZIPFilename.c_str()));
     }
     CPLHTTPDestroyResult(psResult);
     if (!bSuccess)
@@ -344,7 +362,13 @@ retry:
                 VSIFCloseL(fpTmp);
                 if (nRet == 1)
                 {
-                    VSIRename(osTmpfilename.c_str(), osCachedFileName.c_str());
+                    if (VSIRename(osTmpfilename.c_str(),
+                                  osCachedFileName.c_str()) != 0)
+                    {
+                        CPLError(
+                            CE_Failure, CPLE_FileIO, "Cannot rename %s to %s",
+                            osTmpfilename.c_str(), osCachedFileName.c_str());
+                    }
                     fp = VSIFOpenL(osCachedFileName.c_str(), "rb");
                 }
             }

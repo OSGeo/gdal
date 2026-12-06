@@ -334,7 +334,7 @@ static GDALDataset *OGRNGWDriverCreateCopy(const char *pszFilename,
 
     if (bCloseDS)  // Delete temp tiff file.
     {
-        VSIUnlink(osFilename.c_str());
+        VSIUnlinkEmitWarning(osFilename.c_str());
     }
 
     if (!oFileJson.IsValid())

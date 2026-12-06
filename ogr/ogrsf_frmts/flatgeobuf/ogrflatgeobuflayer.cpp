@@ -827,7 +827,13 @@ CPLErr OGRFlatGeobufLayer::Close(GDALProgressFunc, void *)
 
     if (!m_osTempFile.empty())
     {
-        VSIUnlink(m_osTempFile.c_str());
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(m_osTempFile.c_str()) != 0 &&
+            VSIStatL(m_osTempFile.c_str(), &sStatBuf) == 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     m_osTempFile.c_str());
+        }
         m_osTempFile.clear();
     }
 
@@ -2489,7 +2495,7 @@ OGRFlatGeobufLayer::CreateOutputFile(const CPLString &osFilename,
         savedErrno = errno;
         // Unlink it now to avoid stale temporary file if killing the process
         // (only works on Unix)
-        VSIUnlink(osTempFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTempFile.c_str()));
     }
     else
     {

@@ -51,7 +51,7 @@ CPLErr OGRPMTilesWriterDataset::Close(GDALProgressFunc, void *)
                 }
             }
 
-            VSIUnlink(m_poMBTilesWriterDataset->GetDescription());
+            VSIUnlinkEmitWarning(m_poMBTilesWriterDataset->GetDescription());
             m_poMBTilesWriterDataset.reset();
         }
 

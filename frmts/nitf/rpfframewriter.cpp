@@ -3036,15 +3036,15 @@ CADRGCreateCopy(const char *pszFilename, GDALDataset *poSrcDS, int bStrict,
             if (!bLooksLikeCADRGFilename)
             {
                 const int nZone = frameDefinitions[0].nZone;
-                VSIMkdir(pszFilename, 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(pszFilename, 0755));
                 const std::string osRPFDir =
                     CPLFormFilenameSafe(pszFilename, "RPF", nullptr);
-                VSIMkdir(osRPFDir.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osRPFDir.c_str(), 0755));
                 const std::string osZoneDir = CPLFormFilenameSafe(
                     osRPFDir.c_str(),
                     CPLSPrintf("ZONE%c", RPFCADRGZoneNumToChar(nZone)),
                     nullptr);
-                VSIMkdir(osZoneDir.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osZoneDir.c_str(), 0755));
                 VSIStatBufL sStat;
                 if (VSIStatL(osZoneDir.c_str(), &sStat) != 0 ||
                     !VSI_ISDIR(sStat.st_mode))
@@ -3105,10 +3105,10 @@ CADRGCreateCopy(const char *pszFilename, GDALDataset *poSrcDS, int bStrict,
 
             int nCurFrameCounter = 0;
 
-            VSIMkdir(pszFilename, 0755);
+            CPL_IGNORE_RET_VAL(VSIMkdir(pszFilename, 0755));
             const std::string osRPFDir =
                 CPLFormFilenameSafe(pszFilename, "RPF", nullptr);
-            VSIMkdir(osRPFDir.c_str(), 0755);
+            CPL_IGNORE_RET_VAL(VSIMkdir(osRPFDir.c_str(), 0755));
 
             bool bMissingFramesFound = false;
 
@@ -3158,7 +3158,7 @@ CADRGCreateCopy(const char *pszFilename, GDALDataset *poSrcDS, int bStrict,
                     (VSIStatL(osZoneDir.c_str(), &sStat) == 0);
                 if (!bDirectoryAlreadyExists)
                 {
-                    VSIMkdir(osZoneDir.c_str(), 0755);
+                    CPL_IGNORE_RET_VAL(VSIMkdir(osZoneDir.c_str(), 0755));
                     if (VSIStatL(osZoneDir.c_str(), &sStat) != 0 ||
                         !VSI_ISDIR(sStat.st_mode))
                     {
@@ -3375,7 +3375,8 @@ CADRGCreateCopy(const char *pszFilename, GDALDataset *poSrcDS, int bStrict,
                                 dynamic_cast<NITFDummyDataset *>(
                                     poDS_CADRG.get()) != nullptr;
                             poDS_CADRG.reset();
-                            VSIUnlink((osFilename + ".aux.xml").c_str());
+                            CPL_IGNORE_RET_VAL(
+                                VSIUnlink((osFilename + ".aux.xml").c_str()));
 
                             LOCK();
                             ++nCurFrameThisZone;
@@ -3461,7 +3462,11 @@ CADRGCreateCopy(const char *pszFilename, GDALDataset *poSrcDS, int bStrict,
                 if (!bDirectoryAlreadyExists &&
                     nNonEmptyFrameCountThisZone == 0)
                 {
-                    VSIRmdir(osZoneDir.c_str());
+                    if (VSIRmdir(osZoneDir.c_str()) != 0)
+                    {
+                        CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                                 osZoneDir.c_str());
+                    }
                 }
             }
 

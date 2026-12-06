@@ -281,10 +281,10 @@ static void DumpGeoTIFFBox(CPLXMLNode *psBox, GDALJP2Box &oBox,
                 CPLCreateXMLNode(psXMLVRT, CXT_Element, "VRTRasterBand");
             }
 
-            VSIUnlink(osTmpVRTFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpVRTFilename));
             GDALClose(poDS);
         }
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     }
     CPLFree(pabyBoxData);
 }

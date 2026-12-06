@@ -935,7 +935,7 @@ CPLErr ECBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pData)
         magic.c_str(), GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR));
     if (!inds)
     {
-        VSIUnlink(magic.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(magic.c_str()));  // in-mem
         CPLError(CE_Failure, CPLE_FileIO, "Error opening tile");
         return CE_Failure;
     }
@@ -1039,7 +1039,7 @@ CPLErr ECBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pData)
                                       parent->nBands, parent->nBands * TSZ, 1);
     }
     inds.reset();
-    VSIUnlink(magic.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(magic.c_str()));  // in-mem
     // Error while unpacking tile
     if (CE_None != errcode)
         return errcode;

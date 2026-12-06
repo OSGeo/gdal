@@ -379,7 +379,7 @@ static bool LoadPythonAPI()
                                      osVersion.c_str());
                         }
                         VSIFCloseL(fout);
-                        VSIUnlink(osTmpFilename);
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
                     }
                     break;
                 }

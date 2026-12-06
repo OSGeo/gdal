@@ -526,7 +526,7 @@ bool GDALNearblackFloodFillAlg::Process()
         return false;
     if (strcmp(pszTmpDriver, "MEM") != 0)
     {
-        VSIUnlink(osVisitedDataset.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osVisitedDataset.c_str()));
     }
     m_poVisitedDS->MarkSuppressOnClose();
 

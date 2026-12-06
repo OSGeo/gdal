@@ -1557,7 +1557,7 @@ struct GRKCodecWrapper
         if (!doTranscode(pszFilename, osTmpFilename.c_str(), poDS, &cparams,
                          "box rewrite"))
         {
-            VSIUnlink(osTmpFilename);
+            VSIUnlinkEmitFailure(osTmpFilename);
             return false;
         }
 
@@ -1565,7 +1565,7 @@ struct GRKCodecWrapper
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Failed to rename %s to %s",
                      osTmpFilename.c_str(), pszFilename);
-            VSIUnlink(osTmpFilename);
+            VSIUnlinkEmitFailure(osTmpFilename);
             return false;
         }
 
@@ -1959,7 +1959,7 @@ struct JP2GRKDatasetBase : public JP2DatasetBase
 
     /**
      * @brief Destroys the JP2GRKDatasetBase object
-     * 
+     *
      */
     virtual ~JP2GRKDatasetBase();
 

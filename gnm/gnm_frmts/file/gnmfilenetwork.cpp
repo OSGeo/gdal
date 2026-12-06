@@ -319,9 +319,8 @@ CPLErr GNMFileNetwork::DeleteMetadataLayer()
     {
         const std::string osSrsFileName =
             CPLFormFilenameSafe(m_soNetworkFullName, GNM_SRSFILENAME, nullptr);
-        VSIUnlink(
-            osSrsFileName
-                .c_str());  // just try to delete as file may not be existed
+        // just try to delete as file may not be existed
+        CPL_IGNORE_RET_VAL(VSIUnlink(osSrsFileName.c_str()));
         return m_pMetadataDS->DeleteLayer(0) == OGRERR_NONE ? CE_None
                                                             : CE_Failure;
     }

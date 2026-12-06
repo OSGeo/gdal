@@ -740,7 +740,9 @@ netCDFSharedResources::~netCDFSharedResources()
 
 #ifdef ENABLE_NCDUMP
     if (m_bFileToDestroyAtClosing)
-        VSIUnlink(m_osFilename);
+    {
+        VSIUnlinkEmitFailure(m_osFilename);
+    }
 #endif
 }
 

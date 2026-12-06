@@ -4311,7 +4311,7 @@ void GeoRasterWrapper::UncompressJpeg(unsigned long nInSize)
 
     VSIFCloseL(fpImage);
 
-    VSIUnlink(osMemFile);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFile));
 }
 
 //  ---------------------------------------------------------------------------
@@ -4405,7 +4405,7 @@ unsigned long GeoRasterWrapper::CompressJpeg(void)
     size_t nSize = VSIFReadL(pabyCompressBuf, 1, nBlockBytes, fpImage);
     VSIFCloseL(fpImage);
 
-    VSIUnlink(osMemFile);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFile));
 
     return (unsigned long)nSize;
 }

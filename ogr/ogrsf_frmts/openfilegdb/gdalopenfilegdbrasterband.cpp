@@ -910,7 +910,7 @@ void OGROpenFileGDBDataSource::GuessJPEGQuality(int nOverviewCount)
                                             GDAL_MDD_IMAGE_STRUCTURE);
                         }
                     }
-                    VSIUnlink(osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
                 }
             }
         }
@@ -1544,7 +1544,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 osTmpFilename.c_str(), GDAL_OF_RASTER, apszDrivers));
             if (!poJPEGDS)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                 CPLError(CE_Failure, CPLE_AppDefined, "Cannot open JPEG blob");
                 return CE_Failure;
             }
@@ -1552,7 +1552,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 poJPEGDS->GetRasterXSize() != nBlockXSize ||
                 poJPEGDS->GetRasterYSize() != nBlockYSize)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "Inconsistent characteristics of JPEG blob");
                 return CE_Failure;
@@ -1568,7 +1568,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                           GF_Read, 0, 0, nBlockXSize, nBlockYSize, pImageData,
                           nBlockXSize, nBlockYSize, eImageDT, 0, 0, nullptr)
                     : CE_None;
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
             if (poBlock)
                 poBlock->DropLock();
 
@@ -1666,7 +1666,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 osTmpFilename.c_str(), GDAL_OF_RASTER, apszDrivers));
             if (!poJP2KDS)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "Cannot open JPEG2000 blob");
                 return CE_Failure;
@@ -1675,7 +1675,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 poJP2KDS->GetRasterXSize() != nBlockXSize ||
                 poJP2KDS->GetRasterYSize() != nBlockYSize)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "Inconsistent characteristics of JPEG2000 blob");
                 return CE_Failure;
@@ -1691,7 +1691,7 @@ CPLErr GDALOpenFileGDBRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                           GF_Read, 0, 0, nBlockXSize, nBlockYSize, pImageData,
                           nBlockXSize, nBlockYSize, eImageDT, 0, 0, nullptr)
                     : CE_None;
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
             if (poBlock)
                 poBlock->DropLock();
 

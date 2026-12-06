@@ -1021,7 +1021,7 @@ WTransactionLog::~WTransactionLog()
     if (log != nullptr)
     {
         VSIFCloseL(log);
-        VSIUnlink(this->wlogName.c_str());
+        VSIUnlinkEmitFailure(this->wlogName.c_str());
     }
 }
 
