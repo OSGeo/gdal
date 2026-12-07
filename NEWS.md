@@ -1,3 +1,228 @@
+# GDAL/OGR 3.13.4 Release Notes
+
+GDAL 3.13.4 is a bugfix release.
+
+## Build
+
+* fix build with mingw-w64-x86_64-headers-14.0.0.r302.gd7f3c5201-1 due to
+  libopencad io.h
+* fix build against libhdf4 4.4.0dev (#15126)
+* Support expat >= 2.9.0 (#15365)
+* update to work with CMake 4.5 (#15528)
+
+## GDAL 3.13.4
+
+### Port
+
+* Perform curl requests in a worker thread (#15007)
+* vsicurl: Fix path traversal in header_file option (#15379)
+* Fix path traversal detection (#15360, #15570)
+* VSIGSFSHandler::GetOptions(): fix XML (#15237)
+* /vsicurl?url=...: reject URLs with a unsupported protocol (#15332)
+
+### Raster core
+
+* GDALGeneralCmdLineProcessor(): make --version work inside an optfile (#15062)
+* Python drivers: Fix crash at process exit on Windows
+* GDALThreadSafeDataset::Close(): avoid with global object
+* GDALRasterBandFromArray::AdviseRead(): use overviews (#15380)
+* RPC transformer: propagate RPC_DEM_SRS to transformer clones (#15641)
+* ComputeStatistics(): fix Float32 path with GDAL_NUM_THREADS > 1 (#15665)
+
+### Raster utilities
+
+* gdal CLI: fix parsing '--input *.tif --output something' (#15015)
+* gdal raster as-features: take a reference on the input dataset
+* gdal raster as-features: honour --band (#15378)
+* gdal raster calc: fix expressions without bands
+* gdal raster footprint: accept only a single input dataset (#15111)
+* gdal raster mosaic: return 1 if writing output fails (#15277)
+* gdal raster nodata-to-alpha: hold the temporary dataset by reference count
+* gdal raster reclassify: fix NO_DATA when nodata value is NaN (#15667)
+* gdal raster tile: fix sign of Y origin in STAC proj:transform
+* gdal raster tile: avoid int overflow in STAC proj:transform at high zoom
+* gdal raster tile: fix default max zoom level of the raster tiling scheme
+* gdal raster viewshed: Don't overwrite viewshed --height with Z --position
+  (#15557)
+* gdal vsi move: fix error code retrieval order
+* gdalinfo -json: report non-Earth extent again (fix 3.8.5 regression) (#15046)
+* nearblack/gdal raster clean-collar: fix behavior of -white with floodfill
+  algorithm (#15361)
+
+### Raster drivers
+
+COG driver:
+ * Create(): fix writing data in non-UInt8 data types (3.13.3 regression)
+ * CreateCopy(): fix detection of WebMercator tiles touching meridian 0 (#15189)
+
+GPKG driver:
+ * fix bands 2..n reading band 1's metadata on multi-band rasters (#15446)
+ * Fix tile matrix calc (#15442)
+
+GS7BG driver:
+ * fix CreateCopy() on non-square rasters (#15552)
+
+GTiff driver:
+ * JXL-in-TIFF: support stripped alpha channel (libjxl 0.13 compatibility)
+ * RasterIO: avoid multi-threaded read with floating point window (#15513)
+ * Avoid missing AREA_OR_POINT metadata when PAM present (#15303)
+
+HDF4 driver:
+ * multidim: fix reading dimension names on some HDF4_EOS grids with weird HDF4
+   EOS metadata (#15038)
+ * many vulnerability fixes (#15497, #15575 to #15583)
+
+HDF5 driver:
+ * Avoid segfault after failing to read VL array (#15494)
+
+Idrisi driver:
+ * fix crash on corrupted datasets (#15280)
+
+JP2KAK & JP2OpenJPEG drivers:
+ * Fix RGB color space assignment for multi-band imagery (#15106)
+
+JXL driver:
+ * don't strip opaque alpha band (#15588)
+
+MEM driver:
+ * Fix mask flags assignment for copy
+
+MiraMonRaster driver:
+ * fix crash building RAT from an <Automatic> palette (#15496)
+ * don't reject update access to .img files of other formats
+ * validates a category before using it (#15598)
+
+netCDF driver:
+ * fix parsing of netCDF CF version for CF >= 1.10 (#15054)
+ * resolve grid_mapping variables for vector layers (#15097)
+ * write WKT to "crs" variable for non-CF CRS (#15568)
+
+NITF driver:
+ * fix FILE_TRE creation where the XHDL field is wrongly written in the UDHDL
+   one (3.13 regression)
+
+PCIDSK driver:
+ * fix heap overflow on tiled channel pixel type mismatch (#15014)
+ * fix crash in GetNoDataValue() on overview bands (#15495)
+
+PostGIS Raster driver:
+ * Fix wrong GetMinimum and fix contour not working (#15161)
+
+RMF driver:
+ * fix heap buffer overflow on corrupted file (#15278)
+
+SRP driver:
+ * fix heap-buffer-overflow read in AddMetadatafromFromTHF (#15617)
+
+TileDB driver:
+ * skip variable sized attributes when intermixed in TileDB arrays (#15058)
+
+VRT driver:
+ * pixel functions: fix SSE2 min/max ignoring NaN (#15210)
+ * pixel functions: fix mean aborting when the band has no source (#15224)
+ * ComputeStatistics(): include pixels not covered by any source
+
+Zarr driver:
+ * fix registration of 'proj' and 'spatial' zarr_conventions (#15589)
+
+## OGR 3.13.4
+
+### Vector core
+
+* OGRGeometry::exportToGEOS: fix GEOS version check
+* GDALDataset::GetNextFeature(): pass user data to progress callback (#15348)
+* DefaultCreateCopy(): fix copying layers from FileGDB to MEM (#15594)
+* OGRUnionLayer: fix field defn type merging in 'union' strategy when source
+  layer name is added in first field (#15671)
+
+### Spatial reference
+
+* OGRProjCT: Fix hanging loop in WebMercator to WGS84 with infinite or huge
+  easting (#15454)
+
+### Vector utilities
+
+* gdal vector buffer: compute layer extent from output features, not input
+  layer (#15377)
+* gdal vector concat: fix use-after-free with streamed output
+* gdal vector concat: return 1 if writing output fails (#15316)
+* gdal vector convert: allow writing multiple layers to .shp.zip (#15536)
+* gdal vector concat: accept aspatial layers with --output-crs (#15669)
+* gdal vector partition: fix out-of-bounds read in first pass
+* gdal vector pipeline: fix filter ignored after edit/set-field-type/
+  make-point/check-geometry (#15381)
+* gdal vector rename-layer: fix --max-length splitting UTF-8 characters (#15313)
+* gdal vector select: fix selecting the non-first geometry column (#15020)
+* gdal vector swap-xy: don't swap extent of geometry fields excluded by
+  --active-geometry (#15349)
+* gdal vector update: keep output geometry fields not present in input (#15320)
+* gdal vector update: skip input features with a NULL key (#15307)
+* ogr2ogr: preserve DateTime timezone in Arrow path when source dataset is
+  unknown (#15343)
+* ogr2ogr: don't abort on field creation failure for layers without
+  OLCCreateField
+* ogr2ogr: fix error with null geometries in Arrow reprojection code path
+  (#15437)
+* ogr2ogr: fix copy & paste issue in GetSrcClipGeom()
+* validate_geoparquet: fix handling of Point Z (#15498)
+
+### Vector drivers
+
+Arrow/Parquet drivers:
+ * retain column width/etc. (and type when DATETIME_AS_STRING=YES) when using
+   CreateFieldFromArrowSchema() (#15484)
+
+CSV driver:
+ * add PIPE as valid value of layer creation options in metadata (#15628)
+
+GML driver:
+ * Add [ft_i] and [mi_i] to recognised GML uom symbols (#15482)
+ * fix huge parsing time/RAM use in ArcByCenterPoint with a huge endAngle
+   (#15545)
+
+GPX driver:
+ * Check for extensions at all levels in the XML (#15455)
+
+OpenFileGDB driver:
+ * fix warning message (#15200)
+ * preserve required/editable flags of geometry field when altering table
+   fields (#15263)
+ * fix spatial index filtering on Web Mercator layers with PROJ >= 9.7.1
+   (#15337)
+
+Parquet driver:
+ * copy geometry buffers before modifying on write (#15491)
+
+PG/PGDump driver:
+ * Handle backslash in StringList (#15433)
+ * avoid stripping backslashes from string list elements (#15467)
+
+Shapefile driver:
+ * fix heap read overflow on corruped .qix in GetFeatureCount() (#15593)
+
+SQLite driver:
+ * avoid warning when reading geometry column with NULL geometry (3.13.0
+   regression) (#15096)
+ * outermost COMMIT releases all savepoints (#15294)
+ * skip M coordinates when bSpatialite2D is true (#15555)
+ * Initialize m_panFieldOrdinals[nIdx] in RecomputeOrdinals() when FID column
+   is also a regular field (#15490)
+
+XLSX driver:
+ * fix to open files created by PlanMaker 2026 (#15087)
+
+## SWIG bindings
+
+* Add freearg guards (#15463)
+
+## Python bindings
+
+* Fix crashes when using child objects after Dataset close (#15299, #15300,
+  #15342, #15371)
+* fix formatting error causing docstub exception (#15519)
+* avoid memleak on gdal.VSIFOpenL() when exceptions are enabled and one is
+  emitted during the call
+
 # GDAL/OGR 3.13.3 Release Notes
 
 GDAL 3.13.3 is a bugfix release.
