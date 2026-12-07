@@ -148,8 +148,14 @@ void RegisterOGRFlatGeobuf()
     poDriver->SetMetadataItem(
         GDAL_DS_LAYER_CREATIONOPTIONLIST,
         "<LayerCreationOptionList>"
-        "  <Option name='SPATIAL_INDEX' type='boolean' description='Whether to "
-        "create a spatial index' default='YES'/>"
+        "  <Option name='SPATIAL_INDEX' type='string-select' "
+        "description='Whether to create a spatial index. AUTO will "
+        "create the spatial index unless a feature has a null or empty "
+        "geometry.' default='YES'>"
+        "    <Value>YES</Value>"
+        "    <Value>NO</Value>"
+        "    <Value>AUTO</Value>"
+        "  </Option>"
         "  <Option name='TEMPORARY_DIR' type='string' description='Directory "
         "where temporary file should be created'/>"
         "  <Option name='TITLE' type='string' description='Layer title'/>"
@@ -445,13 +451,16 @@ OGRFlatGeobufDataset::ICreateLayer(const char *pszLayerName,
         return nullptr;
     }
 
-    bool bCreateSpatialIndexAtClose =
-        CPLFetchBool(papszOptions, "SPATIAL_INDEX", true);
+    const char *pszSpatialIndex =
+        CSLFetchNameValueDef(papszOptions, "SPATIAL_INDEX", "YES");
+    const bool bSpatialIndexAuto = EQUAL(pszSpatialIndex, "AUTO");
+    const bool bCreateSpatialIndexAtClose =
+        bSpatialIndexAuto || CPLTestBool(pszSpatialIndex);
 
     auto poLayer =
         std::unique_ptr<OGRFlatGeobufLayer>(OGRFlatGeobufLayer::Create(
             this, pszLayerName, osFilename, poSpatialRef, eGType,
-            bCreateSpatialIndexAtClose, papszOptions));
+            bCreateSpatialIndexAtClose, papszOptions, bSpatialIndexAuto));
     if (poLayer == nullptr)
         return nullptr;
 

@@ -184,11 +184,11 @@ OGRFlatGeobufLayer::OGRFlatGeobufLayer(
     GDALDataset *poDS, const char *pszLayerName, const char *pszFilename,
     const OGRSpatialReference *poSpatialRef, OGRwkbGeometryType eGType,
     bool bCreateSpatialIndexAtClose, VSILFILE *poFpWrite,
-    std::string &osTempFile, CSLConstList papszOptions)
+    std::string &osTempFile, CSLConstList papszOptions, bool bSpatialIndexAuto)
     : m_eGType(eGType), m_poDS(poDS), m_create(true),
       m_bCreateSpatialIndexAtClose(bCreateSpatialIndexAtClose),
-      m_poFpWrite(poFpWrite), m_aosCreationOption(papszOptions),
-      m_osTempFile(osTempFile)
+      m_bSpatialIndexAuto(bSpatialIndexAuto), m_poFpWrite(poFpWrite),
+      m_aosCreationOption(papszOptions), m_osTempFile(osTempFile)
 {
     if (pszLayerName)
         m_osLayerName = pszLayerName;
@@ -535,8 +535,7 @@ static bool SupportsSeekWhileWriting(const std::string &osFilename)
 
 bool OGRFlatGeobufLayer::CreateFinalFile()
 {
-    // no spatial index requested, we are (almost) done
-    if (!m_bCreateSpatialIndexAtClose)
+    if (!m_bCreateSpatialIndexAtClose && m_osTempFile.empty())
     {
         if (m_poFpWrite == nullptr || !SupportsSeekWhileWriting(m_osFilename))
         {
@@ -590,6 +589,11 @@ bool OGRFlatGeobufLayer::CreateFinalFile()
 
     const uint64_t nTempFileSize = m_writeOffset;
     m_writeOffset = 0;
+
+    if (!m_bCreateSpatialIndexAtClose)
+        // SPATIAL_INDEX=AUTO gave up on the index
+        return CopyTempFeaturesToFinalFile(nTempFileSize);
+
     m_indexNodeSize = 16;
 
     size_t c;
@@ -779,6 +783,58 @@ bool OGRFlatGeobufLayer::CreateFinalFile()
 
     CPLDebugOnly("FlatGeobuf", "Now at offset %lu",
                  static_cast<long unsigned int>(m_writeOffset));
+
+    return true;
+}
+
+// Copies temp features to the final file, without adding a spatial index.
+bool OGRFlatGeobufLayer::CopyTempFeaturesToFinalFile(uint64_t nTempFileSize)
+{
+    CPLDebugOnly("FlatGeobuf",
+                 "Writing second pass without spatial index (NULL or empty "
+                 "geometry found)");
+
+    std::vector<double> extentVector;
+    if (!m_sExtent.IsInit())
+    {
+        extentVector.resize(4, std::numeric_limits<double>::quiet_NaN());
+    }
+    else
+    {
+        extentVector.push_back(m_sExtent.MinX);
+        extentVector.push_back(m_sExtent.MinY);
+        extentVector.push_back(m_sExtent.MaxX);
+        extentVector.push_back(m_sExtent.MaxY);
+    }
+    writeHeader(m_poFp, m_featuresCount, &extentVector);
+
+    if (VSIFSeekL(m_poFpWrite, m_offsetAfterHeader, SEEK_SET) == -1)
+    {
+        CPLErrorIO("seeking to temp feature location");
+        return false;
+    }
+    uint64_t nRemaining = nTempFileSize - m_offsetAfterHeader;
+    const uint32_t nBufferSize = static_cast<uint32_t>(
+        std::min(static_cast<uint64_t>(4 * 1024 * 1024), nRemaining));
+    if (ensureFeatureBuf(nBufferSize) != OGRERR_NONE)
+        return false;
+    while (nRemaining > 0)
+    {
+        const size_t nToCopy = static_cast<size_t>(
+            std::min(static_cast<uint64_t>(nBufferSize), nRemaining));
+        if (VSIFReadL(m_featureBuf, 1, nToCopy, m_poFpWrite) != nToCopy)
+        {
+            CPLErrorIO("reading temp feature");
+            return false;
+        }
+        if (VSIFWriteL(m_featureBuf, 1, nToCopy, m_poFp) != nToCopy)
+        {
+            CPLErrorIO("writing feature");
+            return false;
+        }
+        nRemaining -= nToCopy;
+        m_writeOffset += nToCopy;
+    }
 
     return true;
 }
@@ -2279,14 +2335,6 @@ OGRErr OGRFlatGeobufLayer::ICreateFeature(OGRFeature *poNewFeature)
     // ogrGeometry->exportToWkt(&wkt);
     // CPLDebugOnly("FlatGeobuf", "poNewFeature as wkt: %s", wkt);
 #endif
-    if (m_bCreateSpatialIndexAtClose &&
-        (ogrGeometry == nullptr || ogrGeometry->IsEmpty()))
-    {
-        CPLError(
-            CE_Failure, CPLE_AppDefined,
-            "ICreateFeature: NULL geometry not supported with spatial index");
-        return OGRERR_FAILURE;
-    }
     if (ogrGeometry != nullptr && m_geometryType != GeometryType::Unknown &&
         ogrGeometry->getGeometryType() != m_eGType)
     {
@@ -2297,6 +2345,22 @@ OGRErr OGRFlatGeobufLayer::ICreateFeature(OGRFeature *poNewFeature)
                  OGRGeometryTypeToName(ogrGeometry->getGeometryType()),
                  OGRGeometryTypeToName(m_eGType));
         return OGRERR_FAILURE;
+    }
+    if (m_bCreateSpatialIndexAtClose &&
+        (ogrGeometry == nullptr || ogrGeometry->IsEmpty()))
+    {
+        if (!m_bSpatialIndexAuto)
+        {
+            CPLError(CE_Failure, CPLE_AppDefined,
+                     "ICreateFeature: NULL geometry not supported with "
+                     "spatial index");
+            return OGRERR_FAILURE;
+        }
+        // SPATIAL_INDEX=AUTO: spatial index doesn't support null/empty geometries.
+        // that's okay; just don't write a spatial index.
+        // Use SPATIAL_INDEX=YES if you want an error instead.
+        m_bCreateSpatialIndexAtClose = false;
+        std::deque<FeatureItem>().swap(m_featureItems);
     }
 
     try
@@ -2332,13 +2396,17 @@ OGRErr OGRFlatGeobufLayer::ICreateFeature(OGRFeature *poNewFeature)
         fbb.FinishSizePrefixed(feature);
 
         OGREnvelope psEnvelope;
-        if (ogrGeometry != nullptr)
+        if (ogrGeometry != nullptr && !ogrGeometry->IsEmpty())
         {
             ogrGeometry->getEnvelope(&psEnvelope);
             if (m_sExtent.IsInit())
+            {
                 m_sExtent.Merge(psEnvelope);
+            }
             else
+            {
                 m_sExtent = psEnvelope;
+            }
         }
 
         if (m_featuresCount == 0)
@@ -2351,6 +2419,7 @@ OGRErr OGRFlatGeobufLayer::ICreateFeature(OGRFeature *poNewFeature)
             if (!SupportsSeekWhileWriting(m_osFilename))
             {
                 writeHeader(m_poFpWrite, 0, nullptr);
+                m_offsetAfterHeader = m_writeOffset;
             }
             else
             {
@@ -2513,15 +2582,17 @@ OGRFlatGeobufLayer::CreateOutputFile(const CPLString &osFilename,
 OGRFlatGeobufLayer *OGRFlatGeobufLayer::Create(
     GDALDataset *poDS, const char *pszLayerName, const char *pszFilename,
     const OGRSpatialReference *poSpatialRef, OGRwkbGeometryType eGType,
-    bool bCreateSpatialIndexAtClose, CSLConstList papszOptions)
+    bool bCreateSpatialIndexAtClose, CSLConstList papszOptions,
+    bool bSpatialIndexAuto)
 {
     auto [poFpWrite, osTempFile] =
         CreateOutputFile(pszFilename, papszOptions, bCreateSpatialIndexAtClose);
     if (poFpWrite == nullptr)
         return nullptr;
-    OGRFlatGeobufLayer *layer = new OGRFlatGeobufLayer(
-        poDS, pszLayerName, pszFilename, poSpatialRef, eGType,
-        bCreateSpatialIndexAtClose, poFpWrite, osTempFile, papszOptions);
+    OGRFlatGeobufLayer *layer =
+        new OGRFlatGeobufLayer(poDS, pszLayerName, pszFilename, poSpatialRef,
+                               eGType, bCreateSpatialIndexAtClose, poFpWrite,
+                               osTempFile, papszOptions, bSpatialIndexAuto);
     return layer;
 }
 
