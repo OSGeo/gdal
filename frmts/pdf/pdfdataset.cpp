@@ -548,6 +548,8 @@ void PDFRasterBand::SetSize(int nXSize, int nYSize)
     {
         nBlockXSize = 256;
         nBlockYSize = 256;
+        poDS->GDALDataset::SetMetadataItem("ARBITRARY_TILE_SIZE", "YES",
+                                           GDAL_MDD_IMAGE_STRUCTURE);
     }
     else if (poPDFDS->m_nBlockXSize)
     {
@@ -558,6 +560,11 @@ void PDFRasterBand::SetSize(int nXSize, int nYSize)
     {
         nBlockXSize = std::min(1024, nRasterXSize);
         nBlockYSize = std::min(1024, nRasterYSize);
+        if (nBlockXSize != nRasterXSize || nBlockYSize != nRasterYSize)
+        {
+            poDS->GDALDataset::SetMetadataItem("ARBITRARY_TILE_SIZE", "YES",
+                                               GDAL_MDD_IMAGE_STRUCTURE);
+        }
     }
     poDS->GDALDataset::SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
                                        GDAL_MDD_IMAGE_STRUCTURE);

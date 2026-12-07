@@ -19,6 +19,8 @@
 #include "mbtiles.h"
 
 #ifdef GDAL_ENABLE_ALGORITHMS
+#include "cpl_multiproc.h"
+#include "gdal_thread_pool.h"
 #include "gdalalg_raster_tile.h"
 #include "ogrpmtilesfromtileset.h"
 #endif
@@ -238,12 +240,97 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
         if (bCanCreateThreadSafeDataset && !EQUAL(pszTileFormat, "PNG8") &&
             !CSLFetchNameValue(papszOptions, "ZOOM_LEVEL_STRATEGY"))
         {
-            std::string osTmpTilesDirectory =
-                std::string(pszFilename).append(".tmp");
-            if (!VSIIsLocal(pszFilename))
+            const std::string osTmpTilesDirectory =
+                !VSIIsLocal(pszFilename) ||
+                        CPLGetConfigOption("CPL_TMPDIR", nullptr)
+                    ? CPLGenerateTempFilenameSafe(CPLGetFilename(pszFilename))
+                    : std::string(pszFilename).append(".tmp");
+
+            std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+                pScaledProgress(nullptr, GDALDestroyScaledProgress);
+
+            double dfLastProgress = 0;
+            std::unique_ptr<GDALDataset> poTmp2SrcDS;  // Keep in that scope
+
+            // Typically optimize PDF to PMTiles conversion by creating a
+            // temporary tiled GeoTIFF file, which will save small reads in
+            // PDF, which are slow
+            if (poSrcDS->GetMetadataItem("ARBITRARY_TILE_SIZE",
+                                         GDAL_MDD_IMAGE_STRUCTURE))
             {
-                osTmpTilesDirectory =
-                    CPLGenerateTempFilenameSafe(CPLGetFilename(pszFilename));
+                auto poGTiffDrv =
+                    GetGDALDriverManager()->GetDriverByName("GTiff");
+                const int64_t nFreeSpace = VSIGetDiskFreeSpace(
+                    CPLGetDirnameSafe(osTmpTilesDirectory.c_str()).c_str());
+                if (nFreeSpace >= 0 && poSrcDS->GetRasterCount() && poGTiffDrv)
+                {
+                    const uint64_t nUncompressedSize =
+                        static_cast<uint64_t>(poSrcDS->GetRasterXSize()) *
+                        poSrcDS->GetRasterYSize() * poSrcDS->GetRasterCount() *
+                        GDALGetDataTypeSizeBytes(
+                            poSrcDS->GetRasterBand(1)->GetRasterDataType());
+                    // Make sure that the free space is sufficient to hold
+                    // as many temporary datasets as the one we have for
+                    // the number of CPUs available, with a 50% safety margin.
+                    if (nUncompressedSize * CPLGetNumCPUs() <=
+                        static_cast<uint64_t>(nFreeSpace) / 2)
+                    {
+                        CPL_IGNORE_RET_VAL(
+                            VSIMkdir(osTmpTilesDirectory.c_str(), 0755));
+                        const std::string osTmpFile =
+                            CPLFormFilenameSafe(osTmpTilesDirectory.c_str(),
+                                                "tmp_src.tif", nullptr);
+                        const bool bMultiThreaded = GDALGetNumThreads() > 1;
+                        const char *const apszOptions[] = {
+                            "TILED=YES",
+                            strstr(poGTiffDrv->GetMetadataItem(
+                                       GDAL_DMD_CREATIONOPTIONLIST),
+                                   "ZSTD")
+                                ? "COMPRESS=ZSTD"
+                                : "COMPRESS=DEFLATE",
+                            bMultiThreaded ? nullptr : "@SUPPRESS_ASAP=YES",
+                            nullptr};
+                        CPLDebug("PMTiles",
+                                 "Creating temporary %s from %s: start",
+                                 osTmpFile.c_str(), poSrcDS->GetDescription());
+                        dfLastProgress = 0.3;
+                        pScaledProgress.reset(GDALCreateScaledProgress(
+                            0.0, dfLastProgress, pfnProgress, pProgressData));
+                        CPLErrorReset();
+                        poTmp2SrcDS.reset(poGTiffDrv->CreateCopy(
+                            osTmpFile.c_str(), poSrcDS, false, apszOptions,
+                            pScaledProgress ? GDALScaledProgress : nullptr,
+                            pScaledProgress.get()));
+                        CPLDebug("PMTiles",
+                                 "Creating temporary %s from %s: done",
+                                 osTmpFile.c_str(), poSrcDS->GetDescription());
+                        if (poTmp2SrcDS)
+                        {
+                            if (bMultiThreaded)
+                            {
+                                poTmp2SrcDS.reset();
+                                poTmp2SrcDS.reset(GDALDataset::Open(
+                                    osTmpFile.c_str(), GDAL_OF_RASTER));
+                            }
+                            else
+                            {
+                                poTmp2SrcDS->MarkSuppressOnClose();
+                            }
+                            if (poTmp2SrcDS)
+                            {
+                                poSrcDS = poTmp2SrcDS.get();
+                            }
+                        }
+                        else
+                        {
+                            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile.c_str()));
+                            CPL_IGNORE_RET_VAL(
+                                VSIRmdir(osTmpTilesDirectory.c_str()));
+                            if (CPLGetLastErrorNo() == CPLE_UserInterrupt)
+                                return nullptr;
+                        }
+                    }
+                }
             }
 
             GDALRasterTileAlgorithm alg;
@@ -279,10 +366,8 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
                 return nullptr;
             }
 
-            std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
-                pScaledProgress(GDALCreateScaledProgress(0.0, 0.9, pfnProgress,
-                                                         pProgressData),
-                                GDALDestroyScaledProgress);
+            pScaledProgress.reset(GDALCreateScaledProgress(
+                dfLastProgress, 0.9, pfnProgress, pProgressData));
             const bool bRet =
                 alg.Run(pScaledProgress ? GDALScaledProgress : nullptr,
                         pScaledProgress.get()) &&
@@ -290,11 +375,16 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
                 OGRPMTilesConvertFromTileset(pszFilename,
                                              osTmpTilesDirectory.c_str(),
                                              poSrcDS, aosOptions.List());
+
+            poTmpSrcDS.reset();
+            poTmp2SrcDS.reset();
+
             if (VSIRmdirRecursive(osTmpTilesDirectory.c_str()) != 0)
             {
                 CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
                          osTmpTilesDirectory.c_str());
             }
+
             if (!bRet)
                 return nullptr;
             if (pfnProgress)
