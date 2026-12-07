@@ -5481,11 +5481,13 @@ static void GDALCopyWholeRasterGetSwathSize(GDALRasterBand *poSrcPrototypeBand,
             std::max(1, static_cast<int>(nTargetSwathSize / nMemoryPerCol)));
 
         /* If possible try to align to source and target block height */
-        if ((nSwathLines % nMaxBlockYSize) != 0 &&
+        if (nSwathLines < nYSize && (nSwathLines % nMaxBlockYSize) != 0 &&
             nSwathLines > nMaxBlockYSize &&
             IS_DIVIDER_OF(nBlockYSize, nMaxBlockYSize) &&
             IS_DIVIDER_OF(nSrcBlockYSize, nMaxBlockYSize))
+        {
             nSwathLines = ROUND_TO(nSwathLines, nMaxBlockYSize);
+        }
     }
 
     if (pszSrcCompression != nullptr && EQUAL(pszSrcCompression, "JPEG2000") &&
