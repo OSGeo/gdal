@@ -2798,7 +2798,7 @@ def DatasetWriteArray(ds, array, xoff=0, yoff=0,
         if len(array.shape) == 3:
             if array.shape[banddim] != 1:
                 raise ValueError("expected size of dimension %d should be 1" % banddim)
-            array = array[banddim]
+            array = array[0] if interleave else array[:, :, 0]
 
         return BandWriteArray(ds.GetRasterBand(band_list[0]),
                               array,
