@@ -4928,6 +4928,8 @@ VSICurlFilesystemHandlerBase::Open(const char *pszFilename,
                                         &bListDir, &bEmptyDir, nullptr, nullptr,
                                         nullptr)
             : GetURLFromFilename(pszFilename);
+    if (osURL.empty())
+        return nullptr;
 
     const char *pszOptionVal = CSLFetchNameValueDef(
         papszOptions, "DISABLE_READDIR_ON_OPEN",
