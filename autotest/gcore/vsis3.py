@@ -3815,7 +3815,7 @@ def test_vsis3_sync_timestamp(tmp_vsimem, aws_test_config, webserver_port):
         {
             "Content-Length": "3",
             "Content-Range": "bytes 0-2/3",
-            "Last-Modified": "Mon, 01 Jan 2037 00:00:01 GMT",
+            "Last-Modified": "Mon, 01 Jan 9999 00:00:01 GMT",
         },
         "foo",
     )
