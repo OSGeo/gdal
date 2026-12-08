@@ -2744,7 +2744,8 @@ CPLStringList ZarrV3Array::GetRawBlockInfoInfo() const
             }
             else if (poCodec->GetName() != ZarrV3CodecGZip::NAME &&
                      poCodec->GetName() != ZarrV3CodecBlosc::NAME &&
-                     poCodec->GetName() != ZarrV3CodecZstd::NAME)
+                     poCodec->GetName() != ZarrV3CodecZstd::NAME &&
+                     poCodec->GetName() != ZarrV3CodecNumcodecsZstd::NAME)
             {
                 bHasOtherCodec = true;
             }

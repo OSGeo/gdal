@@ -242,12 +242,12 @@ class ZarrV3CodecBlosc final : public ZarrV3CodecAbstractCompressor
 /************************************************************************/
 
 // Implements https://github.com/zarr-developers/zarr-specs/pull/256
-class ZarrV3CodecZstd final : public ZarrV3CodecAbstractCompressor
+class ZarrV3CodecZstd /* non final */ : public ZarrV3CodecAbstractCompressor
 {
   public:
     static constexpr const char *NAME = "zstd";
 
-    ZarrV3CodecZstd();
+    explicit ZarrV3CodecZstd(const char *name = NAME);
 
     static CPLJSONObject GetConfiguration(int level, bool checksum);
 
@@ -258,6 +258,22 @@ class ZarrV3CodecZstd final : public ZarrV3CodecAbstractCompressor
                                bool bEmitWarnings) override;
 
     std::unique_ptr<ZarrV3Codec> Clone() const override;
+};
+
+/************************************************************************/
+/*                       ZarrV3CodecNumcodecsZstd                       */
+/************************************************************************/
+
+class ZarrV3CodecNumcodecsZstd final : public ZarrV3CodecZstd
+{
+  public:
+    static constexpr const char *NAME = "numcodecs.zstd";
+
+    ZarrV3CodecNumcodecsZstd() : ZarrV3CodecZstd(NAME)
+    {
+    }
+
+    ~ZarrV3CodecNumcodecsZstd() override;
 };
 
 /************************************************************************/
@@ -559,6 +575,41 @@ class ZarrV3CodecShardingIndexed final : public ZarrV3Codec
 
     std::vector<size_t>
     GetInnerMostBlockSize(const std::vector<size_t> &input) const override;
+};
+
+/************************************************************************/
+/*                     ZarrV3CodecImagecodecsDelta                      */
+/************************************************************************/
+
+class ZarrV3CodecImagecodecsDelta final : public ZarrV3Codec
+{
+  public:
+    static constexpr const char *NAME = "imagecodecs_delta";
+
+    ZarrV3CodecImagecodecsDelta();
+
+    IOType GetInputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    IOType GetOutputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+
+    bool Encode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+    bool Decode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
 };
 
 /************************************************************************/

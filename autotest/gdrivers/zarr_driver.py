@@ -506,6 +506,7 @@ def test_zarr_invalid_json_wrong_values(tmp_vsimem, dict_update):
         ("lzma_with_filters.zarr", "lzma"),
         ("zlib.zarr", "zlib"),
         ("zstd.zarr", "zstd"),
+        ("v3/numcodecs.zstd.zarr", "zstd"),
     ],
 )
 def test_zarr_read_compression_methods(datasetname, compressor):
@@ -524,7 +525,11 @@ def test_zarr_read_compression_methods(datasetname, compressor):
         ar = rg.OpenMDArray(rg.GetMDArrayNames()[0])
         assert ar
         assert ar.Read() == array.array("b", [1, 2])
-        assert json.loads(ar.GetStructuralInfo()["COMPRESSOR"])["id"] == compressor
+        j = json.loads(ar.GetStructuralInfo()["COMPRESSOR"])
+        if "id" in j:
+            assert j["id"] == compressor  # Zarr v2
+        else:
+            assert compressor in j["name"]  # Zarr v3
 
 
 # Check reading different compression methods
@@ -766,6 +771,42 @@ def test_zarr_read_fixedscaleoffset(filename):
                 1001.0,
             ],
         )
+
+
+@pytest.mark.parametrize(
+    "dtype", ["u1", "i1", "u2", "i2", "u4", "i4", "u8", "i8", "f2", "f4", "f8"]
+)
+def test_zarr_read_imagecodecs_delta(dtype):
+
+    if False:
+        import zarr
+        from imagecodecs.zarr import Delta, register_codecs
+
+        register_codecs()
+
+        z = zarr.create_array(
+            store=f"data/zarr/v3/imagecodecs_delta_{dtype}.zarr",
+            shape=[2, 3],
+            chunks=[2, 3],
+            dtype=dtype,
+            zarr_format=3,
+            filters=[Delta()],
+            serializer=zarr.codecs.BytesCodec(),
+            compressors=None,
+            overwrite=True,
+        )
+
+        z[:] = [[1, 2, 1], [13, 12, 11]]
+
+    filename = f"data/zarr/v3/imagecodecs_delta_{dtype}.zarr"
+    ds = gdal.Open(filename, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    assert rg
+    ar = rg.OpenMDArray(rg.GetMDArrayNames()[0])
+    assert ar
+    assert ar.Read(
+        buffer_datatype=gdal.ExtendedDataType.Create(gdal.GDT_UInt8)
+    ) == array.array("b", [1, 2, 1, 13, 12, 11])
 
 
 @pytest.mark.parametrize("name", ["u1", "u2", "u4", "u8"])
