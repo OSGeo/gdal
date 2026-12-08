@@ -4266,6 +4266,38 @@ def test_ogr_parquet_geoarrow_fixed_size_list(tmp_vsimem, wkt, covering_bbox):
 
 
 ###############################################################################
+# Attribute filter with GeoArrow-encoded geometry
+
+
+@pytest.mark.require_driver("Parquet")
+@gdaltest.enable_exceptions()
+def test_ogr_parquet_geoarrow_attribute_filter(tmp_path):
+
+    fname = tmp_path / "src.parquet"
+
+    with gdal.GetDriverByName("Parquet").CreateVector(fname) as ds:
+        layer = ds.CreateLayer(
+            "test",
+            geom_type=ogr.wkbPoint,
+            options={"GEOMETRY_ENCODING": "GEOARROW", "ROW_GROUP_SIZE": 1},
+        )
+        layer.CreateField(ogr.FieldDefn("id", ogr.OFTInteger))
+
+        for i, fid in enumerate((0, 3999, 4000)):
+            f = ogr.Feature(layer.GetLayerDefn())
+            f.SetField("id", fid)
+            f.SetGeometry(ogr.CreateGeometryFromWkt(f"POINT ({i} {i})"))
+            layer.CreateFeature(f)
+
+    with gdal.Open(fname) as ds:
+        lyr = ds.GetLayer(0)
+        lyr.SetAttributeFilter("id < 4000")
+        matching_ids = [f.GetField("id") for f in lyr]
+
+    assert matching_ids == [0, 3999]
+
+
+###############################################################################
 # Test reading a file with an extension on a regular field not registered with
 # PyArrow
 

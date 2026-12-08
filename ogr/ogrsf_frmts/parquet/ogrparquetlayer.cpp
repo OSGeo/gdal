@@ -2113,8 +2113,12 @@ bool OGRParquetLayer::ReadNextBatch()
                 auto poRowGroup =
                     GetReader()->parquet_reader()->RowGroup(iRowGroup);
 
-                if (iXMinField >= 0 && iYMinField >= 0 && iXMaxField >= 0 &&
-                    iYMaxField >= 0)
+                if (!m_sFilterEnvelope.IsInit())
+                {
+                    // do nothing
+                }
+                else if (iXMinField >= 0 && iYMinField >= 0 &&
+                         iXMaxField >= 0 && iYMaxField >= 0)
                 {
                     if (GetMinMaxForParquetCol(iRowGroup, iXMinField, nullptr,
                                                true, sMin, bFoundMin, false,
