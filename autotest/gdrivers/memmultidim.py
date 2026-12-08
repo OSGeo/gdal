@@ -1007,6 +1007,7 @@ def test_mem_md_array_slice():
         assert not ar.GetView("[1:2:3:4]")
         assert not ar.GetView("[...,...]")
         assert not ar.GetView("[...,0,...]")
+        assert not ar.GetView("[...,1,1,1,1]")
         assert not ar.GetView("[-3]")
         assert not ar.GetView("[2]")
         assert not ar.GetView("[::0]")
@@ -1095,6 +1096,18 @@ def test_mem_md_array_slice():
     sliced_ar = ar[1, ..., 2]
     assert sliced_ar.GetDimensionCount() == ar.GetDimensionCount() - 2
     assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 0, 2], count=[1, 3, 1])
+
+    sliced_ar = ar.GetView("[...,newaxis]")
+    assert [dim.GetSize() for dim in sliced_ar.GetDimensions()] == [2, 3, 4, 1]
+    assert sliced_ar.Read() == ar.Read()
+
+    sliced_ar = ar.GetView("[newaxis,...,1]")
+    assert [dim.GetSize() for dim in sliced_ar.GetDimensions()] == [1, 2, 3]
+    assert sliced_ar.Read() == ar.Read(array_start_idx=[0, 0, 1], count=[2, 3, 1])
+
+    sliced_ar = ar.GetView("[newaxis,1,2,...,3]")
+    assert sliced_ar.GetDimensionCount() == 1
+    assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 2, 3], count=[1, 1, 1])
 
     sliced_ar = ar.GetView("[:]")
     assert sliced_ar.GetDimensionCount() == ar.GetDimensionCount()
