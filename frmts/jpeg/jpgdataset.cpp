@@ -588,7 +588,7 @@ void JPGDatasetCommon::ReadDJIMetadata()
         if (abyChunkHeader[1] == 0xDA)
             break;
 
-        if (abyChunkHeader[1] == 0xE3)
+        if (nMarkerLength > 0 && abyChunkHeader[1] == 0xE3)
         {
             if (expectedSizeBytes > 10000 * 10000 * 2)
             {
