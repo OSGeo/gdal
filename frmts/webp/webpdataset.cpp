@@ -1159,7 +1159,7 @@ GDALDataset *WEBPDataset::CreateCopy(const char *pszFilename,
 
     if (eErr != CE_None)
     {
-        VSIUnlinkEmitFailure(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 

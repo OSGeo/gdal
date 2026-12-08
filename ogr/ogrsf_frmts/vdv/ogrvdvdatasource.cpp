@@ -149,7 +149,7 @@ OGRIDFDataSource::~OGRIDFDataSource()
     delete m_poTmpDS;
     if (m_bDestroyTmpDS)
     {
-        VSIUnlinkEmitFailure(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
     }
     if (m_fpL)
     {

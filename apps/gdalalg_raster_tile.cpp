@@ -1385,7 +1385,7 @@ static bool GenerateTile(
         bRet = VSIFCloseL(fp) == 0 && bRet &&
                VSIRename(osTmpFilename.c_str(), osFilename.c_str()) == 0;
         if (!bRet)
-            VSIUnlinkEmitFailure(osTmpFilename.c_str());
+            VSIUnlinkOrEmit(osTmpFilename.c_str(), CE_Failure);
 
         return bRet;
     }
@@ -1765,7 +1765,7 @@ GenerateOverviewTile(GDALDataset &oSrcDS, GDALDriver *m_poDstDriver,
             if (bBlank)
             {
                 poOutDS.reset();
-                VSIUnlinkEmitWarning(osTmpFilename.c_str());
+                VSIUnlinkOrEmit(osTmpFilename.c_str(), CE_Warning);
                 if (bAuxXML)
                     CPL_IGNORE_RET_VAL(
                         VSIUnlink((osTmpFilename + ".aux.xml").c_str()));

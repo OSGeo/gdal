@@ -28,11 +28,11 @@ OGRPMTilesDataset::~OGRPMTilesDataset()
 {
     if (!m_osMetadataFilename.empty())
     {
-        VSIUnlinkEmitWarning(m_osMetadataFilename.c_str());
+        VSIUnlinkOrEmit(m_osMetadataFilename.c_str(), CE_Warning);
     }
     if (!m_osTmpGPKGFilename.empty())
     {
-        VSIUnlinkEmitWarning(m_osTmpGPKGFilename.c_str());
+        VSIUnlinkOrEmit(m_osTmpGPKGFilename.c_str(), CE_Warning);
     }
 }
 

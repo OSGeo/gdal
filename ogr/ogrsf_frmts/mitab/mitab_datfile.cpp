@@ -860,7 +860,7 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
             {
                 CPLFree(pabyRecord);
                 oTempFile.Close();
-                VSIUnlinkEmitFailure(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             if (m_bCurRecordDeletedFlag)
@@ -878,7 +878,7 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
                 {
                     CPLFree(pabyRecord);
                     oTempFile.Close();
-                    VSIUnlinkEmitFailure(osTmpFile);
+                    VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                     return -1;
                 }
                 oTempFile.CommitRecordToFile();
@@ -900,7 +900,7 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
         Close();
 
         // Move temporary file as main .data file and reopen it.
-        if (VSIUnlinkEmitFailure(osOriginalFile) != 0)
+        if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
         {
             CPLFree(pasFieldDefTmp);
             return -1;
@@ -1017,7 +1017,7 @@ int TABDATFile::DeleteField(int iField)
         {
             CPLFree(pabyRecord);
             oTempFile.Close();
-            VSIUnlinkEmitFailure(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1039,7 +1039,7 @@ int TABDATFile::DeleteField(int iField)
             {
                 CPLFree(pabyRecord);
                 oTempFile.Close();
-                VSIUnlinkEmitFailure(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             oTempFile.CommitRecordToFile();
@@ -1059,7 +1059,7 @@ int TABDATFile::DeleteField(int iField)
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    if (VSIUnlinkEmitFailure(osOriginalFile) != 0)
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
     {
         CPLFree(pasFieldDefTmp);
         return -1;
@@ -1171,7 +1171,7 @@ int TABDATFile::ReorderFields(int *panMap)
             CPLFree(pabyRecord);
             CPLFree(panOldOffset);
             oTempFile.Close();
-            VSIUnlinkEmitFailure(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1185,7 +1185,7 @@ int TABDATFile::ReorderFields(int *panMap)
                 CPLFree(pabyRecord);
                 CPLFree(panOldOffset);
                 oTempFile.Close();
-                VSIUnlinkEmitFailure(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             for (int i = 0; i < m_numFields; i++)
@@ -1198,7 +1198,7 @@ int TABDATFile::ReorderFields(int *panMap)
                     CPLFree(pabyRecord);
                     CPLFree(panOldOffset);
                     oTempFile.Close();
-                    VSIUnlinkEmitFailure(osTmpFile);
+                    VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                     return -1;
                 }
             }
@@ -1221,7 +1221,7 @@ int TABDATFile::ReorderFields(int *panMap)
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    if (VSIUnlinkEmitFailure(osOriginalFile) != 0)
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
     {
         CPLFree(pasFieldDefTmp);
         return -1;
@@ -1424,7 +1424,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
             CPLFree(pabyRecord);
             CPLFree(pabyNewField);
             oTempFile.Close();
-            VSIUnlinkEmitFailure(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1442,7 +1442,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
                 CPLFree(pabyRecord);
                 CPLFree(pabyNewField);
                 oTempFile.Close();
-                VSIUnlinkEmitFailure(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
 
@@ -1516,7 +1516,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
                 CPLFree(pabyRecord);
                 CPLFree(pabyNewField);
                 oTempFile.Close();
-                VSIUnlinkEmitFailure(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             oTempFile.CommitRecordToFile();
@@ -1536,7 +1536,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    if (VSIUnlinkEmitFailure(osOriginalFile) != 0)
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
     {
         CPLFree(pasFieldDefTmp);
         return -1;

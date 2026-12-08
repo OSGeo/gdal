@@ -646,7 +646,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlinkEmitFailure(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }
@@ -760,7 +760,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlinkEmitFailure(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }

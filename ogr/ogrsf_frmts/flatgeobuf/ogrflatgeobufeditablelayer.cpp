@@ -133,7 +133,7 @@ OGRErr OGRFlatGeobufEditableLayerSynchronizer::EditableSyncToDisk(
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Error while creating %s",
                  osTmpFilename.c_str());
-        VSIUnlinkEmitFailure(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         return eErr;
     }
 
@@ -150,7 +150,7 @@ OGRErr OGRFlatGeobufEditableLayerSynchronizer::EditableSyncToDisk(
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot rename files");
             return OGRERR_FAILURE;
         }
-        VSIUnlinkEmitWarning(osTmpOriFilename);
+        VSIUnlinkOrEmit(osTmpOriFilename, CE_Warning);
     }
 
     VSILFILE *fp = VSIFOpenL(osFilename, "rb+");

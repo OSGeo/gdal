@@ -133,9 +133,9 @@ class GDALMDArrayResampledDataset final : public GDALPamDataset
 GDALMDArrayResampledDataset::~GDALMDArrayResampledDataset()
 {
     if (!m_osFilenameLong.empty())
-        VSIUnlinkEmitWarning(m_osFilenameLong.c_str());
+        VSIUnlinkOrEmit(m_osFilenameLong.c_str(), CE_Warning);
     if (!m_osFilenameLat.empty())
-        VSIUnlinkEmitWarning(m_osFilenameLat.c_str());
+        VSIUnlinkOrEmit(m_osFilenameLat.c_str(), CE_Warning);
 }
 
 /************************************************************************/

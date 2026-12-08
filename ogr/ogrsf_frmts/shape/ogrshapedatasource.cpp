@@ -184,7 +184,7 @@ bool OGRShapeDataSource::OpenZip(GDALOpenInfo *poOpenInfo,
             sStat.st_mtime < time(nullptr) - 2 * knREFRESH_LOCK_FILE_DELAY_SEC)
         {
             CPLDebug("Shape", "Deleting stalled %s", osLockFile.c_str());
-            VSIUnlinkEmitWarning(osLockFile);
+            VSIUnlinkOrEmit(osLockFile, CE_Warning);
         }
     }
 
@@ -1332,7 +1332,7 @@ OGRErr OGRShapeDataSource::DeleteLayer(int iLayer)
         VSIStatBufL sStatBuf;
         if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
         {
-            if (VSIUnlinkEmitFailure(osFile.c_str()) != 0)
+            if (VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
             {
                 eErr = OGRERR_FAILURE;
             }
@@ -1442,7 +1442,7 @@ void OGRShapeDataSource::RemoveLockFile()
     m_psLockFile = nullptr;
     CPLString osLockFile(GetDescription());
     osLockFile += ".gdal.lock";
-    VSIUnlinkEmitWarning(osLockFile);
+    VSIUnlinkOrEmit(osLockFile, CE_Warning);
 }
 
 /************************************************************************/
@@ -1511,7 +1511,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
         {
             VSIFCloseL(m_psLockFile);
             m_psLockFile = nullptr;
-            VSIUnlinkEmitWarning(osLockFile);
+            VSIUnlinkOrEmit(osLockFile, CE_Warning);
         }
         else
         {

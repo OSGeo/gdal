@@ -33,12 +33,12 @@ GDALExternalAlgorithmBase::~GDALExternalAlgorithmBase()
 {
     if (!m_osTempInputFilename.empty())
     {
-        VSIUnlinkEmitFailure(m_osTempInputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempInputFilename.c_str(), CE_Failure);
     }
     if (!m_osTempOutputFilename.empty() &&
         m_osTempOutputFilename != m_osTempInputFilename)
     {
-        VSIUnlinkEmitFailure(m_osTempOutputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempOutputFilename.c_str(), CE_Failure);
     }
 }
 
@@ -264,7 +264,7 @@ bool GDALExternalAlgorithmBase::Run(
     if (!m_osTempInputFilename.empty() &&
         m_osTempInputFilename != m_osTempOutputFilename)
     {
-        VSIUnlinkEmitWarning(m_osTempInputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempInputFilename.c_str(), CE_Warning);
         m_osTempInputFilename.clear();
     }
 

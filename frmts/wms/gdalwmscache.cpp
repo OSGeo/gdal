@@ -144,7 +144,7 @@ class GDALWMSFileCache final : public GDALWMSCacheImpl
             {
                 const std::string osPath = CPLFormFilenameSafe(
                     m_soPath, papszList[toDelete[i]], nullptr);
-                VSIUnlinkEmitWarning(osPath.c_str());
+                VSIUnlinkOrEmit(osPath.c_str(), CE_Warning);
             }
         }
 

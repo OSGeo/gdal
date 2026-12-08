@@ -2929,7 +2929,7 @@ CPLErr netCDFDataset::Close(GDALProgressFunc, void *)
 #ifdef ENABLE_NCDUMP
         if (bFileToDestroyAtClosing)
         {
-            VSIUnlinkEmitWarning(osFilename);
+            VSIUnlinkOrEmit(osFilename, CE_Warning);
         }
 #endif
 
@@ -7357,7 +7357,7 @@ bool netCDFDataset::GrowDim(int nLayerId, int nDimIdToGrow, size_t nNewSize)
         CPLError(CE_Failure, CPLE_FileIO, "Renaming of files failed");
         return false;
     }
-    VSIUnlinkEmitWarning(osOriFilename);
+    VSIUnlinkOrEmit(osOriFilename, CE_Warning);
 
     CPLString osFilenameForNCOpen(osFilename);
 #if defined(_WIN32) && !defined(NETCDF_USES_UTF8)

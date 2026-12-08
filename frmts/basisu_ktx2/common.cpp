@@ -302,7 +302,7 @@ bool GDAL_KTX2_BASISU_CreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
     if (!osTempFilename.empty())
     {
         bool ret = CPLCopyFile(pszFilename, osTempFilename.c_str()) == 0;
-        if (VSIUnlinkEmitFailure(osTempFilename.c_str()) != 0)
+        if (VSIUnlinkOrEmit(osTempFilename.c_str(), CE_Failure) != 0)
         {
             ret = false;
         }

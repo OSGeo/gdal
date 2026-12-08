@@ -93,7 +93,7 @@ class GDALFileFeatureStore : public GDALFeatureStore
         }
 
         if (!m_fileName.empty())
-            VSIUnlinkEmitFailure(m_fileName.c_str());
+            VSIUnlinkOrEmit(m_fileName.c_str(), CE_Failure);
     }
 
     std::unique_ptr<OGRFeature> Load(std::size_t i) override

@@ -249,10 +249,10 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Error while creating %s",
                  osTmpFilename.c_str());
-        VSIUnlinkEmitFailure(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         if (bHasCSVT)
         {
-            VSIUnlinkEmitFailure(osTmpCSVTFilename);
+            VSIUnlinkOrEmit(osTmpCSVTFilename, CE_Failure);
         }
         return eErr;
     }
@@ -274,10 +274,10 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
             m_poCSVLayer = nullptr;
             return OGRERR_FAILURE;
         }
-        VSIUnlinkEmitWarning(osTmpOriFilename);
+        VSIUnlinkOrEmit(osTmpOriFilename, CE_Warning);
         if (bHasCSVT)
         {
-            VSIUnlinkEmitWarning(osTmpOriCSVTFilename);
+            VSIUnlinkOrEmit(osTmpOriCSVTFilename, CE_Warning);
         }
     }
 
@@ -1245,7 +1245,7 @@ OGRErr OGRCSVDataSource::DeleteLayer(int iLayer)
     OGRErr eErr = OGRERR_NONE;
     for (const auto &osFilename : aoFileList)
     {
-        if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+        if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
         {
             eErr = OGRERR_FAILURE;
         }

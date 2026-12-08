@@ -256,7 +256,7 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
           (CPLString(pszDataSource).endsWith(".shp.zip") ||
            CPLString(pszDataSource).endsWith(".SHP.ZIP")))))
     {
-        if (VSIUnlinkEmitFailure(pszDataSource) != 0)
+        if (VSIUnlinkOrEmit(pszDataSource, CE_Failure) != 0)
         {
             return CE_Failure;
         }
@@ -275,7 +275,7 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
             const std::string osFile =
                 CPLResetExtensionSafe(pszDataSource, papszExtensions[iExt]);
             if (VSIStatL(osFile.c_str(), &sStatBuf) == 0 &&
-                VSIUnlinkEmitFailure(osFile.c_str()) != 0)
+                VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
             {
                 eErr = CE_Failure;
             }
@@ -292,7 +292,7 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
             {
                 const std::string osFilename =
                     CPLFormFilenameSafe(pszDataSource, pszEntry, nullptr);
-                if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+                if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
                 {
                     eErr = CE_Failure;
                 }

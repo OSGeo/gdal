@@ -1248,7 +1248,7 @@ bool VSIKerchunkRefFile::ConvertToParquetRef(const std::string &osCacheDir,
     if (!bOK)
     {
         oWriter.clear();
-        VSIUnlinkEmitFailure(osZMetadataTmpFilename.c_str());
+        VSIUnlinkOrEmit(osZMetadataTmpFilename.c_str(), CE_Failure);
         return false;
     }
 

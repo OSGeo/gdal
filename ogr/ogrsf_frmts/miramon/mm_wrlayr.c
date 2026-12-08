@@ -2004,7 +2004,7 @@ end_label:
     fclose_and_nullify(pF3d);
     if (pszF3d && *pszF3d != '\0')
     {
-        VSIUnlinkEmitFailure(pszF3d);
+        VSIUnlinkOrEmit(pszF3d, CE_Failure);
     }
 
     return ret_code;
@@ -2115,7 +2115,7 @@ static int MMCloseNodeLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         fclose_and_nullify(&pMMArcLayer->MMNode.pFNL);
         if (*pMMArcLayer->MMNode.pszNLName != '\0')
         {
-            if (VSIUnlinkEmitFailure(pMMArcLayer->MMNode.pszNLName) != 0)
+            if (VSIUnlinkOrEmit(pMMArcLayer->MMNode.pszNLName, CE_Failure) != 0)
             {
                 goto end_label;
             }
@@ -2191,7 +2191,7 @@ static int MMCloseArcLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
 
         if (*pMMArcLayer->pszALName != '\0')
         {
-            if (VSIUnlinkEmitFailure(pMMArcLayer->pszALName) != 0)
+            if (VSIUnlinkOrEmit(pMMArcLayer->pszALName, CE_Failure) != 0)
             {
                 goto end_label;
             }
@@ -2266,7 +2266,7 @@ static int MMClosePolygonLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         fclose_and_nullify(&pMMPolygonLayer->pFPS);
         if (*pMMPolygonLayer->pszPSName != '\0')
         {
-            if (VSIUnlinkEmitFailure(pMMPolygonLayer->pszPSName) != 0)
+            if (VSIUnlinkOrEmit(pMMPolygonLayer->pszPSName, CE_Failure) != 0)
             {
                 goto end_label;
             }
@@ -2299,7 +2299,7 @@ static int MMClosePolygonLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
 
         if (*pMMPolygonLayer->pszPALName != '\0')
         {
-            if (VSIUnlinkEmitFailure(pMMPolygonLayer->pszPALName) != 0)
+            if (VSIUnlinkOrEmit(pMMPolygonLayer->pszPALName, CE_Failure) != 0)
             {
                 goto end_label;
             }
@@ -2341,14 +2341,15 @@ int MMCloseLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         // If no geometry, remove all created files
         if (hMiraMonLayer->pszSrcLayerName)
         {
-            if (VSIUnlinkEmitFailure(hMiraMonLayer->pszSrcLayerName) != 0)
+            if (VSIUnlinkOrEmit(hMiraMonLayer->pszSrcLayerName, CE_Failure) !=
+                0)
             {
                 ret_code = 1;
             }
         }
         if (hMiraMonLayer->szLayerTitle)
         {
-            if (VSIUnlinkEmitFailure(hMiraMonLayer->szLayerTitle) != 0)
+            if (VSIUnlinkOrEmit(hMiraMonLayer->szLayerTitle, CE_Failure) != 0)
             {
                 ret_code = 1;
             }

@@ -735,15 +735,15 @@ GDALCOGCreator::~GDALCOGCreator()
         {
             CPLString osProjectedDSName(m_poReprojectedDS->GetDescription());
             m_poReprojectedDS.reset();
-            VSIUnlinkEmitFailure(osProjectedDSName);
+            VSIUnlinkOrEmit(osProjectedDSName, CE_Failure);
         }
         if (!m_osTmpOverviewFilename.empty())
         {
-            VSIUnlinkEmitFailure(m_osTmpOverviewFilename);
+            VSIUnlinkOrEmit(m_osTmpOverviewFilename, CE_Failure);
         }
         if (!m_osTmpMskOverviewFilename.empty())
         {
-            VSIUnlinkEmitFailure(m_osTmpMskOverviewFilename);
+            VSIUnlinkOrEmit(m_osTmpMskOverviewFilename, CE_Failure);
         }
     }
 }

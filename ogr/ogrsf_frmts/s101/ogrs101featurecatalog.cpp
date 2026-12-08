@@ -279,7 +279,7 @@ OGRS101FeatureCatalog::GetFilenameFromUserGdalPath(bool &bError) const
                         }
                         else
                         {
-                            VSIUnlinkEmitWarning(osFilenameTmp.c_str());
+                            VSIUnlinkOrEmit(osFilenameTmp.c_str(), CE_Warning);
                         }
                     }
                     else

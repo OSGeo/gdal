@@ -1557,7 +1557,7 @@ struct GRKCodecWrapper
         if (!doTranscode(pszFilename, osTmpFilename.c_str(), poDS, &cparams,
                          "box rewrite"))
         {
-            VSIUnlinkEmitFailure(osTmpFilename);
+            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
             return false;
         }
 
@@ -1565,7 +1565,7 @@ struct GRKCodecWrapper
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Failed to rename %s to %s",
                      osTmpFilename.c_str(), pszFilename);
-            VSIUnlinkEmitFailure(osTmpFilename);
+            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
             return false;
         }
 

@@ -133,7 +133,7 @@ OGRMILayerAttrIndex::~OGRMILayerAttrIndex()
 
     if (bUnlinkINDFile)
     {
-        VSIUnlinkEmitWarning(pszMIINDFilename);
+        VSIUnlinkOrEmit(pszMIINDFilename, CE_Warning);
     }
 
     for (int i = 0; i < nIndexCount; i++)

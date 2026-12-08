@@ -264,7 +264,7 @@ bool GDALRasterCleanCollarAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     {
         if (!m_standaloneStep)
         {
-            VSIUnlinkEmitFailure(m_outputDataset.GetName().c_str());
+            VSIUnlinkOrEmit(m_outputDataset.GetName().c_str(), CE_Failure);
         }
         return false;
     }

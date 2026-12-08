@@ -538,7 +538,7 @@ void EHdrDataset::RewriteCLR(GDALRasterBand *poBand) const
     {
         VSIStatBufL sStatBuf;
         if (VSIStatL(osCLRFilename.c_str(), &sStatBuf) == 0)
-            VSIUnlinkEmitFailure(osCLRFilename);
+            VSIUnlinkOrEmit(osCLRFilename, CE_Failure);
     }
 }
 

@@ -1153,7 +1153,7 @@ CPLErr JP2OPJLikeDataset<CODEC, BASE>::Close(GDALProgressFunc, void *)
                         else
                         {
                             eErr = CE_Failure;
-                            VSIUnlinkEmitFailure(osTmpFilename);
+                            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
                         }
                         CPL_IGNORE_RET_VAL(VSIUnlink(
                             CPLSPrintf("%s.tmp.aux.xml", GetDescription())));

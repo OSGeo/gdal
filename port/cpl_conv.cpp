@@ -3920,7 +3920,7 @@ CPLLockFileStatus CPLLockFileEx(const char *pszLockFileName,
         CPLCreateJoinableThread(KeepAliveLockFile::func, *phLockFileHandle);
     if ((*phLockFileHandle)->hThread == nullptr)
     {
-        VSIUnlinkEmitFailure(pszLockFileName);
+        VSIUnlinkOrEmit(pszLockFileName, CE_Failure);
         delete *phLockFileHandle;
         *phLockFileHandle = nullptr;
         return CLFS_THREAD_CREATION_FAILED;
@@ -3949,7 +3949,7 @@ void CPLUnlockFileEx(CPLLockFileHandle hLockFileHandle)
         // Remove .lock file
         hLockFileHandle->bStop = true;
         CPLJoinThread(hLockFileHandle->hThread);
-        VSIUnlinkEmitFailure(hLockFileHandle->osLockFilename.c_str());
+        VSIUnlinkOrEmit(hLockFileHandle->osLockFilename.c_str(), CE_Failure);
         delete hLockFileHandle;
     }
 }

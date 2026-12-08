@@ -768,7 +768,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlinkEmitFailure(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -786,7 +786,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlinkEmitFailure(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -801,7 +801,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      apszRPCTXT20ValItems[i], osRPCFilename.c_str(),
                      apszRPCTXT20ValItems[i], pszRPCVal);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlinkEmitFailure(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             CSLDestroy(papszItems);
             return CE_Failure;
         }
@@ -885,7 +885,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPBMap[i], osRPBFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlinkEmitFailure(osRPBFilename);
+            VSIUnlinkOrEmit(osRPBFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -914,7 +914,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                          apszRPBMap[i], osRPBFilename.c_str(), apszRPBMap[i],
                          pszRPBVal);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-                VSIUnlinkEmitFailure(osRPBFilename);
+                VSIUnlinkOrEmit(osRPBFilename, CE_Failure);
                 CSLDestroy(papszItems);
                 return CE_Failure;
             }

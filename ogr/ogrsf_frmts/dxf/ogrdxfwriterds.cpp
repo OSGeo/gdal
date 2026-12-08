@@ -58,7 +58,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
         {
             CPLDebug("DXF", "Do not copy final DXF when 'suppress on close'.");
             VSIFCloseL(fpTemp);
-            VSIUnlinkEmitWarning(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
             fpTemp = nullptr;
         }
 
@@ -87,7 +87,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
             /* --------------------------------------------------------------------
              */
             VSIFCloseL(fpTemp);
-            VSIUnlinkEmitWarning(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
         }
 
         /* --------------------------------------------------------------------

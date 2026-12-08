@@ -4657,7 +4657,7 @@ GDALDataset *GDALPDFCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
 
     if (!bRet)
     {
-        VSIUnlinkEmitFailure(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
     else

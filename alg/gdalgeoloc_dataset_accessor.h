@@ -135,7 +135,7 @@ bool GDALGeoLocDatasetAccessors::AllocateBackMap()
         return false;
     }
     m_poBackmapWeightsTmpDataset->MarkSuppressOnClose();
-    VSIUnlinkEmitWarning(m_poBackmapWeightsTmpDataset->GetDescription());
+    VSIUnlinkOrEmit(m_poBackmapWeightsTmpDataset->GetDescription(), CE_Warning);
     backMapWeightAccessor.SetBand(
         m_poBackmapWeightsTmpDataset->GetRasterBand(1));
 

@@ -142,7 +142,7 @@ CPLErr GTiffDataset::Close(GDALProgressFunc, void *)
 
         if (m_pszTmpFilename)
         {
-            VSIUnlinkEmitWarning(m_pszTmpFilename);
+            VSIUnlinkOrEmit(m_pszTmpFilename, CE_Warning);
             CPLFree(m_pszTmpFilename);
         }
 

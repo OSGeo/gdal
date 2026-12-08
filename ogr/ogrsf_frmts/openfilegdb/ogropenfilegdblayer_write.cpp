@@ -3044,7 +3044,7 @@ bool OGROpenFileGDBLayer::RollbackEmulatedTransaction()
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
                     osThisDirname.c_str(), *papszIter, nullptr);
-                if (VSIUnlinkEmitFailure(osDestFilename.c_str()) != 0)
+                if (VSIUnlinkOrEmit(osDestFilename.c_str(), CE_Failure) != 0)
                 {
                     bRet = false;
                 }

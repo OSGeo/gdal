@@ -2840,7 +2840,7 @@ CPLErr HFARasterBand::CleanOverviews()
         hHFA->psDependent = nullptr;
 
         CPLDebug("HFA", "Unlink(%s)", osFilename.c_str());
-        if (VSIUnlinkEmitFailure(osFilename) != 0)
+        if (VSIUnlinkOrEmit(osFilename, CE_Failure) != 0)
             eErr = CE_Failure;
     }
 

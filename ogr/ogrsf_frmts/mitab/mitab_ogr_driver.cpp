@@ -145,7 +145,7 @@ static CPLErr OGRTABDriverDelete(const char *pszDataSource)
     CPLErr eErr = CE_None;
     for (const char *pszFilename : cpl::Iterate(aosFileList))
     {
-        if (VSIUnlinkEmitFailure(pszFilename) != 0)
+        if (VSIUnlinkOrEmit(pszFilename, CE_Failure) != 0)
         {
             eErr = CE_Failure;
         }

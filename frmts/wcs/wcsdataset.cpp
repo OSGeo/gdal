@@ -740,12 +740,12 @@ GDALDataset *WCSDataset::GDALOpenResult(CPLHTTPResult *psResult)
                          "Failed to write temporary file:%s",
                          osTempFilename.c_str());
                 VSIFCloseL(fpTemp);
-                VSIUnlinkEmitWarning(osTempFilename.c_str());
+                VSIUnlinkOrEmit(osTempFilename.c_str(), CE_Warning);
             }
             else
             {
                 VSIFCloseL(fpTemp);
-                VSIUnlinkEmitWarning(osResultFilename.c_str());
+                VSIUnlinkOrEmit(osResultFilename.c_str(), CE_Warning);
                 osResultFilename = std::move(osTempFilename);
 
                 poDS =

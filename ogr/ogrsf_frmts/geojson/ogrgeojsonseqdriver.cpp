@@ -149,7 +149,7 @@ OGRGeoJSONSeqDataSource::~OGRGeoJSONSeqDataSource()
     }
     if (!m_osTmpFile.empty())
     {
-        VSIUnlinkEmitFailure(m_osTmpFile);
+        VSIUnlinkOrEmit(m_osTmpFile, CE_Failure);
     }
 }
 

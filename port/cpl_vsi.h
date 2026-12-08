@@ -16,6 +16,7 @@
 #define CPL_VSI_H_INCLUDED
 
 #include "cpl_port.h"
+#include "cpl_error.h"
 #include "cpl_progress.h"
 
 #include <stdbool.h>
@@ -479,8 +480,7 @@ int CPL_DLL VSIMkdirRecursive(const char *pszPathname,
 int CPL_DLL VSIRmdir(const char *pszDirname) CPL_WARN_UNUSED_RESULT;
 int CPL_DLL VSIRmdirRecursive(const char *pszDirname) CPL_WARN_UNUSED_RESULT;
 int CPL_DLL VSIUnlink(const char *pszFilename) CPL_WARN_UNUSED_RESULT;
-int CPL_DLL VSIUnlinkEmitWarning(const char *pszFilename);
-int CPL_DLL VSIUnlinkEmitFailure(const char *pszFilename);
+int CPL_DLL VSIUnlinkOrEmit(const char *pszFilename, CPLErr eErrClass);
 int CPL_DLL *VSIUnlinkBatch(CSLConstList papszFiles) CPL_WARN_UNUSED_RESULT;
 int CPL_DLL VSIRename(const char *oldpath,
                       const char *newpath) CPL_WARN_UNUSED_RESULT;

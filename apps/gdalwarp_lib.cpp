@@ -4189,7 +4189,7 @@ static GDALDatasetH GDALWarpCreateOutput(
             if (oSetExistingDestFilesFoundInSource.find(osFilename) ==
                 oSetExistingDestFilesFoundInSource.end())
             {
-                VSIUnlinkEmitWarning(osFilename.c_str());
+                VSIUnlinkOrEmit(osFilename.c_str(), CE_Warning);
             }
         }
     }

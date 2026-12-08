@@ -1312,7 +1312,7 @@ bool FileGDBTable::CreateSpatialIndex()
     if (!bRet)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during .spx generation");
-        VSIUnlinkEmitFailure(osSPXFilename.c_str());
+        VSIUnlinkOrEmit(osSPXFilename.c_str(), CE_Failure);
     }
 
     return bRet;
@@ -1568,7 +1568,7 @@ bool FileGDBTable::CreateAttributeIndex(const FileGDBIndex *poIndex)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during %s generation",
                  osIdxFilename.c_str());
-        VSIUnlinkEmitFailure(osIdxFilename.c_str());
+        VSIUnlinkOrEmit(osIdxFilename.c_str(), CE_Failure);
     }
 
     return bRet;

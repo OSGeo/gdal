@@ -96,7 +96,7 @@ static CPLErr OGRSXFDriverDelete(const char *pszName)
             CPLResetExtensionSafe(pszName, apszExtensions[iExt]);
         if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
         {
-            if (VSIUnlinkEmitFailure(osFile.c_str()) != 0)
+            if (VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
             {
                 eErr = CE_Failure;
             }

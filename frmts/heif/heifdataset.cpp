@@ -494,7 +494,7 @@ void GDALHEIFDataset::ReadMetadata()
             }
 
             VSIFCloseL(fpTemp);
-            VSIUnlinkEmitWarning(osTempFile);
+            VSIUnlinkOrEmit(osTempFile, CE_Warning);
         }
         else if (pszType && EQUAL(pszType, "mime"))
         {

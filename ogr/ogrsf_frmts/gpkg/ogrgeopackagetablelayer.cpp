@@ -2884,7 +2884,7 @@ void OGRGeoPackageTableLayer::StartAsyncRTree()
             m_bErrorDuringRTreeThread = true;
             sqlite3_close(m_hAsyncDBHandle);
             m_hAsyncDBHandle = nullptr;
-            VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
+            VSIUnlinkOrEmit(m_osAsyncDBName.c_str(), CE_Warning);
         }
     }
     else
@@ -2907,7 +2907,7 @@ void OGRGeoPackageTableLayer::RemoveAsyncRTreeTempDB()
             CPLSPrintf("DETACH DATABASE \"%s\"",
                        SQLEscapeName(m_osAsyncDBAttachName.c_str()).c_str()));
         m_osAsyncDBAttachName.clear();
-        VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
+        VSIUnlinkOrEmit(m_osAsyncDBName.c_str(), CE_Warning);
         m_osAsyncDBName.clear();
     }
 }
@@ -3146,7 +3146,7 @@ void OGRGeoPackageTableLayer::AsyncRTreeThreadFunction()
             sqlite3_close(m_hAsyncDBHandle);
             m_hAsyncDBHandle = nullptr;
 
-            VSIUnlinkEmitWarning(m_osAsyncDBName.c_str());
+            VSIUnlinkOrEmit(m_osAsyncDBName.c_str(), CE_Warning);
 
             m_oQueueRTreeEntries.clear();
         }

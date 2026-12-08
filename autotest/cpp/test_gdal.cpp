@@ -2251,7 +2251,7 @@ TEST_F(test_gdal, GetRawBinaryLayout_FITS)
             EXPECT_EQ(sLayout.nLineOffset, 2 * 20);
             EXPECT_EQ(sLayout.nBandOffset, 2 * 20 * 20);
             poDS.reset();
-            VSIUnlinkEmitFailure(tmpFilename);
+            VSIUnlinkOrEmit(tmpFilename, CE_Failure);
         }
     }
 }

@@ -182,7 +182,7 @@ OGRGMLASDataSource::~OGRGMLASDataSource()
 {
     if (m_bUnlinkConfigFileAfterUse)
     {
-        VSIUnlinkEmitWarning(m_osConfigFile.c_str());
+        VSIUnlinkOrEmit(m_osConfigFile.c_str(), CE_Warning);
     }
 }
 

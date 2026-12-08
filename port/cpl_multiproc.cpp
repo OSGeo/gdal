@@ -1828,7 +1828,7 @@ void CPLUnlockFile(void *hLock)
     if (hLock == nullptr)
         return;
 
-    VSIUnlinkEmitFailure(pszLockFilename);
+    VSIUnlinkOrEmit(pszLockFilename, CE_Failure);
 
     CPLFree(pszLockFilename);
 }

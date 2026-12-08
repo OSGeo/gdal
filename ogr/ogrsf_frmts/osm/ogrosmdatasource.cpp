@@ -253,7 +253,7 @@ OGROSMDataSource::~OGROSMDataSource()
         const char *pszVal = CPLGetConfigOption("OSM_UNLINK_TMPFILE", "YES");
         if (!EQUAL(pszVal, "NOT_EVEN_AT_END"))
         {
-            VSIUnlinkEmitWarning(m_osTmpDBName);
+            VSIUnlinkOrEmit(m_osTmpDBName, CE_Warning);
         }
     }
 
@@ -302,7 +302,7 @@ OGROSMDataSource::~OGROSMDataSource()
         const char *pszVal = CPLGetConfigOption("OSM_UNLINK_TMPFILE", "YES");
         if (!EQUAL(pszVal, "NOT_EVEN_AT_END"))
         {
-            VSIUnlinkEmitWarning(m_osNodesFilename);
+            VSIUnlinkOrEmit(m_osNodesFilename, CE_Warning);
         }
     }
 
@@ -3023,7 +3023,7 @@ bool OGROSMDataSource::CreateTempDB()
             {
                 CPLDebug("OSM", "Not enough memory for in-memory file. "
                                 "Using disk temporary file instead.");
-                VSIUnlinkEmitWarning(m_osTmpDBName);
+                VSIUnlinkOrEmit(m_osTmpDBName, CE_Warning);
             }
         }
 
@@ -4123,12 +4123,12 @@ bool OGROSMDataSource::TransferToDiskIfNecesserary()
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "Cannot copy %s to %s",
                          m_osNodesFilename.c_str(), osNewTmpDBName.c_str());
-                VSIUnlinkEmitFailure(osNewTmpDBName.c_str());
+                VSIUnlinkOrEmit(osNewTmpDBName.c_str(), CE_Failure);
                 m_bStopParsing = true;
                 return false;
             }
 
-            VSIUnlinkEmitWarning(m_osNodesFilename);
+            VSIUnlinkOrEmit(m_osNodesFilename, CE_Warning);
 
             if (m_bInMemoryTmpDB)
             {
@@ -4204,7 +4204,7 @@ bool OGROSMDataSource::TransferToDiskIfNecesserary()
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "Cannot copy %s to %s",
                          m_osTmpDBName.c_str(), osNewTmpDBName.c_str());
-                VSIUnlinkEmitFailure(osNewTmpDBName.c_str());
+                VSIUnlinkOrEmit(osNewTmpDBName.c_str(), CE_Failure);
                 m_bStopParsing = true;
                 return false;
             }

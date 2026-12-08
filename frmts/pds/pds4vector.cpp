@@ -98,7 +98,7 @@ bool PDS4TableBaseLayer::RenameFileTo(const char *pszNewName)
         }
 
         m_osFilename = pszNewName;
-        VSIUnlinkEmitWarning(osBackup);
+        VSIUnlinkOrEmit(osBackup, CE_Warning);
         return true;
     }
     else
@@ -2654,7 +2654,7 @@ PDS4EditableSynchronizer<T>::EditableSyncToDisk(OGRLayer *poEditableLayer,
             poOriLayer->GetGeomType(), aosLCO.List()))
     {
         delete poNewLayer;
-        VSIUnlinkEmitFailure(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         return OGRERR_FAILURE;
     }
 
@@ -2746,7 +2746,7 @@ PDS4EditableSynchronizer<T>::EditableSyncToDisk(OGRLayer *poEditableLayer,
         !poNewLayer->RenameFileTo(poOriLayer->GetFileName()))
     {
         delete poNewLayer;
-        VSIUnlinkEmitFailure(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         return OGRERR_FAILURE;
     }
 

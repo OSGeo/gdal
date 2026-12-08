@@ -4880,10 +4880,10 @@ static int TestVirtualIO(GDALDataset *poDS)
 
     for (const char *pszFilename : aosFileList)
     {
-        VSIUnlinkEmitFailure(CPLFormFilenameSafe(osVirtPath,
-                                                 CPLGetFilename(pszFilename),
-                                                 nullptr)
-                                 .c_str());
+        VSIUnlinkOrEmit(CPLFormFilenameSafe(
+                            osVirtPath, CPLGetFilename(pszFilename), nullptr)
+                            .c_str(),
+                        CE_Failure);
     }
 
     return bRet;

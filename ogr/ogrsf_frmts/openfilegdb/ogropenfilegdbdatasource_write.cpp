@@ -1530,7 +1530,7 @@ OGRErr OGROpenFileGDBDataSource::DeleteLayer(int iLayer)
             const std::string osFilename(
                 CPLFormFilenameSafe(osDirname.c_str(), *papszIter, nullptr)
                     .c_str());
-            if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+            if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
             {
                 eErr = OGRERR_FAILURE;
             }
@@ -2524,7 +2524,7 @@ OGRErr OGROpenFileGDBDataSource::RollbackTransaction()
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
                     m_osDirName.c_str(), *papszIter, nullptr);
-                VSIUnlinkEmitWarning(osDestFilename.c_str());
+                VSIUnlinkOrEmit(osDestFilename.c_str(), CE_Warning);
             }
         }
         CSLDestroy(papszFiles);

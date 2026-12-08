@@ -8993,7 +8993,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             if (!bStreaming)
             {
                 // Should really delete more carefully.
-                VSIUnlinkEmitFailure(pszFilename);
+                VSIUnlinkOrEmit(pszFilename, CE_Failure);
             }
         }
         else

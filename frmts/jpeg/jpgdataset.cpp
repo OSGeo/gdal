@@ -4919,7 +4919,7 @@ GDALDataset *JPGDataset::CreateCopy(const char *pszFilename,
 
                     if (eErr != CE_None)
                     {
-                        VSIUnlinkEmitFailure(pszFilename);
+                        VSIUnlinkOrEmit(pszFilename, CE_Failure);
                         return nullptr;
                     }
                 }
@@ -5378,7 +5378,7 @@ GDALDataset *JPGDataset::CreateCopyStage2(
 
     if (eErr != CE_None)
     {
-        VSIUnlinkEmitFailure(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 
@@ -5398,7 +5398,7 @@ GDALDataset *JPGDataset::CreateCopyStage2(
 
         if (eErr != CE_None)
         {
-            VSIUnlinkEmitFailure(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
             return nullptr;
         }
     }

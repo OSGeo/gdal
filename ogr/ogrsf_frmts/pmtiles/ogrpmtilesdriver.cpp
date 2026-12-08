@@ -226,7 +226,7 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
                 }
                 else
                 {
-                    VSIUnlinkEmitWarning(osTmpSrcFilename.c_str());
+                    VSIUnlinkOrEmit(osTmpSrcFilename.c_str(), CE_Warning);
                 }
             }
         }
@@ -382,7 +382,7 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
             }
             if (pfnProgress)
                 pfnProgress(1.0, "", pProgressData);
-            VSIUnlinkEmitWarning(osTmpMBTilesFilename.c_str());
+            VSIUnlinkOrEmit(osTmpMBTilesFilename.c_str(), CE_Warning);
         }
     }
     GDALOpenInfo oOpenInfo(pszFilename, GA_ReadOnly);

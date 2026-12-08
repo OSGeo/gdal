@@ -79,7 +79,7 @@ static CPLErr OGRFlatGoBufDriverDelete(const char *pszDataSource)
 
     if (VSI_ISREG(sStatBuf.st_mode))
     {
-        if (VSIUnlinkEmitFailure(pszDataSource) != 0)
+        if (VSIUnlinkOrEmit(pszDataSource, CE_Failure) != 0)
         {
             return CE_Failure;
         }
@@ -100,7 +100,7 @@ static CPLErr OGRFlatGoBufDriverDelete(const char *pszDataSource)
             {
                 const std::string osFilename = CPLFormFilenameSafe(
                     pszDataSource, papszDirEntries[iFile], nullptr);
-                if (VSIUnlinkEmitFailure(osFilename.c_str()) != 0)
+                if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
                 {
                     eErr = CE_Failure;
                 }

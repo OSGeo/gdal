@@ -506,7 +506,7 @@ OGRErr OGRParquetEditableLayerSynchronizer::EditableSyncToDisk(
         return OGRERR_FAILURE;
     }
     // Remove backup file
-    if (VSIUnlinkEmitFailure(osTmpOriFilename.c_str()) != 0)
+    if (VSIUnlinkOrEmit(osTmpOriFilename.c_str(), CE_Failure) != 0)
     {
         return OGRERR_FAILURE;
     }

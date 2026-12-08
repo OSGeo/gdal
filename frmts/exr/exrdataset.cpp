@@ -1303,7 +1303,7 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
                         nBands, &anBands[0], GDALScaledProgress, progress.get(),
                         nullptr) != CE_None)
                 {
-                    VSIUnlinkEmitFailure(osTmpOvrFile);
+                    VSIUnlinkOrEmit(osTmpOvrFile, CE_Failure);
                     return nullptr;
                 }
 
@@ -1401,7 +1401,7 @@ GDALDataset *GDALEXRDataset::CreateCopy(const char *pszFilename,
     {
         if (!osTmpOvrFile.empty())
         {
-            VSIUnlinkEmitFailure(osTmpOvrFile);
+            VSIUnlinkOrEmit(osTmpOvrFile, CE_Failure);
         }
         CPLError(CE_Failure, CPLE_AppDefined, "OpenEXR: %s", e.what());
         return nullptr;

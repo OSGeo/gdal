@@ -1335,7 +1335,7 @@ CPLErr OGRGeoJSONDataSource::FlushCache(bool /*bAtClosing*/)
                                 bCopyOK = false;
                             if (bCopyOK)
                             {
-                                VSIUnlinkEmitFailure(osNewFilename);
+                                VSIUnlinkOrEmit(osNewFilename, CE_Failure);
                             }
                             else
                             {
@@ -1362,7 +1362,7 @@ CPLErr OGRGeoJSONDataSource::FlushCache(bool /*bAtClosing*/)
                         }
                         else
                         {
-                            VSIUnlinkEmitFailure(osBackup);
+                            VSIUnlinkOrEmit(osBackup, CE_Failure);
                         }
                     }
                 }

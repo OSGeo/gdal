@@ -57,7 +57,7 @@ GDALGPKGMBTilesLikePseudoDataset::~GDALGPKGMBTilesLikePseudoDataset()
     {
         sqlite3_close(m_hTempDB);
         m_hTempDB = nullptr;
-        VSIUnlinkEmitWarning(m_osTempDBFilename);
+        VSIUnlinkOrEmit(m_osTempDBFilename, CE_Warning);
         if (m_pMyVFS)
         {
             sqlite3_vfs_unregister(m_pMyVFS);

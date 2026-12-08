@@ -1410,7 +1410,7 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
                              strcmp(pszFile, ".zmetadata") == 0 ||
                              strcmp(pszFile, "zarr.json") == 0)
                     {
-                        VSIUnlinkEmitWarning(osFilename.c_str());
+                        VSIUnlinkOrEmit(osFilename.c_str(), CE_Warning);
                     }
                 }
                 if (VSIRmdir(pszName) != 0)
