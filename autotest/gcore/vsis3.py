@@ -5856,14 +5856,7 @@ def test_vsis3_read_credentials_ec2_expiration(aws_test_config, webserver_port):
     handler.add(
         "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
     )
-    handler.add("PUT", "/invalid/latest/api/token", 404)
-    handler.add(
-        "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
-    )
-    handler.add("PUT", "/invalid/latest/api/token", 404)
-    handler.add(
-        "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
-    )
+
     with webserver.install_http_handler(handler):
         with gdaltest.config_options(options, thread_local=False):
             # Set a fake URL to demonstrate we try to re-fetch credentials
