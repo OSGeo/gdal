@@ -355,6 +355,14 @@ CreateSlicedArray(const std::shared_ptr<GDALMDArray> &self,
     mapDimIdxToParentDimIdx.reserve(nTokens);
     parentRanges.reserve(nTokens);
 
+    size_t nNonNewAxisTokens = 0;
+    for (size_t i = 0; i < nTokens; i++)
+    {
+        if (!EQUAL(aosTokens[i], "newaxis") &&
+            !EQUAL(aosTokens[i], "np.newaxis"))
+            ++nNonNewAxisTokens;
+    }
+
     bool bGotEllipsis = false;
     size_t nCurSrcDim = 0;
     std::vector<std::shared_ptr<GDALMDArray>> apoNewIndexingVariables;
@@ -370,7 +378,14 @@ CreateSlicedArray(const std::shared_ptr<GDALMDArray> &self,
                 return nullptr;
             }
             bGotEllipsis = true;
-            const auto nSubstitutionCount = srcDims.size() - (nTokens - 1);
+            if (nNonNewAxisTokens - 1 > srcDims.size())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "Too many values in %s",
+                         activeSlice.c_str());
+                return nullptr;
+            }
+            const auto nSubstitutionCount =
+                srcDims.size() - (nNonNewAxisTokens - 1);
             for (size_t j = 0; j < nSubstitutionCount; j++, nCurSrcDim++)
             {
                 parentRanges.emplace_back(0, 1);
