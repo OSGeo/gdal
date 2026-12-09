@@ -2780,12 +2780,12 @@ def DatasetWriteArray(ds, array, xoff=0, yoff=0,
 
     interleave = interleave.lower()
     if interleave == 'band':
-        interleave = True
+        is_band_interleaved = True
         xdim = 2
         ydim = 1
         banddim = 0
     elif interleave == 'pixel':
-        interleave = False
+        is_band_interleaved = False
         xdim = 1
         ydim = 0
         banddim = 2
@@ -2798,7 +2798,7 @@ def DatasetWriteArray(ds, array, xoff=0, yoff=0,
         if len(array.shape) == 3:
             if array.shape[banddim] != 1:
                 raise ValueError("expected size of dimension %d should be 1" % banddim)
-            array = array[0] if interleave else array[:, :, 0]
+            array = array[0] if is_band_interleaved else array[:, :, 0]
 
         return BandWriteArray(ds.GetRasterBand(band_list[0]),
                               array,
@@ -2836,7 +2836,7 @@ def DatasetWriteArray(ds, array, xoff=0, yoff=0,
     ret = DatasetIONumPy(ds, 1, xoff, yoff, xsize, ysize,
                          array, datatype, resample_alg, True,
                          callback, callback_data,
-                         interleave, band_list)
+                         is_band_interleaved, band_list)
     if ret != 0:
         _RaiseException()
     return ret
