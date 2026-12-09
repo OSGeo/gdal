@@ -28,7 +28,8 @@ def check_url(url, tmpdir):
         pytest.skip(f"Could not read from {url}")
 
     with open(os.path.join(tmpdir, "url_contents")) as f:
-        if "DOCTYPE HTML" in f.read():
+        data = f.read()
+        if "DOCTYPE HTML" in data or "DOCTYPE html" in data:
             pytest.skip(f"Data not available at {url}")
 
 
@@ -50,6 +51,7 @@ def test_sar_ceos_asf_2():
 
 @pytest.mark.network
 @pytest.mark.require_curl
+@gdaltest.skip_on_network_error()
 def test_sar_ceos_alos2_L1_1(tmp_path):
     url = "https://www.eorc.jaxa.jp/ALOS-2/en/doc/sampledata/stripmap3m/stripmap3m_L1.1_CEOS.zip"
 
@@ -478,6 +480,7 @@ def test_sar_ceos_alos2_L1_1(tmp_path):
 
 @pytest.mark.network
 @pytest.mark.require_curl
+@gdaltest.skip_on_network_error()
 def test_sar_ceos_alos2_L1_5(tmp_path):
     url = "https://www.eorc.jaxa.jp/ALOS/en/alos-2/datause/sample_data/010_fuji/0000021462_001001_ALOS2004060740-140620.zip"
 
@@ -932,6 +935,7 @@ def test_sar_ceos_alos2_L1_5(tmp_path):
 
 @pytest.mark.network
 @pytest.mark.require_curl
+@gdaltest.skip_on_network_error()
 def test_sar_ceos_alos4_L1_1(tmp_path):
     url = "https://www.eorc.jaxa.jp/ALOS/en/alos-4/sample_product/2025_May/Tokyo/L11/ALOS40182880250307UWD-RD0109_1.1__-.zip"
 

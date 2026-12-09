@@ -316,6 +316,18 @@ def test_ogr_s57_online_1():
     ds = None
 
 
+def skip_if_unreachable(url, try_read=False):
+    conn = gdaltest.gdalurlopen(url, timeout=4)
+    if conn is None:
+        pytest.skip("cannot open URL")
+    if try_read:
+        try:
+            conn.read()
+        except Exception:
+            pytest.skip("cannot read")
+    conn.close()
+
+
 ###############################################################################
 # Test with ENC 3.0 TDS - tile with updates.
 
@@ -325,11 +337,11 @@ def test_ogr_s57_online_1():
 def test_ogr_s57_enc_3_tds():
 
     url = "http://download.osgeo.org/gdal/data/s57/enctds/GB5X01SW.000"
-    if gdaltest.gdalurlopen(url) is None:
-        pytest.skip(f"cannot access {url}")
-
-    ds = ogr.Open("/vsicurl/" + url)
-    assert ds is not None
+    try:
+        ds = ogr.Open("/vsicurl/" + url)
+    except Exception:
+        skip_if_unreachable(url, try_read=True)
+        pytest.fail()
 
     lyr = ds.GetLayerByName("LIGHTS")
     feat = lyr.GetFeature(542)
