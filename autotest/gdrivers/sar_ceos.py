@@ -27,9 +27,9 @@ def check_url(url, tmpdir):
     ):
         pytest.skip(f"Could not read from {url}")
 
-    with open(os.path.join(tmpdir, "url_contents")) as f:
+    with open(os.path.join(tmpdir, "url_contents"), "rb") as f:
         data = f.read()
-        if "DOCTYPE HTML" in data or "DOCTYPE html" in data:
+        if b"DOCTYPE HTML" in data or b"DOCTYPE html" in data:
             pytest.skip(f"Data not available at {url}")
 
 
