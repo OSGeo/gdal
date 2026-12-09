@@ -31,23 +31,19 @@ def test_gdalalg_raster_stack_at_filename_error(stack):
 
 def test_gdalalg_raster_stack_literal_bracket_filename(tmp_vsimem, stack):
 
-    west_filename = str(tmp_vsimem / "west[1].tif")
-    east_filename = str(tmp_vsimem / "east.tif")
+    fname1 = tmp_vsimem / "inputs" / "west[1].tif"
+    fname2 = tmp_vsimem / "inputs" / "east.tif"
 
-    for filename, value in [
-        (west_filename, 1),
-        (east_filename, 2),
-    ]:
-        ds = gdal.GetDriverByName("GTiff").Create(filename, 2, 2, 1)
-        ds.GetRasterBand(1).Fill(value)
-        ds = None
+    for filename in [fname1, fname2]:
+        gdal.GetDriverByName("GTiff").Create(filename, 2, 2, 1)
 
-    stack["input"] = [west_filename, east_filename]
+    stack["input"] = [fname1, fname2]
     stack["output-format"] = "stream"
     assert stack.Run()
 
     ds = stack["output"].GetDataset()
     assert ds.RasterCount == 2
+
 
 def test_gdalalg_raster_stack_resolution_common(stack):
 
