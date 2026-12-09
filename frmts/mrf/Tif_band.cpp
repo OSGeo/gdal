@@ -125,7 +125,7 @@ static CPLErr CompressTIF(buf_mgr &dst, const buf_mgr &src, const ILImage &img,
     VSIFReadL(dst.buffer, static_cast<size_t>(statb.st_size), 1, pf);
     dst.size = static_cast<size_t>(statb.st_size);
     VSIFCloseL(pf);
-    VSIUnlink(fname);
+    VSIUnlinkOrEmit(fname, CE_Warning);
 
     return CE_None;
 }
@@ -156,7 +156,7 @@ static CPLErr DecompressTIF(buf_mgr &dst, const buf_mgr &src,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "MRF: Can't open page as a raster Tiff");
         GDALClose(poTiff);  // safe to call on nullptr
-        VSIUnlink(fname);
+        VSIUnlinkOrEmit(fname, CE_Failure);
         return CE_Failure;
     }
 
@@ -172,7 +172,7 @@ static CPLErr DecompressTIF(buf_mgr &dst, const buf_mgr &src,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "MRF: TIFF tile inconsistent with MRF parameters");
         GDALClose(poTiff);
-        VSIUnlink(fname);
+        VSIUnlinkOrEmit(fname, CE_Failure);
         return CE_Failure;
     }
 
@@ -189,7 +189,7 @@ static CPLErr DecompressTIF(buf_mgr &dst, const buf_mgr &src,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "MRF: TIFF block size inconsistent with MRF parameters");
         GDALClose(poTiff);
-        VSIUnlink(fname);
+        VSIUnlinkOrEmit(fname, CE_Failure);
         return CE_Failure;
     }
 
@@ -205,7 +205,7 @@ static CPLErr DecompressTIF(buf_mgr &dst, const buf_mgr &src,
             nDTSize, nullptr);
 
     GDALClose(poTiff);
-    VSIUnlink(fname);
+    VSIUnlinkOrEmit(fname, CE_Warning);
     return ret;
 }
 

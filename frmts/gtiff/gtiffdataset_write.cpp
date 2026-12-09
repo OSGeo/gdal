@@ -1387,7 +1387,7 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
                 }
 
                 CPLFree(sJob.pabyBuffer);
-                VSIUnlink(sJob.pszTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(sJob.pszTmpFilename));
                 CPLFree(sJob.pszTmpFilename);
                 return sJob.nCompressedBufferSize > 0 && !m_bWriteError;
             }
@@ -6648,7 +6648,7 @@ int GTiffDataset::GuessJPEGQuality(bool &bOutHasQuantizationTable,
     }
 
     CSLDestroy(papszLocalParameters);
-    VSIUnlink(osTmpFilenameIn);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilenameIn));
 
     return nRet;
 }
@@ -6794,7 +6794,7 @@ GDALDataset *GTiffDataset::Create(const char *pszFilename, int nXSize,
         poDS->m_fpToWrite = VSIFOpenL(pszFilename, "wb");
         if (poDS->m_fpToWrite == nullptr)
         {
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             return nullptr;
         }
     }
@@ -7668,7 +7668,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     if (l_hTIFF == nullptr)
     {
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         return nullptr;
     }
 
@@ -7854,7 +7854,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             ReportError(pszFilename, CE_Failure, CPLE_NotSupported,
                         "JPEG compression not supported with paletted image");
             XTIFFClose(l_hTIFF);
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));  // in-mem
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -8198,7 +8198,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         fpStreaming = VSIFOpenL(pszFilename, "wb");
         if (fpStreaming == nullptr)
         {
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -8210,7 +8210,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
                         "Could not write %d bytes",
                         static_cast<int>(nDataLength));
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpStreaming));
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -8225,7 +8225,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     if (l_hTIFF == nullptr)
     {
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         l_fpL->CancelCreation();
         CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
         return nullptr;
@@ -8264,7 +8264,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         l_fpL->CancelCreation();
         poDS.reset();
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         return nullptr;
     }
 
@@ -8290,7 +8290,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
 
     if (bStreaming)
     {
-        VSIUnlink(l_osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         poDS->m_fpToWrite = fpStreaming;
     }
     poDS->m_eProfile = eProfile;
@@ -8993,7 +8993,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             if (!bStreaming)
             {
                 // Should really delete more carefully.
-                VSIUnlink(pszFilename);
+                VSIUnlinkOrEmit(pszFilename, CE_Failure);
             }
         }
         else

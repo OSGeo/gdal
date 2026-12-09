@@ -90,7 +90,7 @@ OGRWFSLayer::~OGRWFSLayer()
 
     delete poFetchedFilterGeom;
 
-    VSIRmdirRecursive(m_osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
 
     CPLFree(pszRequiredOutputFormat);
 }
@@ -285,7 +285,7 @@ OGRFeatureDefn *OGRWFSLayer::ParseSchema(const CPLXMLNode *psSchema)
         }
     }
 
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     return nullptr;
 }
@@ -887,7 +887,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
     if (psResult->pszContentType)
         pszContentType = psResult->pszContentType;
 
-    VSIMkdir(m_osTmpDir.c_str(), 0);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
 
     GByte *pabyData = psResult->pabyData;
     int nDataLen = psResult->nDataLen;
@@ -898,8 +898,8 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         CPLHTTPParseMultipartMime(psResult))
     {
         bIsMultiPart = true;
-        VSIRmdirRecursive(m_osTmpDir.c_str());
-        VSIMkdir(m_osTmpDir.c_str(), 0);
+        CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
+        CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
         for (int i = 0; i < psResult->nMimePartCount; i++)
         {
             CPLString osTmpFileName = m_osTmpDir + "/";
@@ -1025,7 +1025,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         else
         {
             osTmpFileName = m_osTmpDir + "/file.gfs";
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
             osTmpFileName = m_osTmpDir + "/file.gml";
         }
@@ -1616,7 +1616,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
                      "than one file in zip");
             CSLDestroy(papszDirContent);
             CPLHTTPDestroyResult(psResult);
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
             return -1;
         }
 
@@ -1633,7 +1633,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
                      "open one file in zip");
             CSLDestroy(papszDirContent);
             CPLHTTPDestroyResult(psResult);
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
             if (fp)
                 VSIFCloseL(fp);
             return -1;
@@ -1645,7 +1645,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
         VSIFCloseL(fp);
 
         CSLDestroy(papszDirContent);
-        VSIUnlink(osTmpFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
     }
     else
     {

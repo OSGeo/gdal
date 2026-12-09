@@ -625,7 +625,7 @@ void WCSDataset::FlushMemoryResult()
 {
     if (!osResultFilename.empty())
     {
-        VSIUnlink(osResultFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osResultFilename.c_str()));
         osResultFilename = "";
     }
 
@@ -723,8 +723,8 @@ GDALDataset *WCSDataset::GDALOpenResult(CPLHTTPResult *psResult)
     /* -------------------------------------------------------------------- */
     if (poDS == nullptr)
     {
-        std::string osTempFilename =
-            CPLString().Printf("/tmp/%p_wcs.dat", this);
+        const std::string osTempFilename = CPLGenerateTempFilenameSafe(
+            CPLString().Printf("%p_wcs.dat", this).c_str());
         VSILFILE *fpTemp = VSIFOpenL(osTempFilename.c_str(), "wb");
         if (fpTemp == nullptr)
         {
@@ -740,12 +740,12 @@ GDALDataset *WCSDataset::GDALOpenResult(CPLHTTPResult *psResult)
                          "Failed to write temporary file:%s",
                          osTempFilename.c_str());
                 VSIFCloseL(fpTemp);
-                VSIUnlink(osTempFilename.c_str());
+                VSIUnlinkOrEmit(osTempFilename.c_str(), CE_Warning);
             }
             else
             {
                 VSIFCloseL(fpTemp);
-                VSIUnlink(osResultFilename.c_str());
+                VSIUnlinkOrEmit(osResultFilename.c_str(), CE_Warning);
                 osResultFilename = std::move(osTempFilename);
 
                 poDS =

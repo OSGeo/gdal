@@ -1183,7 +1183,7 @@ static GDALDataset *BSBCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
 
     if (eErr != CE_None)
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return NULL;
     }
 

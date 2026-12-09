@@ -40,7 +40,9 @@ OGRGPSBabelDataSource::~OGRGPSBabelDataSource()
     OGRGPSBabelDataSource::CloseDependentDatasets();
 
     if (!osTmpFileName.empty())
-        VSIUnlink(osTmpFileName.c_str());
+    {
+        VSIUnlinkOrEmit(osTmpFileName.c_str(), CE_Warning);
+    }
 }
 
 /************************************************************************/

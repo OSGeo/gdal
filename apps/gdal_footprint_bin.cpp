@@ -171,7 +171,7 @@ MAIN_START(argc, argv)
             CPLPushErrorHandler(CPLQuietErrorHandler);
             GDALDeleteDataset(nullptr, sOptionsForBinary.osDest.c_str());
             CPLPopErrorHandler();
-            VSIUnlink(sOptionsForBinary.osDest.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(sOptionsForBinary.osDest.c_str()));
         }
     }
     else if (sOptionsForBinary.bOverwrite)
@@ -179,7 +179,7 @@ MAIN_START(argc, argv)
         CPLPushErrorHandler(CPLQuietErrorHandler);
         GDALDeleteDataset(nullptr, sOptionsForBinary.osDest.c_str());
         CPLPopErrorHandler();
-        VSIUnlink(sOptionsForBinary.osDest.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(sOptionsForBinary.osDest.c_str()));
     }
 
     int bUsageError = FALSE;

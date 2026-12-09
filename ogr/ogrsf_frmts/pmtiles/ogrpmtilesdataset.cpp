@@ -27,9 +27,13 @@
 OGRPMTilesDataset::~OGRPMTilesDataset()
 {
     if (!m_osMetadataFilename.empty())
-        VSIUnlink(m_osMetadataFilename.c_str());
+    {
+        VSIUnlinkOrEmit(m_osMetadataFilename.c_str(), CE_Warning);
+    }
     if (!m_osTmpGPKGFilename.empty())
-        VSIUnlink(m_osTmpGPKGFilename.c_str());
+    {
+        VSIUnlinkOrEmit(m_osTmpGPKGFilename.c_str(), CE_Warning);
+    }
 }
 
 /************************************************************************/
@@ -620,7 +624,7 @@ CPLErr OGRPMTilesDataset::IRasterIO(
 
     // Create a GTI GeoPackage file with the tiles that intersect the window
     // of interest.
-    VSIUnlink(m_osTmpGPKGFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpGPKGFilename.c_str()));
     auto poGPKGDS = std::unique_ptr<GDALDataset>(m_poGPKGDriver->Create(
         m_osTmpGPKGFilename.c_str(), 0, 0, 0, GDT_Unknown, nullptr));
     auto poLayer = poGPKGDS ? poGPKGDS->CreateLayer("index") : nullptr;

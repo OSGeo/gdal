@@ -227,8 +227,8 @@ GDALDataset *SIGDEMDataset::CreateCopy(const char *pszFilename,
 
     if (!sHeader.Write(fp))
     {
-        VSIUnlink(pszFilename);
         VSIFCloseL(fp);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 
@@ -237,8 +237,8 @@ GDALDataset *SIGDEMDataset::CreateCopy(const char *pszFilename,
         static_cast<int32_t *>(VSI_MALLOC2_VERBOSE(nCols, sizeof(int32_t)));
     if (!row)
     {
-        VSIUnlink(pszFilename);
         VSIFCloseL(fp);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
     std::fill(row, row + nCols, CPL_MSBWORD32(NO_DATA));
@@ -248,8 +248,8 @@ GDALDataset *SIGDEMDataset::CreateCopy(const char *pszFilename,
             static_cast<size_t>(nCols))
         {
             VSIFree(row);
-            VSIUnlink(pszFilename);
             VSIFCloseL(fp);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
             return nullptr;
         }
     }
@@ -297,7 +297,7 @@ GDALDataset *SIGDEMDataset::CreateCopy(const char *pszFilename,
     }
     else
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 }

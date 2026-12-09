@@ -165,7 +165,15 @@ CPLErr GDALPamDataset::Close(GDALProgressFunc, void *)
         if (IsMarkedSuppressOnClose())
         {
             if (psPam && psPam->pszPamFilename != nullptr)
-                VSIUnlink(psPam->pszPamFilename);
+            {
+                VSIStatBufL sStatBuf;
+                if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+                    VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                             psPam->pszPamFilename);
+                }
+            }
         }
         else if (nPamFlags & GPF_DIRTY)
         {
@@ -1004,11 +1012,22 @@ CPLErr GDALPamDataset::TrySaveXML()
 
     if (psTree == nullptr)
     {
+        CPLErr eErr = CE_None;
         /* If we have unset all metadata, we have to delete the PAM file */
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(psPam->pszPamFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+            VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+        {
+            eErr = CE_Failure;
+        }
         CPLPopErrorHandler();
-        return CE_None;
+        if (eErr != CE_None)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     psPam->pszPamFilename);
+        }
+        return eErr;
     }
 
     /* -------------------------------------------------------------------- */

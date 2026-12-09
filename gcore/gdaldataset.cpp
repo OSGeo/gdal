@@ -2091,7 +2091,9 @@ void GDALDataset::CleanupPostFileClosing()
     {
         char **papszFileList = GetFileList();
         for (int i = 0; papszFileList && papszFileList[i]; ++i)
-            VSIUnlink(papszFileList[i]);
+        {
+            VSIUnlinkOrEmit(papszFileList[i], CE_Warning);
+        }
         CSLDestroy(papszFileList);
     }
 }

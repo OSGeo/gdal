@@ -253,7 +253,7 @@ OGRS101FeatureCatalog::GetFilenameFromUserGdalPath(bool &bError) const
                 {
                     VSIStatBufL sStat;
                     if (VSIStatL(osCacheDir.c_str(), &sStat) != 0)
-                        VSIMkdir(osCacheDir.c_str(), 0755);
+                        CPL_IGNORE_RET_VAL(VSIMkdir(osCacheDir.c_str(), 0755));
 
                     std::string osFilename = CPLFormFilenameSafe(
                         osCacheDir.c_str(), FEATURE_CATALOG_FILENAME, nullptr);
@@ -279,7 +279,7 @@ OGRS101FeatureCatalog::GetFilenameFromUserGdalPath(bool &bError) const
                         }
                         else
                         {
-                            VSIUnlink(osFilenameTmp.c_str());
+                            VSIUnlinkOrEmit(osFilenameTmp.c_str(), CE_Warning);
                         }
                     }
                     else

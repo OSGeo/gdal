@@ -1034,7 +1034,7 @@ static int TestCreateLayer(GDALDriver *poDriver, OGRwkbGeometryType eGeomType)
     CPLPushErrorHandler(CPLQuietErrorHandler);
     LOG_ACTION(poDriver->Delete(osFilename));
     CPLPopErrorHandler();
-    VSIUnlink(osFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFilename));
 
     if (poLayer != nullptr)
     {
@@ -1054,7 +1054,7 @@ static int TestCreateLayer(GDALDriver *poDriver, OGRwkbGeometryType eGeomType)
             CPLPushErrorHandler(CPLQuietErrorHandler);
             LOG_ACTION(poDriver->Delete(osFilename));
             CPLPopErrorHandler();
-            VSIUnlink(osFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osFilename));
         }
     }
 
@@ -4823,7 +4823,7 @@ static int TestVirtualIO(GDALDataset *poDS)
     {
         osVirtPath =
             CPLFormFilenameSafe("/vsimem", CPLGetFilename(osPath), nullptr);
-        VSIMkdir(osVirtPath, 0666);
+        CPL_IGNORE_RET_VAL(VSIMkdir(osVirtPath, 0666));
     }
     else
         osVirtPath = "/vsimem";
@@ -4880,9 +4880,10 @@ static int TestVirtualIO(GDALDataset *poDS)
 
     for (const char *pszFilename : aosFileList)
     {
-        VSIUnlink(CPLFormFilenameSafe(osVirtPath, CPLGetFilename(pszFilename),
-                                      nullptr)
-                      .c_str());
+        VSIUnlinkOrEmit(CPLFormFilenameSafe(
+                            osVirtPath, CPLGetFilename(pszFilename), nullptr)
+                            .c_str(),
+                        CE_Failure);
     }
 
     return bRet;

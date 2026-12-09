@@ -407,16 +407,17 @@ bool GDALEEDAIRasterBand::DecodeGDALDataset(const GByte *pabyData, int nDataLen,
     VSIFCloseL(VSIFileFromMemBuffer(
         osTmpFilename, const_cast<GByte *>(pabyData), nDataLen, false));
     const char *const apszDrivers[] = {"PNG", "JPEG", "GTIFF", nullptr};
-    GDALDataset *poTileDS = GDALDataset::FromHandle(GDALOpenEx(
+    auto poTileDS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
         osTmpFilename, GDAL_OF_RASTER, apszDrivers, nullptr, nullptr));
     if (poTileDS == nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Cannot decode buffer returned by the "
                  "server as a PNG, JPEG or GeoTIFF image");
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
         return false;
     }
+    poTileDS->MarkSuppressOnClose();
     if (poTileDS->GetRasterXSize() != nReqXSize ||
         poTileDS->GetRasterYSize() != nReqYSize ||
         // The server might return a RGBA image even if only 3 bands are
@@ -429,8 +430,6 @@ bool GDALEEDAIRasterBand::DecodeGDALDataset(const GByte *pabyData, int nDataLen,
                  "by server: %dx%dx%d",
                  poTileDS->GetRasterXSize(), poTileDS->GetRasterYSize(),
                  poTileDS->GetRasterCount());
-        delete poTileDS;
-        VSIUnlink(osTmpFilename);
         return false;
     }
 
@@ -492,16 +491,12 @@ bool GDALEEDAIRasterBand::DecodeGDALDataset(const GByte *pabyData, int nDataLen,
                     poBlock->DropLock();
                 if (eErr != CE_None)
                 {
-                    delete poTileDS;
-                    VSIUnlink(osTmpFilename);
                     return false;
                 }
             }
         }
     }
 
-    delete poTileDS;
-    VSIUnlink(osTmpFilename);
     return true;
 }
 

@@ -611,7 +611,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
     if (Selafin::write_header(fpNew, poHeader) == 0)
     {
         VSIFCloseL(fpNew);
-        VSIUnlink(osTempfile.c_str());
+        VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
         return OGRERR_FAILURE;
     }
     for (int i = 0; i < poHeader->nSteps; ++i)
@@ -626,7 +626,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
             Selafin::write_integer(fpNew, 4) == 0)
         {
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         for (int j = 0; j < poHeader->nVar; ++j)
@@ -636,7 +636,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
                                          poHeader->nFileSize) == -1)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             padfValues = (double *)CPLRealloc(
@@ -644,7 +644,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
             if (padfValues == nullptr)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             if (eType == POINTS)
@@ -657,7 +657,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
             {
                 CPLFree(padfValues);
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             CPLFree(padfValues);
@@ -668,7 +668,7 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
     // the old one. This way, even if something goes bad, we can still recover
     // the layer. The copy process is format-agnostic.
     MoveOverwrite(poHeader->fp, fpNew);
-    VSIUnlink(osTempfile.c_str());
+    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
     poHeader->UpdateFileSize();
     return OGRERR_NONE;
 }
@@ -737,7 +737,7 @@ OGRErr OGRSelafinLayer::CreateField(const OGRFieldDefn *poField,
     if (Selafin::write_header(fpNew, poHeader) == 0)
     {
         VSIFCloseL(fpNew);
-        VSIUnlink(osTempfile.c_str());
+        VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
         return OGRERR_FAILURE;
     }
     for (int i = 0; i < poHeader->nSteps; ++i)
@@ -752,7 +752,7 @@ OGRErr OGRSelafinLayer::CreateField(const OGRFieldDefn *poField,
             Selafin::write_integer(fpNew, 4) == 0)
         {
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         double *padfValues = nullptr;
@@ -762,7 +762,7 @@ OGRErr OGRSelafinLayer::CreateField(const OGRFieldDefn *poField,
                                          poHeader->nFileSize) == -1)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             if (Selafin::write_floatarray(fpNew, padfValues,
@@ -770,7 +770,7 @@ OGRErr OGRSelafinLayer::CreateField(const OGRFieldDefn *poField,
             {
                 CPLFree(padfValues);
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             CPLFree(padfValues);
@@ -784,13 +784,13 @@ OGRErr OGRSelafinLayer::CreateField(const OGRFieldDefn *poField,
         {
             CPLFree(padfValues);
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         CPLFree(padfValues);
     }
     MoveOverwrite(poHeader->fp, fpNew);
-    VSIUnlink(osTempfile.c_str());
+    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
     poHeader->UpdateFileSize();
     return OGRERR_NONE;
 }
@@ -828,7 +828,7 @@ OGRErr OGRSelafinLayer::DeleteField(int iField)
     if (Selafin::write_header(fpNew, poHeader) == 0)
     {
         VSIFCloseL(fpNew);
-        VSIUnlink(osTempfile.c_str());
+        VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
         return OGRERR_FAILURE;
     }
     for (int i = 0; i < poHeader->nSteps; ++i)
@@ -843,7 +843,7 @@ OGRErr OGRSelafinLayer::DeleteField(int iField)
             Selafin::write_integer(fpNew, 4) == 0)
         {
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         for (int j = 0; j < poHeader->nVar; ++j)
@@ -853,7 +853,7 @@ OGRErr OGRSelafinLayer::DeleteField(int iField)
                                          poHeader->nFileSize) == -1)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             if (j != iField)
@@ -863,7 +863,7 @@ OGRErr OGRSelafinLayer::DeleteField(int iField)
                 {
                     CPLFree(padfValues);
                     VSIFCloseL(fpNew);
-                    VSIUnlink(osTempfile.c_str());
+                    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                     return OGRERR_FAILURE;
                 }
             }
@@ -871,7 +871,7 @@ OGRErr OGRSelafinLayer::DeleteField(int iField)
         }
     }
     MoveOverwrite(poHeader->fp, fpNew);
-    VSIUnlink(osTempfile.c_str());
+    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
     poHeader->UpdateFileSize();
     return OGRERR_NONE;
 }
@@ -906,7 +906,7 @@ OGRErr OGRSelafinLayer::ReorderFields(int *panMap)
     if (Selafin::write_header(fpNew, poHeader) == 0)
     {
         VSIFCloseL(fpNew);
-        VSIUnlink(osTempfile.c_str());
+        VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
         return OGRERR_FAILURE;
     }
     double *padfValues = nullptr;
@@ -922,7 +922,7 @@ OGRErr OGRSelafinLayer::ReorderFields(int *panMap)
             Selafin::write_integer(fpNew, 4) == 0)
         {
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         for (int j = 0; j < poHeader->nVar; ++j)
@@ -933,7 +933,7 @@ OGRErr OGRSelafinLayer::ReorderFields(int *panMap)
                                          poHeader->nFileSize) == -1)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             if (Selafin::write_floatarray(fpNew, padfValues,
@@ -941,14 +941,14 @@ OGRErr OGRSelafinLayer::ReorderFields(int *panMap)
             {
                 CPLFree(padfValues);
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             CPLFree(padfValues);
         }
     }
     MoveOverwrite(poHeader->fp, fpNew);
-    VSIUnlink(osTempfile.c_str());
+    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
     poHeader->UpdateFileSize();
     return OGRERR_NONE;
 }
@@ -1031,7 +1031,7 @@ OGRErr OGRSelafinLayer::DeleteFeature(GIntBig nFID)
     if (Selafin::write_header(fpNew, poHeader) == 0)
     {
         VSIFCloseL(fpNew);
-        VSIUnlink(osTempfile.c_str());
+        VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
         return OGRERR_FAILURE;
     }
     for (int i = 0; i < poHeader->nSteps; ++i)
@@ -1046,7 +1046,7 @@ OGRErr OGRSelafinLayer::DeleteFeature(GIntBig nFID)
             Selafin::write_integer(fpNew, 4) == 0)
         {
             VSIFCloseL(fpNew);
-            VSIUnlink(osTempfile.c_str());
+            VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
             return OGRERR_FAILURE;
         }
         for (int j = 0; j < poHeader->nVar; ++j)
@@ -1056,7 +1056,7 @@ OGRErr OGRSelafinLayer::DeleteFeature(GIntBig nFID)
                                          poHeader->nFileSize) == -1)
             {
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             if (eType == POINTS)
@@ -1069,7 +1069,7 @@ OGRErr OGRSelafinLayer::DeleteFeature(GIntBig nFID)
             {
                 CPLFree(padfValues);
                 VSIFCloseL(fpNew);
-                VSIUnlink(osTempfile.c_str());
+                VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
                 return OGRERR_FAILURE;
             }
             CPLFree(padfValues);
@@ -1080,7 +1080,7 @@ OGRErr OGRSelafinLayer::DeleteFeature(GIntBig nFID)
     // the old one. This way, even if something goes bad, we can still recover
     // the layer. The copy process is format-agnostic.
     MoveOverwrite(poHeader->fp, fpNew);
-    VSIUnlink(osTempfile.c_str());
+    VSIUnlinkOrEmit(osTempfile.c_str(), CE_Failure);
     poHeader->UpdateFileSize();
 
     return OGRERR_NONE;

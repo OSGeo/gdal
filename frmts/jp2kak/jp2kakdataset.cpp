@@ -3139,7 +3139,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     oVSILTarget.close();
     if (!bOK)
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 

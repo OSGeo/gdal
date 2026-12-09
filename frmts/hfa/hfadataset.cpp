@@ -2826,6 +2826,7 @@ CPLErr HFARasterBand::CleanOverviews()
         poChild = poNext;
     }
 
+    CPLErr eErr = CE_None;
     // Clean up dependent file if we are the last band under the
     // assumption there will be nothing else referencing it after
     // this.
@@ -2839,10 +2840,11 @@ CPLErr HFARasterBand::CleanOverviews()
         hHFA->psDependent = nullptr;
 
         CPLDebug("HFA", "Unlink(%s)", osFilename.c_str());
-        VSIUnlink(osFilename);
+        if (VSIUnlinkOrEmit(osFilename, CE_Failure) != 0)
+            eErr = CE_Failure;
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

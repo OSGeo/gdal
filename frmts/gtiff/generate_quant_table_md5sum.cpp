@@ -122,7 +122,7 @@ void generate(int nBands, uint16_t nPhotometric, uint16_t nBitsPerSample)
         TIFFClose(hTIFFTmp);
     }
 
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
 
     CSLDestroy(papszOpts);
 }

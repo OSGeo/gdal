@@ -2768,7 +2768,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                             psGMLFile =
                                 CPLXMLTreeCloser(CPLParseXMLFile(osTmpFile));
                             aoGMLFiles[i].osFile = osTmpFile;
-                            VSIUnlink(osTmpFile);
+                            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));
                         }
                         else
                         {
@@ -3042,7 +3042,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         psKMLFile =
                             CPLXMLTreeCloser(CPLParseXMLFile(osTmpFile));
                         aoAnnotations[i].osFile = osTmpFile;
-                        VSIUnlink(osTmpFile);
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));
                     }
                     else
                     {
@@ -3239,7 +3239,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
     for (auto &poGMLBox : apoGMLBoxes)
         delete poGMLBox;
 
-    VSIRmdirRecursive(osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTmpDir.c_str()));
 
     return poGMLData;
 }

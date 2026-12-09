@@ -2426,7 +2426,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
         if (!poTileDS)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot decode image");
-            VSIUnlink(osTmpMemFile);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpMemFile));
             CPLHTTPDestroyResult(psResult);
             return CE_Failure;
         }

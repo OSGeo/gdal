@@ -1521,19 +1521,24 @@ OGRErr OGROpenFileGDBDataSource::DeleteLayer(int iLayer)
     m_apoLayers.erase(m_apoLayers.begin() + iLayer);
 
     // Remove files associated with the layer
+    OGRErr eErr = OGRERR_NONE;
     char **papszFiles = VSIReadDir(osDirname.c_str());
     for (char **papszIter = papszFiles; papszIter && *papszIter; ++papszIter)
     {
         if (STARTS_WITH(*papszIter, osFilenameBase.c_str()))
         {
-            VSIUnlink(
+            const std::string osFilename(
                 CPLFormFilenameSafe(osDirname.c_str(), *papszIter, nullptr)
                     .c_str());
+            if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
+            {
+                eErr = OGRERR_FAILURE;
+            }
         }
     }
     CSLDestroy(papszFiles);
 
-    return OGRERR_NONE;
+    return eErr;
 }
 
 /************************************************************************/
@@ -2437,14 +2442,17 @@ OGRErr OGROpenFileGDBDataSource::CommitTransaction()
     for (auto &poLayer : m_apoLayers)
         poLayer->CommitEmulatedTransaction();
 
-    VSIRmdirRecursive(m_osTransactionBackupDirname.c_str());
+    const OGRErr eErr =
+        VSIRmdirRecursive(m_osTransactionBackupDirname.c_str()) == 0
+            ? OGRERR_NONE
+            : OGRERR_FAILURE;
 
     m_bInTransaction = false;
     m_bSystemTablesBackedup = false;
     m_oSetLayersCreatedInTransaction.clear();
     m_oSetLayersDeletedInTransaction.clear();
 
-    return OGRERR_NONE;
+    return eErr;
 }
 
 /************************************************************************/
@@ -2516,7 +2524,7 @@ OGRErr OGROpenFileGDBDataSource::RollbackTransaction()
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
                     m_osDirName.c_str(), *papszIter, nullptr);
-                VSIUnlink(osDestFilename.c_str());
+                VSIUnlinkOrEmit(osDestFilename.c_str(), CE_Warning);
             }
         }
         CSLDestroy(papszFiles);

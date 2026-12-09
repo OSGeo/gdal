@@ -542,7 +542,11 @@ bool OGRLIBKMLDataSource::WriteKmz()
                 CPLError(CE_Failure, CPLE_FileIO,
                          "Cannot copy temporary file to %s", GetDescription());
         }
-        VSIUnlink(osTmpFilename.c_str());
+        if (VSIUnlink(osTmpFilename.c_str()) != 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     osTmpFilename.c_str());
+        }
     }
 
     return bRet;

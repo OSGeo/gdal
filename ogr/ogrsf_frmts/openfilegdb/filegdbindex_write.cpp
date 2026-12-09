@@ -52,18 +52,20 @@ void FileGDBTable::RemoveIndices()
 
         CPLString osUCIndexFieldName(poIndex->GetExpression());
         osUCIndexFieldName.toupper();
+        std::string osFilename;
         if (osUCIndexFieldName == osUCGeomFieldName)
         {
-            VSIUnlink(
-                CPLResetExtensionSafe(m_osFilename.c_str(), "spx").c_str());
+            osFilename =
+                CPLResetExtensionSafe(m_osFilename.c_str(), "spx").c_str();
         }
         else
         {
-            VSIUnlink(CPLResetExtensionSafe(
-                          m_osFilename.c_str(),
-                          (poIndex->GetIndexName() + ".atx").c_str())
-                          .c_str());
+            osFilename = CPLResetExtensionSafe(
+                             m_osFilename.c_str(),
+                             (poIndex->GetIndexName() + ".atx").c_str())
+                             .c_str();
         }
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));
     }
 
     m_nHasSpatialIndex = false;
@@ -1310,7 +1312,7 @@ bool FileGDBTable::CreateSpatialIndex()
     if (!bRet)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during .spx generation");
-        VSIUnlink(osSPXFilename.c_str());
+        VSIUnlinkOrEmit(osSPXFilename.c_str(), CE_Failure);
     }
 
     return bRet;
@@ -1566,7 +1568,7 @@ bool FileGDBTable::CreateAttributeIndex(const FileGDBIndex *poIndex)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during %s generation",
                  osIdxFilename.c_str());
-        VSIUnlink(osIdxFilename.c_str());
+        VSIUnlinkOrEmit(osIdxFilename.c_str(), CE_Failure);
     }
 
     return bRet;

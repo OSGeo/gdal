@@ -142,7 +142,7 @@ CPLErr GTiffDataset::Close(GDALProgressFunc, void *)
 
         if (m_pszTmpFilename)
         {
-            VSIUnlink(m_pszTmpFilename);
+            VSIUnlinkOrEmit(m_pszTmpFilename, CE_Warning);
             CPLFree(m_pszTmpFilename);
         }
 
@@ -234,7 +234,9 @@ std::tuple<CPLErr, bool> GTiffDataset::Finalize()
             CPLFree(m_asCompressionJobs[i].pabyBuffer);
             if (m_asCompressionJobs[i].pszTmpFilename)
             {
-                VSIUnlink(m_asCompressionJobs[i].pszTmpFilename);
+                // in-mem
+                CPL_IGNORE_RET_VAL(
+                    VSIUnlink(m_asCompressionJobs[i].pszTmpFilename));
                 CPLFree(m_asCompressionJobs[i].pszTmpFilename);
             }
         }

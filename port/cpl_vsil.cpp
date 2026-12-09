@@ -739,6 +739,42 @@ int VSIUnlink(const char *pszFilename)
 }
 
 /************************************************************************/
+/*                          VSIUnlinkOrEmit()                           */
+/************************************************************************/
+
+/**
+ * \brief Delete a file.
+ *
+ * Deletes a file object from the file system.
+ *
+ * This method goes through the VSIFileHandler virtualization and may
+ * work on unusual filesystems such as in memory.
+ *
+ * In case of failure, CPLError() is called with the specified eErrClass,
+ * typically CE_Warning or CE_Failure.
+ *
+ * Analog of the POSIX unlink() function.
+ *
+ * @param pszFilename the path of the file to be deleted. UTF-8 encoded.
+ * @param eErrClass Error class. Typically CE_Warning or CE_Failure.
+ *
+ * @return 0 on success or -1 on an error.
+ *
+ * @since 3.14
+ */
+
+int VSIUnlinkOrEmit(const char *pszFilename, CPLErr eErrClass)
+
+{
+    const int ret = VSIUnlink(pszFilename);
+    if (ret != 0)
+    {
+        CPLError(eErrClass, CPLE_FileIO, "Cannot delete %s", pszFilename);
+    }
+    return ret;
+}
+
+/************************************************************************/
 /*                           VSIUnlinkBatch()                           */
 /************************************************************************/
 
@@ -2175,7 +2211,9 @@ int VSIFilesystemHandler::CopyFile(const char *pszSource, const char *pszTarget,
     }
 
     if (ret != 0)
-        VSIUnlink(pszTarget);
+    {
+        VSIUnlinkOrEmit(pszTarget, CE_Failure);
+    }
 
     return ret;
 }

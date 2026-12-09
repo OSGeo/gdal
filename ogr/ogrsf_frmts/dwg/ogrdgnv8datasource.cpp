@@ -289,7 +289,7 @@ void OGRDGNV8DataSource::InitWithSeed()
     OdString odTmpFile( FromUTF8( osTmpFile ) );
     m_poDb->writeFile( odTmpFile );
     m_poDb = m_poServices->readFile( odTmpFile );
-    VSIUnlink(osTmpFile);
+    VSIUnlinkOrEmit(osTmpFile, CE_Failure);
 #endif
 }
 

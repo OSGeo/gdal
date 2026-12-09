@@ -295,7 +295,7 @@ bool GDALRasterViewshedAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         // no temp files left over. If that unlink() doesn't succeed
         // (on Windows), then the file will eventually be deleted when
         // poTmpDS is cleaned due to MarkSuppressOnClose().
-        VSIUnlink(poOutDS->GetDescription());
+        CPL_IGNORE_RET_VAL(VSIUnlink(poOutDS->GetDescription()));
         poOutDS->MarkSuppressOnClose();
     }
 

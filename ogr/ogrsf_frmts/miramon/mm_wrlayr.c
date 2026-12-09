@@ -2003,7 +2003,9 @@ static int MMClose3DSectionLayer(struct MiraMonVectLayerInfo *hMiraMonLayer,
 end_label:
     fclose_and_nullify(pF3d);
     if (pszF3d && *pszF3d != '\0')
-        VSIUnlink(pszF3d);
+    {
+        VSIUnlinkOrEmit(pszF3d, CE_Failure);
+    }
 
     return ret_code;
 }
@@ -2047,7 +2049,14 @@ static int MMClosePointLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         fclose_and_nullify(&hMiraMonLayer->MMPoint.pFTL);
 
         if (*hMiraMonLayer->MMPoint.pszTLName != '\0')
-            VSIUnlink(hMiraMonLayer->MMPoint.pszTLName);
+        {
+            if (VSIUnlink(hMiraMonLayer->MMPoint.pszTLName) != 0)
+            {
+                CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                         hMiraMonLayer->MMPoint.pszTLName);
+                goto end_label;
+            }
+        }
 
         if (MMClose3DSectionLayer(
                 hMiraMonLayer, hMiraMonLayer->TopHeader.nElemCount,
@@ -2105,7 +2114,12 @@ static int MMCloseNodeLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
 
         fclose_and_nullify(&pMMArcLayer->MMNode.pFNL);
         if (*pMMArcLayer->MMNode.pszNLName != '\0')
-            VSIUnlink(pMMArcLayer->MMNode.pszNLName);
+        {
+            if (VSIUnlinkOrEmit(pMMArcLayer->MMNode.pszNLName, CE_Failure) != 0)
+            {
+                goto end_label;
+            }
+        }
     }
 
     ret_code = 0;
@@ -2176,7 +2190,12 @@ static int MMCloseArcLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         fclose_and_nullify(&pMMArcLayer->pFAL);
 
         if (*pMMArcLayer->pszALName != '\0')
-            VSIUnlink(pMMArcLayer->pszALName);
+        {
+            if (VSIUnlinkOrEmit(pMMArcLayer->pszALName, CE_Failure) != 0)
+            {
+                goto end_label;
+            }
+        }
 
         // 3D Section
         if (MMClose3DSectionLayer(
@@ -2246,7 +2265,12 @@ static int MMClosePolygonLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
 
         fclose_and_nullify(&pMMPolygonLayer->pFPS);
         if (*pMMPolygonLayer->pszPSName != '\0')
-            VSIUnlink(pMMPolygonLayer->pszPSName);
+        {
+            if (VSIUnlinkOrEmit(pMMPolygonLayer->pszPSName, CE_Failure) != 0)
+            {
+                goto end_label;
+            }
+        }
 
         // AH Section
         if (MMWritePHPolygonSection(hMiraMonLayer, hMiraMonLayer->OffsetCheck))
@@ -2274,7 +2298,12 @@ static int MMClosePolygonLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
         fclose_and_nullify(&pMMPolygonLayer->pFPAL);
 
         if (*pMMPolygonLayer->pszPALName != '\0')
-            VSIUnlink(pMMPolygonLayer->pszPALName);
+        {
+            if (VSIUnlinkOrEmit(pMMPolygonLayer->pszPALName, CE_Failure) != 0)
+            {
+                goto end_label;
+            }
+        }
     }
 
     ret_code = 0;
@@ -2311,9 +2340,20 @@ int MMCloseLayer(struct MiraMonVectLayerInfo *hMiraMonLayer)
     {
         // If no geometry, remove all created files
         if (hMiraMonLayer->pszSrcLayerName)
-            VSIUnlink(hMiraMonLayer->pszSrcLayerName);
+        {
+            if (VSIUnlinkOrEmit(hMiraMonLayer->pszSrcLayerName, CE_Failure) !=
+                0)
+            {
+                ret_code = 1;
+            }
+        }
         if (hMiraMonLayer->szLayerTitle)
-            VSIUnlink(hMiraMonLayer->szLayerTitle);
+        {
+            if (VSIUnlinkOrEmit(hMiraMonLayer->szLayerTitle, CE_Failure) != 0)
+            {
+                ret_code = 1;
+            }
+        }
     }
 
     // MiraMon metadata files

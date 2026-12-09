@@ -157,7 +157,7 @@ GDALTriangulation *GDALTriangulationCreateDelaunay(int nPoints,
     }
     if (pszTempFilename != NULL)
     {
-        VSIUnlink(pszTempFilename);
+        VSIUnlinkOrEmit(pszTempFilename, CE_Warning);
         VSIFree(pszTempFilename);
     }
 

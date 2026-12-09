@@ -646,7 +646,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlink(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }
@@ -760,7 +760,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlink(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }
@@ -841,7 +841,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         std::string zoomDir = outDir;
         zoomDir += pszPathSep;
         zoomDir += zoomStr.str();
-        VSIMkdir(zoomDir.c_str(), 0775);
+        CPL_IGNORE_RET_VAL(VSIMkdir(zoomDir.c_str(), 0775));
 
         for (int ix = 0; ix < xloop; ix++)
         {
@@ -857,7 +857,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             zoomDir += zoomStr.str();
             zoomDir += pszPathSep;
             zoomDir += ixStr.str();
-            VSIMkdir(zoomDir.c_str(), 0775);
+            CPL_IGNORE_RET_VAL(VSIMkdir(zoomDir.c_str(), 0775));
 
             for (int iy = 0; iy < yloop; iy++)
             {
@@ -1032,7 +1032,7 @@ int KmlSuperOverlayReadDataset::CloseDependentDatasets()
     {
         CPLString l_osFilename(poDSIcon->GetDescription());
         poDSIcon.reset();
-        VSIUnlink(l_osFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(l_osFilename));  // in-mem
         bRet = TRUE;
     }
 
@@ -1809,7 +1809,7 @@ KmlSuperOverlayLoadIcon(const char *pszBaseFilename, const char *pszIcon)
         osSubFilename, GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR));
     if (!poDSIcon)
     {
-        VSIUnlink(osSubFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osSubFilename));  // in-mem
         return nullptr;
     }
 

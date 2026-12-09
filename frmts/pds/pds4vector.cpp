@@ -77,24 +77,37 @@ bool PDS4TableBaseLayer::RenameFileTo(const char *pszNewName)
     m_fp = nullptr;
     CPLString osBackup(pszNewName);
     osBackup += ".bak";
-    VSIRename(pszNewName, osBackup);
+    if (VSIRename(pszNewName, osBackup) != 0)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Cannot rename %s to %s",
+                 pszNewName, osBackup.c_str());
+        return false;
+    }
     bool bSuccess = VSIRename(m_osFilename, pszNewName) == 0;
     if (bSuccess)
     {
         m_fp = VSIFOpenL(pszNewName, "rb+");
         if (!m_fp)
         {
-            VSIRename(osBackup, pszNewName);
+            if (VSIRename(osBackup, pszNewName) != 0)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "Cannot rename %s to %s",
+                         osBackup.c_str(), pszNewName);
+            }
             return false;
         }
 
         m_osFilename = pszNewName;
-        VSIUnlink(osBackup);
+        VSIUnlinkOrEmit(osBackup, CE_Warning);
         return true;
     }
     else
     {
-        VSIRename(osBackup, pszNewName);
+        if (VSIRename(osBackup, pszNewName) != 0)
+        {
+            CPLError(CE_Failure, CPLE_AppDefined, "Cannot rename %s to %s",
+                     osBackup.c_str(), pszNewName);
+        }
         return false;
     }
 }
@@ -2641,7 +2654,7 @@ PDS4EditableSynchronizer<T>::EditableSyncToDisk(OGRLayer *poEditableLayer,
             poOriLayer->GetGeomType(), aosLCO.List()))
     {
         delete poNewLayer;
-        VSIUnlink(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         return OGRERR_FAILURE;
     }
 
@@ -2733,7 +2746,7 @@ PDS4EditableSynchronizer<T>::EditableSyncToDisk(OGRLayer *poEditableLayer,
         !poNewLayer->RenameFileTo(poOriLayer->GetFileName()))
     {
         delete poNewLayer;
-        VSIUnlink(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
         return OGRERR_FAILURE;
     }
 

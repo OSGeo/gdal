@@ -600,7 +600,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
             if (hDriver)
                 GDALDeleteDataset(hDriver, pszDest);
             else
-                VSIUnlink(pszDest);
+                CPL_IGNORE_RET_VAL(VSIUnlink(pszDest));
             CPLPopErrorHandler();
         }
 

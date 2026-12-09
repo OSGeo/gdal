@@ -226,7 +226,7 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
                 }
                 else
                 {
-                    VSIUnlink(osTmpSrcFilename.c_str());
+                    VSIUnlinkOrEmit(osTmpSrcFilename.c_str(), CE_Warning);
                 }
             }
         }
@@ -290,7 +290,11 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
                 OGRPMTilesConvertFromTileset(pszFilename,
                                              osTmpTilesDirectory.c_str(),
                                              poSrcDS, aosOptions.List());
-            VSIRmdirRecursive(osTmpTilesDirectory.c_str());
+            if (VSIRmdirRecursive(osTmpTilesDirectory.c_str()) != 0)
+            {
+                CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                         osTmpTilesDirectory.c_str());
+            }
             if (!bRet)
                 return nullptr;
             if (pfnProgress)
@@ -378,7 +382,7 @@ static GDALDataset *OGRPMTilesDriverCreateCopy(const char *pszFilename,
             }
             if (pfnProgress)
                 pfnProgress(1.0, "", pProgressData);
-            VSIUnlink(osTmpMBTilesFilename.c_str());
+            VSIUnlinkOrEmit(osTmpMBTilesFilename.c_str(), CE_Warning);
         }
     }
     GDALOpenInfo oOpenInfo(pszFilename, GA_ReadOnly);

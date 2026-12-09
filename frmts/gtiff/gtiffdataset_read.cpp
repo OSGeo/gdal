@@ -799,7 +799,7 @@ struct GTiffDecompressJob
         }
         XTIFFClose(hTIFFTmp);
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTmp));
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
 
         if (!bRet)
         {
@@ -3543,7 +3543,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "IFD start should be at offset 16 for a streamed BigTIFF");
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         memcpy(&nTmp, pabyBuffer + 16, 8);
@@ -3554,7 +3554,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "Too many tags : " CPL_FRMT_GIB, nTmp);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         const int nTags = static_cast<int>(nTmp);
@@ -3563,7 +3563,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                    24 + nSpaceForTags, pabyBuffer, nDataLength))
         {
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         nMaxOffset = 24 + nSpaceForTags + 8;
@@ -3587,7 +3587,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                          "Too many elements for tag %d : " CPL_FRMT_GUIB, nTag,
                          nTmp);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                VSIUnlink(osTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                 return false;
             }
             const GUInt32 nCount = static_cast<GUInt32>(nTmp);
@@ -3603,7 +3603,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                     CPLError(CE_Failure, CPLE_NotSupported,
                              "Overflow with tag %d", nTag);
                     CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                    VSIUnlink(osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                     return false;
                 }
                 if (static_cast<vsi_l_offset>(nTmp + nTagSize) > nMaxOffset)
@@ -3622,7 +3622,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "IFD start should be at offset 8 for a streamed TIFF");
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         GUInt16 nTmp16 = 0;
@@ -3634,7 +3634,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported, "Too many tags : %d",
                      nTmp16);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         const int nTags = nTmp16;
@@ -3643,7 +3643,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                    10 + nSpaceForTags, pabyBuffer, nDataLength))
         {
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         nMaxOffset = 10 + nSpaceForTags + 4;
@@ -3665,7 +3665,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                 CPLError(CE_Failure, CPLE_NotSupported,
                          "Too many elements for tag %d : %u", nTag, nTmp);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                VSIUnlink(osTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                 return false;
             }
             const GUInt32 nCount = nTmp;
@@ -3681,7 +3681,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                     CPLError(CE_Failure, CPLE_NotSupported,
                              "Overflow with tag %d", nTag);
                     CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                    VSIUnlink(osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                     return false;
                 }
                 if (nTmp + nTagSize > nMaxOffset)
@@ -3692,7 +3692,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
     if (nMaxOffset > 10 * 1024 * 1024)
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return false;
     }
     if (!GTIFFExtendMemoryFile(osTmpFilename, fpTemp, poOpenInfo->fpL,
@@ -3700,7 +3700,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                nDataLength))
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return false;
     }
     CPLAssert(nDataLength == VSIFTellL(poOpenInfo->fpL));
@@ -3708,7 +3708,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
         poOpenInfo->fpL, pabyBuffer, static_cast<vsi_l_offset>(INT_MAX) << 32);
     if (VSIFCloseL(fpTemp) != 0)
         return false;
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
 
     return true;
 }

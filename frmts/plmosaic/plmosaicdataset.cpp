@@ -1296,7 +1296,7 @@ GDALDataset *PLMosaicDataset::GetMetaTile(int tile_x, int tile_y)
             else
             {
                 CPLDebug("PLMOSAIC", "Cached tile is not up-to-date");
-                VSIUnlink(osTmpFilename);
+                VSIUnlinkOrEmit(osTmpFilename, CE_Warning);
             }
         }
 
@@ -1347,7 +1347,7 @@ GDALDataset *PLMosaicDataset::GetMetaTile(int tile_x, int tile_y)
         GDALDataset *poDS = OpenAndInsertNewDataset(osTmpFilename, osTilename);
 
         if (bUnlink)
-            VSIUnlink(osTilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTilename));
 
         return poDS;
     }

@@ -506,7 +506,10 @@ OGRErr OGRParquetEditableLayerSynchronizer::EditableSyncToDisk(
         return OGRERR_FAILURE;
     }
     // Remove backup file
-    VSIUnlink(osTmpOriFilename.c_str());
+    if (VSIUnlinkOrEmit(osTmpOriFilename.c_str(), CE_Failure) != 0)
+    {
+        return OGRERR_FAILURE;
+    }
 
     // Re-open parquet file
     VSILFILE *fp = nullptr;

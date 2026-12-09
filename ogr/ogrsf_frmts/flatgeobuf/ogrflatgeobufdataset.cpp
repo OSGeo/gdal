@@ -79,10 +79,14 @@ static CPLErr OGRFlatGoBufDriverDelete(const char *pszDataSource)
 
     if (VSI_ISREG(sStatBuf.st_mode))
     {
-        VSIUnlink(pszDataSource);
+        if (VSIUnlinkOrEmit(pszDataSource, CE_Failure) != 0)
+        {
+            return CE_Failure;
+        }
         return CE_None;
     }
 
+    CPLErr eErr = CE_None;
     if (VSI_ISDIR(sStatBuf.st_mode))
     {
         char **papszDirEntries = VSIReadDir(pszDataSource);
@@ -94,18 +98,26 @@ static CPLErr OGRFlatGoBufDriverDelete(const char *pszDataSource)
             if (EQUAL(CPLGetExtensionSafe(papszDirEntries[iFile]).c_str(),
                       "fgb"))
             {
-                VSIUnlink(CPLFormFilenameSafe(pszDataSource,
-                                              papszDirEntries[iFile], nullptr)
-                              .c_str());
+                const std::string osFilename = CPLFormFilenameSafe(
+                    pszDataSource, papszDirEntries[iFile], nullptr);
+                if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
+                {
+                    eErr = CE_Failure;
+                }
             }
         }
 
         CSLDestroy(papszDirEntries);
 
-        VSIRmdir(pszDataSource);
+        if (VSIRmdir(pszDataSource) != 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     pszDataSource);
+            eErr = CE_Failure;
+        }
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

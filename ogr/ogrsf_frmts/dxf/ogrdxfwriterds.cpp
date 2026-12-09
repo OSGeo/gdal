@@ -58,7 +58,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
         {
             CPLDebug("DXF", "Do not copy final DXF when 'suppress on close'.");
             VSIFCloseL(fpTemp);
-            VSIUnlink(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
             fpTemp = nullptr;
         }
 
@@ -87,7 +87,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
             /* --------------------------------------------------------------------
              */
             VSIFCloseL(fpTemp);
-            VSIUnlink(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
         }
 
         /* --------------------------------------------------------------------
@@ -125,9 +125,9 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
     CSLDestroy(papszLayersToCreate);
 
     if (m_bHeaderFileIsTemp)
-        VSIUnlink(osHeaderFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osHeaderFile.c_str()));
     if (m_bTrailerFileIsTemp)
-        VSIUnlink(osTrailerFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTrailerFile.c_str()));
 }
 
 /************************************************************************/

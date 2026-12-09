@@ -2146,15 +2146,15 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         if (CPLCopyFile(m_osBackupGdbTable.c_str(),
                         m_oTable.m_osFilename.c_str()) != 0)
         {
-            VSIUnlink(m_osBackupGdbTable.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
             m_osBackupGdbTable.clear();
             return false;
         }
 
         if (CPLCopyFile(m_osBackupGdbTablx.c_str(), m_osGdbTablx.c_str()) != 0)
         {
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
             m_osBackupGdbTable.clear();
             m_osBackupGdbTablx.clear();
             return false;
@@ -2168,9 +2168,9 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         m_fpOldGdbtable = VSIFOpenL(m_osBackupGdbTable.c_str(), "rb");
         if (m_fpOldGdbtable == nullptr)
         {
-            VSIUnlink(m_osBackupValidFilename.c_str());
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
             m_osBackupValidFilename.clear();
             m_osBackupGdbTable.clear();
             m_osBackupGdbTablx.clear();
@@ -2202,7 +2202,7 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         {
             VSIFCloseL(m_fpTable);
             m_fpTable = nullptr;
-            VSIUnlink(m_osTmpGdbTable.c_str());
+            VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
             return false;
         }
 
@@ -2212,8 +2212,8 @@ bool FileGDBTable::WholeFileRewriter::Begin()
             m_fpTable = nullptr;
             VSIFCloseL(m_fpTableX);
             m_fpTableX = nullptr;
-            VSIUnlink(m_osTmpGdbTable.c_str());
-            VSIUnlink(m_osTmpGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osTmpGdbTablx.c_str(), CE_Failure);
             m_osTmpGdbTable.clear();
             m_osTmpGdbTablx.clear();
             return false;
@@ -2264,9 +2264,9 @@ bool FileGDBTable::WholeFileRewriter::Commit()
     if (m_bModifyInPlace)
     {
         VSIFCloseL(m_fpOldGdbtable);
-        VSIUnlink(m_osBackupValidFilename.c_str());
-        VSIUnlink(m_osBackupGdbTable.c_str());
-        VSIUnlink(m_osBackupGdbTablx.c_str());
+        VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
     }
     else
     {
@@ -2345,8 +2345,8 @@ bool FileGDBTable::WholeFileRewriter::Commit()
             m_oTable.m_fpTable =
                 VSIFOpenL(m_oTable.m_osFilename.c_str(), "rb+");
             m_oTable.m_fpTableX = VSIFOpenL(m_osGdbTablx.c_str(), "rb+");
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
         }
     }
 
@@ -2381,9 +2381,9 @@ void FileGDBTable::WholeFileRewriter::Rollback()
                         m_osBackupGdbTable.c_str()) == 0 &&
             CPLCopyFile(m_osGdbTablx.c_str(), m_osBackupGdbTablx.c_str()) == 0)
         {
-            VSIUnlink(m_osBackupValidFilename.c_str());
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
         }
         else
         {
@@ -2401,8 +2401,8 @@ void FileGDBTable::WholeFileRewriter::Rollback()
         VSIFCloseL(m_fpTableX);
         m_fpTable = nullptr;
         m_fpTableX = nullptr;
-        VSIUnlink(m_osTmpGdbTable.c_str());
-        VSIUnlink(m_osTmpGdbTablx.c_str());
+        VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osTmpGdbTablx.c_str(), CE_Failure);
     }
 
     m_oTable.m_nFileSize = m_nOldFileSize;

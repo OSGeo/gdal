@@ -238,7 +238,7 @@ int OGRGeoJSONDataSource::Open(GDALOpenInfo *poOpenInfo,
             pszGeoData_ = nullptr;
             if (GDALIdentifyDriver(osTmpFilename, nullptr))
                 bEmitError = false;
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
         }
         Clear();
 
@@ -1335,7 +1335,7 @@ CPLErr OGRGeoJSONDataSource::FlushCache(bool /*bAtClosing*/)
                                 bCopyOK = false;
                             if (bCopyOK)
                             {
-                                VSIUnlink(osNewFilename);
+                                VSIUnlinkOrEmit(osNewFilename, CE_Failure);
                             }
                             else
                             {
@@ -1351,18 +1351,18 @@ CPLErr OGRGeoJSONDataSource::FlushCache(bool /*bAtClosing*/)
                         osBackup += ".bak";
                         if (VSIRename(pszName_, osBackup) < 0)
                         {
-                            CPLError(CE_Failure, CPLE_AppDefined,
+                            CPLError(CE_Failure, CPLE_FileIO,
                                      "Cannot create backup copy");
                         }
                         else if (VSIRename(osNewFilename, pszName_) < 0)
                         {
-                            CPLError(CE_Failure, CPLE_AppDefined,
+                            CPLError(CE_Failure, CPLE_FileIO,
                                      "Cannot rename %s to %s",
                                      osNewFilename.c_str(), pszName_);
                         }
                         else
                         {
-                            VSIUnlink(osBackup);
+                            VSIUnlinkOrEmit(osBackup, CE_Failure);
                         }
                     }
                 }

@@ -133,9 +133,9 @@ class GDALMDArrayResampledDataset final : public GDALPamDataset
 GDALMDArrayResampledDataset::~GDALMDArrayResampledDataset()
 {
     if (!m_osFilenameLong.empty())
-        VSIUnlink(m_osFilenameLong.c_str());
+        VSIUnlinkOrEmit(m_osFilenameLong.c_str(), CE_Warning);
     if (!m_osFilenameLat.empty())
-        VSIUnlink(m_osFilenameLat.c_str());
+        VSIUnlinkOrEmit(m_osFilenameLat.c_str(), CE_Warning);
 }
 
 /************************************************************************/
@@ -647,8 +647,9 @@ std::shared_ptr<GDALMDArray> GDALMDArrayResampled::Create(
                 GDALClose(hTIFFLatDS);
                 if (bError)
                 {
-                    VSIUnlink(osFilenameLong.c_str());
-                    VSIUnlink(osFilenameLat.c_str());
+                    // in-mem
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osFilenameLong.c_str()));
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osFilenameLat.c_str()));
                     return nullptr;
                 }
 

@@ -519,7 +519,7 @@ OGRSQLiteExecuteSQLLayer::~OGRSQLiteExecuteSQLLayer()
     Finalize();
 
     delete m_poDS;
-    VSIUnlink(m_pszTmpDBName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_pszTmpDBName));  // in-mem
     CPLFree(m_pszTmpDBName);
 }
 
@@ -912,7 +912,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
         {
             /* should not happen really ! */
             delete poSQLiteDS;
-            VSIUnlink(pszTmpDBName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
             CPLFree(pszTmpDBName);
             return nullptr;
         }
@@ -952,7 +952,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
         if (!nRet)
         {
             delete poSQLiteDS;
-            VSIUnlink(pszTmpDBName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
             CPLFree(pszTmpDBName);
             return nullptr;
         }
@@ -965,7 +965,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
     if (!poModule)
     {
         delete poSQLiteDS;
-        VSIUnlink(pszTmpDBName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
         CPLFree(pszTmpDBName);
         return nullptr;
     }
@@ -1026,7 +1026,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
                          "Cannot open datasource '%s'",
                          oLayerDesc.osDSName.c_str());
                 delete poSQLiteDS;
-                VSIUnlink(pszTmpDBName);
+                CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
                 CPLFree(pszTmpDBName);
                 return nullptr;
             }
@@ -1039,7 +1039,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
                          oLayerDesc.osLayerName.c_str(),
                          oLayerDesc.osDSName.c_str());
                 delete poSQLiteDS;
-                VSIUnlink(pszTmpDBName);
+                CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
                 CPLFree(pszTmpDBName);
                 return nullptr;
             }
@@ -1120,7 +1120,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
     if (!hSQLStmt)
     {
         delete poSQLiteDS;
-        VSIUnlink(pszTmpDBName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
         CPLFree(pszTmpDBName);
 
         return nullptr;
@@ -1141,7 +1141,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
             sqlite3_finalize(hSQLStmt);
 
             delete poSQLiteDS;
-            VSIUnlink(pszTmpDBName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
             CPLFree(pszTmpDBName);
 
             return nullptr;
@@ -1153,7 +1153,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
             sqlite3_finalize(hSQLStmt);
 
             delete poSQLiteDS;
-            VSIUnlink(pszTmpDBName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(pszTmpDBName));  // in-mem
             CPLFree(pszTmpDBName);
 
             return nullptr;

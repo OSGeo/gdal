@@ -604,7 +604,7 @@ TEST_F(test_gdal_algorithm, GDALAlgorithmArg_Set)
                                     &val);
         EXPECT_TRUE(arg.Set(("@" + osTmpFilename).c_str()));
         EXPECT_STREQ(val.c_str(), "value");
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
     }
     {
         std::string val;
@@ -1975,7 +1975,7 @@ TEST_F(test_gdal_algorithm, input_update)
 
             alg.Finalize();
 
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         }
     }
 }
@@ -2024,7 +2024,7 @@ TEST_F(test_gdal_algorithm, same_input_output_dataset_sqlite)
 
             alg.Finalize();
 
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         }
     }
 }
@@ -2495,7 +2495,7 @@ TEST_F(test_gdal_algorithm, vector_input)
 
             alg.Finalize();
 
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         }
     }
 }
@@ -4746,7 +4746,7 @@ TEST_F(test_gdal_algorithm, DispatcherGetUsageForCLI)
                 std::vector<std::string>{osTmpFilename.c_str()}));
             info->GetUsageForCLI(false);
 
-            VSIUnlink(osTmpFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         }
     }
 }

@@ -57,7 +57,7 @@ GDALGPKGMBTilesLikePseudoDataset::~GDALGPKGMBTilesLikePseudoDataset()
     {
         sqlite3_close(m_hTempDB);
         m_hTempDB = nullptr;
-        VSIUnlink(m_osTempDBFilename);
+        VSIUnlinkOrEmit(m_osTempDBFilename, CE_Warning);
         if (m_pMyVFS)
         {
             sqlite3_vfs_unregister(m_pMyVFS);
@@ -257,7 +257,7 @@ GDALColorTable *GDALGPKGMBTilesLikeRasterBand::GetColorTable()
                     else
                         bRetry = true;
 
-                    VSIUnlink(osMemFileName);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
                 }
             }
             sqlite3_free(pszSQL);
@@ -908,7 +908,7 @@ GByte *GDALGPKGMBTilesLikePseudoDataset::ReadTile(int nRow, int nCol,
         GetTileOffsetAndScale(nTileId, dfTileOffset, dfTileScale);
         ReadTile(osMemFileName, pabyData, dfTileOffset, dfTileScale,
                  pbIsLossyFormat);
-        VSIUnlink(osMemFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
         sqlite3_finalize(hStmt);
     }
     else if (rc == SQLITE_BUSY)
@@ -2393,7 +2393,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 {
                     poMainDS->m_nTileInsertionCount = -1;
                     CPLFree(pabyBlob);
-                    VSIUnlink(osMemFileName);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
                     delete poMEMDS;
                     return CE_Failure;
                 }
@@ -2487,7 +2487,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
         }
 
-        VSIUnlink(osMemFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
         delete poMEMDS;
     }
     else
@@ -2713,7 +2713,7 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
                             m_pabyCachedTiles + nTileBands * nBandBlockSize;
                         ReadTile(osMemFileName, pabyTemp, dfTileOffset,
                                  dfTileScale);
-                        VSIUnlink(osMemFileName);
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 
                         int iYQuadrantMax = (m_nShiftYPixelsMod) ? 1 : 0;
                         int iXQuadrantMax = (m_nShiftXPixelsMod) ? 1 : 0;
@@ -2971,7 +2971,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
         m_osTempDBFilename =
             CPLResetExtensionSafe(pszBaseFilename, "partial_tiles.db");
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(m_osTempDBFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osTempDBFilename));
         CPLPopErrorHandler();
         m_hTempDB = nullptr;
         int rc = 0;
