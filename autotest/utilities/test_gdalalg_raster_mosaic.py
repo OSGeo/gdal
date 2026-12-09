@@ -332,6 +332,31 @@ def test_gdalalg_raster_mosaic_glob():
     assert ds.RasterCount == 3
 
 
+def test_gdalalg_raster_mosaic_literal_bracket_filename(tmp_vsimem):
+
+    west_filename = str(tmp_vsimem / "west[1].tif")
+    east_filename = str(tmp_vsimem / "east.tif")
+
+    for filename, x_offset, value in [
+        (west_filename, 0, 1),
+        (east_filename, 2, 2),
+    ]:
+        ds = gdal.GetDriverByName("GTiff").Create(filename, 2, 2, 1)
+        ds.SetGeoTransform([x_offset, 1, 0, 2, 0, -1])
+        ds.GetRasterBand(1).Fill(value)
+        ds = None
+
+    alg = get_mosaic_alg()
+    alg["input"] = [west_filename, east_filename]
+    alg["output-format"] = "stream"
+    assert alg.Run()
+
+    ds = alg["output"].GetDataset()
+    assert ds.RasterXSize == 4
+    assert ds.RasterYSize == 2
+
+
+
 def test_gdalalg_raster_mosaic_at_filename(tmp_vsimem):
 
     input_file_list = str(tmp_vsimem / "tmp.txt")

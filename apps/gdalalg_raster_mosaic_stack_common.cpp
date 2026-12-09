@@ -170,12 +170,20 @@ bool GDALRasterMosaicStackCommonAlgorithm::GetInputDatasetNames(
             }
             else if (ds.GetName().find_first_of("*?[") != std::string::npos)
             {
-                CPLStringList aosMatches(VSIGlob(ds.GetName().c_str(), nullptr,
-                                                 ctxt.m_pfnProgress,
-                                                 ctxt.m_pProgressData));
-                for (const char *pszStr : aosMatches)
+                VSIStatBufL sStat;
+                if (VSIStatL(ds.GetName().c_str(), &sStat) == 0)
                 {
-                    aosInputDatasetNames.push_back(pszStr);
+                    aosInputDatasetNames.push_back(ds.GetName().c_str());
+                }
+                else
+                {
+                    CPLStringList aosMatches(VSIGlob(ds.GetName().c_str(), nullptr,
+                                                     ctxt.m_pfnProgress,
+                                                     ctxt.m_pProgressData));
+                    for (const char *pszStr : aosMatches)
+                    {
+                        aosInputDatasetNames.push_back(pszStr);
+                    }
                 }
             }
             else
