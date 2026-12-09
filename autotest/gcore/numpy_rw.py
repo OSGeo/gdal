@@ -862,6 +862,12 @@ def test_numpy_rw_dataset_writearray():
     with pytest.raises(Exception):
         ds.WriteArray(numpy.array([[[0, 1, 2], [3, 4, 5]], [[0, 1, 2], [3, 4, 5]]]))
 
+    # Write 3D array with interleave='pixel' in single-band dataset
+    ds = gdal.GetDriverByName("MEM").Create("", 1, 3)
+    ar = numpy.array([[[1]], [[2]], [[3]]], dtype=numpy.uint8)
+    assert ds.WriteArray(ar, interleave="pixel") == 0
+    assert numpy.array_equal(ds.ReadAsArray(), ar[:, :, 0])
+
     # Write 3D array in two-band dataset
     ds = gdal.GetDriverByName("MEM").Create("", 3, 2, 2)
     ar = numpy.array(
