@@ -2332,6 +2332,8 @@ def skip_on_network_error():
             or "Bad gateway" in str(e)
             or "Empty reply from server" in str(e)
             or "Gateway Time-out" in str(e)
+            or "HTTP response code: 502" in str(e)
+            or "Operation timed out" in str(e)
         ):
             pytest.skip(str(e))
         else:
