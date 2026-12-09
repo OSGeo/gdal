@@ -35,8 +35,10 @@ GDALExternalAlgorithmBase::~GDALExternalAlgorithmBase()
     {
         VSIUnlinkOrEmit(m_osTempInputFilename.c_str(), CE_Failure);
     }
+    VSIStatBufL sStatBuf;
     if (!m_osTempOutputFilename.empty() &&
-        m_osTempOutputFilename != m_osTempInputFilename)
+        m_osTempOutputFilename != m_osTempInputFilename &&
+        VSIStatL(m_osTempOutputFilename.c_str(), &sStatBuf) == 0)
     {
         VSIUnlinkOrEmit(m_osTempOutputFilename.c_str(), CE_Failure);
     }
