@@ -1083,6 +1083,23 @@ def test_band_dataset_use_after_dataset_close():
         assert band_ds.RasterXSize
 
 
+def test_dataset_slice():
+    ds = gdal.GetDriverByName("MEM").CreateVector("")
+    for name in "abc":
+        ds.CreateLayer(name)
+
+    def names(layers):
+        return [lyr.GetName() for lyr in layers]
+
+    assert names(ds[0:2]) == ["a", "b"]
+    assert names(ds[:2]) == ["a", "b"]
+    assert names(ds[1:]) == ["b", "c"]
+
+    ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 2)
+    with pytest.raises(ValueError):
+        ds[0:1]
+
+
 @pytest.mark.slow()
 def test_checksum_more_than_2billion_pixels():
 
