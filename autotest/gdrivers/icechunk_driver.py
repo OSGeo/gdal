@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 
 import pytest
+import webserver
 
 from osgeo import gdal
 
@@ -979,7 +980,7 @@ def test_icechunk_snapshot_invalid(tmp_path):
         with open(rootdirname / "snapshots" / "00000000000000000000", "wb") as f:
             f.write(b"invalid" * 10)
 
-    with pytest.raises(Exception, match="invalid Snapshot Flatbuffer"):
+    with pytest.raises(Exception, match="Icechunk signature not found"):
         gdal.Open(rootdirname / "repo")
 
 
@@ -1822,7 +1823,7 @@ def test_icechunk_manifest_invalid(tmp_path):
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
     assert ar
-    with pytest.raises(Exception, match="invalid Manifest Flatbuffer"):
+    with pytest.raises(Exception, match="Icechunk signature not found"):
         ar.Read()
 
 
@@ -2881,3 +2882,160 @@ def test_icechunk_repo_named_repo(tmp_vsimem):
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
     assert ar.Read() == array.array("i", [1])
+
+
+###############################################################################
+
+
+@pytest.fixture(scope="module")
+def server():
+
+    process, port = webserver.launch(handler=webserver.DispatcherHttpHandler)
+    if port == 0:
+        pytest.skip()
+
+    import collections
+
+    WebServer = collections.namedtuple("WebServer", "process port")
+
+    yield WebServer(process, port)
+
+    # Clearcache needed to close all connections, since the Python server
+    # can only handle one connection at a time
+    gdal.VSICurlClearCache()
+
+    webserver.server_stop(process, port)
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_403_on_head_manifest(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+        open("data/icechunk/scalar_array/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+        open("data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G", "rb").read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/scalar_array/repo",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add("HEAD", "/scalar_array/manifests/NMKV5N90188RFJSGTY7G", 403)
+    with webserver.install_http_handler(handler):
+        with pytest.raises(
+            Exception,
+            match=f"/vsicurl/http://localhost:{server.port}/scalar_array/manifests/NMKV5N90188RFJSGTY7G: cannot get file size: HTTP response code: 403",
+        ):
+            ar.Read()
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_403_on_get_manifest(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+        open("data/icechunk/scalar_array/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+        open("data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G", "rb").read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/scalar_array/repo",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/manifests/NMKV5N90188RFJSGTY7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/manifests/NMKV5N90188RFJSGTY7G"
+            ).st_size
+        },
+    )
+    handler.add("GET", "/scalar_array/manifests/NMKV5N90188RFJSGTY7G", 403)
+    with webserver.install_http_handler(handler):
+        with pytest.raises(
+            Exception,
+            match=f"/vsicurl/http://localhost:{server.port}/scalar_array/manifests/NMKV5N90188RFJSGTY7G: cannot ingest file: HTTP response code: 403",
+        ):
+            ar.Read()
