@@ -1931,6 +1931,9 @@ VSIVirtualHandleUniquePtr VSICurlFilesystemHandlerBaseWritable::Open(
     if (!STARTS_WITH_CI(pszFilename, GetFSPrefix().c_str()))
         return nullptr;
 
+    if (!CPLHTTPEnabledEmitError())
+        return nullptr;
+
     CPLString osFilename(pszFilename);
     NormalizeFilenameIfNeeded(osFilename);
     if (!STARTS_WITH_CI(osFilename.c_str(), GetFSPrefix().c_str()))

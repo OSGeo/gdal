@@ -7774,3 +7774,20 @@ def test_vsis3_earthdata_credentials_from_netrc_no_entry(
                     "/vsis3/test_vsis3_earthdata_credentials/test.bin", "rb"
                 ):
                     pass
+
+
+###############################################################################
+# Test effect of GDAL_USE_CURL=NO
+
+
+def test_vsis3_GDAL_USE_CURL_disabled_runtime(aws_test_config, webserver_port):
+
+    gdal.VSICurlClearCache()
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert gdal.VSIStatL("/vsis3/bucket/x.tif") is None
