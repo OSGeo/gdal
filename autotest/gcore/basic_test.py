@@ -1094,6 +1094,7 @@ def test_dataset_slice():
     assert names(ds[0:2]) == ["a", "b"]
     assert names(ds[:2]) == ["a", "b"]
     assert names(ds[1:]) == ["b", "c"]
+    assert ds["b"].GetName() == "b"
 
     ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 2)
     with pytest.raises(ValueError):
