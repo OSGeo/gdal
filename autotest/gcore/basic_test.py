@@ -1101,6 +1101,22 @@ def test_dataset_slice():
         ds[0:1]
 
 
+@pytest.mark.require_driver("GPKG")
+def test_dataset_slice_raster_and_vector(tmp_vsimem):
+    filename = tmp_vsimem / "test.gpkg"
+    ds = gdal.GetDriverByName("GPKG").Create(filename, 1, 1, 1)
+    ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+    ds.CreateLayer("a")
+    ds.CreateLayer("b")
+    ds.Close()
+
+    ds = gdal.OpenEx(filename)
+    assert ds.RasterCount and ds.GetLayerCount() == 2
+    assert [lyr.GetName() for lyr in ds[:]] == ["a", "b"]
+    with pytest.raises(ValueError):
+        ds[0]
+
+
 @pytest.mark.slow()
 def test_checksum_more_than_2billion_pixels():
 
