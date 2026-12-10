@@ -233,10 +233,15 @@ FROM $TARGET_BASE_IMAGE AS runner
 USER root
 RUN date
 
+# Pebble keeps getting flagged for vulnerabilities by security scanners.
+# Remove pebble to avoid that since it is only used for building "Rocks"
+# with Rockcraft:
+# https://ubuntu.com/containers/rockcraft
 # Update distro
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    export DEBIAN_FRONTEND=noninteractive \
+    rm -f /usr/bin/pebble && rm -rf /var/lib/pebble \
+    && export DEBIAN_FRONTEND=noninteractive \
     && apt-get update -y \
     && apt-get upgrade -y \
     # PROJ dependencies
