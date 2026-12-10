@@ -334,7 +334,6 @@ def skip_if_unreachable(url, try_read=False):
 
 @pytest.mark.network
 @pytest.mark.require_curl()
-@gdaltest.skip_on_network_error()
 def test_ogr_s57_enc_3_tds():
 
     url = "http://download.osgeo.org/gdal/data/s57/enctds/GB5X01SW.000"
@@ -423,7 +422,6 @@ def test_ogr_s57_more_than_255_updates_to_feature():
 
 @pytest.mark.network
 @pytest.mark.require_curl()
-@gdaltest.skip_on_network_error()
 def test_ogr_s57_issue_15420():
 
     url = "https://github.com/user-attachments/files/33690683/US1EEZ3M.zip"

@@ -205,6 +205,26 @@ def check_no_unintended_files_function(request):
         assert False, f"Files {sym_diff} have been created/modified/deleted"
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    if (
+        report.failed
+        and call.excinfo is not None
+        and call.when in ("setup", "call")
+        and item.get_closest_marker("network") is not None
+        and os.getenv("CI")
+    ):
+        import gdaltest
+
+        if gdaltest.is_network_error(call.excinfo.value):
+            report.outcome = "skipped"
+            path, lineno, _ = item.reportinfo()
+            report.longrepr = (str(path), lineno, f"Skipped: {str(call.excinfo.value)}")
+
+    return report
+
+
 def pytest_collection_modifyitems(config, items):
     # skip test with @ptest.mark.require_run_on_demand when RUN_ON_DEMAND is not set
     skip_run_on_demand_not_set = pytest.mark.skip("RUN_ON_DEMAND not set")

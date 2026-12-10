@@ -2312,6 +2312,29 @@ def set_cpl_tmpdir(tmp_path_factory, subdir_name):
 # Decorator / context manager for skipping tests that fail due to network problems
 
 
+def is_network_error(e):
+    if isinstance(e, ConnectionResetError):
+        return True
+
+    if (
+        "Connection reset by peer" in str(e)
+        or "Connection timed out" in str(e)
+        or "Connection timeout" in str(e)
+        or "Could not resolve host" in str(e)
+        or "Bad gateway" in str(e)
+        or "Empty reply from server" in str(e)
+        or "Gateway Time-out" in str(e)
+        or "HTTP error code : 500" in str(e)
+        or "HTTP response code: 404" in str(e)
+        or "HTTP response code: 500" in str(e)
+        or "HTTP response code: 502" in str(e)
+        or "Operation timed out" in str(e)
+    ):
+        return True
+
+    return False
+
+
 @contextlib.contextmanager
 def skip_on_network_error():
 
@@ -2321,22 +2344,8 @@ def skip_on_network_error():
 
     try:
         yield
-    except ConnectionResetError as e:
-        pytest.skip(str(e))
     except Exception as e:
-        if (
-            "Connection reset by peer" in str(e)
-            or "Connection timed out" in str(e)
-            or "Connection timeout" in str(e)
-            or "Could not resolve host" in str(e)
-            or "Bad gateway" in str(e)
-            or "Empty reply from server" in str(e)
-            or "Gateway Time-out" in str(e)
-            or "HTTP error code : 500" in str(e)
-            or "HTTP response code: 500" in str(e)
-            or "HTTP response code: 502" in str(e)
-            or "Operation timed out" in str(e)
-        ):
+        if is_network_error(e):
             pytest.skip(str(e))
         else:
             raise

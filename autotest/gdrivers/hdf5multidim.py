@@ -1114,7 +1114,6 @@ def test_hdf5_multimdim_eos_grid_VIIRS_Grid_IMG_2D_issue_12941():
 
 @pytest.mark.require_curl()
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_hdf5_multimdim_eos_grid_dimension_list():
 
     ds = gdal.Open(

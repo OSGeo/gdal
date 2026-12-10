@@ -564,7 +564,6 @@ def test_wms_12():
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
-@gdaltest.skip_on_network_error()
 def test_wms_13():
 
     with gdal.config_option("GDAL_HTTP_TIMEOUT", "5"):
@@ -630,7 +629,6 @@ def test_wms_14():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_wms_15():
 
     srv = "http://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer?f=json&pretty=true"
@@ -669,7 +667,6 @@ def test_wms_15():
 # server often returns a 504 after ages; this test can take minutes
 @pytest.mark.network
 @pytest.mark.slow()
-@gdaltest.skip_on_network_error()
 def test_wms_16():
 
     name = "WMS:http://demo.opengeo.org/geoserver/gwc/service/wms?tiled=TRUE"
@@ -777,7 +774,6 @@ def wms_17():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_wms_18():
 
     srv = "http://sampleserver6.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer"
@@ -823,7 +819,6 @@ def test_wms_18():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_wms_19():
 
     if (
@@ -861,7 +856,6 @@ def test_wms_19():
 
 @pytest.mark.network
 @pytest.mark.require_creation_option("MRF", "LERC")
-@gdaltest.skip_on_network_error()
 def test_wms_data_via_mrf():
 
     srv = "http://astro.arcgis.com"
@@ -904,7 +898,6 @@ def test_twms_wmsmetadriver():
 
 # This test requires the GIBS server to be available
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_twms_GIBS():
 
     baseURL = "https://gibs.earthdata.nasa.gov/twms/epsg4326/best/twms.cgi?"
@@ -935,7 +928,7 @@ def test_twms_GIBS():
         raise
 
 
-@gdaltest.skip_on_network_error()
+@pytest.mark.network
 def test_twms_inline_configuration():
 
     baseURL = "https://gibs.earthdata.nasa.gov/twms/epsg4326/best/twms.cgi?"
@@ -1199,17 +1192,12 @@ def test_wms_force_opening_url(tmp_vsimem, webserver_port):
 @pytest.mark.require_curl
 @pytest.mark.require_driver("JPEG")
 @gdaltest.enable_exceptions()
-@gdaltest.skip_on_network_error()
 def test_wms_iiif_online(tmp_vsimem):
 
     url = "https://asge.jarvis.memooria.org/images/iiif/db/6431901e-7474-4c51-aa57-41dfddf13604"
 
     with gdaltest.config_option("GDAL_DEFAULT_WMS_CACHE_PATH", str(tmp_vsimem)):
-        try:
-            ds = gdal.Open(f"IIIF:{url}")
-        except Exception:
-            if gdaltest.gdalurlopen(f"{url}/info.json", timeout=5) is None:
-                pytest.skip(f"Could not read from {url}")
+        ds = gdal.Open(f"IIIF:{url}")
 
         assert ds.RasterXSize == 7236
         assert ds.RasterYSize == 5238

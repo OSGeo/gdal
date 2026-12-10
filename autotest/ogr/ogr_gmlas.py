@@ -3403,8 +3403,8 @@ def test_ogr_gmlas_get_gml_and_iso_schemas(tmp_path):
 
 
 @gdaltest.enable_exceptions()
-@gdaltest.skip_on_network_error()
 @pytest.mark.require_curl()
+@pytest.mark.network
 def test_ogr_gmlas_bugfix_sf_2371():
 
     urls = (
@@ -3490,8 +3490,8 @@ def test_ogr_gmlas_choice_inlined(filename, attrname, value):
 
 
 @gdaltest.enable_exceptions()
-@gdaltest.skip_on_network_error()
 @pytest.mark.require_curl()
+@pytest.mark.network
 def test_ogr_gmlas_citygml_lod2_no_schema_location():
 
     urls = (

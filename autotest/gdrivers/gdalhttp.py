@@ -59,7 +59,6 @@ def skip_if_unreachable(url, try_read=False):
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_http_1():
     # Regularly fails on Travis graviton2 configuration
     gdaltest.skip_on_travis()
@@ -75,7 +74,6 @@ def test_http_1():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_http_2():
     url = "https://raw.githubusercontent.com/OSGeo/gdal/release/3.1/autotest/gcore/data/byte.tif"
     tst = gdaltest.GDALTest("GTiff", "/vsicurl/" + url, 1, 4672, filename_absolute=1)
@@ -88,7 +86,6 @@ def test_http_2():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_http_3():
     url = "http://download.osgeo.org/gdal/data/ehdr/elggll.bil"
     assert gdal.Open("/vsicurl/" + url)
@@ -124,7 +121,6 @@ def test_http_4():
 
 
 @pytest.mark.network
-@gdaltest.skip_on_network_error()
 def test_http_6():
     url = "https://raw.githubusercontent.com/OSGeo/gdal/release/3.1/autotest/ogr/data/poly.dbf"
     assert ogr.Open(url)
