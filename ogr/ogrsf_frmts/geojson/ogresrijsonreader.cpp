@@ -331,9 +331,20 @@ bool OGRESRIJSONReader::ParseField(json_object *poObj)
         OGRFieldSubType eFieldSubType = OFSTNone;
         const char *pszObjName = json_object_get_string(poObjName);
         const char *pszObjType = json_object_get_string(poObjType);
+
+        json_object *const poObjLength =
+            OGRGeoJSONFindMemberByName(poObj, "length");
+
         if (strcmp(pszObjType, "esriFieldTypeOID") == 0)
         {
             eFieldType = OFTInteger;
+            if (poObjLength != nullptr &&
+                json_object_get_type(poObjLength) == json_type_int)
+            {
+                const int nWidth = json_object_get_int(poObjLength);
+                if (nWidth == 8)
+                    eFieldType = OFTInteger64;
+            }
             poLayer_->SetFIDColumn(pszObjName);
         }
         else
@@ -355,10 +366,9 @@ bool OGRESRIJSONReader::ParseField(json_object *poObj)
         OGRFieldDefn fldDefn(pszObjName, eFieldType);
         fldDefn.SetSubType(eFieldSubType);
 
-        if (eFieldType != OFTDateTime)
+        if (eFieldType != OFTDateTime &&
+            strcmp(pszObjType, "esriFieldTypeOID") != 0)
         {
-            json_object *const poObjLength =
-                OGRGeoJSONFindMemberByName(poObj, "length");
             if (poObjLength != nullptr &&
                 json_object_get_type(poObjLength) == json_type_int)
             {
@@ -457,7 +467,7 @@ OGRFeature *OGRESRIJSONReader::ReadFeature(json_object *poObj)
                 if (poFieldDefn && it.val != nullptr)
                 {
                     if (EQUAL(it.key, poLayer_->GetFIDColumn()))
-                        poFeature->SetFID(json_object_get_int(it.val));
+                        poFeature->SetFID(json_object_get_int64(it.val));
                     switch (poLayer_->GetLayerDefn()
                                 ->GetFieldDefn(nField)
                                 ->GetType())
@@ -466,6 +476,13 @@ OGRFeature *OGRESRIJSONReader::ReadFeature(json_object *poObj)
                         {
                             poFeature->SetField(nField,
                                                 json_object_get_int(it.val));
+                            break;
+                        }
+                        case OFTInteger64:
+                        {
+                            poFeature->SetField(
+                                nField, static_cast<GIntBig>(
+                                            json_object_get_int64(it.val)));
                             break;
                         }
                         case OFTReal:

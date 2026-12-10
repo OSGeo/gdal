@@ -824,3 +824,16 @@ def test_ogr_esrijson_read_from_http_POST():
         assert lyr.GetFeatureCount() == 1
     finally:
         webserver.server_stop(webserver_process, webserver_port)
+
+
+###############################################################################
+# Test for https://github.com/OSGeo/gdal/issues/15694
+
+
+def test_ogr_esrijson_objectid_64bit():
+
+    ds = ogr.Open("data/esrijson/objectid_64bit.json")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f.GetFID() == 2147483648
+    assert f["OBJECTID"] == 2147483648
