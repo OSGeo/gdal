@@ -179,7 +179,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
     }
     CPLPopErrorHandler();
 #ifdef USE_FILESYSTEM
-    VSIUnlinkEmitFailure(szTempFilename);
+    VSIUnlinkOrEmit(szTempFilename, CE_Failure);
 #else
     CPL_IGNORE_RET_VAL(VSIUnlink(MEM_FILENAME));
 #endif
