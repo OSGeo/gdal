@@ -2283,11 +2283,14 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
 
     def __getitem__(self, value):
         """Support list and slice -like access to the dataset.
-        For a vector dataset, ds[0] returns the first layer and ds[0:4]
-        returns a list of the first four layers.
+        For a vector dataset, ds[0] returns the first layer, ds['aname'] the
+        layer named "aname", and ds[0:4] a list of the first four layers.
         For a raster dataset, ds[1] returns the first band (1-based, as in
         GetRasterBand()). Slicing a raster dataset raises ValueError.
         Raises ValueError if the dataset has both raster bands and vector layers."""
+
+        if isinstance(value, str):
+            return self.GetLayer(value)
 
         if self.RasterCount and self.GetLayerCount():
             raise ValueError("Cannot access slice of Dataset with both raster bands and vector layers")
