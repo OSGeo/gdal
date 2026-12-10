@@ -334,14 +334,11 @@ def skip_if_unreachable(url, try_read=False):
 
 @pytest.mark.network
 @pytest.mark.require_curl()
+@gdaltest.skip_on_network_error()
 def test_ogr_s57_enc_3_tds():
 
     url = "http://download.osgeo.org/gdal/data/s57/enctds/GB5X01SW.000"
-    try:
-        ds = ogr.Open("/vsicurl/" + url)
-    except Exception:
-        skip_if_unreachable(url, try_read=True)
-        pytest.fail()
+    ds = ogr.Open("/vsicurl/" + url)
 
     lyr = ds.GetLayerByName("LIGHTS")
     feat = lyr.GetFeature(542)
