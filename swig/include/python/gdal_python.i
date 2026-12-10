@@ -2287,10 +2287,16 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
         layer named "aname", and ds[0:4] a list of the first four layers.
         For a raster dataset, ds[1] returns the first band (1-based, as in
         GetRasterBand()). Slicing a raster dataset raises ValueError.
-        Raises ValueError if the dataset has both raster bands and vector layers."""
+        For a dataset with both raster bands and vector layers, slicing
+        returns layers, and ds[i] raises ValueError."""
 
         if isinstance(value, str):
             return self.GetLayer(value)
+
+        if isinstance(value, slice):
+            if self.RasterCount and self.GetLayerCount() == 0:
+                raise ValueError("Slicing a Dataset with raster bands is not supported")
+            return [self.GetLayer(i) for i in range(*value.indices(self.GetLayerCount()))]
 
         if self.RasterCount and self.GetLayerCount():
             raise ValueError("Cannot access slice of Dataset with both raster bands and vector layers")
@@ -2303,11 +2309,6 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
             get = self.GetRasterBand
             min = 1
             max = self.RasterCount
-
-        if isinstance(value, slice):
-            if self.RasterCount:
-                raise ValueError("Slicing a Dataset with raster bands is not supported")
-            return [get(i) for i in range(*value.indices(max + 1))]
 
         if value < min or value > max:
             # Exception needed to make for _ in loop finish
