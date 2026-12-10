@@ -31,6 +31,13 @@ def test_ogrinfo_lib_1():
     assert "ESRI Shapefile" in ret
 
 
+def test_ogrinfo_lib_json_no_deserialize():
+
+    ret = gdal.VectorInfo("../ogr/data/poly.shp", format="json", deserialize=False)
+    assert isinstance(ret, str)
+    assert json.loads(ret)["layers"][0]["name"] == "poly"
+
+
 def test_ogrinfo_lib_1_str():
 
     ret = gdal.VectorInfo("../ogr/data/poly.shp")
