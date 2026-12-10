@@ -3629,7 +3629,6 @@ def VectorInfoOptions(options=None,
     """
 
     options = [] if options is None else options
-    deserialize=True
 
     if isinstance(options, str):
         new_options = ParseCommandLine(options)
