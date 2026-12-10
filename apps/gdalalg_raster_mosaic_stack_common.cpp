@@ -153,6 +153,7 @@ bool GDALRasterMosaicStackCommonAlgorithm::GetInputDatasetNames(
         else if (!ds.GetName().empty())
         {
             foundByName = true;
+            VSIStatBufL sStat;
             if (ds.GetName()[0] == '@')
             {
                 auto f = VSIVirtualHandleUniquePtr(
@@ -168,7 +169,8 @@ bool GDALRasterMosaicStackCommonAlgorithm::GetInputDatasetNames(
                     aosInputDatasetNames.push_back(filename);
                 }
             }
-            else if (ds.GetName().find_first_of("*?[") != std::string::npos)
+            else if (ds.GetName().find_first_of("*?[") != std::string::npos &&
+                     VSIStatL(ds.GetName().c_str(), &sStat) != 0)
             {
                 CPLStringList aosMatches(VSIGlob(ds.GetName().c_str(), nullptr,
                                                  ctxt.m_pfnProgress,
