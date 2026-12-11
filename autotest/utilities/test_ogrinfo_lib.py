@@ -110,6 +110,23 @@ def test_ogrinfo_lib_json():
     assert ret == expected_ret
 
 
+@pytest.mark.parametrize("deserialize", (True, False, None))
+def test_ogrinfo_lib_json_deserialize(deserialize):
+
+    ret = gdal.VectorInfo(
+        "../ogr/data/poly.shp",
+        format="json",
+        **({"deserialize": deserialize} if deserialize is not None else {}),
+    )
+
+    if deserialize is False:
+        assert isinstance(ret, str)
+        ret = json.loads(ret)
+
+    assert isinstance(ret, dict)
+    assert ret["layers"][0]["name"] == "poly"
+
+
 ###############################################################################
 # Test json output with features
 
