@@ -292,3 +292,47 @@ def test_pmtiles_convert_from_non_pmtiles_auto_add_overviews(
 
     ds = gdal.Open(tmp_path / "out.pmtiles")
     assert ds.GetRasterBand(1).GetOverviewCount() == expected_ovr_count
+
+
+###############################################################################
+# Test conversion from PDF
+
+
+@pytest.mark.require_driver("MBTILES")
+@pytest.mark.require_driver("PNG")
+@pytest.mark.require_driver("PDF")
+@pytest.mark.parametrize("GDAL_NUM_THREADS", [1, 2])
+@pytest.mark.parametrize("interrupt_in_gtiff", [True, False])
+def test_pmtiles_convert_from_pdf(
+    tmp_path, tmp_vsimem, GDAL_NUM_THREADS, interrupt_in_gtiff
+):
+
+    tmp_dir = tmp_vsimem / "tmp"
+    with gdal.config_options(
+        {"GDAL_NUM_THREADS": GDAL_NUM_THREADS, "CPL_TMPDIR": str(tmp_dir)}
+    ):
+        gdal.Translate(tmp_path / "in.pdf", "data/byte.tif", width=1025)
+        try:
+            src_ds = gdal.Open(tmp_path / "in.pdf")
+        except Exception:
+            pytest.skip("no PDF read support")
+        assert src_ds.GetMetadataItem("ARBITRARY_TILE_SIZE", "IMAGE_STRUCTURE") == "YES"
+
+        def progress_cbk(pct, msg, user_data):
+            if pct > 0 and pct < 0.3:
+                assert gdal.ReadDir(tmp_dir) is not None
+                if interrupt_in_gtiff:
+                    return 0
+            return 1
+
+        if interrupt_in_gtiff:
+            with pytest.raises(Exception, match="User terminated"):
+                gdal.alg.raster.convert(
+                    input=src_ds, output=tmp_path / "out.pmtiles", progress=progress_cbk
+                )
+        else:
+            gdal.alg.raster.convert(
+                input=src_ds, output=tmp_path / "out.pmtiles", progress=progress_cbk
+            )
+
+        assert gdal.ReadDir(tmp_dir) is None
