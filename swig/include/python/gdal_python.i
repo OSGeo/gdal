@@ -2282,10 +2282,21 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
                 yield self[layer]
 
     def __getitem__(self, value):
-        """Support dictionary, list, and slice -like access to the datasource.
-        ds[0] would return the first layer on the datasource.
-        ds['aname'] would return the layer named "aname".
-        ds[0:4] would return a list of the first four layers."""
+        """Support list and slice -like access to the dataset.
+        For a vector dataset, ds[0] returns the first layer, ds['aname'] the
+        layer named "aname", and ds[0:4] a list of the first four layers.
+        For a raster dataset, ds[1] returns the first band (1-based, as in
+        GetRasterBand()). Slicing a raster dataset raises ValueError.
+        For a dataset with both raster bands and vector layers, slicing
+        returns layers, and ds[i] raises ValueError."""
+
+        if isinstance(value, str):
+            return self.GetLayer(value)
+
+        if isinstance(value, slice):
+            if self.RasterCount and self.GetLayerCount() == 0:
+                raise ValueError("Slicing a Dataset with raster bands is not supported")
+            return [self.GetLayer(i) for i in range(*value.indices(self.GetLayerCount()))]
 
         if self.RasterCount and self.GetLayerCount():
             raise ValueError("Cannot access slice of Dataset with both raster bands and vector layers")
@@ -2298,16 +2309,6 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
             get = self.GetRasterBand
             min = 1
             max = self.RasterCount
-
-        if isinstance(value, slice):
-            output = []
-            step = value.step if value.step else 1
-            for i in range(value.start, value.stop, step):
-                lyr = self.GetLayer(i)
-                if lyr is None:
-                    return output
-                output.append(lyr)
-            return output
 
         if value < min or value > max:
             # Exception needed to make for _ in loop finish
