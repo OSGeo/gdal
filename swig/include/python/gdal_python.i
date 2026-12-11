@@ -5265,6 +5265,8 @@ def ContourOptions(
 
         if format is not None:
             new_options += ['-of', format]
+        if band is not None:
+            new_options += ['-b', str(band)]
         if elevationName is not None:
             new_options += ['-a', elevationName]
         if minName is not None:
