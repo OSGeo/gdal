@@ -3002,7 +3002,6 @@ bool S57Reader::ApplyRecordUpdate(DDFRecord *poTarget, DDFRecord *poUpdate)
                 poDstSG2D = poTarget->FindField("SG2D");
                 if (poDstSG2D == nullptr)
                 {
-                    // CPLAssert( false );
                     return false;
                 }
             }
