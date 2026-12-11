@@ -175,3 +175,5 @@ std::unique_ptr<ZarrV3Codec> ZarrV3CodecNumcodecsShuffle::Clone() const
                                    /* bEmitWarnings = */ false);
     return psClone;
 }
+
+ZarrV3CodecNumcodecsZstd::~ZarrV3CodecNumcodecsZstd() = default;

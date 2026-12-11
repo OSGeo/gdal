@@ -20,7 +20,8 @@
 /*                          ZarrV3CodecZstd()                           */
 /************************************************************************/
 
-ZarrV3CodecZstd::ZarrV3CodecZstd() : ZarrV3CodecAbstractCompressor(NAME)
+ZarrV3CodecZstd::ZarrV3CodecZstd(const char *name)
+    : ZarrV3CodecAbstractCompressor(name)
 {
 }
 

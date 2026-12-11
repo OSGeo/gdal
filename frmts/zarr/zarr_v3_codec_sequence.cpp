@@ -94,6 +94,8 @@ bool ZarrV3CodecSequence::InitFromJson(const std::string &osArrayName,
             poCodec = std::make_unique<ZarrV3CodecBlosc>();
         else if (osName == ZarrV3CodecZstd::NAME)
             poCodec = std::make_unique<ZarrV3CodecZstd>();
+        else if (osName == ZarrV3CodecNumcodecsZstd::NAME)
+            poCodec = std::make_unique<ZarrV3CodecNumcodecsZstd>();
         else if (osName == ZarrV3CodecNumcodecsZlib::NAME)
             poCodec = std::make_unique<ZarrV3CodecNumcodecsZlib>();
         else if (osName == ZarrV3CodecNumcodecsShuffle::NAME)
@@ -133,6 +135,10 @@ bool ZarrV3CodecSequence::InitFromJson(const std::string &osArrayName,
                     osArrayName.c_str(), osName.c_str());
                 return false;
             }
+        }
+        else if (osName == ZarrV3CodecImagecodecsDelta::NAME)
+        {
+            poCodec = std::make_unique<ZarrV3CodecImagecodecsDelta>();
         }
         else
         {
