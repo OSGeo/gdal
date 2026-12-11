@@ -13,6 +13,7 @@
 #include <cinttypes>
 #include <limits>
 #include <map>
+#include <optional>
 
 #include "cpl_multiproc.h"
 #include "gdal_pam_multidim.h"
@@ -767,8 +768,6 @@ netCDFGroup::netCDFGroup(const std::shared_ptr<netCDFSharedResources> &poShared,
     : GDALGroup(NCDFGetParentGroupName(gid), retrieveName(gid)),
       m_poShared(poShared), m_gid(gid)
 {
-    CPLMutexHolderD(&hNCMutex);
-
     if (m_gid == m_poShared->GetCDFId())
     {
         int nFormat = 0;
@@ -845,6 +844,8 @@ std::shared_ptr<netCDFGroup>
 netCDFGroup::Create(const std::shared_ptr<netCDFSharedResources> &poShared,
                     int cdfid)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     auto poGroup =
         std::shared_ptr<netCDFGroup>(new netCDFGroup(poShared, cdfid));
     poGroup->SetSelf(poGroup);
@@ -2668,6 +2669,8 @@ const GDALExtendedDataType &netCDFVariable::GetDataType() const
 
 bool netCDFVariable::SetUnit(const std::string &osUnit)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     if (osUnit.empty())
     {
         nc_del_att(m_gid, m_varid, CF_UNITS);
@@ -2693,8 +2696,9 @@ std::shared_ptr<OGRSpatialReference> netCDFVariable::GetSpatialRef() const
     if (m_bSRSRead)
         return m_poSRS;
 
-    m_bSRSRead = true;
     netCDFDataset poDS;
+    CPLMutexHolderD(&hNCMutex);
+    m_bSRSRead = true;
     poDS.ReadAttributes(m_gid, m_varid);
     int iDimX = 0;
     int iDimY = 0;
@@ -3799,6 +3803,8 @@ bool netCDFVariable::IWrite(const GUInt64 *arrayStartIdx, const size_t *count,
 
 const void *netCDFVariable::GetRawNoDataValue() const
 {
+    CPLMutexHolderD(&hNCMutex);
+
     const auto &dt = GetDataType();
     if (dt.GetClass() != GEDTC_NUMERIC)
         return nullptr;
@@ -5051,12 +5057,8 @@ bool netCDFAttribute::Rename(const std::string &osNewName)
 GDALDataset *netCDFDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
 {
 
-    CPLMutexHolderD(&hNCMutex);
-
-    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock with
-                                // GDALDataset own mutex.
     netCDFDataset *poDS = new netCDFDataset();
-    CPLAcquireMutex(hNCMutex, 1000.0);
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
 
     std::string osFilename;
 
@@ -5099,10 +5101,8 @@ GDALDataset *netCDFDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
         if (!netCDFDatasetCreateTempFile(NCDF_FORMAT_NC4, osFilename.c_str(),
                                          poOpenInfo->fpL))
         {
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-                                        // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
         poDS->eFormat = NCDF_FORMAT_NC4;
@@ -5185,10 +5185,8 @@ GDALDataset *netCDFDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
 #ifdef NCDF_DEBUG
         CPLDebug("GDAL_netCDF", "error opening");
 #endif
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-                                    // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 #ifdef NCDF_DEBUG
@@ -5220,15 +5218,14 @@ GDALDataset *netCDFDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
     int status = nc_inq(cdfid, &ndims, &nvars, &ngatts, &unlimdimid);
     if (status != NC_NOERR)
     {
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-                                    // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
     poDS->m_poRootGroup = netCDFGroup::Create(poSharedResources, cdfid);
 
+    oLock.reset();
     poDS->TryLoadXML();
 
     return poDS;
@@ -5252,12 +5249,8 @@ netCDFDataset::CreateMultiDimensional(const char *pszFilename,
                                       CSLConstList /* papszRootGroupOptions */,
                                       CSLConstList papszOptions)
 {
-    CPLMutexHolderD(&hNCMutex);
-
-    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock with
-                                // GDALDataset own mutex.
     netCDFDataset *poDS = new netCDFDataset();
-    CPLAcquireMutex(hNCMutex, 1000.0);
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
     poDS->eAccess = GA_Update;
     poDS->osFilename = pszFilename;
 
@@ -5287,10 +5280,8 @@ netCDFDataset::CreateMultiDimensional(const char *pszFilename,
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Unable to create netCDF file %s (Error code %d): %s .",
                  pszFilename, status, nc_strerror(status));
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-                                    // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
