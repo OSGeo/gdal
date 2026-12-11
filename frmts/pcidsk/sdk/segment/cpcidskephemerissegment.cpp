@@ -78,6 +78,8 @@ void CPCIDSKEphemerisSegment::Load()
         return;
     }
 
+    CheckSegmentSize();
+
     seg_data.SetSize((int)data_size - 1024);
 
     if(data_size == 1024)

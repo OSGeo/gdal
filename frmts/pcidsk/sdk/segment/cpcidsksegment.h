@@ -93,6 +93,8 @@ namespace PCIDSK
 
         std::vector<std::string> history_;
 
+        void        CheckSegmentSize();
+
         void        MoveData( uint64 src_offset, uint64 dst_offset,
                               uint64 size_in_bytes );
     };

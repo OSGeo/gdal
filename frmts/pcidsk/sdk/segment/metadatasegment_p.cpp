@@ -84,12 +84,13 @@ void MetadataSegment::Load()
 
     // TODO: this should likely be protected by a mutex.
 
+    CheckSegmentSize();
+
 /* -------------------------------------------------------------------- */
 /*      Load the segment contents into a buffer.                        */
 /* -------------------------------------------------------------------- */
 
-    // data_size < 1024 will throw an exception in SetSize()
-    seg_data.SetSize( data_size < 1024 ? -1 : (int) (data_size - 1024) );
+    seg_data.SetSize( (int) (data_size - 1024) );
 
     ReadFromFile( seg_data.buffer, 0, data_size - 1024 );
 
