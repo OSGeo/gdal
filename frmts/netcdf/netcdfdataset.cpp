@@ -6881,8 +6881,10 @@ bool netCDFDataset::CloneVariableContent(int old_cdfid, int new_cdfid,
     int nVarDimCount = -1;
     int status = nc_inq_varndims(old_cdfid, nSrcVarId, &nVarDimCount);
     NCDF_ERR(status);
-    int anDimIds[] = {-1, 1};
-    status = nc_inq_vardimid(old_cdfid, nSrcVarId, anDimIds);
+    if (nVarDimCount < 0)
+        return false;
+    std::vector<int> anDimIds(nVarDimCount);
+    status = nc_inq_vardimid(old_cdfid, nSrcVarId, anDimIds.data());
     NCDF_ERR(status);
     nc_type nc_datatype = NC_NAT;
     status = nc_inq_vartype(old_cdfid, nSrcVarId, &nc_datatype);
