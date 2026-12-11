@@ -2670,19 +2670,8 @@ bool S57Reader::ApplyRecordUpdate(DDFRecord *poTarget, DDFRecord *poUpdate)
     /* -------------------------------------------------------------------- */
     /*      Update target RVER                                              */
     /* -------------------------------------------------------------------- */
-    unsigned short nRVER;
-    int nBytesRemaining = 0;
-    unsigned char *pachRVER =
-        reinterpret_cast<unsigned char *>(const_cast<char *>(
-            poKey->GetSubfieldData(poRVER_SFD, &nBytesRemaining, 0)));
-    if (!pachRVER)
-        return false;
-    CPLAssert(nBytesRemaining >= static_cast<int>(sizeof(nRVER)));
-    memcpy(&nRVER, pachRVER, sizeof(nRVER));
-    CPL_LSBPTR16(&nRVER);
-    nRVER += 1;
-    CPL_LSBPTR16(&nRVER);
-    memcpy(pachRVER, &nRVER, sizeof(nRVER));
+    poTarget->SetIntSubfield(pszKey, 0, "RVER", 0,
+                             poUpdate->GetIntSubfield(pszKey, 0, "RVER", 0));
 
     /* -------------------------------------------------------------------- */
     /*      Check for, and apply record record to spatial record pointer    */
@@ -2992,6 +2981,34 @@ bool S57Reader::ApplyRecordUpdate(DDFRecord *poTarget, DDFRecord *poUpdate)
                 poTarget->SetFieldRaw(poDstSG2D, i + nCCIX - 1, pachRawData,
                                       nCoordSize);
             }
+        }
+    }
+    /* -------------------------------------------------------------------- */
+    /*      Apply updates to a vector record that has no SGCC field         */
+    /* -------------------------------------------------------------------- */
+    else if (poTarget->FindField("VRID") && poUpdate->FindField("VRID"))
+    {
+        // See https://github.com/OSGeo/gdal/issues/5306
+        const DDFField *poSrcSG2D = poUpdate->FindField("SG2D");
+        if (poSrcSG2D)
+        {
+            DDFField *poDstSG2D = poTarget->FindField("SG2D");
+
+            /* Create target SG2D if not existing */
+            if (poDstSG2D == nullptr)
+            {
+                poTarget->AddField(
+                    poTarget->GetModule()->FindFieldDefn("SG2D"));
+                poDstSG2D = poTarget->FindField("SG2D");
+                if (poDstSG2D == nullptr)
+                {
+                    return false;
+                }
+            }
+
+            // Replace with source SG2D field
+            poTarget->SetFieldRaw(poDstSG2D, poSrcSG2D->GetData(),
+                                  poSrcSG2D->GetDataSize());
         }
     }
 

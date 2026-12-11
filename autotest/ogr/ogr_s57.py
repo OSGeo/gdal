@@ -434,3 +434,33 @@ def test_ogr_s57_issue_15420():
         for feat in lyr:
             cnt += 1
     assert cnt == 71
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/5306
+
+
+def test_ogr_s57_issue_5306_VRID_update_without_SGCC():
+
+    ds = ogr.Open("data/s57/fake_s57_straight_edge_update.000")
+    lyr = ds.GetLayerByName("COALNE")
+    f = lyr.GetNextFeature()
+    assert (
+        f.GetGeometryRef().ExportToWkt()
+        == "LINESTRING (1 50,1.03 50.02,1.07 50.02,1.1 50.0)"
+    )
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/5306
+
+
+def test_ogr_s57_issue_5306_VRID_update_with_SGCC():
+
+    ds = ogr.Open("data/s57/fake_s57_straight_edge_update_sgcc.000")
+    lyr = ds.GetLayerByName("COALNE")
+    f = lyr.GetNextFeature()
+    assert (
+        f.GetGeometryRef().ExportToWkt()
+        == "LINESTRING (1 50,1.03 50.02,1.07 50.02,1.1 50.0)"
+    )
