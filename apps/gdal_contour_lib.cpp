@@ -553,6 +553,16 @@ GDALContourAppOptionsGetParser(GDALContourOptions *psOptions,
     argParser->add_quiet_argument(
         psOptionsForBinary ? &(psOptionsForBinary->bQuiet) : nullptr);
 
+    argParser->add_output_format_argument(psOptions->osFormat);
+
+    argParser->add_creation_options_argument(psOptions->aosCreationOptions);
+
+    argParser->add_dataset_creation_options_argument(
+        psOptions->aosCreationOptions);
+
+    argParser->add_layer_creation_options_argument(
+        psOptions->aosLayerCreationOptions);
+
     if (psOptionsForBinary)
     {
         argParser->add_open_options_argument(
@@ -562,19 +572,9 @@ GDALContourAppOptionsGetParser(GDALContourOptions *psOptions,
             .store_into(psOptions->osSrcDataSource)
             .help("The source raster file.");
 
-        argParser->add_dataset_creation_options_argument(
-            psOptions->aosOpenOptions);
-
         argParser->add_argument("dst_filename")
             .store_into(psOptions->osDestDataSource)
             .help("The destination vector file.");
-
-        argParser->add_output_format_argument(psOptions->osFormat);
-
-        argParser->add_creation_options_argument(psOptions->aosCreationOptions);
-
-        argParser->add_layer_creation_options_argument(
-            psOptions->aosLayerCreationOptions);
     }
 
     return argParser;
