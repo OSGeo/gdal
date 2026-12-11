@@ -2420,3 +2420,33 @@ def test_ogr_libkml_read_simple_field_ID():
     f = lyr.GetNextFeature()
     assert f["id"] == "test.1"
     assert f["ID2"] == 32
+
+
+###############################################################################
+# Test updating existing datasource
+
+
+@pytest.mark.parametrize("filename", ["out_dir", "out.kml", "out.kmz"])
+def test_ogr_libkml_update(tmp_vsimem, filename):
+
+    ds = ogr.GetDriverByName("LIBKML").CreateDataSource(tmp_vsimem / filename)
+    lyr = ds.CreateLayer("test")
+    f = ogr.Feature(lyr.GetLayerDefn())
+    f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (1 2 0)"))
+    lyr.CreateFeature(f)
+    ds = None
+
+    ds = ogr.Open(tmp_vsimem / filename, update=True)
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (3 4 0)"))
+    lyr.SetFeature(f)
+    ds = None
+
+    assert gdal.VSIStatL(tmp_vsimem / (filename + ".bak")) is None
+    assert gdal.VSIStatL(tmp_vsimem / (filename + ".tmp")) is None
+
+    ds = ogr.Open(tmp_vsimem / filename)
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f.GetGeometryRef().ExportToWkt() == "POINT (3 4 0)"
