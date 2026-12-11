@@ -8990,7 +8990,9 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             l_fpL->CancelCreation();
             poDS.reset();
 
-            if (!bStreaming)
+            VSIStatBufL sStatBuf;
+            if (!bStreaming &&
+                VSIStatExL(pszFilename, &sStatBuf, VSI_STAT_EXISTS_FLAG) == 0)
             {
                 // Should really delete more carefully.
                 VSIUnlinkOrEmit(pszFilename, CE_Failure);
