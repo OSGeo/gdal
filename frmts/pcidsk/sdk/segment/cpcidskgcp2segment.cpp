@@ -64,6 +64,8 @@ void CPCIDSKGCP2Segment::Load()
         return;
     }
 
+    CheckSegmentSize();
+
     // Read the segment in. The first block has information about
     // the structure of the GCP segment (how many, the projection, etc.)
     pimpl_->seg_data.SetSize(static_cast<int>(data_size) - 1024);
