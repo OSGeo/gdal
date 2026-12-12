@@ -157,6 +157,11 @@ typedef struct
      * 2D decoding.
      */
     uint32_t *curruns;
+    /**
+     * @brief Leading entries of each run-array partition that two-dimensional
+     * decoding may have written since Fax3PreDecode() last cleared them.
+     */
+    uint32_t runsused;
 
     /** @brief Next Group3 row dimensionality. */
     Ttag tag;
@@ -175,7 +180,7 @@ typedef struct
 #define DecoderState(tif) ((Fax3CodecState *)Fax3State(tif))
 #define EncoderState(tif) ((Fax3CodecState *)Fax3State(tif))
 
-#define is2DEncoding(sp) (sp->b.groupoptions & GROUP3OPT_2DENCODING)
+#define is2DEncoding(sp) ((sp)->b.groupoptions & GROUP3OPT_2DENCODING)
 #define isAligned(p, t) ((((size_t)(p)) & (sizeof(t) - 1)) == 0)
 
 /*
@@ -188,18 +193,19 @@ typedef struct
  */
 #define DECLARE_STATE(tif, sp, mod)                                            \
     static const char module[] = mod;                                          \
+    /* NOLINTNEXTLINE(bugprone-macro-parentheses): sp is the declared name */  \
     Fax3CodecState *sp = DecoderState(tif);                                    \
-    int a0;                                   /* reference element */          \
-    int lastx = (int)sp->b.rowpixels;         /* last element in row */        \
-    uint32_t BitAcc;                          /* bit accumulator */            \
-    int BitsAvail;                            /* # valid bits in BitAcc */     \
-    int RunLength;                            /* length of current run */      \
-    unsigned char *cp;                        /* next byte of input data */    \
-    unsigned char *ep;                        /* end of input data */          \
-    uint32_t *pa;                             /* place to stuff next run */    \
-    uint32_t *thisrun;                        /* current row's run array */    \
-    int EOLcnt;                               /* # EOL codes recognized */     \
-    const unsigned char *bitmap = sp->bitmap; /* input data bit reverser */    \
+    int a0;                                     /* reference element */        \
+    int lastx = (int)(sp)->b.rowpixels;         /* last element in row */      \
+    uint32_t BitAcc;                            /* bit accumulator */          \
+    int BitsAvail;                              /* # valid bits in BitAcc */   \
+    int RunLength;                              /* length of current run */    \
+    unsigned char *cp;                          /* next byte of input data */  \
+    unsigned char *ep;                          /* end of input data */        \
+    uint32_t *pa;                               /* place to stuff next run */  \
+    uint32_t *thisrun;                          /* current row's run array */  \
+    int EOLcnt;                                 /* # EOL codes recognized */   \
+    const unsigned char *bitmap = (sp)->bitmap; /* input data bit reverser */  \
     const TIFFFaxTabEnt *TabEnt
 
 #define DECLARE_STATE_2D(tif, sp, mod)                                         \
@@ -213,11 +219,11 @@ typedef struct
 #define CACHE_STATE(tif, sp)                                                   \
     do                                                                         \
     {                                                                          \
-        BitAcc = sp->data;                                                     \
-        BitsAvail = sp->bit;                                                   \
-        EOLcnt = sp->EOLcnt;                                                   \
-        cp = (unsigned char *)tif->tif_rawcp;                                  \
-        ep = cp + tif->tif_rawcc;                                              \
+        BitAcc = (sp)->data;                                                   \
+        BitsAvail = (sp)->bit;                                                 \
+        EOLcnt = (sp)->EOLcnt;                                                 \
+        cp = (unsigned char *)(tif)->tif_rawcp;                                \
+        ep = cp + (tif)->tif_rawcc;                                            \
     } while (0)
 /*
  * Save state possibly changed during decoding.
@@ -225,11 +231,25 @@ typedef struct
 #define UNCACHE_STATE(tif, sp)                                                 \
     do                                                                         \
     {                                                                          \
-        sp->bit = BitsAvail;                                                   \
-        sp->data = BitAcc;                                                     \
-        sp->EOLcnt = EOLcnt;                                                   \
-        tif->tif_rawcc -= (tmsize_t)((uint8_t *)cp - tif->tif_rawcp);          \
-        tif->tif_rawcp = (uint8_t *)cp;                                        \
+        (sp)->bit = BitsAvail;                                                 \
+        (sp)->data = BitAcc;                                                   \
+        (sp)->EOLcnt = EOLcnt;                                                 \
+        (tif)->tif_rawcc -= (tmsize_t)((uint8_t *)cp - (tif)->tif_rawcp);      \
+        (tif)->tif_rawcp = (uint8_t *)cp;                                      \
+    } while (0)
+
+/*
+ * Record how many leading entries of the current run array the row being
+ * decoded may have written, so that Fax3PreDecode() can clear them.
+ */
+#define NOTE_RUNS_USED(sp)                                                     \
+    do                                                                         \
+    {                                                                          \
+        uint32_t used_ = (uint32_t)(pa - thisrun) + 1;                         \
+        if (used_ > (sp)->nruns)                                               \
+            used_ = (sp)->nruns;                                               \
+        if (used_ > (sp)->runsused)                                            \
+            (sp)->runsused = used_;                                            \
     } while (0)
 
 /*
@@ -242,9 +262,13 @@ typedef struct
  * Requires allocated runs and valid positive row geometry. Clears the bit
  * accumulator, EOL count and recovery counters, selects a borrowed
  * bit-reversal table from the current FillOrder and sets the line index to
- * zero. Repoints curruns to the start of runs without clearing it; when a
- * reference partition exists, re-anchors refruns at runs + nruns (undoing
- * any earlier swap) and initialises it to one all-white run. No
+ * zero. Repoints curruns to the start of runs. When a reference partition
+ * exists, clears the leading runsused entries of both partitions that an
+ * earlier two-dimensional decode may have written, re-anchors refruns at
+ * runs + nruns (undoing any earlier swap) and initialises it to one
+ * all-white run. A corrupt strile can make the two-dimensional decoders
+ * read reference runs that its own rows did not write, so this clearing
+ * makes the result independent of earlier decodes on the handle. No
  * allocation, client I/O, diagnostics or caller ownership transfer.
  *
  * @param[in,out] tif Non-NULL live fax handle with matching geometry/state;
@@ -275,9 +299,26 @@ static int Fax3PreDecode(TIFF *tif, uint16_t s)
         TIFFGetBitRevTable(tif->tif_dir.td_fillorder != FILLORDER_LSB2MSB);
     sp->curruns = sp->runs;
     if (sp->refruns)
-    { /* init reference line to white */
+    {
+        /*
+         * With corrupt data the 2-D decoders can step past the end of the
+         * reference runs written for the current strile and read entries
+         * left by an earlier decode on this handle.  Clear the entries
+         * that may have been written, so that those reads see the zeros a
+         * freshly set up handle has (#981).  Only the used part is cleared:
+         * clearing whole arrays would cost far more than decoding a short
+         * strip of a wide image.
+         */
+        if (sp->runsused > 0)
+        {
+            memset(sp->runs, 0, (size_t)sp->runsused * sizeof(uint32_t));
+            memset(sp->runs + sp->nruns, 0,
+                   (size_t)sp->runsused * sizeof(uint32_t));
+            sp->runsused = 0;
+        }
+        /* init reference line to white */
         sp->refruns = sp->runs + sp->nruns;
-        sp->refruns[0] = (uint32_t)sp->b.rowpixels;
+        sp->refruns[0] = sp->b.rowpixels;
         sp->refruns[1] = 0;
     }
     sp->line = 0;
@@ -501,10 +542,9 @@ static int CheckReachedCounters(TIFF *tif, const char *module,
  * @ingroup libtiff_private_fax
  *
  * Keeps a truncated or damaged strip from handing back whatever the
- * caller's memory happened to contain. Does nothing without a caller buffer:
- * when a custom fill callback is used instead (see TIFFReadEncodedStrip()),
- * buf is a bogus pointer that the decode loop has advanced past NULL, so
- * the decoder records whether a buffer was supplied before it starts.
+ * caller's memory happened to contain. Does nothing without a caller buffer,
+ * which is allowed when a custom fill callback is used instead (see
+ * TIFFReadEncodedStrip()).
  *
  * @param[in] has_buf Nonzero if the caller supplied an output buffer.
  * @param[out] buf Current output position; ignored when @p has_buf is zero.
@@ -553,8 +593,8 @@ static int Fax3Decode1D(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE(tif, sp, "Fax3Decode1D");
     (void)s;
-    /* buf is advanced as rows are decoded, so whether the caller supplied a
-     * buffer at all has to be remembered here. */
+    /* A custom fill callback may be used without a caller buffer (see
+     * TIFFReadEncodedStrip()); buf is then NULL and must not be advanced. */
     const int has_buf = (buf != NULL);
     if (occ % sp->b.rowbytes)
     {
@@ -583,7 +623,10 @@ RETRY_WITHOUT_EOL_1D:
         SYNC_EOL(EOF1D, RETRY_WITHOUT_EOL_1D);
         EXPAND1D(EOF1Da);
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
-        buf += sp->b.rowbytes;
+        if (has_buf)
+        {
+            buf += sp->b.rowbytes;
+        }
         occ -= sp->b.rowbytes;
         sp->line++;
         continue;
@@ -604,12 +647,13 @@ RUN_OVERFLOW: /* run array overflow, reported by the decoder macros */
 }
 
 #define SWAP(t, a, b)                                                          \
+    do                                                                         \
     {                                                                          \
         t x;                                                                   \
         x = (a);                                                               \
         (a) = (b);                                                             \
         (b) = x;                                                               \
-    }
+    } while (0)
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
@@ -648,8 +692,8 @@ static int Fax3Decode2D(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
     DECLARE_STATE_2D(tif, sp, "Fax3Decode2D");
     int is1D; /* current line is 1d/2d-encoded */
     (void)s;
-    /* buf is advanced as rows are decoded, so whether the caller supplied a
-     * buffer at all has to be remembered here. */
+    /* A custom fill callback may be used without a caller buffer (see
+     * TIFFReadEncodedStrip()); buf is then NULL and must not be advanced. */
     const int has_buf = (buf != NULL);
     if (occ % sp->b.rowbytes)
     {
@@ -674,6 +718,9 @@ RETRY_WITHOUT_EOL_2D:
                BitsAvail, EOLcnt);
 #endif
         SYNC_EOL(EOF2D, RETRY_WITHOUT_EOL_2D);
+        /* sp->bit is always within 0..32; the analyser loses this when
+         * the state is reloaded after retrying without EOL. */
+        /* NOLINTNEXTLINE(clang-analyzer-core.BitwiseShift) */
         NeedBits8(1, EOF2D);
         is1D = GetBits(1); /* 1D/2D-encoding tag bit */
         ClrBits(1);
@@ -692,19 +739,24 @@ RETRY_WITHOUT_EOL_2D:
         {
             EXPAND2D(EOF2Da);
         }
+        NOTE_RUNS_USED(sp);
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         if (pa < thisrun + sp->nruns)
         {
             SETVALUE(0); /* imaginary change for reference */
         }
         SWAP(uint32_t *, sp->curruns, sp->refruns);
-        buf += sp->b.rowbytes;
+        if (has_buf)
+        {
+            buf += sp->b.rowbytes;
+        }
         occ -= sp->b.rowbytes;
         sp->line++;
         continue;
     EOF2D: /* premature EOF */
         CLEANUP_RUNS();
     EOF2Da: /* premature EOF */
+        NOTE_RUNS_USED(sp);
         Fax3ClearUnwritten(has_buf, buf, occ);
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         UNCACHE_STATE(tif, sp);
@@ -713,6 +765,7 @@ RETRY_WITHOUT_EOL_2D:
     UNCACHE_STATE(tif, sp);
     return (1);
 RUN_OVERFLOW: /* run array overflow, reported by the decoder macros */
+    NOTE_RUNS_USED(sp);
     Fax3ClearUnwritten(has_buf, buf, occ);
     UNCACHE_STATE(tif, sp);
     return (-1);
@@ -720,18 +773,24 @@ RUN_OVERFLOW: /* run array overflow, reported by the decoder macros */
 #undef SWAP
 
 #define FILL(n, cp)                                                            \
-    for (int32_t ifill = 0; ifill < (n); ++ifill)                              \
+    do                                                                         \
     {                                                                          \
-        (cp)[ifill] = 0xff;                                                    \
-    }                                                                          \
-    (cp) += (n);
+        for (int32_t ifill = 0; ifill < (n); ++ifill)                          \
+        {                                                                      \
+            (cp)[ifill] = 0xff;                                                \
+        }                                                                      \
+        (cp) += (n);                                                           \
+    } while (0)
 
 #define ZERO(n, cp)                                                            \
-    for (int32_t izero = 0; izero < (n); ++izero)                              \
+    do                                                                         \
     {                                                                          \
-        (cp)[izero] = 0;                                                       \
-    }                                                                          \
-    (cp) += (n);
+        for (int32_t izero = 0; izero < (n); ++izero)                          \
+        {                                                                      \
+            (cp)[izero] = 0;                                                   \
+        }                                                                      \
+        (cp) += (n);                                                           \
+    } while (0)
 
 /*
  * Bit-fill a row according to the white/black
@@ -763,7 +822,7 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
         run = runs[0];
         if (x + run > lastx || run > lastx)
         {
-            run = runs[0] = (uint32_t)(lastx - x);
+            run = runs[0] = (lastx - x);
         }
         if (run)
         {
@@ -776,7 +835,8 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                     *cp++ &= (unsigned char)(0xff << (8 - bx));
                     run -= 8 - bx;
                 }
-                if ((n = (int32_t)(run >> 3)) != 0)
+                n = (int32_t)(run >> 3);
+                if (n != 0)
                 { /* multiple bytes to fill */
                     if (((size_t)n / sizeof(int64_t)) > 1)
                     {
@@ -787,7 +847,7 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                         {
                             *cp++ = 0x00;
                         }
-                        lp = (int64_t *)cp;
+                        lp = TIFF_ALIGNED_CAST(int64_t *, cp);
                         nw = (int32_t)((size_t)n / sizeof(int64_t));
                         n -= (int32_t)((size_t)nw * sizeof(int64_t));
                         do
@@ -826,7 +886,8 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                     *cp++ |= (unsigned char)(0xff >> bx);
                     run -= 8 - bx;
                 }
-                if ((n = (int32_t)(run >> 3)) != 0)
+                n = (int32_t)(run >> 3);
+                if (n != 0)
                 { /* multiple bytes to fill */
                     if (((size_t)n / sizeof(int64_t)) > 1)
                     {
@@ -837,7 +898,7 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
                         {
                             *cp++ = 0xff;
                         }
-                        lp = (int64_t *)cp;
+                        lp = TIFF_ALIGNED_CAST(int64_t *, cp);
                         nw = (int32_t)((size_t)n / sizeof(int64_t));
                         n -= (int32_t)((size_t)nw * sizeof(int64_t));
                         do
@@ -1005,6 +1066,7 @@ static int Fax3SetupState(TIFF *tif)
         return (0);
     }
     memset(dsp->runs, 0, totalRuns * sizeof(uint32_t));
+    dsp->runsused = 0;
     dsp->curruns = dsp->runs;
     if (needsRefLine)
     {
@@ -1055,6 +1117,7 @@ static int Fax3SetupState(TIFF *tif)
  */
 
 #define Fax3FlushBits(tif, sp)                                                 \
+    do                                                                         \
     {                                                                          \
         if ((tif)->tif_rawcc >= (tif)->tif_rawdatasize)                        \
         {                                                                      \
@@ -1064,8 +1127,9 @@ static int Fax3SetupState(TIFF *tif)
         *(tif)->tif_rawcp++ = (uint8_t)(sp)->data;                             \
         (tif)->tif_rawcc++;                                                    \
         (sp)->data = 0, (sp)->bit = 8;                                         \
-    }
+    } while (0)
 #define _FlushBits(tif)                                                        \
+    do                                                                         \
     {                                                                          \
         if ((tif)->tif_rawcc >= (tif)->tif_rawdatasize)                        \
         {                                                                      \
@@ -1075,7 +1139,7 @@ static int Fax3SetupState(TIFF *tif)
         *(tif)->tif_rawcp++ = (uint8_t)data;                                   \
         (tif)->tif_rawcc++;                                                    \
         data = 0, bit = 8;                                                     \
-    }
+    } while (0)
 /**
  * @brief Mask the requested low bit count for encoder code packing.
  * @ingroup libtiff_private_fax
@@ -1085,20 +1149,25 @@ static int Fax3SetupState(TIFF *tif)
 static const int _msbmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f,
                                 0x1f, 0x3f, 0x7f, 0xff};
 #define _PutBits(tif, bits, length)                                            \
+    do                                                                         \
     {                                                                          \
-        while (length > bit)                                                   \
+        while ((length) > bit)                                                 \
         {                                                                      \
-            data |= (int)((unsigned int)bits >> (length - bit));               \
-            length -= bit;                                                     \
+            data |= (int)((unsigned int)(bits) >> ((length) - bit));           \
+            (length) -= bit;                                                   \
             _FlushBits(tif);                                                   \
         }                                                                      \
-        assert(length < 9);                                                    \
-        data |= (int)(((unsigned int)bits & (unsigned int)_msbmask[length])    \
-                      << (unsigned int)(bit - length));                        \
-        bit -= length;                                                         \
+        if ((length) > 8) /* bit is at most 8 */                               \
+        {                                                                      \
+            TIFFErrorExtR(tif, "_PutBits", "Invalid code length");             \
+            return 0;                                                          \
+        }                                                                      \
+        data |= (int)(((unsigned int)(bits) & (unsigned int)_msbmask[length])  \
+                      << (unsigned int)(bit - (length)));                      \
+        bit -= (length);                                                       \
         if (bit == 0)                                                          \
             _FlushBits(tif);                                                   \
-    }
+    } while (0)
 
 /*
  * Write a variable-length bit-value to
@@ -1196,7 +1265,8 @@ static int Fax3PutBits(TIFF *tif, unsigned int bits, unsigned int length)
  * limits.
  * @param[in] tab Borrowed immutable complete white/black Huffman code
  * table.
- * @return One after codes buffered, zero on flush failure.
+ * @return One after codes buffered, zero on flush failure or a negative
+ * span.
  */
 static int putspan(TIFF *tif, int32_t span, const tableentry *tab)
 {
@@ -1227,6 +1297,15 @@ static int putspan(TIFF *tif, int32_t span, const tableentry *tab)
 #endif
         _PutBits(tif, code, length);
         span -= te->runlen;
+    }
+    /* The row encoders compute each span as the difference of two
+     * increasing changing-element positions, so it is never negative, and
+     * the makeup codes leave less than 64; check this rather than index
+     * outside the code table. */
+    if (span < 0 || span >= 64)
+    {
+        TIFFErrorExtR(tif, "putspan", "Invalid run length %" PRId32, span);
+        return 0;
     }
     code = tab[span].code;
     length = tab[span].length;
@@ -1443,7 +1522,8 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
     /*
      * Check partial byte on lhs.
      */
-    if (bits > 0 && (n = (bs & 7)) != 0)
+    n = bs & 7;
+    if (bits > 0 && n != 0)
     {
         span = zeroruns[(*bp << n) & 0xff];
         if (span > 8 - n) /* table value too generous */
@@ -1481,7 +1561,7 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
             bits -= 8;
             bp++;
         }
-        lp = (int64_t *)bp;
+        lp = TIFF_ALIGNED_CAST(int64_t *, bp);
         while ((bits >= (int32_t)(size_t)(8 * sizeof(int64_t))) && (0 == *lp))
         {
             span += (int32_t)(size_t)(8 * sizeof(int64_t));
@@ -1537,7 +1617,8 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
     /*
      * Check partial byte on lhs.
      */
-    if (bits > 0 && (n = (bs & 7)) != 0)
+    n = bs & 7;
+    if (bits > 0 && n != 0)
     {
         span = oneruns[(*bp << n) & 0xff];
         if (span > 8 - n) /* table value too generous */
@@ -1575,7 +1656,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
             bits -= 8;
             bp++;
         }
-        lp = (int64_t *)bp;
+        lp = TIFF_ALIGNED_CAST(int64_t *, bp);
         while ((bits >= (int32_t)(size_t)(8 * sizeof(int64_t))) &&
                (~((uint64_t)0) == (uint64_t)*lp))
         {
@@ -1616,13 +1697,13 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * exists.
  */
 #define finddiff(_cp, _bs, _be, _color)                                        \
-    (_bs + (_color ? find1span(_cp, _bs, _be) : find0span(_cp, _bs, _be)))
+    ((_bs) + ((_color) ? find1span(_cp, _bs, _be) : find0span(_cp, _bs, _be)))
 /*
  * Like finddiff, but also check the starting bit
  * against the end in case start > end.
  */
 #define finddiff2(_cp, _bs, _be, _color)                                       \
-    (_bs < _be ? finddiff(_cp, _bs, _be, _color) : _be)
+    ((_bs) < (_be) ? finddiff(_cp, _bs, _be, _color) : (_be))
 
 /*
  * 1d-encode a row of pixels.  The encoding is
@@ -1868,12 +1949,9 @@ static int Fax3Encode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     }
     while (cc > 0)
     {
-        if ((sp->b.mode & FAXMODE_NOEOL) == 0)
+        if ((sp->b.mode & FAXMODE_NOEOL) == 0 && !Fax3PutEOL(tif))
         {
-            if (!Fax3PutEOL(tif))
-            {
-                return 0;
-            }
+            return 0;
         }
         if (is2DEncoding(sp))
         {
@@ -2138,7 +2216,8 @@ static int Fax3VSetField(TIFF *tif, uint32_t tag, va_list ap)
             return (*sp->vsetparent)(tif, tag, ap);
     }
 
-    if ((fip = TIFFFieldWithTag(tif, tag)) != NULL)
+    fip = TIFFFieldWithTag(tif, tag);
+    if (fip != NULL)
     {
         TIFFSetFieldBit(tif, fip->field_bit);
     }
@@ -2348,7 +2427,7 @@ static int InitCCITTFax3(TIFF *tif)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(Fax3CodecState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(Fax3CodecState));
 
     if (tif->tif_data == NULL)
     {
@@ -2433,12 +2512,13 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
  */
 
 #define SWAP(t, a, b)                                                          \
+    do                                                                         \
     {                                                                          \
         t x;                                                                   \
         x = (a);                                                               \
         (a) = (b);                                                             \
         (b) = x;                                                               \
-    }
+    } while (0)
 /*
  * Decode the requested amount of G4-encoded data.
  */
@@ -2455,9 +2535,10 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
  * strile. Updates run/reference arrays, line/bit state and raw cursors;
  * failure can leave a partially filled current row and earlier output. The
  * "Buffer overrun detected" failure returns without committing the cached
- * bit and raw cursor state. Group4 can return success at early
- * termination after at least one completed row, tolerating badly terminated
- * striles; not all requested rows are thereby proved filled. No direct
+ * bit and raw cursor state. Decoding stops once every requested row is
+ * decoded, without reading further, so a strile that lacks its EOFB code
+ * still decodes successfully. Premature end of data or an early EOL/EOFB
+ * code, with requested rows not yet decoded, is a failure. No direct
  * allocation/client I/O or ownership transfer; a custom filler has its own
  * effects. Negative error status is not a Boolean success result.
  *
@@ -2465,8 +2546,7 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
  * first zeroes the remaining output from the current row onwards, so rows
  * that are not decoded never expose stale memory; a partial current row may
  * then be filled on top. With a NULL buffer (custom fill callback) nothing
- * is cleared. Accepted early termination clears the remaining rows the
- * same way.
+ * is cleared.
  *
  * @param[in,out] tif Non-NULL live fax handle with matching geometry/state;
  * serialise operations.
@@ -2474,15 +2554,15 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
  * with a compatible custom fill callback.
  * @param[in] occ Nonnegative complete-row decoded extent.
  * @param[in] s Unused sample-plane compatibility argument.
- * @return One on normal completion or accepted early Group4 termination,
- * minus one on detected extent/counter/decoding failure.
+ * @return One when every requested row was decoded, minus one on
+ * detected extent/counter/decoding failure or early termination.
  */
 static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE_2D(tif, sp, "Fax4Decode");
     (void)s;
-    /* buf is advanced as rows are decoded, so whether the caller supplied a
-     * buffer at all has to be remembered here. */
+    /* A custom fill callback may be used without a caller buffer (see
+     * TIFFReadEncodedStrip()); buf is then NULL and must not be advanced. */
     const int has_buf = (buf != NULL);
     if (occ % sp->b.rowbytes)
     {
@@ -2496,7 +2576,6 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         return (-1);
     }
     CACHE_STATE(tif, sp);
-    int start = sp->line;
     while (occ > 0)
     {
         a0 = 0;
@@ -2510,6 +2589,7 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         fflush(stdout);
 #endif
         EXPAND2D(EOFG4);
+        NOTE_RUNS_USED(sp);
         if (EOLcnt)
         {
             goto EOFG4;
@@ -2526,7 +2606,10 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         SETVALUE(0); /* imaginary change for reference */
         SWAP(uint32_t *, sp->curruns, sp->refruns);
-        buf += sp->b.rowbytes;
+        if (has_buf)
+        {
+            buf += sp->b.rowbytes;
+        }
         occ -= sp->b.rowbytes;
         sp->line++;
         continue;
@@ -2540,6 +2623,7 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         }
 #endif
         ClrBits(13);
+        NOTE_RUNS_USED(sp);
         if (((lastx + 7) >> 3) > (int)occ) /* check for buffer overrun */
         {
             Fax3ClearUnwritten(has_buf, buf, occ);
@@ -2549,18 +2633,21 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                           occ, lastx);
             return -1;
         }
-        /* This path may return 1, so the caller is not told that the
-         * remaining rows were never decoded. */
+        /*
+         * The data ended, or an EOL/EOFB code was found, before every
+         * requested row was decoded.  A strile that only lacks its EOFB
+         * code never gets here: the loop ends once the last requested row
+         * is decoded.  Report the missing rows as a failure (#1012).
+         */
         Fax3ClearUnwritten(has_buf, buf, occ);
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         UNCACHE_STATE(tif, sp);
-        return (sp->line != start
-                    ? 1
-                    : -1); /* don't error on badly-terminated strips */
+        return (-1);
     }
     UNCACHE_STATE(tif, sp);
     return (1);
 RUN_OVERFLOW: /* run array overflow, reported by the decoder macros */
+    NOTE_RUNS_USED(sp);
     Fax3ClearUnwritten(has_buf, buf, occ);
     UNCACHE_STATE(tif, sp);
     return (-1);
@@ -2711,8 +2798,11 @@ int TIFFInitCCITTFax4(TIFF *tif, int scheme)
  * cached codes through state macros and invokes the installed fill callback
  * synchronously; NULL buf is valid only for a custom callback that
  * explicitly supports it. Can recover bad row lengths with diagnostics and
- * counter limits. After each row, discards the remaining bits up to the next
- * byte (FAXMODE_BYTEALIGN) or 16-bit word (FAXMODE_WORDALIGN) boundary.
+ * counter limits. A bad code word fails the decode after the current row,
+ * since without EOL codes the decoder cannot resynchronise. After each row,
+ * discards the remaining bits up to the next byte (FAXMODE_BYTEALIGN) or
+ * 16-bit word (FAXMODE_WORDALIGN) boundary of the input, counting the bits
+ * already loaded into the accumulator.
  * Updates the current run array, line/bit state and raw cursors; failure
  * can leave a partially filled current row and earlier output. No direct
  * allocation/client I/O or ownership transfer; a custom filler has its own
@@ -2737,9 +2827,10 @@ static int Fax3DecodeRLE(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE(tif, sp, "Fax3DecodeRLE");
     int mode = sp->b.mode;
+    int unexpectedBefore; /* bad code word count at the start of the row */
     (void)s;
-    /* buf is advanced as rows are decoded, so whether the caller supplied a
-     * buffer at all has to be remembered here. */
+    /* A custom fill callback may be used without a caller buffer (see
+     * TIFFReadEncodedStrip()); buf is then NULL and must not be advanced. */
     const int has_buf = (buf != NULL);
     if (occ % sp->b.rowbytes)
     {
@@ -2764,7 +2855,17 @@ static int Fax3DecodeRLE(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         printf("-------------------- %" PRIu32 "\n", tif->tif_dir.td_row);
         fflush(stdout);
 #endif
+        unexpectedBefore = sp->unexpectedReachedCount;
         EXPAND1D(EOFRLE);
+        if (sp->unexpectedReachedCount != unexpectedBefore)
+        {
+            /*
+             * A bad code word.  Without EOL codes there is no way to
+             * resynchronise, so the rest of the strile cannot be decoded
+             * reliably: fail, as for premature EOF.
+             */
+            goto EOFRLE;
+        }
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         /*
          * Cleanup at the end of the row.
@@ -2776,18 +2877,35 @@ static int Fax3DecodeRLE(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         }
         else if (mode & FAXMODE_WORDALIGN)
         {
-            int n = BitsAvail - (BitsAvail & ~15);
-            ClrBits(n);
-            if (BitsAvail == 0 && !isAligned(cp, uint16_t))
+            /*
+             * The read position is BitsAvail bits before cp.  Discard the
+             * bits up to the next 16-bit boundary of the input.  The
+             * accumulator can already hold bytes of the next row, so when
+             * cp is odd that boundary may lie before cp (#989).
+             */
+            int n = (BitsAvail - (isAligned(cp, uint16_t) ? 0 : 8)) & 15;
+            if (n > BitsAvail)
             {
-                cp++;
+                /* The boundary is the one after cp: skip one more byte. */
+                ClrBits(BitsAvail);
+                if (cp < ep)
+                {
+                    cp++;
+                }
+            }
+            else
+            {
+                ClrBits(n);
             }
         }
-        buf += sp->b.rowbytes;
+        if (has_buf)
+        {
+            buf += sp->b.rowbytes;
+        }
         occ -= sp->b.rowbytes;
         sp->line++;
         continue;
-    EOFRLE: /* premature EOF */
+    EOFRLE: /* premature EOF or bad code word */
         Fax3ClearUnwritten(has_buf, buf, occ);
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
         UNCACHE_STATE(tif, sp);
@@ -3005,6 +3123,20 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  */
 
 /**
+ * @def NOTE_RUNS_USED(sp)
+ * @brief Record the run-array entries the current row may have written.
+ * @ingroup libtiff_private_fax
+ *
+ * Raises sp->runsused to pa - thisrun plus one, capped at sp->nruns. The
+ * extra entry covers the zero that the fill routine or the imaginary
+ * reference change can append after the row's runs. Used by the
+ * two-dimensional decoders after each row and on each exit path, so that
+ * Fax3PreDecode() clears every entry a decode may have written.
+ *
+ * @param[in,out] sp Decoder state.
+ */
+
+/**
  * @def unexpected(table, a0)
  * @brief Diagnose a bad code and increment its recovery counter.
  * @ingroup libtiff_private_fax
@@ -3068,8 +3200,8 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * @ingroup libtiff_private_fax
  *
  * Exchanges the lvalues @p a and @p b through a temporary of type @p t.
- * Expands to a braced block, not a do/while statement. Defined separately
- * for Fax3Decode2D() and Fax4Decode() and undefined after each.
+ * Expands to a single do { } while (0) statement. Defined separately for
+ * Fax3Decode2D() and Fax4Decode() and undefined after each.
  *
  * @param[in] t Type of @p a and @p b.
  * @param[in,out] a First lvalue.
@@ -3082,8 +3214,7 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * @ingroup libtiff_private_fax
  *
  * Writes @p n bytes of 0xff at @p cp, then advances @p cp by @p n. Expands
- * to two statements without a do/while wrapper, so it must be braced when
- * used as the body of a conditional.
+ * to a single do { } while (0) statement.
  *
  * @param[in] n Number of bytes to set.
  * @param[in,out] cp Output byte pointer.
@@ -3095,8 +3226,7 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * @ingroup libtiff_private_fax
  *
  * Writes @p n zero bytes at @p cp, then advances @p cp by @p n. Expands to
- * two statements without a do/while wrapper, so it must be braced when used
- * as the body of a conditional.
+ * a single do { } while (0) statement.
  *
  * @param[in] n Number of bytes to clear.
  * @param[in,out] cp Output byte pointer.
@@ -3111,7 +3241,7 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * TIFFFlushData1() and executes return 0 from the enclosing function if it
  * fails. Then appends the low byte of sp->data at tif_rawcp, advances
  * tif_rawcp and tif_rawcc, and sets sp->data to 0 and sp->bit to 8.
- * Expands to a braced block, not a do/while statement. Both operands are
+ * Expands to a single do { } while (0) statement. Both operands are
  * evaluated several times.
  *
  * @param[in,out] tif Encoding handle whose raw buffer is written.
@@ -3126,7 +3256,8 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * Same as Fax3FlushBits() but uses the enclosing function's locals data and
  * bit instead of sp->data and sp->bit: appends the low byte of data to the
  * raw buffer and sets data to 0 and bit to 8. Executes return 0 from the
- * enclosing function if TIFFFlushData1() fails. Expands to a braced block.
+ * enclosing function if TIFFFlushData1() fails. Expands to a single
+ * do { } while (0) statement.
  *
  * @param[in,out] tif Encoding handle whose raw buffer is written.
  */
@@ -3140,10 +3271,12 @@ int TIFFInitCCITTRLEW(TIFF *tif, int scheme)
  * enclosing function's locals data and bit, writing each completed byte
  * with _FlushBits(). @p bits must have no set bits above @p length. Updates
  * data and bit, and decrements @p length while splitting the code, so
- * @p length must be a modifiable lvalue; the final partial byte asserts
- * @p length < 9. If a flush fails, the enclosing function returns 0 before
- * it copies data and bit back to sp->data and sp->bit, while bytes already
- * flushed stay in the raw buffer. Expands to a braced block; @p bits and
+ * @p length must be a modifiable lvalue. If the length left for the final
+ * partial byte exceeds 8 (which a valid bit state cannot give), it reports
+ * an error and the enclosing function returns 0, as it does if a flush
+ * fails; either way, it returns before it copies data and bit back to
+ * sp->data and sp->bit, while bytes already flushed stay in the raw
+ * buffer. Expands to a single do { } while (0) statement; @p bits and
  * @p length are evaluated several times.
  *
  * @param[in,out] tif Encoding handle whose raw buffer is written.

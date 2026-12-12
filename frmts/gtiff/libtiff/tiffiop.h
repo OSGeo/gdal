@@ -235,8 +235,15 @@ typedef int (*TIFFPreMethod)(TIFF *tif, uint16_t sample);
  * installed method role.
  * @param[in] size Nonnegative valid byte extent.
  * @param[in] sample Selected sample plane.
- * @return One on success, zero on failure; negative values are not
- * uniformly rejected by all dispatchers.
+ * Encoder return contract: an encode method (tif_encoderow,
+ * tif_encodestrip, tif_encodetile) returns 1 on success and 0 on failure,
+ * after reporting the failure through TIFFErrorExtR(). Built-in encoders
+ * never return a negative value. For compatibility with externally
+ * registered codecs, TIFFWriteScanline(), TIFFWriteEncodedStrip() and
+ * TIFFWriteEncodedTile() treat any value less than or equal to zero as
+ * failure; new code must not rely on this and should return 0.
+ *
+ * @return One on success, zero on failure.
  */
 typedef int (*TIFFCodeMethod)(TIFF *tif, uint8_t *buf, tmsize_t size,
                               uint16_t sample);
@@ -391,7 +398,7 @@ struct tiff
      * @brief Current filename pointer; may refer to inline or client-supplied
      * storage.
      */
-    char *tif_name;
+    const char *tif_name;
     /**
      * @brief File-descriptor metadata; client I/O still uses tif_clientdata.
      */
@@ -671,8 +678,13 @@ struct tiff
     /**
      * @brief Codec-private storage; allocation and cleanup follow the selected
      * codec.
+     *
+     * Holds the codec's state structure, allocated with _TIFFmallocExt() or
+     * _TIFFcallocExt() and so aligned for any type. Declared @c void * so
+     * that codecs can convert it to their state type without a cast that
+     * increases the required alignment.
      */
-    uint8_t *tif_data;
+    void *tif_data;
     /* input/output buffering */
     /**
      * @brief Raw buffer; ownership/mapping follow TIFF_MYBUFFER and
@@ -700,7 +712,7 @@ struct tiff
      * tif_unmapproc by TIFFCleanup() only while TIFF_MAPPED is set, so clearing
      * that flag (as TIFFInitJBIG() does) leaves the view unreleased.
      */
-    uint8_t *tif_base;
+    uint8_t *tif_base TIFF_COUNTED_BY_OR_NULL(tif_size);
     /** @brief Mapped-file region length in bytes. */
     tmsize_t tif_size;
     /** @brief Client callback providing a mapped-file view. */
@@ -730,7 +742,7 @@ struct tiff
      * @brief Owned sorted array of field pointers; descriptors have mixed
      * ownership.
      */
-    TIFFField **tif_fields;
+    const TIFFField **tif_fields TIFF_COUNTED_BY_OR_NULL(tif_nfields);
     /** @brief Number of entries in tif_fields. */
     size_t tif_nfields;
     /**
@@ -748,7 +760,7 @@ struct tiff
     /* Backward compatibility stuff. We need these two fields for
      * setting up an old tag extension scheme. */
     /** @brief Owned array of legacy field-registration batches. */
-    TIFFFieldArray *tif_fieldscompat;
+    TIFFFieldArray *tif_fieldscompat TIFF_COUNTED_BY_OR_NULL(tif_nfieldscompat);
     /** @brief Number of entries in tif_fieldscompat. */
     size_t tif_nfieldscompat;
     /* Error handler support */
@@ -818,7 +830,7 @@ struct TIFFOpenOptions
  * @param[in] t Unsigned tag identifier; pass a simple value expression.
  * @return Nonzero for identifiers above 65535; zero otherwise.
  */
-#define isPseudoTag(t) (t > 0xffff) /* is tag value normal or pseudo */
+#define isPseudoTag(t) ((t) > 0xffff) /* is tag value normal or pseudo */
 
 /**
  * @brief Test whether a handle uses tiled storage.
@@ -1054,7 +1066,7 @@ struct TIFFOpenOptions
  * guard rejects it.
  */
 #define TIFFhowmany_32(x, y)                                                   \
-    (((uint32_t)x < (0xffffffff - (uint32_t)(y - 1)))                          \
+    (((uint32_t)(x) < (0xffffffff - (uint32_t)((y) - 1)))                      \
          ? ((((uint32_t)(x)) + (((uint32_t)(y)) - 1)) / ((uint32_t)(y)))       \
          : 0U)
 /* Variant of TIFFhowmany_32() that doesn't return 0 if x close to MAXUINT. */
@@ -1166,38 +1178,6 @@ struct TIFFOpenOptions
          ? (t)(((t)(v)) * ((t)(m)))                                            \
          : (t)0)
 
-/*
- * Overflow-safe computation of uint32_t parameters: (index % count) *
- * dimension. Sets `result` to the product, or 0 when either operand is 0.
- * Evaluates to 0 on success, nonzero on overflow.
- */
-/**
- * @brief Compute (index modulo count) times dimension with a checked product.
- * @ingroup libtiff_private_state
- *
- * If dimension is zero or index % count is zero, sets result to zero and
- * returns zero without calling _TIFFMultiply32(); count must be nonzero unless
- * dimension is zero. index and count may be evaluated twice. On overflow
- * _TIFFMultiply32() emits an error and result becomes zero. Does not allocate
- * or transfer storage ownership.
- * Use side-effect-free macro arguments.
- *
- * @param[in,out] tif Handle used by _TIFFMultiply32() for error reporting.
- * @param[in] module Non-NULL diagnostic module name.
- * @param[in] index Unsigned 32-bit index.
- * @param[in] count Positive unsigned divisor unless dimension is zero.
- * @param[in] dimension Unsigned 32-bit multiplier.
- * @param[out] result Assignable uint32_t lvalue receiving the product or
- * zero.
- * @return Zero on success; nonzero if the checked nonzero product
- * overflows.
- */
-#define TIFFSafeModMul32(tif, module, index, count, dimension, result)         \
-    ((dimension) == 0 || ((index) % (count) == 0)                              \
-         ? ((result) = 0, 0)                                                   \
-         : (((result) = _TIFFMultiply32((tif), (index) % (count), (dimension), \
-                                        (module))) == 0))
-
 /**
  * @brief Select the first operand if it is greater, otherwise the second.
  * @ingroup libtiff_private_state
@@ -1276,7 +1256,7 @@ struct TIFFOpenOptions
   Windows read/write APIs support only 'unsigned int' rather than 'size_t'.
   Windows off_t is only 32-bit, even in 64-bit builds.
 */
-#if defined(HAVE_FSEEKO)
+#ifdef HAVE_FSEEKO
 /*
   Use fseeko() and ftello() if they are available since they use
   'off_t' rather than 'long'.  It is wrong to use fseeko() and
@@ -1288,7 +1268,7 @@ struct TIFFOpenOptions
   does not distribute the CRT (it is supplied by Microsoft) so the correct CRT
   must be available on the target computer in order for the program to run.
 */
-#if defined(HAVE_FSEEKO)
+#ifdef HAVE_FSEEKO
 /**
  * @brief Map stream seeking to the available large-file stdio interface.
  * @ingroup libtiff_private_state
@@ -1484,7 +1464,172 @@ typedef size_t TIFFIOSize_t;
 #define TIFF_NOSANITIZE_UNSIGNED_INT_OVERFLOW
 #endif
 
-#if defined(__cplusplus)
+/*
+ * clang 12 added the unsigned-shift-base check; older versions warn about
+ * an unknown sanitizer name.  Apple clang numbers its versions
+ * differently: Apple clang 12 is based on clang 10 or 11, and Apple clang
+ * 13 on clang 12.
+ */
+#if defined(__has_attribute) && defined(__clang__)
+#ifdef __apple_build_version__
+#define TIFF_CLANG_HAS_UNSIGNED_SHIFT_BASE (__clang_major__ >= 13)
+#else
+#define TIFF_CLANG_HAS_UNSIGNED_SHIFT_BASE (__clang_major__ >= 12)
+#endif
+#if __has_attribute(no_sanitize) && TIFF_CLANG_HAS_UNSIGNED_SHIFT_BASE
+/**
+ * @brief Suppress unsigned left-shift instrumentation on supported Clang
+ * functions, for bit accumulators that discard their high bits.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE                                    \
+    __attribute__((no_sanitize("unsigned-shift-base")))
+#else
+/**
+ * @brief Suppress unsigned left-shift instrumentation on supported Clang
+ * functions, for bit accumulators that discard their high bits.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE
+#endif
+#undef TIFF_CLANG_HAS_UNSIGNED_SHIFT_BASE
+#else
+/**
+ * @brief Suppress unsigned left-shift instrumentation on supported Clang
+ * functions, for bit accumulators that discard their high bits.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE
+#endif
+
+/**
+ * @brief Convert a pointer to a pointer to a type that needs more
+ * alignment, where the address is known to be suitably aligned.
+ * @ingroup libtiff_private_state
+ *
+ * Use this only where the alignment holds by construction: the pointer is
+ * the start of an allocation from _TIFFmallocExt(), _TIFFcallocExt() or
+ * _TIFFreallocExt(), which is aligned for any type, an offset into one by a
+ * multiple of the element size, a pointer to the first member of an
+ * allocated structure being converted to the structure, a client data
+ * handle (thandle_t) holding the pointer that was given to TIFFClientOpen(),
+ * or a position the code has explicitly aligned. Converting a misaligned
+ * pointer is undefined behaviour; copy bytes with memcpy() instead where the
+ * alignment is not known.
+ *
+ * Converting through @c void * states the requirement where the conversion
+ * is made, and avoids the -Wcast-align warning.
+ *
+ * @param[in] type Target pointer type, such as @c uint16_t *.
+ * @param[in] ptr Pointer to convert; evaluated once.
+ */
+#define TIFF_ALIGNED_CAST(type, ptr) ((type)(void *)(ptr))
+
+/**
+ * @brief Const-qualified form of TIFF_ALIGNED_CAST().
+ * @ingroup libtiff_private_state
+ *
+ * @param[in] type Target pointer type, such as @c const uint16_t *.
+ * @param[in] ptr Pointer to convert; evaluated once.
+ */
+#define TIFF_ALIGNED_CONST_CAST(type, ptr) ((type)(const void *)(ptr))
+
+/**
+ * @brief Convert a pointer to const to a pointer to a non-const type.
+ * @ingroup libtiff_private_state
+ *
+ * Use this only where nothing is written through the result unless the
+ * object is known not to be const: for example, to free memory that was
+ * allocated but is stored in a pointer to const because the same member can
+ * instead hold a static table, or to keep an input position that an external
+ * library returns as a pointer to const in a member that is also used for
+ * writing. Writing to an object that was defined const is undefined
+ * behaviour.
+ *
+ * Converting through @c uintptr_t states the requirement where the
+ * conversion is made, and avoids the -Wcast-qual warning.
+ *
+ * @param[in] type Target pointer type, such as @c void *.
+ * @param[in] ptr Pointer to convert; evaluated once.
+ */
+#define TIFF_CONST_CAST(type, ptr) ((type)(uintptr_t)(const void *)(ptr))
+
+/*
+ * Mark a deliberate fall-through to the next case label, for
+ * -Wimplicit-fallthrough.  Clang does not accept a comment for this.
+ */
+#if (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L) ||              \
+    (defined(__cplusplus) && __cplusplus >= 201703L)
+/**
+ * @brief Mark a deliberate fall-through to the next case label.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_FALLTHROUGH [[fallthrough]]
+#elif defined(__has_attribute)
+#if __has_attribute(fallthrough)
+/**
+ * @brief Mark a deliberate fall-through to the next case label.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_FALLTHROUGH __attribute__((fallthrough))
+#else
+/**
+ * @brief Mark a deliberate fall-through to the next case label.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_FALLTHROUGH ((void)0)
+#endif
+#else
+/**
+ * @brief Mark a deliberate fall-through to the next case label.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_FALLTHROUGH ((void)0)
+#endif
+
+/*
+ * Suppress a GCC static analyser (-fanalyzer) warning in the code between
+ * TIFF_ANALYZER_IGNORE() and TIFF_ANALYZER_IGNORE_END, for a false positive
+ * that the code cannot reasonably avoid.  Give the reason in a comment.
+ */
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__INTEL_COMPILER) &&  \
+    !defined(__NVCOMPILER) && __GNUC__ >= 10
+/**
+ * @brief Expand to a pragma whose text is the macro argument.
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_PRAGMA(x) _Pragma(#x)
+/**
+ * @brief Start suppressing a GCC static analyser warning.
+ * @ingroup libtiff_private_state
+ *
+ * @param[in] warning The warning option, as a string literal, such as
+ * "-Wanalyzer-imprecise-fp-arithmetic".
+ */
+#define TIFF_ANALYZER_IGNORE(warning)                                          \
+    _Pragma("GCC diagnostic push") TIFF_PRAGMA(GCC diagnostic ignored warning)
+/**
+ * @brief Stop suppressing the warning named by TIFF_ANALYZER_IGNORE().
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_ANALYZER_IGNORE_END _Pragma("GCC diagnostic pop")
+#else
+/**
+ * @brief Start suppressing a GCC static analyser warning.
+ * @ingroup libtiff_private_state
+ *
+ * @param[in] warning The warning option, as a string literal, such as
+ * "-Wanalyzer-imprecise-fp-arithmetic".
+ */
+#define TIFF_ANALYZER_IGNORE(warning)
+/**
+ * @brief Stop suppressing the warning named by TIFF_ANALYZER_IGNORE().
+ * @ingroup libtiff_private_state
+ */
+#define TIFF_ANALYZER_IGNORE_END
+#endif
+
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -1551,7 +1696,7 @@ extern "C"
      * codec operation.
      * @param[in] s Unused compatibility argument; does not select a working
      * codec operation.
-     * @return Minus one unconditionally.
+     * @return Zero unconditionally, the encoder failure value.
      */
     extern int _TIFFNoRowEncode(TIFF *tif, uint8_t *pp, tmsize_t cc,
                                 uint16_t s);
@@ -1570,7 +1715,7 @@ extern "C"
      * codec operation.
      * @param[in] s Unused compatibility argument; does not select a working
      * codec operation.
-     * @return Minus one unconditionally.
+     * @return Zero unconditionally, the encoder failure value.
      */
     extern int _TIFFNoStripEncode(TIFF *tif, uint8_t *pp, tmsize_t cc,
                                   uint16_t s);
@@ -1589,7 +1734,7 @@ extern "C"
      * codec operation.
      * @param[in] s Unused compatibility argument; does not select a working
      * codec operation.
-     * @return Minus one unconditionally.
+     * @return Zero unconditionally, the encoder failure value.
      */
     extern int _TIFFNoTileEncode(TIFF *tif, uint8_t *pp, tmsize_t cc,
                                  uint16_t s);
@@ -1844,12 +1989,9 @@ extern "C"
      * are unchecked and the unsupported-conversion path leaks its temporary
      * buffer. Caller must provide a valid positive representable element extent
      * and a supported integer/IFD or same-type representation; byte-width
-     * copying/swapping alone is not general rational conversion.
-     *
-     * @warning The entry scan is not bounded by the IFD entry count (the loop
-     * never decrements it). If the tag is absent it reads beyond the IFD and
-     * either fails with a read error or matches unrelated bytes, which it then
-     * patches. Callers must ensure the tag is present.
+     * copying/swapping alone is not general rational conversion. The entry
+     * scan stops at the IFD entry count; an absent tag is diagnosed and
+     * returns zero without writing.
      *
      * @param[in,out] tif Non-NULL live handle with matching schema/state;
      * serialise access externally.
@@ -2402,10 +2544,12 @@ extern "C"
      * @brief Check and multiply two signed-size operands.
      * @ingroup libtiff_private_arithmetic
      *
-     * Both operands must be positive; zero and negatives are rejected. A
-     * rejection emits an error only when both tif and where are non-NULL;
-     * otherwise it returns zero silently. Uses bounds checks before the
-     * arithmetic operation. Does not allocate or change handle fields;
+     * Both operands must be positive. A zero operand returns zero without a
+     * diagnostic, as _TIFFMultiply32() and _TIFFMultiply64() do, since it is
+     * usually a size that has already failed and been reported. A negative
+     * operand or an overflow emits an error only when both tif and where are
+     * non-NULL; otherwise it returns zero silently. Uses bounds checks before
+     * the arithmetic operation. Does not allocate or change handle fields;
      * diagnostics can have callback-defined effects.
      *
      * @param[in] tif Optional diagnostic handle.
@@ -3218,6 +3362,10 @@ extern "C"
      */
     extern int TIFFInitOJPEG(TIFF *tif, int scheme);
 #endif
+    /* Documented in tif_read.c. */
+    extern int TIFFFillStrip(TIFF *tif, uint32_t strip);
+    extern int TIFFFillTile(TIFF *tif, uint32_t tile);
+
 #ifdef JPEG_SUPPORT
     /**
      * @brief Allocate JPEG-in-TIFF codec state and install method chains.
@@ -3522,7 +3670,38 @@ extern "C"
     _TIFFReadDirEntryCheckedRational(TIFF *tif, TIFFDirEntry *direntry,
                                      double *value);
 
-#if defined(__cplusplus)
+#ifdef __cplusplus
 }
 #endif
+
+/**
+ * @brief Compute (index modulo count) times dimension with a checked product.
+ * @ingroup libtiff_private_state
+ *
+ * If dimension is zero or index % count is zero, sets *result to zero and
+ * returns zero without calling _TIFFMultiply32(); count must be nonzero unless
+ * dimension is zero. On overflow _TIFFMultiply32() emits an error and *result
+ * becomes zero. Does not allocate or transfer storage ownership.
+ *
+ * @param[in,out] tif Handle used by _TIFFMultiply32() for error reporting.
+ * @param[in] module Non-NULL diagnostic module name.
+ * @param[in] index Unsigned 32-bit index.
+ * @param[in] count Positive unsigned divisor unless dimension is zero.
+ * @param[in] dimension Unsigned 32-bit multiplier.
+ * @param[out] result Non-NULL pointer receiving the product or zero.
+ * @return Zero on success; nonzero if the checked nonzero product
+ * overflows.
+ */
+static inline int TIFFSafeModMul32(TIFF *tif, const char *module,
+                                   uint32_t index, uint32_t count,
+                                   uint32_t dimension, uint32_t *result)
+{
+    if (dimension == 0 || index % count == 0)
+    {
+        *result = 0;
+        return 0;
+    }
+    *result = _TIFFMultiply32(tif, index % count, dimension, module);
+    return *result == 0;
+}
 #endif /* _TIFFIOP_ */

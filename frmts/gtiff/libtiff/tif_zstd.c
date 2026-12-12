@@ -628,7 +628,7 @@ int TIFFInitZSTD(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(ZSTDState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(ZSTDState));
     if (tif->tif_data == NULL)
     {
         goto bad;

@@ -45,25 +45,26 @@
  * @param[in] tif Non-NULL live handle; td_compression and tif_name are read
  * for the diagnostic and codec state is unchanged.
  * @param[in] method Borrowed method label used only during diagnostics.
- * @return Minus one unconditionally.
+ * @return Zero unconditionally, the encoder failure value.
  */
 static int TIFFNoEncode(TIFF *tif, const char *method)
 {
+    static const char module[] = "TIFFNoEncode";
     const TIFFCodec *c = TIFFFindCODEC(tif->tif_dir.td_compression);
 
     if (c)
     {
-        TIFFErrorExtR(tif, tif->tif_name, "%s %s encoding is not implemented",
-                      c->name, method);
+        TIFFErrorExtR(tif, module, "%s: %s %s encoding is not implemented",
+                      tif->tif_name, c->name, method);
     }
     else
     {
-        TIFFErrorExtR(tif, tif->tif_name,
-                      "Compression scheme %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Compression scheme %" PRIu16
                       " %s encoding is not implemented",
-                      tif->tif_dir.td_compression, method);
+                      tif->tif_name, tif->tif_dir.td_compression, method);
     }
-    return (-1);
+    return (0);
 }
 
 int _TIFFNoRowEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
@@ -104,19 +105,20 @@ int _TIFFNoTileEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
  */
 static int TIFFNoDecode(TIFF *tif, const char *method)
 {
+    static const char module[] = "TIFFNoDecode";
     const TIFFCodec *c = TIFFFindCODEC(tif->tif_dir.td_compression);
 
     if (c)
     {
-        TIFFErrorExtR(tif, tif->tif_name, "%s %s decoding is not implemented",
-                      c->name, method);
+        TIFFErrorExtR(tif, module, "%s: %s %s decoding is not implemented",
+                      tif->tif_name, c->name, method);
     }
     else
     {
-        TIFFErrorExtR(tif, tif->tif_name,
-                      "Compression scheme %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Compression scheme %" PRIu16
                       " %s decoding is not implemented",
-                      tif->tif_dir.td_compression, method);
+                      tif->tif_name, tif->tif_dir.td_compression, method);
     }
     return (0);
 }
@@ -163,9 +165,11 @@ int _TIFFNoTileDecode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
 
 int _TIFFNoSeek(TIFF *tif, uint32_t off)
 {
+    static const char module[] = "_TIFFNoSeek";
     (void)off;
-    TIFFErrorExtR(tif, tif->tif_name,
-                  "Compression algorithm does not support random access");
+    TIFFErrorExtR(tif, module,
+                  "%s: Compression algorithm does not support random access",
+                  tif->tif_name);
     return (0);
 }
 
@@ -300,8 +304,10 @@ typedef struct _codec
 {
     /** @brief Next older registered node, borrowed within the global list. */
     struct _codec *next;
-    /** @brief Descriptor stored inside this node allocation. */
+    /** @brief Descriptor returned to callers; points to @c storage. */
     TIFFCodec *info;
+    /** @brief Storage for the descriptor, followed by the copied name. */
+    TIFFCodec storage;
 } codec_t;
 /**
  * @brief Head the newest-first registered codec list.
@@ -337,14 +343,14 @@ TIFFCodec *TIFFRegisterCODEC(uint16_t scheme, const char *name,
                              TIFFInitMethod init)
 {
     size_t name_len = strlen(name) + 1;
-    codec_t *cd = (codec_t *)_TIFFmallocExt(
-        NULL, (tmsize_t)(sizeof(codec_t) + sizeof(TIFFCodec) + name_len));
+    codec_t *cd = (codec_t *)_TIFFmallocExt(NULL, (tmsize_t)sizeof(codec_t) +
+                                                      (tmsize_t)name_len);
 
     if (cd != NULL)
     {
         char *codec_name;
-        cd->info = (TIFFCodec *)((uint8_t *)cd + sizeof(codec_t));
-        codec_name = (char *)((uint8_t *)cd->info + sizeof(TIFFCodec));
+        cd->info = &cd->storage;
+        codec_name = (char *)(cd + 1);
         _TIFFmemcpy(codec_name, name, (tmsize_t)name_len);
         cd->info->name = codec_name;
         cd->info->scheme = scheme;
@@ -388,51 +394,62 @@ void TIFFUnRegisterCODEC(TIFFCodec *c)
 
 TIFFCodec *TIFFGetConfiguredCODECs(void)
 {
-    int i = 1;
+    static const char module[] = "TIFFGetConfiguredCODECs";
+    const size_t max_count = (size_t)TIFF_TMSIZE_T_MAX / sizeof(TIFFCodec);
+    size_t count = 1; /* the terminating record */
+    size_t i = 0;
     codec_t *cd;
     const TIFFCodec *c;
-    TIFFCodec *codecs = NULL;
-    TIFFCodec *new_codecs;
+    TIFFCodec *codecs;
 
+    /*
+     * Count the entries first and allocate the array once.  Bounding the
+     * count keeps the allocation size positive and representable as a
+     * tmsize_t, so the allocation never takes the size <= 0 path.
+     */
     for (cd = registeredCODECS; cd; cd = cd->next)
     {
-        new_codecs = (TIFFCodec *)_TIFFreallocExt(
-            NULL, codecs, (tmsize_t)((size_t)i * sizeof(TIFFCodec)));
-        if (!new_codecs)
+        if (count >= max_count)
         {
-            _TIFFfreeExt(NULL, codecs);
+            TIFFErrorExt(0, module, "Too many registered codecs");
             return NULL;
         }
-        codecs = new_codecs;
-        _TIFFmemcpy(codecs + i - 1, cd->info, sizeof(TIFFCodec));
-        i++;
+        count++;
     }
     for (c = _TIFFBuiltinCODECS; c->name; c++)
     {
         if (TIFFIsCODECConfigured(c->scheme))
         {
-            new_codecs = (TIFFCodec *)_TIFFreallocExt(
-                NULL, codecs, (tmsize_t)((size_t)i * sizeof(TIFFCodec)));
-            if (!new_codecs)
+            if (count >= max_count)
             {
-                _TIFFfreeExt(NULL, codecs);
+                TIFFErrorExt(0, module, "Too many registered codecs");
                 return NULL;
             }
-            codecs = new_codecs;
-            _TIFFmemcpy(codecs + i - 1, c, sizeof(TIFFCodec));
-            i++;
+            count++;
         }
     }
 
-    new_codecs = (TIFFCodec *)_TIFFreallocExt(
-        NULL, codecs, (tmsize_t)((size_t)i * sizeof(TIFFCodec)));
-    if (!new_codecs)
+    codecs = (TIFFCodec *)_TIFFmallocExt(NULL, (tmsize_t)count *
+                                                   (tmsize_t)sizeof(TIFFCodec));
+    if (!codecs)
     {
-        _TIFFfreeExt(NULL, codecs);
         return NULL;
     }
-    codecs = new_codecs;
-    _TIFFmemset(codecs + i - 1, 0, sizeof(TIFFCodec));
+
+    for (cd = registeredCODECS; cd && i < count - 1; cd = cd->next)
+    {
+        _TIFFmemcpy(codecs + i, cd->info, sizeof(TIFFCodec));
+        i++;
+    }
+    for (c = _TIFFBuiltinCODECS; c->name && i < count - 1; c++)
+    {
+        if (TIFFIsCODECConfigured(c->scheme))
+        {
+            _TIFFmemcpy(codecs + i, c, sizeof(TIFFCodec));
+            i++;
+        }
+    }
+    _TIFFmemset(codecs + i, 0, sizeof(TIFFCodec));
 
     return codecs;
 }

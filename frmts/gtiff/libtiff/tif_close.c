@@ -82,7 +82,7 @@ void TIFFCleanup(TIFF *tif)
 
         for (i = 0; i < tif->tif_nfields; i++)
         {
-            TIFFField *fld = tif->tif_fields[i];
+            const TIFFField *fld = tif->tif_fields[i];
             if (fld->field_name != NULL)
             {
                 if (fld->field_bit == FIELD_CUSTOM &&
@@ -92,13 +92,13 @@ void TIFFCleanup(TIFF *tif)
                      */
                     TIFFFieldIsAnonymous(fld))
                 {
-                    _TIFFfreeExt(tif, (void *)fld->field_name);
-                    _TIFFfreeExt(tif, fld);
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld->field_name));
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld));
                 }
             }
         }
 
-        _TIFFfreeExt(tif, tif->tif_fields);
+        _TIFFfreeExt(tif, (void *)tif->tif_fields);
     }
 
     if (tif->tif_nfieldscompat > 0)
@@ -109,7 +109,8 @@ void TIFFCleanup(TIFF *tif)
         {
             if (tif->tif_fieldscompat[i].allocated_size)
             {
-                _TIFFfreeExt(tif, tif->tif_fieldscompat[i].fields);
+                _TIFFfreeExt(tif, TIFF_CONST_CAST(
+                                      void *, tif->tif_fieldscompat[i].fields));
             }
         }
         _TIFFfreeExt(tif, tif->tif_fieldscompat);

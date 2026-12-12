@@ -213,7 +213,7 @@ uint64_t TIFFRawStripSize64(TIFF *tif, uint32_t strip)
     {
         TIFFErrorExtR(tif, module,
                       "%" PRIu64 ": Invalid strip byte count, strip %lu",
-                      (uint64_t)bytecount, (unsigned long)strip);
+                      bytecount, (unsigned long)strip);
         bytecount = (uint64_t)-1;
     }
 
@@ -366,21 +366,11 @@ uint64_t TIFFScanlineSize64(TIFF *tif)
             uint64_t scanline_samples;
             uint32_t scanline_width = td->td_imagewidth;
 
-#if 0
-            // Tries to fix https://gitlab.com/libtiff/libtiff/-/merge_requests/564
-            // but causes regression when decoding legit files with tiffcp -c none
-            // Cf https://gitlab.com/libtiff/libtiff/-/merge_requests/644
-            if (td->td_photometric == PHOTOMETRIC_YCBCR)
-            {
-                uint16_t subsampling_hor;
-                uint16_t ignored;
-                TIFFGetFieldDefaulted(tif, TIFFTAG_YCBCRSUBSAMPLING,
-                                      &subsampling_hor, &ignored);
-                if (subsampling_hor > 1) // roundup width for YCbCr
-                    scanline_width =
-                        TIFFroundup_32(scanline_width, subsampling_hor);
-            }
-#endif
+            /*
+             * The width is not rounded up to the YCbCr horizontal subsampling
+             * here. Merge request !564 did so, but it broke decoding valid
+             * files with tiffcp -c none, and was reverted (see !644).
+             */
 
             scanline_samples = _TIFFMultiply64(tif, scanline_width,
                                                td->td_samplesperpixel, module);

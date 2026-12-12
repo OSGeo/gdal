@@ -58,7 +58,7 @@ static int PackBitsPreEncode(TIFF *tif, uint16_t s)
 {
     (void)s;
 
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(tmsize_t));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(tmsize_t));
     if (tif->tif_data == NULL)
     {
         return (0);
@@ -153,7 +153,13 @@ static int PackBitsEncode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     op = tif->tif_rawcp;
     ep = tif->tif_rawdata + tif->tif_rawdatasize;
     state = BASE;
-    lastliteral = NULL;
+    /*
+     * lastliteral is set whenever the state becomes LITERAL, before it is
+     * used in the LITERAL and LITERAL_RUN states.  Start it at the output
+     * rather than NULL, because GCC's static analyser cannot follow that
+     * and reports a NULL dereference.
+     */
+    lastliteral = op;
     while (cc > 0)
     {
         /*
@@ -431,7 +437,7 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         }
         else
         { /* copy next n+1 bytes literally */
-            if (out.left < (tmsize_t)(n + 1))
+            if (out.left < (tmsize_t)n + 1)
             {
                 TIFFWarningExtR(tif, module,
                                 "Discarding %" TIFF_SSIZE_FORMAT
@@ -439,14 +445,14 @@ static int PackBitsDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
                                 (tmsize_t)n - out.left + 1);
                 n = (long)out.left - 1;
             }
-            if (in.left < (tmsize_t)(n + 1))
+            if (in.left < (tmsize_t)n + 1)
             {
                 TIFFWarningExtR(
                     tif, module,
                     "Terminating PackBitsDecode due to lack of data.");
                 break;
             }
-            if (!_TIFFByteCursorCopy(&out, &in, (tmsize_t)(n + 1)))
+            if (!_TIFFByteCursorCopy(&out, &in, (tmsize_t)n + 1))
             {
                 break; /* unreachable: both counts were checked above */
             }

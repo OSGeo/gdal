@@ -175,8 +175,12 @@ static int DumpModeDecode(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
 static int DumpModeSeek(TIFF *tif, uint32_t nrows)
 {
     tmsize_t seek_size;
+    /* The cast is redundant only where tmsize_t is 64-bit: with a 32-bit
+     * tmsize_t the quotient is unsigned. */
+    /* NOLINTBEGIN(readability-redundant-casting) */
     if (nrows > 0 &&
         tif->tif_dir.td_scanlinesize > (tmsize_t)(TIFF_TMSIZE_T_MAX / nrows))
+    /* NOLINTEND(readability-redundant-casting) */
     {
         TIFFErrorExtR(tif, "DumpModeSeek",
                       "Integer overflow computing seek size");

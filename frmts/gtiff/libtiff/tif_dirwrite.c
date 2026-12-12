@@ -292,6 +292,10 @@ static int TIFFLinkDirectory(TIFF *);
  * handle overwriting a directory with auxiliary
  * storage that's been changed.
  */
+/* Recursion: TIFFRewriteDirectorySec() calls this only for an unwritten
+ * directory (tif_diroff == 0), which is never rewritten, so the recursion
+ * is at most one level deep.
+ * NOLINTNEXTLINE(misc-no-recursion) */
 int TIFFWriteDirectory(TIFF *tif)
 {
     return TIFFWriteDirectorySec(tif, TRUE, TRUE, NULL);
@@ -327,7 +331,8 @@ int TIFFDeferStrileArrayWriting(TIFF *tif)
     static const char module[] = "TIFFDeferStrileArrayWriting";
     if (tif->tif_mode == O_RDONLY)
     {
-        TIFFErrorExtR(tif, tif->tif_name, "File opened in read-only mode");
+        TIFFErrorExtR(tif, module, "%s: File opened in read-only mode",
+                      tif->tif_name);
         return 0;
     }
     if (tif->tif_diroff != 0)
@@ -348,14 +353,29 @@ int TIFFDeferStrileArrayWriting(TIFF *tif)
  */
 int TIFFCheckpointDirectory(TIFF *tif)
 {
+    static const char module[] = "TIFFCheckpointDirectory";
     int rc;
+    uint64_t eof;
     /* Setup the strips arrays, if they haven't already been. */
     if (tif->tif_dir.td_stripoffset_p == NULL)
     {
         (void)TIFFSetupStrips(tif);
     }
     rc = TIFFWriteDirectorySec(tif, TRUE, FALSE, NULL);
-    (void)TIFFSetWriteOffset(tif, TIFFSeekFile(tif, 0, SEEK_END));
+    /* The directory may have been written after the strip or tile being
+     * written, so new data must go at the end of the file.  The write
+     * offset no longer matches the end of a strip or tile in progress, so
+     * TIFFAppendToStrip() moves that strip or tile to the end of the file
+     * before continuing it.  If the seek fails, the write position is
+     * unknown: (uint64_t)-1 never matches the end of a strip either, so the
+     * same relocation is attempted on the next append. */
+    eof = TIFFSeekFile(tif, 0, SEEK_END);
+    if (eof == (uint64_t)-1)
+    {
+        TIFFErrorExtR(tif, module, "Seek error");
+        rc = 0;
+    }
+    TIFFSetWriteOffset(tif, eof);
     return rc;
 }
 
@@ -398,6 +418,9 @@ int TIFFWriteCustomDirectory(TIFF *tif, uint64_t *pdiroff)
  * @return One on downstream write completion, zero on detected
  * traversal/IFD-loop/write failure; not transactional.
  */
+/* Recursion: it writes the directory again only after setting tif_diroff
+ * to 0, so that it is not rewritten again.
+ * NOLINTNEXTLINE(misc-no-recursion) */
 static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                    uint64_t *pdiroff)
 {
@@ -425,7 +448,8 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             TIFFSeekFile(tif, 4, SEEK_SET);
             if (!WriteOK(tif, &(tif->tif_header.classic.tiff_diroff), 4))
             {
-                TIFFErrorExtR(tif, tif->tif_name, "Error updating TIFF header");
+                TIFFErrorExtR(tif, module, "%s: Error updating TIFF header",
+                              tif->tif_name);
                 return (0);
             }
         }
@@ -506,7 +530,8 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             TIFFSeekFile(tif, 8, SEEK_SET);
             if (!WriteOK(tif, &(tif->tif_header.big.tiff_diroff), 8))
             {
-                TIFFErrorExtR(tif, tif->tif_name, "Error updating TIFF header");
+                TIFFErrorExtR(tif, module, "%s: Error updating TIFF header",
+                              tif->tif_name);
                 return (0);
             }
         }
@@ -629,6 +654,9 @@ int TIFFRewriteDirectory(TIFF *tif)
  * detected encoding/size/allocation/I/O failure; nested failures are not
  * uniformly propagated.
  */
+/* Recursion: it rewrites only a directory already written
+ * (tif_diroff != 0); see TIFFRewriteDirectorySec().
+ * NOLINTNEXTLINE(misc-no-recursion) */
 static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                                  uint64_t *pdiroff)
 {
@@ -670,14 +698,12 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
          * in the previous steps as the "rawcc" data may well be
          * a previously read tile/strip in mixed read/write mode.
          */
-        if (tif->tif_rawcc > 0 && (tif->tif_flags & TIFF_BEENWRITING) != 0)
+        if (tif->tif_rawcc > 0 && (tif->tif_flags & TIFF_BEENWRITING) != 0 &&
+            !TIFFFlushData1(tif))
         {
-            if (!TIFFFlushData1(tif))
-            {
-                TIFFErrorExtR(tif, module,
-                              "Error flushing data before directory write");
-                return (0);
-            }
+            TIFFErrorExtR(tif, module,
+                          "Error flushing data before directory write");
+            return (0);
         }
         if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
         {
@@ -1389,7 +1415,7 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         if (tv_size != 4)
                         {
                             TIFFErrorExtR(
-                                tif, "TIFFLib: _TIFFWriteDirectorySec()",
+                                tif, module,
                                 "Rational2Double: .set_get_field_type is "
                                 "not 4 but %d",
                                 tv_size);
@@ -1429,7 +1455,7 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         if (tv_size != 4)
                         {
                             TIFFErrorExtR(
-                                tif, "TIFFLib: _TIFFWriteDirectorySec()",
+                                tif, module,
                                 "Rational2Double: .set_get_field_type is "
                                 "not 4 but %d",
                                 tv_size);
@@ -1454,9 +1480,66 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                     }
                     break;
                 case TIFF_IFD:
-                    if (!TIFFWriteDirectoryTagIfdArray(
-                            tif, &ndir, dir, tag, count,
-                            (uint32_t *)tif->tif_dir.td_customValues[m].value))
+                    if (count > 0 &&
+                        TIFFFieldSetGetSize(
+                            tif->tif_dir.td_customValues[m].info) == 8)
+                    {
+                        /* Merged and anonymous TIFF_IFD fields store 64-bit
+                         * values.  Write them as IFD when they all fit, else
+                         * as IFD8, which only BigTIFF allows. */
+                        uint64_t *v64 =
+                            (uint64_t *)tif->tif_dir.td_customValues[m].value;
+                        uint32_t *v32;
+                        uint32_t i;
+                        int ok;
+                        for (i = 0; i < count; i++)
+                        {
+                            if (v64[i] > 0xFFFFFFFFU)
+                            {
+                                break;
+                            }
+                        }
+                        if (i < count)
+                        {
+                            if (!(tif->tif_flags & TIFF_BIGTIFF))
+                            {
+                                TIFFErrorExtR(tif, module,
+                                              "Cannot write IFD value %" PRIu64
+                                              " of tag %" PRIu16
+                                              " in ClassicTIFF",
+                                              v64[i], tag);
+                                goto bad;
+                            }
+                            if (!TIFFWriteDirectoryTagIfdIfd8Array(
+                                    tif, &ndir, dir, tag, count, v64))
+                            {
+                                goto bad;
+                            }
+                            break;
+                        }
+                        /* Convert to a copy, which the writer may swab. */
+                        v32 = (uint32_t *)_TIFFCheckMalloc(
+                            tif, count, sizeof(uint32_t), module);
+                        if (v32 == NULL)
+                        {
+                            goto bad;
+                        }
+                        for (i = 0; i < count; i++)
+                        {
+                            v32[i] = (uint32_t)v64[i];
+                        }
+                        ok = TIFFWriteDirectoryTagIfdArray(tif, &ndir, dir, tag,
+                                                           count, v32);
+                        _TIFFfreeExt(tif, v32);
+                        if (!ok)
+                        {
+                            goto bad;
+                        }
+                    }
+                    else if (!TIFFWriteDirectoryTagIfdArray(
+                                 tif, &ndir, dir, tag, count,
+                                 (uint32_t *)tif->tif_dir.td_customValues[m]
+                                     .value))
                     {
                         goto bad;
                     }
@@ -1496,6 +1579,16 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         else
         {
             tif->tif_dir.td_dirdatasize_write += 8 + ndir * 20 + 8;
+        }
+
+        /* An IFD must have at least one entry.  Without this check the
+         * zero-size allocation below would fail and be reported as being
+         * out of memory. */
+        if (ndir == 0)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Cannot write a directory with no entries");
+            goto bad;
         }
 
         /* Setup a new directory within first pass. */
@@ -1616,11 +1709,13 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             }
             if (!(tif->tif_flags & TIFF_BIGTIFF))
             {
-                tif->tif_subifdoff = tif->tif_diroff + 2 + na * 12 + 8;
+                tif->tif_subifdoff =
+                    tif->tif_diroff + 2 + (uint64_t)na * 12 + 8;
             }
             else
             {
-                tif->tif_subifdoff = tif->tif_diroff + 8 + na * 20 + 12;
+                tif->tif_subifdoff =
+                    tif->tif_diroff + 8 + (uint64_t)na * 20 + 12;
             }
         }
     }
@@ -1634,37 +1729,43 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     }
     if (!(tif->tif_flags & TIFF_BIGTIFF))
     {
+        /* Entries are packed: the 4-byte fields are not 4-byte aligned in
+         * dirmem, so values are swapped in locals and then copied. */
         uint8_t *n;
+        uint16_t sTmp;
         uint32_t nTmp;
         TIFFDirEntry *o;
         n = (uint8_t *)dirmem;
-        *(uint16_t *)n = (uint16_t)ndir;
+        sTmp = (uint16_t)ndir;
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabShort((uint16_t *)n);
+            TIFFSwabShort(&sTmp);
         }
+        _TIFFmemcpy(n, &sTmp, 2);
         n += 2;
         o = dir;
         for (m = 0; m < ndir; m++)
         {
-            *(uint16_t *)n = o->tdir_tag;
+            sTmp = o->tdir_tag;
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabShort((uint16_t *)n);
+                TIFFSwabShort(&sTmp);
             }
+            _TIFFmemcpy(n, &sTmp, 2);
             n += 2;
-            *(uint16_t *)n = o->tdir_type;
+            sTmp = o->tdir_type;
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabShort((uint16_t *)n);
+                TIFFSwabShort(&sTmp);
             }
+            _TIFFmemcpy(n, &sTmp, 2);
             n += 2;
             nTmp = (uint32_t)o->tdir_count;
-            _TIFFmemcpy(n, &nTmp, 4);
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabLong((uint32_t *)n);
+                TIFFSwabLong(&nTmp);
             }
+            _TIFFmemcpy(n, &nTmp, 4);
             n += 4;
             /* This is correct. The data has been */
             /* swabbed previously in TIFFWriteDirectoryTagData */
@@ -1681,45 +1782,54 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     }
     else
     {
+        /* Entries are packed: the 8-byte fields are not 8-byte aligned in
+         * dirmem, so values are swapped in locals and then copied. */
         uint8_t *n;
+        uint16_t sTmp;
+        uint64_t nTmp;
         TIFFDirEntry *o;
         n = (uint8_t *)dirmem;
-        *(uint64_t *)n = ndir;
+        nTmp = ndir;
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong8((uint64_t *)n);
+            TIFFSwabLong8(&nTmp);
         }
+        _TIFFmemcpy(n, &nTmp, 8);
         n += 8;
         o = dir;
         for (m = 0; m < ndir; m++)
         {
-            *(uint16_t *)n = o->tdir_tag;
+            sTmp = o->tdir_tag;
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabShort((uint16_t *)n);
+                TIFFSwabShort(&sTmp);
             }
+            _TIFFmemcpy(n, &sTmp, 2);
             n += 2;
-            *(uint16_t *)n = o->tdir_type;
+            sTmp = o->tdir_type;
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabShort((uint16_t *)n);
+                TIFFSwabShort(&sTmp);
             }
+            _TIFFmemcpy(n, &sTmp, 2);
             n += 2;
-            _TIFFmemcpy(n, &o->tdir_count, 8);
+            nTmp = o->tdir_count;
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabLong8((uint64_t *)n);
+                TIFFSwabLong8(&nTmp);
             }
+            _TIFFmemcpy(n, &nTmp, 8);
             n += 8;
             _TIFFmemcpy(n, &o->tdir_offset, 8);
             n += 8;
             o++;
         }
-        _TIFFmemcpy(n, &tif->tif_nextdiroff, 8);
+        nTmp = tif->tif_nextdiroff;
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong8((uint64_t *)n);
+            TIFFSwabLong8(&nTmp);
         }
+        _TIFFmemcpy(n, &nTmp, 8);
     }
     _TIFFfreeExt(tif, dir);
     dir = NULL;
@@ -3370,7 +3480,7 @@ static int TIFFWriteDirectoryTagColormap(TIFF *tif, uint32_t *ndir,
     }
     _TIFFmemcpy(&n[0], tif->tif_dir.td_colormap[0], plane_bytes);
     _TIFFmemcpy(&n[m], tif->tif_dir.td_colormap[1], plane_bytes);
-    _TIFFmemcpy(&n[2 * m], tif->tif_dir.td_colormap[2], plane_bytes);
+    _TIFFmemcpy(&n[2 * (size_t)m], tif->tif_dir.td_colormap[2], plane_bytes);
     o = TIFFWriteDirectoryTagCheckedShortArray(tif, ndir, dir, TIFFTAG_COLORMAP,
                                                count, n);
     _TIFFfreeExt(tif, n);
@@ -3454,15 +3564,13 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
      * write a 3-column tag if there are 2 samples/pixel and
      * a single column of data won't suffice--hmm.
      */
-    if (n == 3)
+    if (n == 3 &&
+        !_TIFFmemcmp(tif->tif_dir.td_transferfunction[0],
+                     tif->tif_dir.td_transferfunction[2], plane_bytes) &&
+        !_TIFFmemcmp(tif->tif_dir.td_transferfunction[0],
+                     tif->tif_dir.td_transferfunction[1], plane_bytes))
     {
-        if (!_TIFFmemcmp(tif->tif_dir.td_transferfunction[0],
-                         tif->tif_dir.td_transferfunction[2], plane_bytes) &&
-            !_TIFFmemcmp(tif->tif_dir.td_transferfunction[0],
-                         tif->tif_dir.td_transferfunction[1], plane_bytes))
-        {
-            n = 1;
-        }
+        n = 1;
     }
     count64 = _TIFFMultiply64(tif, n, m, module);
     if (count64 == 0)
@@ -3495,7 +3603,7 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
     }
     if (n > 2)
     {
-        _TIFFmemcpy(&o[2 * m], tif->tif_dir.td_transferfunction[2],
+        _TIFFmemcpy(&o[2 * (size_t)m], tif->tif_dir.td_transferfunction[2],
                     plane_bytes);
     }
     p = TIFFWriteDirectoryTagCheckedShortArray(
@@ -4265,7 +4373,7 @@ static int TIFFWriteDirectoryTagCheckedRationalArray(TIFF *tif, uint32_t *ndir,
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
-        TIFFSwabArrayOfLong(m, count * 2);
+        TIFFSwabArrayOfLong(m, (tmsize_t)count * 2);
     }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_RATIONAL, count,
                                   count * 8, &m[0]);
@@ -4337,7 +4445,7 @@ static int TIFFWriteDirectoryTagCheckedSrationalArray(TIFF *tif, uint32_t *ndir,
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
-        TIFFSwabArrayOfLong((uint32_t *)m, count * 2);
+        TIFFSwabArrayOfLong((uint32_t *)m, (tmsize_t)count * 2);
     }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SRATIONAL, count,
                                   count * 8, &m[0]);
@@ -4406,11 +4514,11 @@ TIFFWriteDirectoryTagCheckedRationalDoubleArray(TIFF *tif, uint32_t *ndir,
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToRational((double)*na, &nb[0], &nb[1]);
+        DoubleToRational(*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
-        TIFFSwabArrayOfLong(m, count * 2);
+        TIFFSwabArrayOfLong(m, (tmsize_t)count * 2);
     }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_RATIONAL, count,
                                   count * 8, &m[0]);
@@ -4477,11 +4585,11 @@ static int TIFFWriteDirectoryTagCheckedSrationalDoubleArray(
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToSrational((double)*na, &nb[0], &nb[1]);
+        DoubleToSrational(*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
-        TIFFSwabArrayOfLong((uint32_t *)m, count * 2);
+        TIFFSwabArrayOfLong((uint32_t *)m, (tmsize_t)count * 2);
     }
     o = TIFFWriteDirectoryTagData(tif, ndir, dir, tag, TIFF_SRATIONAL, count,
                                   count * 8, &m[0]);
@@ -4702,7 +4810,7 @@ static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
     if (!(value >= 0))
     {
         *num = *denom = 0;
-        TIFFErrorExt(0, "TIFFLib: DoubleToRational()",
+        TIFFErrorExt(0, "DoubleToRational",
                      " Negative Value for Unsigned Rational given.");
         return;
     }
@@ -4739,7 +4847,7 @@ static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
     if (ullNum > 0xFFFFFFFFUL || ullDenom > 0xFFFFFFFFUL ||
         ullNum2 > 0xFFFFFFFFUL || ullDenom2 > 0xFFFFFFFFUL)
     {
-        TIFFErrorExt(0, "TIFFLib: DoubleToRational()",
+        TIFFErrorExt(0, "DoubleToRational",
                      " Num or Denom exceeds ULONG: val=%14.6f, num=%12" PRIu64
                      ", denom=%12" PRIu64 " | num2=%12" PRIu64
                      ", denom2=%12" PRIu64 "",
@@ -4837,7 +4945,7 @@ static void DoubleToSrational(double value, int32_t *num, int32_t *denom)
     if (ullNum > 0x7FFFFFFFL || ullDenom > 0x7FFFFFFFL ||
         ullNum2 > 0x7FFFFFFFL || ullDenom2 > 0x7FFFFFFFL)
     {
-        TIFFErrorExt(0, "TIFFLib: DoubleToSrational()",
+        TIFFErrorExt(0, "DoubleToSrational",
                      " Num or Denom exceeds LONG: val=%14.6f, num=%12" PRIu64
                      ", denom=%12" PRIu64 " | num2=%12" PRIu64
                      ", denom2=%12" PRIu64 "",
@@ -5301,7 +5409,8 @@ static int TIFFLinkDirectory(TIFF *tif)
             (void)TIFFSeekFile(tif, 4, SEEK_SET);
             if (!WriteOK(tif, &m, 4))
             {
-                TIFFErrorExtR(tif, tif->tif_name, "Error writing TIFF header");
+                TIFFErrorExtR(tif, module, "%s: Error writing TIFF header",
+                              tif->tif_name);
                 return (0);
             }
             if (!tif->tif_dir.td_iswrittentofile)
@@ -5395,7 +5504,8 @@ static int TIFFLinkDirectory(TIFF *tif)
             (void)TIFFSeekFile(tif, 8, SEEK_SET);
             if (!WriteOK(tif, &m, 8))
             {
-                TIFFErrorExtR(tif, tif->tif_name, "Error writing TIFF header");
+                TIFFErrorExtR(tif, module, "%s: Error writing TIFF header",
+                              tif->tif_name);
                 return (0);
             }
             if (!tif->tif_dir.td_iswrittentofile)
@@ -5505,11 +5615,12 @@ static int TIFFLinkDirectory(TIFF *tif)
 int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
                       tmsize_t count, void *data)
 {
-    static const char module[] = "TIFFResetField";
+    static const char module[] = "_TIFFRewriteField";
     /* const TIFFField* fip = NULL; */
-    uint16_t dircount;
+    uint64_t dircount;
     tmsize_t dirsize;
     uint8_t direntry_raw[20];
+    int found = 0;
     uint16_t entry_tag = 0;
     uint16_t entry_type = 0;
     uint64_t entry_count = 0;
@@ -5557,7 +5668,8 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
     if (!(tif->tif_flags & TIFF_BIGTIFF))
     {
-        if (!ReadOK(tif, &dircount, sizeof(uint16_t)))
+        uint16_t dircount16;
+        if (!ReadOK(tif, &dircount16, sizeof(uint16_t)))
         {
             TIFFErrorExtR(tif, module, "%s: Can not read TIFF directory count",
                           tif->tif_name);
@@ -5565,15 +5677,15 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
         }
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabShort(&dircount);
+            TIFFSwabShort(&dircount16);
         }
+        dircount = dircount16;
         dirsize = 12;
         read_offset += 2;
     }
     else
     {
-        uint64_t dircount64;
-        if (!ReadOK(tif, &dircount64, sizeof(uint64_t)))
+        if (!ReadOK(tif, &dircount, sizeof(uint64_t)))
         {
             TIFFErrorExtR(tif, module, "%s: Can not read TIFF directory count",
                           tif->tif_name);
@@ -5581,17 +5693,18 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
         }
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong8(&dircount64);
+            TIFFSwabLong8(&dircount);
         }
-        dircount = (uint16_t)dircount64;
         dirsize = 20;
         read_offset += 8;
     }
 
     /* -------------------------------------------------------------------- */
-    /*      Read through directory to find target tag.                      */
+    /*      Read through directory to find target tag.  The scan stops      */
+    /*      after the last entry, so that bytes following the directory     */
+    /*      are never mistaken for an entry.                                */
     /* -------------------------------------------------------------------- */
-    while (dircount > 0)
+    for (; dircount > 0; dircount--)
     {
         if (!ReadOK(tif, direntry_raw, dirsize))
         {
@@ -5608,13 +5721,14 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         if (entry_tag == tag)
         {
+            found = 1;
             break;
         }
 
         read_offset += (uint64_t)dirsize;
     }
 
-    if (entry_tag != tag)
+    if (!found)
     {
         TIFFErrorExtR(tif, module, "%s: Could not find tag %" PRIu16 ".",
                       tif->tif_name, tag);
@@ -5735,19 +5849,13 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     }
     else
     {
-        if (in_datatype == TIFF_LONG8 &&
-            (entry_type == TIFF_SHORT || entry_type == TIFF_LONG ||
-             entry_type == TIFF_LONG8))
-        {
-            datatype = (TIFFDataType)entry_type;
-        }
-        else if (in_datatype == TIFF_SLONG8 &&
-                 (entry_type == TIFF_SLONG || entry_type == TIFF_SLONG8))
-        {
-            datatype = (TIFFDataType)entry_type;
-        }
-        else if (in_datatype == TIFF_IFD8 &&
-                 (entry_type == TIFF_IFD || entry_type == TIFF_IFD8))
+        if ((in_datatype == TIFF_LONG8 &&
+             (entry_type == TIFF_SHORT || entry_type == TIFF_LONG ||
+              entry_type == TIFF_LONG8)) ||
+            (in_datatype == TIFF_SLONG8 &&
+             (entry_type == TIFF_SLONG || entry_type == TIFF_SLONG8)) ||
+            (in_datatype == TIFF_IFD8 &&
+             (entry_type == TIFF_IFD || entry_type == TIFF_IFD8)))
         {
             datatype = (TIFFDataType)entry_type;
         }
@@ -5761,6 +5869,7 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     /*      Prepare buffer of actual data to write.  This includes          */
     /*      swabbing as needed.                                             */
     /* -------------------------------------------------------------------- */
+    /* Allocated, so aligned for the TIFF_ALIGNED_CAST() conversions below. */
     buf_to_write = (uint8_t *)_TIFFCheckMalloc(
         tif, count, TIFFDataWidth(datatype), "for field buffer.");
     if (!buf_to_write)
@@ -5779,8 +5888,10 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         for (i = 0; i < count; i++)
         {
-            ((int32_t *)buf_to_write)[i] = (int32_t)((int64_t *)data)[i];
-            if ((int64_t)((int32_t *)buf_to_write)[i] != ((int64_t *)data)[i])
+            TIFF_ALIGNED_CAST(int32_t *, buf_to_write)
+            [i] = (int32_t)((int64_t *)data)[i];
+            if ((int64_t)TIFF_ALIGNED_CAST(int32_t *, buf_to_write)[i] !=
+                ((int64_t *)data)[i])
             {
                 _TIFFfreeExt(tif, buf_to_write);
                 TIFFErrorExtR(tif, module,
@@ -5796,8 +5907,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         for (i = 0; i < count; i++)
         {
-            ((uint32_t *)buf_to_write)[i] = (uint32_t)((uint64_t *)data)[i];
-            if ((uint64_t)((uint32_t *)buf_to_write)[i] !=
+            TIFF_ALIGNED_CAST(uint32_t *, buf_to_write)
+            [i] = (uint32_t)((uint64_t *)data)[i];
+            if ((uint64_t)TIFF_ALIGNED_CAST(uint32_t *, buf_to_write)[i] !=
                 ((uint64_t *)data)[i])
             {
                 _TIFFfreeExt(tif, buf_to_write);
@@ -5813,8 +5925,9 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
 
         for (i = 0; i < count; i++)
         {
-            ((uint16_t *)buf_to_write)[i] = (uint16_t)((uint64_t *)data)[i];
-            if ((uint64_t)((uint16_t *)buf_to_write)[i] !=
+            TIFF_ALIGNED_CAST(uint16_t *, buf_to_write)
+            [i] = (uint16_t)((uint64_t *)data)[i];
+            if ((uint64_t)TIFF_ALIGNED_CAST(uint16_t *, buf_to_write)[i] !=
                 ((uint64_t *)data)[i])
             {
                 _TIFFfreeExt(tif, buf_to_write);
@@ -5834,15 +5947,18 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     {
         if (TIFFDataWidth(datatype) == 2)
         {
-            TIFFSwabArrayOfShort((uint16_t *)buf_to_write, count);
+            TIFFSwabArrayOfShort(TIFF_ALIGNED_CAST(uint16_t *, buf_to_write),
+                                 count);
         }
         else if (TIFFDataWidth(datatype) == 4)
         {
-            TIFFSwabArrayOfLong((uint32_t *)buf_to_write, count);
+            TIFFSwabArrayOfLong(TIFF_ALIGNED_CAST(uint32_t *, buf_to_write),
+                                count);
         }
         else if (TIFFDataWidth(datatype) == 8)
         {
-            TIFFSwabArrayOfLong8((uint64_t *)buf_to_write, count);
+            TIFFSwabArrayOfLong8(TIFF_ALIGNED_CAST(uint64_t *, buf_to_write),
+                                 count);
         }
     }
 
@@ -5948,10 +6064,15 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
     /* -------------------------------------------------------------------- */
     entry_type = (uint16_t)datatype;
     entry_count = (uint64_t)count;
-    memcpy(direntry_raw + 2, &entry_type, sizeof(uint16_t));
-    if (tif->tif_flags & TIFF_SWAB)
+    /* direntry_raw is a byte array, so values are swapped before they are
+     * copied into it. */
     {
-        TIFFSwabShort((uint16_t *)(direntry_raw + 2));
+        uint16_t type_value = entry_type;
+        if (tif->tif_flags & TIFF_SWAB)
+        {
+            TIFFSwabShort(&type_value);
+        }
+        memcpy(direntry_raw + 2, &type_value, sizeof(uint16_t));
     }
 
     if (!(tif->tif_flags & TIFF_BIGTIFF))
@@ -5959,32 +6080,36 @@ int _TIFFRewriteField(TIFF *tif, uint16_t tag, TIFFDataType in_datatype,
         uint32_t value;
 
         value = (uint32_t)entry_count;
-        memcpy(direntry_raw + 4, &value, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong((uint32_t *)(direntry_raw + 4));
+            TIFFSwabLong(&value);
         }
+        memcpy(direntry_raw + 4, &value, sizeof(uint32_t));
 
         value = (uint32_t)entry_offset;
-        memcpy(direntry_raw + 8, &value, sizeof(uint32_t));
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong((uint32_t *)(direntry_raw + 8));
+            TIFFSwabLong(&value);
         }
+        memcpy(direntry_raw + 8, &value, sizeof(uint32_t));
     }
     else
     {
-        memcpy(direntry_raw + 4, &entry_count, sizeof(uint64_t));
-        if (tif->tif_flags & TIFF_SWAB)
-        {
-            TIFFSwabLong8((uint64_t *)(direntry_raw + 4));
-        }
+        uint64_t value;
 
-        memcpy(direntry_raw + 12, &entry_offset, sizeof(uint64_t));
+        value = entry_count;
         if (tif->tif_flags & TIFF_SWAB)
         {
-            TIFFSwabLong8((uint64_t *)(direntry_raw + 12));
+            TIFFSwabLong8(&value);
         }
+        memcpy(direntry_raw + 4, &value, sizeof(uint64_t));
+
+        value = entry_offset;
+        if (tif->tif_flags & TIFF_SWAB)
+        {
+            TIFFSwabLong8(&value);
+        }
+        memcpy(direntry_raw + 12, &value, sizeof(uint64_t));
     }
 
     /* -------------------------------------------------------------------- */

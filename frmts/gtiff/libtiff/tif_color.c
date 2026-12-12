@@ -162,10 +162,6 @@ void TIFFXYZToRGB(TIFFCIELabToRGB *cielab, float X, float Y, float Z,
 /*
  * Allocate conversion state structures and make look_up tables for
  * the Yr,Yb,Yg <=> r,g,b conversions.
- *
- * Note: gstep and bstep are currently computed from the red display values
- * (d_YCR - d_Y0R), the same as rstep, rather than from the green and blue
- * values. This is a known discrepancy, recorded for a separate code fix.
  */
 int TIFFCIELabToRGBInit(TIFFCIELabToRGB *cielab, const TIFFDisplay *display,
                         float *refWhite)
@@ -190,7 +186,7 @@ int TIFFCIELabToRGBInit(TIFFCIELabToRGB *cielab, const TIFFDisplay *display,
     /* Green */
     dfGamma = 1.0 / (double)cielab->display.d_gammaG;
     cielab->gstep =
-        (cielab->display.d_YCR - cielab->display.d_Y0R) / (float)cielab->range;
+        (cielab->display.d_YCG - cielab->display.d_Y0G) / (float)cielab->range;
     for (i = 0; i <= (size_t)cielab->range; i++)
     {
         cielab->Yg2g[i] = (float)cielab->display.d_Vrwg *
@@ -200,7 +196,7 @@ int TIFFCIELabToRGBInit(TIFFCIELabToRGB *cielab, const TIFFDisplay *display,
     /* Blue */
     dfGamma = 1.0 / (double)cielab->display.d_gammaB;
     cielab->bstep =
-        (cielab->display.d_YCR - cielab->display.d_Y0R) / (float)cielab->range;
+        (cielab->display.d_YCB - cielab->display.d_Y0B) / (float)cielab->range;
     for (i = 0; i <= (size_t)cielab->range; i++)
     {
         cielab->Yb2b[i] = (float)cielab->display.d_Vrwb *
@@ -377,7 +373,10 @@ int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma, float *refBlackWhite)
         clamptab[i] = (TIFFRGBValue)i;
     }
     _TIFFmemset(clamptab + 256, 255, 2 * 256); /* v > 255 => 255 */
-    ycbcr->Cr_r_tab = (int *)(clamptab + 3 * 256);
+    /* The clamping table starts at a multiple of sizeof(long) from the
+     * start of the caller's allocation, and the int tables start 1024
+     * bytes after it, so they are aligned. */
+    ycbcr->Cr_r_tab = TIFF_ALIGNED_CAST(int *, clamptab + (ptrdiff_t)(3 * 256));
     ycbcr->Cb_b_tab = ycbcr->Cr_r_tab + 256;
     ycbcr->Cr_g_tab = (int32_t *)(ycbcr->Cb_b_tab + 256);
     ycbcr->Cb_g_tab = ycbcr->Cr_g_tab + 256;
@@ -414,8 +413,8 @@ int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma, float *refBlackWhite)
                                                 refBlackWhite[3] - 128.0f, 127),
                                          -128.0f * 32, 128.0f * 32);
 
-            ycbcr->Cr_r_tab[i] = (int32_t)((D1 * Cr + ONE_HALF) >> SHIFT);
-            ycbcr->Cb_b_tab[i] = (int32_t)((D3 * Cb + ONE_HALF) >> SHIFT);
+            ycbcr->Cr_r_tab[i] = ((D1 * Cr + ONE_HALF) >> SHIFT);
+            ycbcr->Cb_b_tab[i] = ((D3 * Cb + ONE_HALF) >> SHIFT);
             ycbcr->Cr_g_tab[i] = D2 * Cr;
             ycbcr->Cb_g_tab[i] = D4 * Cb + ONE_HALF;
             ycbcr->Y_tab[i] = (int32_t)CLAMPw(

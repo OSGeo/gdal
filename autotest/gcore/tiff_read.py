@@ -3434,15 +3434,18 @@ def test_tiff_read_corrupted_jpeg_cloud_optimized():
 )
 def test_tiff_read_ycbcr_lzw(filename, cs1, cs2, cs3):
 
-    ds = gdal.Open("data/" + filename)
+    with gdaltest.disable_exceptions(), gdal.quiet_errors():
+        ds = gdal.Open("data/" + filename)
     if cs1 == -1:
-        with pytest.raises(Exception):
-            ds.GetRasterBand(1).Checksum()
-        with pytest.raises(Exception):
-            ds.GetRasterBand(2).Checksum()
-        with pytest.raises(Exception):
-            ds.GetRasterBand(3).Checksum()
+        if ds is not None:
+            with pytest.raises(Exception):
+                ds.GetRasterBand(1).Checksum()
+            with pytest.raises(Exception):
+                ds.GetRasterBand(2).Checksum()
+            with pytest.raises(Exception):
+                ds.GetRasterBand(3).Checksum()
     else:
+        assert ds
         got_cs1 = ds.GetRasterBand(1).Checksum()
         got_cs2 = ds.GetRasterBand(2).Checksum()
         got_cs3 = ds.GetRasterBand(3).Checksum()

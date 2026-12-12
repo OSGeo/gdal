@@ -101,6 +101,8 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
     {"CCITT Group 3", COMPRESSION_CCITTFAX3, TIFFInitCCITTFax3},
     {"CCITT Group 4", COMPRESSION_CCITTFAX4, TIFFInitCCITTFax4},
     {"ISO JBIG", COMPRESSION_JBIG, TIFFInitJBIG},
+    {"T.85 JBIG", COMPRESSION_T85, TIFFInitJBIG},
+    {"T.43 JBIG", COMPRESSION_T43, TIFFInitJBIG},
     {"Deflate", COMPRESSION_DEFLATE, TIFFInitZIP},
     {"AdobeDeflate", COMPRESSION_ADOBE_DEFLATE, TIFFInitZIP},
     {"PixarLog", COMPRESSION_PIXARLOG, TIFFInitPixarLog},
@@ -125,14 +127,14 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
  */
 static int _notConfigured(TIFF *tif)
 {
+    static const char module[] = "_notConfigured";
     const TIFFCodec *c = TIFFFindCODEC(tif->tif_dir.td_compression);
     char compression_code[20];
 
     snprintf(compression_code, sizeof(compression_code), "%" PRIu16,
              tif->tif_dir.td_compression);
-    TIFFErrorExtR(tif, tif->tif_name,
-                  "%s compression support is not configured",
-                  c ? c->name : compression_code);
+    TIFFErrorExtR(tif, module, "%s: %s compression support is not configured",
+                  tif->tif_name, c ? c->name : compression_code);
     return (0);
 }
 

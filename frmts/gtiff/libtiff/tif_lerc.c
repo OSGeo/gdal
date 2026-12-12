@@ -43,7 +43,7 @@
 #include "zstd.h"
 #endif
 
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
 #include "libdeflate.h"
 #endif
 #define LIBDEFLATE_MAX_COMPRESSION_LEVEL 12
@@ -123,7 +123,7 @@ typedef struct
     /** @brief Owned Ext LERC blob or secondary-decompressed staging. */
     void *compressed_buffer;
 
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
     /**
      * @brief Owned optional libdeflate decompressor released by its matching
      * free function.
@@ -336,8 +336,7 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         }
     }
 #endif
-    new_alloc = (unsigned int)new_alloc_64;
-    if (new_alloc != new_alloc_64)
+    if (new_alloc_64 > UINT_MAX)
     {
         TIFFErrorExtR(tif, module, "Too large uncompressed strip/tile");
         _TIFFfreeExt(tif, sp->uncompressed_buffer);
@@ -345,6 +344,7 @@ static int SetupBuffers(TIFF *tif, LERCState *sp, const char *module)
         sp->uncompressed_alloc = 0;
         return 0;
     }
+    new_alloc = (unsigned int)new_alloc_64;
 
     if (sp->uncompressed_alloc < new_alloc)
     {
@@ -485,7 +485,7 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
 
     if (sp->additional_compression == LERC_ADD_COMPRESSION_DEFLATE)
     {
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
         enum libdeflate_result res;
         size_t lerc_data_sizet = 0;
         if (sp->libdeflate_dec == NULL)
@@ -790,19 +790,23 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
         while (i > 0 && i > nomask_bands)
         {
             i--;
-            sp->uncompressed_buffer[i * dst_stride + td->td_samplesperpixel -
-                                    1] = (uint8_t)(255 * sp->mask_buffer[i]);
-            memcpy(sp->uncompressed_buffer + i * dst_stride,
-                   sp->uncompressed_buffer + i * src_stride, src_stride);
+            sp->uncompressed_buffer[(size_t)i * dst_stride +
+                                    td->td_samplesperpixel - 1] =
+                (uint8_t)(255 * sp->mask_buffer[i]);
+            memcpy(sp->uncompressed_buffer + (size_t)i * dst_stride,
+                   sp->uncompressed_buffer + (size_t)i * src_stride,
+                   src_stride);
         }
         /* First pixels must use memmove due to overlapping areas */
         while (i > 0)
         {
             i--;
-            sp->uncompressed_buffer[i * dst_stride + td->td_samplesperpixel -
-                                    1] = (uint8_t)(255 * sp->mask_buffer[i]);
-            memmove(sp->uncompressed_buffer + i * dst_stride,
-                    sp->uncompressed_buffer + i * src_stride, src_stride);
+            sp->uncompressed_buffer[(size_t)i * dst_stride +
+                                    td->td_samplesperpixel - 1] =
+                (uint8_t)(255 * sp->mask_buffer[i]);
+            memmove(sp->uncompressed_buffer + (size_t)i * dst_stride,
+                    sp->uncompressed_buffer + (size_t)i * src_stride,
+                    src_stride);
         }
     }
     else if (use_mask && td->td_sampleformat == SAMPLEFORMAT_IEEEFP)
@@ -825,7 +829,8 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                 {
                     if (sp->mask_buffer[i] == 0)
                     {
-                        ((float *)sp->uncompressed_buffer)[i] = nan_float32;
+                        TIFF_ALIGNED_CAST(float *, sp->uncompressed_buffer)
+                        [i] = nan_float32;
                     }
                 }
             }
@@ -836,7 +841,8 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                 {
                     if (sp->mask_buffer[i] == 0)
                     {
-                        ((double *)sp->uncompressed_buffer)[i] = nan_float64;
+                        TIFF_ALIGNED_CAST(double *, sp->uncompressed_buffer)
+                        [i] = nan_float64;
                     }
                 }
             }
@@ -855,7 +861,8 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     {
                         if (sp->mask_buffer[i] == 0)
                         {
-                            ((float *)sp->uncompressed_buffer)[k] = nan_float32;
+                            TIFF_ALIGNED_CAST(float *, sp->uncompressed_buffer)
+                            [k] = nan_float32;
                         }
                         ++k;
                     }
@@ -870,8 +877,8 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                     {
                         if (sp->mask_buffer[i] == 0)
                         {
-                            ((double *)sp->uncompressed_buffer)[k] =
-                                nan_float64;
+                            TIFF_ALIGNED_CAST(double *, sp->uncompressed_buffer)
+                            [k] = nan_float64;
                         }
                         ++k;
                     }
@@ -895,13 +902,15 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                         if (sp->mask_buffer[i + (unsigned int)j * nb_pixels] ==
                             0)
                         {
-                            ((float *)sp->uncompressed_buffer)[k] = nan_float32;
+                            TIFF_ALIGNED_CAST(float *, sp->uncompressed_buffer)
+                            [k] = nan_float32;
                         }
                         else
                         {
-                            ((float *)sp->uncompressed_buffer)[k] =
-                                ((float *)sp->uncompressed_buffer_multiband)
-                                    [i + (unsigned int)j * nb_pixels];
+                            TIFF_ALIGNED_CAST(float *, sp->uncompressed_buffer)
+                            [k] = TIFF_ALIGNED_CAST(
+                                float *, sp->uncompressed_buffer_multiband)
+                                [i + (unsigned int)j * nb_pixels];
                         }
                         ++k;
                     }
@@ -917,14 +926,15 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
                         if (sp->mask_buffer[i + (unsigned int)j * nb_pixels] ==
                             0)
                         {
-                            ((double *)sp->uncompressed_buffer)[k] =
-                                nan_float64;
+                            TIFF_ALIGNED_CAST(double *, sp->uncompressed_buffer)
+                            [k] = nan_float64;
                         }
                         else
                         {
-                            ((double *)sp->uncompressed_buffer)[k] =
-                                ((double *)sp->uncompressed_buffer_multiband)
-                                    [i + (unsigned int)j * nb_pixels];
+                            TIFF_ALIGNED_CAST(double *, sp->uncompressed_buffer)
+                            [k] = TIFF_ALIGNED_CAST(
+                                double *, sp->uncompressed_buffer_multiband)
+                                [i + (unsigned int)j * nb_pixels];
                         }
                         ++k;
                     }
@@ -1191,7 +1201,7 @@ static int LERCPostEncode(TIFF *tif)
         use_mask = 1;
         for (i = 0; i < nb_pixels; i++)
         {
-            int v = sp->uncompressed_buffer[i * src_stride +
+            int v = sp->uncompressed_buffer[(size_t)i * src_stride +
                                             td->td_samplesperpixel - 1];
             if (v != 0 && v != 255)
             {
@@ -1206,18 +1216,20 @@ static int LERCPostEncode(TIFF *tif)
             /* First pixels must use memmove due to overlapping areas */
             for (i = 0; i < dst_nbands && i < nb_pixels; i++)
             {
-                memmove(sp->uncompressed_buffer + i * dst_stride,
-                        sp->uncompressed_buffer + i * src_stride, dst_stride);
+                memmove(sp->uncompressed_buffer + (size_t)i * dst_stride,
+                        sp->uncompressed_buffer + (size_t)i * src_stride,
+                        dst_stride);
                 sp->mask_buffer[i] =
-                    sp->uncompressed_buffer[i * src_stride +
+                    sp->uncompressed_buffer[(size_t)i * src_stride +
                                             td->td_samplesperpixel - 1];
             }
             for (; i < nb_pixels; i++)
             {
-                memcpy(sp->uncompressed_buffer + i * dst_stride,
-                       sp->uncompressed_buffer + i * src_stride, dst_stride);
+                memcpy(sp->uncompressed_buffer + (size_t)i * dst_stride,
+                       sp->uncompressed_buffer + (size_t)i * src_stride,
+                       dst_stride);
                 sp->mask_buffer[i] =
-                    sp->uncompressed_buffer[i * src_stride +
+                    sp->uncompressed_buffer[(size_t)i * src_stride +
                                             td->td_samplesperpixel - 1];
             }
         }
@@ -1237,7 +1249,8 @@ static int LERCPostEncode(TIFF *tif)
                     int count_nan = 0;
                     for (int j = 0; j < td->td_samplesperpixel; ++j)
                     {
-                        const float val = ((float *)sp->uncompressed_buffer)[k];
+                        const float val = TIFF_ALIGNED_CAST(
+                            float *, sp->uncompressed_buffer)[k];
                         ++k;
                         if (isnan(val))
                         {
@@ -1259,7 +1272,8 @@ static int LERCPostEncode(TIFF *tif)
             {
                 for (i = 0; i < nb_pixels; i++)
                 {
-                    const float val = ((float *)sp->uncompressed_buffer)[i];
+                    const float val =
+                        TIFF_ALIGNED_CAST(float *, sp->uncompressed_buffer)[i];
                     if (isnan(val))
                     {
                         use_mask = 1;
@@ -1278,8 +1292,8 @@ static int LERCPostEncode(TIFF *tif)
                     int count_nan = 0;
                     for (int j = 0; j < td->td_samplesperpixel; ++j)
                     {
-                        const double val =
-                            ((double *)sp->uncompressed_buffer)[k];
+                        const double val = TIFF_ALIGNED_CAST(
+                            double *, sp->uncompressed_buffer)[k];
                         ++k;
                         if (isnan(val))
                         {
@@ -1301,7 +1315,8 @@ static int LERCPostEncode(TIFF *tif)
             {
                 for (i = 0; i < nb_pixels; i++)
                 {
-                    const double val = ((double *)sp->uncompressed_buffer)[i];
+                    const double val =
+                        TIFF_ALIGNED_CAST(double *, sp->uncompressed_buffer)[i];
                     if (isnan(val))
                     {
                         use_mask = 1;
@@ -1349,10 +1364,11 @@ static int LERCPostEncode(TIFF *tif)
                     {
                         for (int j = 0; j < td->td_samplesperpixel; ++j)
                         {
-                            const float val =
-                                ((float *)sp->uncompressed_buffer)[k];
-                            ((float *)sp->uncompressed_buffer_multiband)
-                                [i + (unsigned int)j * nb_pixels] = val;
+                            const float val = TIFF_ALIGNED_CAST(
+                                float *, sp->uncompressed_buffer)[k];
+                            TIFF_ALIGNED_CAST(float *,
+                                              sp->uncompressed_buffer_multiband)
+                            [i + (unsigned int)j * nb_pixels] = val;
                             ++k;
                             sp->mask_buffer[i + (unsigned int)j * nb_pixels] =
                                 !isnan(val) ? 255 : 0;
@@ -1365,10 +1381,11 @@ static int LERCPostEncode(TIFF *tif)
                     {
                         for (int j = 0; j < td->td_samplesperpixel; ++j)
                         {
-                            const double val =
-                                ((double *)sp->uncompressed_buffer)[k];
-                            ((double *)sp->uncompressed_buffer_multiband)
-                                [i + (unsigned int)j * nb_pixels] = val;
+                            const double val = TIFF_ALIGNED_CAST(
+                                double *, sp->uncompressed_buffer)[k];
+                            TIFF_ALIGNED_CAST(double *,
+                                              sp->uncompressed_buffer_multiband)
+                            [i + (unsigned int)j * nb_pixels] = val;
                             ++k;
                             sp->mask_buffer[i + (unsigned int)j * nb_pixels] =
                                 !isnan(val) ? 255 : 0;
@@ -1389,8 +1406,9 @@ static int LERCPostEncode(TIFF *tif)
                 {
                     for (i = 0; i < nb_pixels; i++)
                     {
-                        const float val =
-                            ((float *)sp->uncompressed_buffer)[i * dst_nbands];
+                        const float val = TIFF_ALIGNED_CAST(
+                            float *,
+                            sp->uncompressed_buffer)[(size_t)i * dst_nbands];
                         sp->mask_buffer[i] = !isnan(val) ? 255 : 0;
                     }
                 }
@@ -1398,8 +1416,9 @@ static int LERCPostEncode(TIFF *tif)
                 {
                     for (i = 0; i < nb_pixels; i++)
                     {
-                        const double val =
-                            ((double *)sp->uncompressed_buffer)[i * dst_nbands];
+                        const double val = TIFF_ALIGNED_CAST(
+                            double *,
+                            sp->uncompressed_buffer)[(size_t)i * dst_nbands];
                         sp->mask_buffer[i] = !isnan(val) ? 255 : 0;
                     }
                 }
@@ -1410,7 +1429,8 @@ static int LERCPostEncode(TIFF *tif)
                 {
                     for (i = 0; i < nb_pixels; i++)
                     {
-                        const float val = ((float *)sp->uncompressed_buffer)[i];
+                        const float val = TIFF_ALIGNED_CAST(
+                            float *, sp->uncompressed_buffer)[i];
                         sp->mask_buffer[i] = !isnan(val) ? 255 : 0;
                     }
                 }
@@ -1418,8 +1438,8 @@ static int LERCPostEncode(TIFF *tif)
                 {
                     for (i = 0; i < nb_pixels; i++)
                     {
-                        const double val =
-                            ((double *)sp->uncompressed_buffer)[i];
+                        const double val = TIFF_ALIGNED_CAST(
+                            double *, sp->uncompressed_buffer)[i];
                         sp->mask_buffer[i] = !isnan(val) ? 255 : 0;
                     }
                 }
@@ -1493,7 +1513,7 @@ static int LERCPostEncode(TIFF *tif)
 
     if (sp->additional_compression == LERC_ADD_COMPRESSION_DEFLATE)
     {
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
         if (sp->libdeflate_enc == NULL)
         {
             /* To get results as good as zlib, we ask for an extra */
@@ -1667,7 +1687,7 @@ static void LERCCleanup(TIFF *tif)
     _TIFFfreeExt(tif, sp->compressed_buffer);
     _TIFFfreeExt(tif, sp->mask_buffer);
 
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
     if (sp->libdeflate_dec)
     {
         libdeflate_free_decompressor(sp->libdeflate_dec);
@@ -1694,18 +1714,17 @@ static void LERCCleanup(TIFF *tif)
  */
 static const TIFFField LERCFields[] = {
     {TIFFTAG_LERC_PARAMETERS, TIFF_VARIABLE2, TIFF_VARIABLE2, TIFF_LONG, 0,
-     TIFF_SETGET_C32_UINT32, FIELD_CUSTOM, FALSE, TRUE,
-     (char *)"LercParameters", NULL},
+     TIFF_SETGET_C32_UINT32, FIELD_CUSTOM, FALSE, TRUE, "LercParameters", NULL},
     {TIFFTAG_LERC_MAXZERROR, 0, 0, TIFF_ANY, 0, TIFF_SETGET_DOUBLE,
-     FIELD_PSEUDO, TRUE, FALSE, (char *)"LercMaximumError", NULL},
+     FIELD_PSEUDO, TRUE, FALSE, "LercMaximumError", NULL},
     {TIFFTAG_LERC_VERSION, 0, 0, TIFF_ANY, 0, TIFF_SETGET_UINT32, FIELD_PSEUDO,
-     FALSE, FALSE, (char *)"LercVersion", NULL},
+     FALSE, FALSE, "LercVersion", NULL},
     {TIFFTAG_LERC_ADD_COMPRESSION, 0, 0, TIFF_ANY, 0, TIFF_SETGET_UINT32,
-     FIELD_PSEUDO, FALSE, FALSE, (char *)"LercAdditionalCompression", NULL},
+     FIELD_PSEUDO, FALSE, FALSE, "LercAdditionalCompression", NULL},
     {TIFFTAG_ZSTD_LEVEL, 0, 0, TIFF_ANY, 0, TIFF_SETGET_INT, FIELD_PSEUDO, TRUE,
-     FALSE, (char *)"ZSTD zstd_compress_level", NULL},
+     FALSE, "ZSTD zstd_compress_level", NULL},
     {TIFFTAG_ZIPQUALITY, 0, 0, TIFF_ANY, 0, TIFF_SETGET_INT, FIELD_PSEUDO, TRUE,
-     FALSE, (char *)"", NULL},
+     FALSE, "", NULL},
 };
 
 /**
@@ -1746,11 +1765,12 @@ static int LERCVSetFieldBase(TIFF *tif, uint32_t tag, ...)
  * consume int, validate supported values, cache and update the two-entry
  * custom tag through the parent. ZSTD_LEVEL (ZSTD_SUPPORT builds only;
  * otherwise delegated to the parent setter) consumes int and stores
- * out-of-range values with a warning. ZIPQUALITY consumes int and stores it
- * before range rejection; on every accepted assignment it frees any cached
- * libdeflate compressor. Other tags delegate. State/custom-tag allocation
- * changes can survive failure; borrowed input arrays are consumed/copied
- * through the parent contract.
+ * out-of-range values with a warning, as tif_zstd.c does (libzstd clamps
+ * the level itself). ZIPQUALITY consumes int and validates it before
+ * storing it, so a rejected value leaves the previous quality in effect; on
+ * every accepted assignment it frees any cached libdeflate compressor. Other
+ * tags delegate. State/custom-tag allocation changes can survive failure;
+ * borrowed input arrays are consumed/copied through the parent contract.
  *
  * @param[in,out] tif Non-NULL live LERC handle with valid current
  * geometry/state; serialise access.
@@ -1842,9 +1862,9 @@ static int LERCVSetField(TIFF *tif, uint32_t tag, va_list ap)
 #endif
         case TIFFTAG_ZIPQUALITY:
         {
-            sp->zipquality = (int)va_arg(ap, int);
-            if (sp->zipquality < Z_DEFAULT_COMPRESSION ||
-                sp->zipquality > LIBDEFLATE_MAX_COMPRESSION_LEVEL)
+            int zipquality = (int)va_arg(ap, int);
+            if (zipquality < Z_DEFAULT_COMPRESSION ||
+                zipquality > LIBDEFLATE_MAX_COMPRESSION_LEVEL)
             {
                 TIFFErrorExtR(
                     tif, module,
@@ -1852,8 +1872,9 @@ static int LERCVSetField(TIFF *tif, uint32_t tag, va_list ap)
                     LIBDEFLATE_MAX_COMPRESSION_LEVEL);
                 return 0;
             }
+            sp->zipquality = zipquality;
 
-#if LIBDEFLATE_SUPPORT
+#ifdef LIBDEFLATE_SUPPORT
             if (sp->libdeflate_enc)
             {
                 libdeflate_free_compressor(sp->libdeflate_enc);
@@ -1934,7 +1955,7 @@ int TIFFInitLERC(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFcallocExt(tif, 1, sizeof(LERCState));
+    tif->tif_data = _TIFFcallocExt(tif, 1, sizeof(LERCState));
     if (tif->tif_data == NULL)
     {
         goto bad;

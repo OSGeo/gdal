@@ -291,7 +291,7 @@ static int TWebPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     {
         memset(op, 0, (size_t)occ);
         TIFFErrorExtR(tif, module,
-                      "ZIPDecode: Scanline %" PRIu32 " cannot be read due to "
+                      "Scanline %" PRIu32 " cannot be read due to "
                       "previous error",
                       tif->tif_dir.td_row);
         return 0;
@@ -485,7 +485,7 @@ static int TWebPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
             }
             else
             {
-                memcpy(op, buf + (sp->last_y * stride), (size_t)occ);
+                memcpy(op, buf + ((ptrdiff_t)sp->last_y * stride), (size_t)occ);
             }
 
             tif->tif_rawcp += tif->tif_rawcc;
@@ -673,7 +673,8 @@ static int TWebPPreDecode(TIFF *tif, uint16_t s)
  * Requires unsigned eight-bit RGB or ABI-supported RGBA; separate
  * PlanarConfig is diagnosed and rejected, since the dependency encodes
  * interleaved pixels only. Ends
- * decoder mode, initialises dependency picture/config at cached quality,
+ * decoder mode, initialises dependency picture/config at cached quality
+ * (or at 100 in lossless mode, without changing the stored WEBP_LEVEL),
  * applies supported lossless/exact settings and validates config. Errors
  * diagnose after some mode/config state can change. Dependency picture
  * storage is codec-owned until cleanup; no pixel I/O or caller ownership
@@ -749,8 +750,12 @@ static int TWebPSetupEncode(TIFF *tif)
         return 0;
     }
 
+    /* In lossless mode, the quality sets the compression effort; always use
+     * the maximum, whatever WEBP_LEVEL was set to and in whichever order the
+     * two tags were set. */
     if (!WebPConfigInitInternal(&sp->sEncoderConfig, WEBP_PRESET_DEFAULT,
-                                (float)sp->quality_level,
+                                sp->lossless ? 100.0f
+                                             : (float)sp->quality_level,
                                 WEBP_ENCODER_ABI_VERSION))
     {
         TIFFErrorExtR(tif, module,
@@ -947,7 +952,7 @@ static int TWebPPostEncode(TIFF *tif)
                 pszErrorMsg = "Partition is bigger than 16M";
                 break;
             case VP8_ENC_ERROR_BAD_WRITE:
-                pszErrorMsg = "Error while fludshing bytes";
+                pszErrorMsg = "Error while flushing bytes";
                 break;
             case VP8_ENC_ERROR_FILE_TOO_BIG:
                 pszErrorMsg = "File is bigger than 4G";
@@ -1035,8 +1040,9 @@ static void TWebPCleanup(TIFF *tif)
  * @ingroup libtiff_private_webp
  *
  * WEBP_LEVEL consumes int and stores it even outside 1..100, warning
- * without rejection. WEBP_LOSSLESS consumes int when supported and sets
- * quality to 100 when enabled. WEBP_LOSSLESS_EXACT consumes int when
+ * without rejection. WEBP_LOSSLESS consumes int when supported; it does
+ * not change the stored WEBP_LEVEL, and encoder setup uses quality 100
+ * while lossless is enabled. WEBP_LOSSLESS_EXACT consumes int when
  * supported. Older ABI rejection diagnoses and returns zero. Values apply
  * at encoder setup; current active config is not generally rebuilt. Parent
  * tags follow their variadic contracts; no ownership transfer.
@@ -1068,10 +1074,6 @@ static int TWebPVSetField(TIFF *tif, uint32_t tag, va_list ap)
         case TIFFTAG_WEBP_LOSSLESS:
 #if WEBP_ENCODER_ABI_VERSION >= 0x0100
             sp->lossless = va_arg(ap, int);
-            if (sp->lossless)
-            {
-                sp->quality_level = 100;
-            }
             return 1;
 #else
             TIFFErrorExtR(
@@ -1192,7 +1194,7 @@ int TIFFInitWebP(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(WebPState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(WebPState));
     if (tif->tif_data == NULL)
     {
         goto bad;

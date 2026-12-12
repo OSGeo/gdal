@@ -157,7 +157,7 @@ static const TIFFField tiffFields[] = {
     {TIFFTAG_TILELENGTH, 1, 1, TIFF_LONG, 0, TIFF_SETGET_UINT32,  FIELD_TILEDIMENSIONS, 0, 0, "TileLength", NULL},
     {TIFFTAG_TILEOFFSETS, -1, 1, TIFF_LONG8, 0, TIFF_SETGET_UNDEFINED,  FIELD_STRIPOFFSETS, 0, 0, "TileOffsets", NULL},
     {TIFFTAG_TILEBYTECOUNTS, -1, 1, TIFF_LONG8, 0, TIFF_SETGET_UNDEFINED,  FIELD_STRIPBYTECOUNTS, 0, 0, "TileByteCounts", NULL},
-    {TIFFTAG_SUBIFD, -1, -1, TIFF_IFD8, 0, TIFF_SETGET_C16_IFD8,  FIELD_SUBIFD, 1, 1, "SubIFD", (TIFFFieldArray *)&tiffFieldArray},
+    {TIFFTAG_SUBIFD, -1, -1, TIFF_IFD8, 0, TIFF_SETGET_C16_IFD8,  FIELD_SUBIFD, 1, 1, "SubIFD", &tiffFieldArray},
     {TIFFTAG_INKSET, 1, 1, TIFF_SHORT, 0, TIFF_SETGET_UINT16,  FIELD_CUSTOM, 0, 0, "InkSet", NULL},
     {TIFFTAG_INKNAMES, -1, -1, TIFF_ASCII, 0, TIFF_SETGET_C16_ASCII,  FIELD_INKNAMES, 1, 1, "InkNames", NULL},
     {TIFFTAG_NUMBEROFINKS, 1, 1, TIFF_SHORT, 0, TIFF_SETGET_UINT16,  FIELD_NUMBEROFINKS, 1, 0, "NumberOfInks", NULL},
@@ -196,9 +196,9 @@ static const TIFFField tiffFields[] = {
     /*--: EXIFIFD and GPSIFD specified as TIFF_LONG by Aware-Systems and not TIFF_IFD8 as in original LibTiff. However, for IFD-like tags,
      * libtiff uses the data type TIFF_IFD8 in tiffFields[]-tag definition combined with a special handling procedure in order to write either
      * a 32-bit value and the TIFF_IFD type-id into ClassicTIFF files or a 64-bit value and the TIFF_IFD8 type-id into BigTIFF files. */
-    {TIFFTAG_EXIFIFD, 1, 1, TIFF_LONG8, 0, TIFF_SETGET_UINT64,  FIELD_CUSTOM, 1, 0, "EXIFIFDOffset", (TIFFFieldArray *)&exifFieldArray},
+    {TIFFTAG_EXIFIFD, 1, 1, TIFF_LONG8, 0, TIFF_SETGET_UINT64,  FIELD_CUSTOM, 1, 0, "EXIFIFDOffset", &exifFieldArray},
     {TIFFTAG_ICCPROFILE, -3, -3, TIFF_UNDEFINED, 0, TIFF_SETGET_C32_UINT8,  FIELD_CUSTOM, 1, 1, "ICC Profile", NULL},
-    {TIFFTAG_GPSIFD, 1, 1, TIFF_LONG8, 0, TIFF_SETGET_UINT64,  FIELD_CUSTOM, 1, 0, "GPSIFDOffset", (TIFFFieldArray *)&gpsFieldArray},
+    {TIFFTAG_GPSIFD, 1, 1, TIFF_LONG8, 0, TIFF_SETGET_UINT64,  FIELD_CUSTOM, 1, 0, "GPSIFDOffset", &gpsFieldArray},
     {TIFFTAG_FAXRECVPARAMS, 1, 1, TIFF_LONG, 0, TIFF_SETGET_UINT32,  FIELD_CUSTOM, TRUE, FALSE, "FaxRecvParams", NULL},
     {TIFFTAG_FAXSUBADDRESS, -1, -1, TIFF_ASCII, 0, TIFF_SETGET_ASCII,  FIELD_CUSTOM, TRUE, FALSE, "FaxSubAddress", NULL},
     {TIFFTAG_FAXRECVTIME, 1, 1, TIFF_LONG, 0, TIFF_SETGET_UINT32,  FIELD_CUSTOM, TRUE, FALSE, "FaxRecvTime", NULL},
@@ -256,6 +256,8 @@ static const TIFFField tiffFields[] = {
     {TIFFTAG_CURRENTICCPROFILE, -1, -1, TIFF_UNDEFINED, 0, TIFF_SETGET_C16_UINT8,  FIELD_CUSTOM, 1, 1, "CurrentICCProfile", NULL},
     {TIFFTAG_CURRENTPREPROFILEMATRIX, -1, -1, TIFF_SRATIONAL, 0, TIFF_SETGET_C16_FLOAT,  FIELD_CUSTOM, 1, 1, "CurrentPreProfileMatrix", NULL},
     {TIFFTAG_PERSAMPLE, 0, 0, TIFF_SHORT, 0, TIFF_SETGET_UNDEFINED,  FIELD_PSEUDO, TRUE, FALSE, "PerSample", NULL},
+/* Disabled until #633: these tags can break compatibility (#575). */
+/* NOLINTNEXTLINE(readability-avoid-unconditional-preprocessor-if) */
 #if 0
     /* begin DNG 1.2.0.0 tags */
     {TIFFTAG_COLORIMETRICREFERENCE, 1, 1, TIFF_SHORT, 0, TIFF_SETGET_UINT16,  FIELD_CUSTOM, 1, 0, "ColorimetricReference", NULL},
@@ -328,6 +330,8 @@ static const TIFFField tiffFields[] = {
     /* begin TIFF/EP tags */
     {TIFFTAG_EP_CFAREPEATPATTERNDIM, 2, 2, TIFF_SHORT, 0, TIFF_SETGET_C0_UINT16,  FIELD_CUSTOM, 1, 0, "EP CFARepeatPatternDim", NULL},
     {TIFFTAG_EP_CFAPATTERN, -1, -1, TIFF_BYTE, 0, TIFF_SETGET_C16_UINT8,  FIELD_CUSTOM, 1, 1, "EP CFAPattern", NULL},
+/* Disabled until #633: these tags can break compatibility (#575). */
+/* NOLINTNEXTLINE(readability-avoid-unconditional-preprocessor-if) */
 #if 0
     /* TIFFTAG_EP_BATTERYLEVEL can be RATIONAL or ASCII.
      * LibTiff defines it as ASCII and converts RATIONAL to an ASCII string. */
@@ -544,12 +548,12 @@ static const TIFFField gpsFields[] = {
 #ifdef __cplusplus
 /* In C++, the forward declaration used extern, so definitions must not be
  * static */
-const TIFFFieldArray tiffFieldArray = {
-    tfiatImage, 0, TIFFArrayCount(tiffFields), (TIFFField *)tiffFields};
+const TIFFFieldArray tiffFieldArray = {tfiatImage, 0,
+                                       TIFFArrayCount(tiffFields), tiffFields};
 const TIFFFieldArray exifFieldArray = {tfiatExif, 0, TIFFArrayCount(exifFields),
-                                       (TIFFField *)exifFields};
+                                       exifFields};
 const TIFFFieldArray gpsFieldArray = {tfiatGps, 0, TIFFArrayCount(gpsFields),
-                                      (TIFFField *)gpsFields};
+                                      gpsFields};
 #else
 /* Suppress C++-compat warning for the definitions as well */
 #if defined(__GNUC__) && !defined(__clang__)
@@ -567,7 +571,7 @@ const TIFFFieldArray gpsFieldArray = {tfiatGps, 0, TIFFArrayCount(gpsFields),
  * through dynamic field-array cleanup.
  */
 static const TIFFFieldArray tiffFieldArray = {
-    tfiatImage, 0, TIFFArrayCount(tiffFields), (TIFFField *)tiffFields};
+    tfiatImage, 0, TIFFArrayCount(tiffFields), tiffFields};
 /**
  * @brief Wrap the static EXIF field schema.
  * @ingroup libtiff_private_fields
@@ -576,7 +580,7 @@ static const TIFFFieldArray tiffFieldArray = {
  * through dynamic field-array cleanup.
  */
 static const TIFFFieldArray exifFieldArray = {
-    tfiatExif, 0, TIFFArrayCount(exifFields), (TIFFField *)exifFields};
+    tfiatExif, 0, TIFFArrayCount(exifFields), exifFields};
 /**
  * @brief Wrap the static GPS field schema.
  * @ingroup libtiff_private_fields
@@ -585,7 +589,7 @@ static const TIFFFieldArray exifFieldArray = {
  * through dynamic field-array cleanup.
  */
 static const TIFFFieldArray gpsFieldArray = {
-    tfiatGps, 0, TIFFArrayCount(gpsFields), (TIFFField *)gpsFields};
+    tfiatGps, 0, TIFFArrayCount(gpsFields), gpsFields};
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic pop
 #elif defined(__clang__)
@@ -616,13 +620,14 @@ static const TIFFFieldArray gpsFieldArray = {
  * @return Borrowed pointer into base, or NULL if absent; lifetime follows
  * base.
  */
-static void *td_lfind(const void *key, const void *base, size_t *nmemb,
-                      size_t size, int (*compar)(const void *, const void *))
+static const void *td_lfind(const void *key, const void *base, size_t *nmemb,
+                            size_t size,
+                            int (*compar)(const void *, const void *))
 {
-    char *element, *end;
+    const char *element, *end;
 
-    end = (char *)base + *nmemb * size;
-    for (element = (char *)base; element < end; element += size)
+    end = (const char *)base + *nmemb * size;
+    for (element = (const char *)base; element < end; element += size)
     {
         if (!compar(key, element)) /* key found */
         {
@@ -647,22 +652,22 @@ void _TIFFSetupFields(TIFF *tif, const TIFFFieldArray *fieldarray)
 
         for (i = 0; i < tif->tif_nfields; i++)
         {
-            TIFFField *fld = tif->tif_fields[i];
+            const TIFFField *fld = tif->tif_fields[i];
             if (fld->field_name != NULL)
             {
                 if (fld->field_bit == FIELD_CUSTOM && TIFFFieldIsAnonymous(fld))
                 {
-                    _TIFFfreeExt(tif, (void *)fld->field_name);
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld->field_name));
                     /* caution: tif_fields[i] must not be the beginning of a
                      * fields-array. Otherwise the following tags are also freed
                      * with the first free().
                      */
-                    _TIFFfreeExt(tif, fld);
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld));
                 }
             }
         }
 
-        _TIFFfreeExt(tif, tif->tif_fields);
+        _TIFFfreeExt(tif, (void *)tif->tif_fields);
         tif->tif_fields = NULL;
         tif->tif_nfields = 0;
     }
@@ -688,8 +693,8 @@ void _TIFFSetupFields(TIFF *tif, const TIFFFieldArray *fieldarray)
  */
 static int tagCompare(const void *a, const void *b)
 {
-    const TIFFField *ta = *(const TIFFField **)a;
-    const TIFFField *tb = *(const TIFFField **)b;
+    const TIFFField *ta = *(const TIFFField *const *)a;
+    const TIFFField *tb = *(const TIFFField *const *)b;
     /* NB: be careful of return values for 16-bit platforms */
     if (ta->field_tag != tb->field_tag)
     {
@@ -719,8 +724,8 @@ static int tagCompare(const void *a, const void *b)
  */
 static int tagNameCompare(const void *a, const void *b)
 {
-    const TIFFField *ta = *(const TIFFField **)a;
-    const TIFFField *tb = *(const TIFFField **)b;
+    const TIFFField *ta = *(const TIFFField *const *)a;
+    const TIFFField *tb = *(const TIFFField *const *)b;
     int ret = strcmp(ta->field_name, tb->field_name);
 
     if (ret)
@@ -744,18 +749,18 @@ int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n)
 
     tif->tif_foundfield = NULL;
 
-    TIFFField **tif_newfields = NULL;
+    const TIFFField **tif_newfields = NULL;
 
     if (tif->tif_fields && tif->tif_nfields > 0)
     {
-        tif_newfields = (TIFFField **)_TIFFCheckRealloc(
-            tif, tif->tif_fields, (tmsize_t)tif->tif_nfields + n,
+        tif_newfields = (const TIFFField **)_TIFFCheckRealloc(
+            tif, (void *)tif->tif_fields, (tmsize_t)tif->tif_nfields + n,
             (tmsize_t)sizeof(TIFFField *), reason);
     }
     else
     {
-        tif_newfields =
-            (TIFFField **)_TIFFCheckMalloc(tif, n, sizeof(TIFFField *), reason);
+        tif_newfields = (const TIFFField **)_TIFFCheckMalloc(
+            tif, n, sizeof(TIFFField *), reason);
     }
     if (!tif_newfields)
     {
@@ -772,13 +777,16 @@ int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n)
         /* only add definitions that aren't already present */
         if (!fip)
         {
-            tif->tif_fields[tif->tif_nfields] = (TIFFField *)(info + i);
+            /* Append through tif_newfields, which has room for n more
+             * entries: tif_fields is bounded by tif_nfields. */
+            tif_newfields[tif->tif_nfields] = info + i;
             tif->tif_nfields++;
         }
     }
 
     /* Sort the field info by tag number */
-    qsort(tif->tif_fields, tif->tif_nfields, sizeof(TIFFField *), tagCompare);
+    qsort((void *)tif->tif_fields, tif->tif_nfields, sizeof(TIFFField *),
+          tagCompare);
 
     return (int)n;
 }
@@ -858,6 +866,7 @@ int TIFFFieldSetGetSize(const TIFFField *fip)
 
     switch (fip->set_get_field_type)
     {
+        /* NOLINTNEXTLINE(bugprone-branch-clone): cases grouped by value type */
         case TIFF_SETGET_UNDEFINED:
         case TIFF_SETGET_ASCII:
         case TIFF_SETGET_C0_ASCII:
@@ -996,8 +1005,10 @@ const TIFFField *TIFFFindField(TIFF *tif, uint32_t tag, TIFFDataType dt)
 {
     TIFFField key = {0, 0, 0, TIFF_NOTYPE, 0,   TIFF_SETGET_UNDEFINED,
                      0, 0, 0, NULL,        NULL};
-    TIFFField *pkey = &key;
-    const TIFFField **ret;
+    const TIFFField *pkey = &key;
+    /* The array elements are const for bsearch(): C23 declares it to
+     * return a pointer to const when its array argument is const. */
+    const TIFFField *const *ret;
     if (tif->tif_foundfield && tif->tif_foundfield->field_tag == tag &&
         (dt == TIFF_ANY || dt == tif->tif_foundfield->field_type))
     {
@@ -1015,8 +1026,9 @@ const TIFFField *TIFFFindField(TIFF *tif, uint32_t tag, TIFFDataType dt)
     key.field_tag = tag;
     key.field_type = dt;
 
-    ret = (const TIFFField **)bsearch(&pkey, tif->tif_fields, tif->tif_nfields,
-                                      sizeof(TIFFField *), tagCompare);
+    ret = (const TIFFField *const *)bsearch(
+        (const void *)&pkey, (const void *)tif->tif_fields, tif->tif_nfields,
+        sizeof(TIFFField *), tagCompare);
     return tif->tif_foundfield = (ret ? *ret : NULL);
 }
 
@@ -1041,8 +1053,8 @@ static const TIFFField *_TIFFFindFieldByName(TIFF *tif, const char *field_name,
 {
     TIFFField key = {0, 0, 0, TIFF_NOTYPE, 0,   TIFF_SETGET_UNDEFINED,
                      0, 0, 0, NULL,        NULL};
-    TIFFField *pkey = &key;
-    const TIFFField **ret;
+    const TIFFField *pkey = &key;
+    const TIFFField *const *ret;
     if (tif->tif_foundfield &&
         streq(tif->tif_foundfield->field_name, field_name) &&
         (dt == TIFF_ANY || dt == tif->tif_foundfield->field_type))
@@ -1058,12 +1070,12 @@ static const TIFFField *_TIFFFindFieldByName(TIFF *tif, const char *field_name,
 
     /* NB: use linear search since list is sorted by key#, not name */
 
-    key.field_name = (char *)field_name;
+    key.field_name = field_name;
     key.field_type = dt;
 
-    ret =
-        (const TIFFField **)td_lfind(&pkey, tif->tif_fields, &tif->tif_nfields,
-                                     sizeof(TIFFField *), tagNameCompare);
+    ret = (const TIFFField *const *)td_lfind(
+        (const void *)&pkey, (const void *)tif->tif_fields, &tif->tif_nfields,
+        sizeof(TIFFField *), tagNameCompare);
 
     return tif->tif_foundfield = (ret ? *ret : NULL);
 }
@@ -1071,13 +1083,10 @@ static const TIFFField *_TIFFFindFieldByName(TIFF *tif, const char *field_name,
 const TIFFField *TIFFFieldWithTag(TIFF *tif, uint32_t tag)
 {
     const TIFFField *fip = TIFFFindField(tif, tag, TIFF_ANY);
-    if (!fip)
+    if (!fip && tif->tif_warn_about_unknown_tags)
     {
-        if (tif->tif_warn_about_unknown_tags)
-        {
-            TIFFWarningExtR(tif, "TIFFFieldWithTag",
-                            "Warning, unknown tag 0x%x", (unsigned int)tag);
-        }
+        TIFFWarningExtR(tif, "TIFFFieldWithTag", "Warning, unknown tag 0x%x",
+                        (unsigned int)tag);
     }
     return (fip);
 }
@@ -1085,13 +1094,10 @@ const TIFFField *TIFFFieldWithTag(TIFF *tif, uint32_t tag)
 const TIFFField *TIFFFieldWithName(TIFF *tif, const char *field_name)
 {
     const TIFFField *fip = _TIFFFindFieldByName(tif, field_name, TIFF_ANY);
-    if (!fip)
+    if (!fip && tif->tif_warn_about_unknown_tags)
     {
-        if (tif->tif_warn_about_unknown_tags)
-        {
-            TIFFWarningExtR(tif, "TIFFFieldWithName", "Warning, unknown tag %s",
-                            field_name);
-        }
+        TIFFWarningExtR(tif, "TIFFFieldWithName", "Warning, unknown tag %s",
+                        field_name);
     }
     return (fip);
 }
@@ -1111,25 +1117,6 @@ int TIFFFieldWriteCount(const TIFFField *fip) { return fip->field_writecount; }
 int TIFFFieldIsAnonymous(const TIFFField *fip)
 {
     return (int)fip->field_anonymous;
-}
-
-const TIFFField *_TIFFFindOrRegisterField(TIFF *tif, uint32_t tag,
-                                          TIFFDataType dt)
-
-{
-    const TIFFField *fld;
-
-    fld = TIFFFindField(tif, tag, dt);
-    if (fld == NULL)
-    {
-        fld = _TIFFCreateAnonField(tif, tag, dt);
-        if (fld == NULL || !_TIFFMergeFields(tif, fld, 1))
-        {
-            return NULL;
-        }
-    }
-
-    return fld;
 }
 
 TIFFField *_TIFFCreateAnonField(TIFF *tif, uint32_t tag,
@@ -1219,6 +1206,16 @@ TIFFField *_TIFFCreateAnonField(TIFF *tif, uint32_t tag,
     fld->field_name = field_name_buf;
 
     return fld;
+}
+
+void _TIFFFreeAnonField(TIFF *tif, TIFFField *fld)
+{
+    if (fld == NULL)
+    {
+        return;
+    }
+    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld->field_name));
+    _TIFFfreeExt(tif, fld);
 }
 
 /****************************************************************************
@@ -1439,15 +1436,14 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
     tif->tif_fieldscompat[nfields].type = tfiatOther;
     tif->tif_fieldscompat[nfields].allocated_size = n;
     tif->tif_fieldscompat[nfields].count = n;
-    tif->tif_fieldscompat[nfields].fields =
-        (TIFFField *)_TIFFCheckMalloc(tif, n, sizeof(TIFFField), reason);
-    if (!tif->tif_fieldscompat[nfields].fields)
+    tp = (TIFFField *)_TIFFCheckMalloc(tif, n, sizeof(TIFFField), reason);
+    tif->tif_fieldscompat[nfields].fields = tp;
+    if (!tp)
     {
         TIFFErrorExtR(tif, module, "Failed to allocate fields array");
         return -1;
     }
 
-    tp = tif->tif_fieldscompat[nfields].fields;
     for (i = 0; i < n; i++)
     {
         tp->field_tag = info[i].field_tag;
@@ -1491,7 +1487,7 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
         if (info[i].field_name == NULL)
         {
             static const char *string_static_empty = "";
-            tp->field_name = (char *)string_static_empty;
+            tp->field_name = string_static_empty;
         }
         else
         {
@@ -1554,11 +1550,7 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
             }
             break;
         case COMPRESSION_PACKBITS:
-            /* No codec-specific tags */
-            break;
         case COMPRESSION_THUNDERSCAN:
-            /* No codec-specific tags */
-            break;
         case COMPRESSION_NEXT:
             /* No codec-specific tags */
             break;
@@ -1614,11 +1606,6 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
             break;
         case COMPRESSION_DEFLATE:
         case COMPRESSION_ADOBE_DEFLATE:
-            if (tag == TIFFTAG_PREDICTOR)
-            {
-                return 1;
-            }
-            break;
         case COMPRESSION_PIXARLOG:
             if (tag == TIFFTAG_PREDICTOR)
             {
@@ -1630,11 +1617,6 @@ int _TIFFCheckFieldIsValidForCodec(TIFF *tif, ttag_t tag)
             /* No codec-specific tags */
             break;
         case COMPRESSION_LZMA:
-            if (tag == TIFFTAG_PREDICTOR)
-            {
-                return 1;
-            }
-            break;
         case COMPRESSION_ZSTD:
             if (tag == TIFFTAG_PREDICTOR)
             {

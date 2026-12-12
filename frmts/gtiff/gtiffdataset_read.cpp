@@ -5093,8 +5093,8 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
         if (nF1 != 1 || nF2 != 1)
         {
             ReportError(CE_Failure, CPLE_AppDefined,
-                        "Cannot open TIFF file with YCbCr, subsampling and "
-                        "BitsPerSample > 8 that is not JPEG compressed");
+                        "Cannot open TIFF file with YCbCr, subsampling that is "
+                        "not JPEG compressed");
             return CE_Failure;
         }
     }

@@ -111,6 +111,32 @@
 #else
 #define TIFF_MSC_DEPRECATED
 #endif
+/** @brief Mark a declaration as deprecated with a message on GNU-compatible
+ * compilers.
+ *
+ * Expands to an attribute carrying @p msg when supported and to nothing
+ * otherwise. Place it after the declarator.
+ *
+ * @param[in] msg String literal naming the replacement.
+ */
+#ifdef __GNUC__
+#define TIFF_GCC_DEPRECATED_MSG(msg) __attribute__((deprecated(msg)))
+#else
+#define TIFF_GCC_DEPRECATED_MSG(msg)
+#endif
+/** @brief Mark a declaration as deprecated with a message with Microsoft
+ * compilers.
+ *
+ * Expands to a declaration specifier carrying @p msg when supported and to
+ * nothing otherwise. Place it before the declaration.
+ *
+ * @param[in] msg String literal naming the replacement.
+ */
+#ifdef _MSC_VER
+#define TIFF_MSC_DEPRECATED_MSG(msg) __declspec(deprecated(msg))
+#else
+#define TIFF_MSC_DEPRECATED_MSG(msg)
+#endif
 
 #ifndef TIFF_DISABLE_DEPRECATED
 /** @brief Provide the legacy signed 8-bit integer type.

@@ -210,7 +210,16 @@ static void _TIFFPrintField(FILE *fd, const TIFFField *fip,
         }
         else if (fip->field_type == TIFF_IFD)
         {
-            fprintf(fd, "0x%" PRIx32, ((uint32_t *)raw_data)[j]);
+            /* TIFF_IFD fields with IFD8 set/get type (as merged and
+             * anonymous fields have) are stored as 64-bit values. */
+            if (TIFFFieldSetGetSize(fip) == 8)
+            {
+                fprintf(fd, "0x%" PRIx64, ((uint64_t *)raw_data)[j]);
+            }
+            else
+            {
+                fprintf(fd, "0x%" PRIx32, ((uint32_t *)raw_data)[j]);
+            }
         }
         else if (fip->field_type == TIFF_RATIONAL ||
                  fip->field_type == TIFF_SRATIONAL)
@@ -675,7 +684,7 @@ void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags)
     }
     if (TIFFFieldSet(tif, FIELD_SAMPLESPERPIXEL))
     {
-        fprintf(fd, "  Samples/Pixel: %" PRIx16 "\n", td->td_samplesperpixel);
+        fprintf(fd, "  Samples/Pixel: %" PRIu16 "\n", td->td_samplesperpixel);
     }
     if (TIFFFieldSet(tif, FIELD_ROWSPERSTRIP))
     {
@@ -880,7 +889,7 @@ void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags)
                 {
                     value_count = (uint32_t)fip->field_readcount;
                 }
-                if (fip->field_tag == TIFFTAG_DOTRANGE &&
+                if (tag == TIFFTAG_DOTRANGE &&
                     strcmp(fip->field_name, "DotRange") == 0)
                 {
                     /* TODO: This is an evil exception and should not have been

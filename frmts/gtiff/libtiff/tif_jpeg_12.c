@@ -7,7 +7,7 @@
 
 #include "tiffiop.h"
 
-#if defined(HAVE_JPEGTURBO_DUAL_MODE_8_12)
+#ifdef HAVE_JPEGTURBO_DUAL_MODE_8_12
 /**
  * @brief Enable the dual-precision bridge when configured.
  * @ingroup libtiff_private_jpeg
@@ -18,7 +18,7 @@
 #define JPEG_DUAL_MODE_8_12
 #endif
 
-#if defined(JPEG_DUAL_MODE_8_12)
+#ifdef JPEG_DUAL_MODE_8_12
 
 /**
  * @brief Select twelve-bit types in the included common implementation.
@@ -72,11 +72,12 @@
  */
 int TIFFInitJPEG_12(TIFF *tif, int scheme);
 
-#if !defined(HAVE_JPEGTURBO_DUAL_MODE_8_12)
+#ifndef HAVE_JPEGTURBO_DUAL_MODE_8_12
 #include LIBJPEG_12_PATH
 #endif
 
-#include "tif_jpeg.c"
+/* Compile the codec again for 12-bit samples */
+#include "tif_jpeg.c" /* NOLINT(bugprone-suspicious-include) */
 
 int TIFFReInitJPEG_12(TIFF *tif, const JPEGOtherSettings *otherSettings,
                       int scheme, int is_encode)

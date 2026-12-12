@@ -194,7 +194,7 @@ static void _TIFFEmitErrorAboveMaxCumulatedMemAlloc(TIFF *tif,
  *
  * Private accounting/alignment prefix; callers must not access or infer it.
  */
-#define LEADING_AREA_TO_STORE_ALLOC_SIZE (2 * SIZEOF_SIZE_T)
+#define LEADING_AREA_TO_STORE_ALLOC_SIZE ((tmsize_t)(2 * SIZEOF_SIZE_T))
 
 void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
 {
@@ -235,14 +235,12 @@ void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
     {
         return NULL;
     }
-    if (tif != NULL && tif->tif_max_single_mem_alloc > 0)
+    if (tif != NULL && tif->tif_max_single_mem_alloc > 0 &&
+        nmemb * siz > tif->tif_max_single_mem_alloc)
     {
-        if (nmemb * siz > tif->tif_max_single_mem_alloc)
-        {
-            _TIFFEmitErrorAboveMaxSingleMemAlloc(tif, "_TIFFcallocExt",
-                                                 nmemb * siz);
-            return NULL;
-        }
+        _TIFFEmitErrorAboveMaxSingleMemAlloc(tif, "_TIFFcallocExt",
+                                             nmemb * siz);
+        return NULL;
     }
     if (tif != NULL && tif->tif_max_cumulated_mem_alloc > 0)
     {
@@ -387,7 +385,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     /* Keep the length used for the allocation and the one used for the copy
      * in a single variable, so they cannot drift apart. */
     name_len = strlen(name) + 1;
-    size_to_alloc = (tmsize_t)(sizeof(TIFF) + name_len);
+    size_to_alloc = (tmsize_t)sizeof(TIFF) + (tmsize_t)name_len;
     if (opts && opts->max_single_mem_alloc > 0 &&
         size_to_alloc > opts->max_single_mem_alloc)
     {
@@ -418,8 +416,11 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         goto bad2;
     }
     _TIFFmemset(tif, 0, sizeof(*tif));
-    tif->tif_name = (char *)tif + sizeof(TIFF);
-    _TIFFmemcpy(tif->tif_name, name, (tmsize_t)name_len);
+    {
+        char *name_copy = (char *)tif + sizeof(TIFF);
+        _TIFFmemcpy(name_copy, name, (tmsize_t)name_len);
+        tif->tif_name = name_copy;
+    }
     tif->tif_mode = m & ~(O_CREAT | O_TRUNC);
     tif->tif_curdir = TIFF_NON_EXISTENT_DIR_NUMBER; /* non-existent directory */
     tif->tif_curdircount = TIFF_NON_EXISTENT_DIR_NUMBER;
@@ -558,10 +559,11 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                     (tif->tif_flags & ~TIFF_FILLORDER) | FILLORDER_LSB2MSB;
                 break;
             case 'H':
-                TIFFWarningExtR(tif, name,
-                                "H(ost) mode is deprecated. Since "
+                TIFFWarningExtR(tif, module,
+                                "%s: H(ost) mode is deprecated. Since "
                                 "libtiff 4.5.1, it is an alias of 'B' / "
-                                "FILLORDER_MSB2LSB.");
+                                "FILLORDER_MSB2LSB.",
+                                name);
                 tif->tif_flags =
                     (tif->tif_flags & ~TIFF_FILLORDER) | FILLORDER_MSB2LSB;
                 break;
@@ -628,7 +630,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     {
         if (tif->tif_mode == O_RDONLY)
         {
-            TIFFErrorExtR(tif, name, "Cannot read TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Cannot read TIFF header", name);
             goto bad;
         }
         /*
@@ -682,7 +684,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         if (!WriteOK(tif, &tif_header_swapped,
                      (tmsize_t)(tif->tif_header_size)))
         {
-            TIFFErrorExtR(tif, name, "Error writing TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Error writing TIFF header", name);
             goto bad;
         }
         /*
@@ -706,7 +708,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      */
     if (tif->tif_header.common.tiff_magic != TIFF_BIGENDIAN &&
         tif->tif_header.common.tiff_magic != TIFF_LITTLEENDIAN
-#if MDI_SUPPORT
+#ifdef MDI_SUPPORT
         &&
 #if HOST_BIGENDIAN
         tif->tif_header.common.tiff_magic != MDI_BIGENDIAN
@@ -715,15 +717,17 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 #endif
     )
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF or MDI file, bad magic number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF or MDI file, bad magic number %" PRIu16
                       " (0x%" PRIx16 ")",
+                      name,
 #else
     )
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF file, bad magic number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF file, bad magic number %" PRIu16
                       " (0x%" PRIx16 ")",
+                      name,
 #endif
                       tif->tif_header.common.tiff_magic,
                       tif->tif_header.common.tiff_magic);
@@ -748,10 +752,10 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     if ((tif->tif_header.common.tiff_version != TIFF_VERSION_CLASSIC) &&
         (tif->tif_header.common.tiff_version != TIFF_VERSION_BIG))
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF file, bad version number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF file, bad version number %" PRIu16
                       " (0x%" PRIx16 ")",
-                      tif->tif_header.common.tiff_version,
+                      name, tif->tif_header.common.tiff_version,
                       tif->tif_header.common.tiff_version);
         goto bad;
     }
@@ -769,7 +773,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                     ((uint8_t *)(&tif->tif_header) + sizeof(TIFFHeaderClassic)),
                     (sizeof(TIFFHeaderBig) - sizeof(TIFFHeaderClassic))))
         {
-            TIFFErrorExtR(tif, name, "Cannot read TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Cannot read TIFF header", name);
             goto bad;
         }
         if (tif->tif_flags & TIFF_SWAB)
@@ -779,19 +783,19 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         }
         if (tif->tif_header.big.tiff_offsetsize != 8)
         {
-            TIFFErrorExtR(tif, name,
-                          "Not a TIFF file, bad BigTIFF offsetsize %" PRIu16
+            TIFFErrorExtR(tif, module,
+                          "%s: Not a TIFF file, bad BigTIFF offsetsize %" PRIu16
                           " (0x%" PRIx16 ")",
-                          tif->tif_header.big.tiff_offsetsize,
+                          name, tif->tif_header.big.tiff_offsetsize,
                           tif->tif_header.big.tiff_offsetsize);
             goto bad;
         }
         if (tif->tif_header.big.tiff_unused != 0)
         {
-            TIFFErrorExtR(tif, name,
-                          "Not a TIFF file, bad BigTIFF unused %" PRIu16
+            TIFFErrorExtR(tif, module,
+                          "%s: Not a TIFF file, bad BigTIFF unused %" PRIu16
                           " (0x%" PRIx16 ")",
-                          tif->tif_header.big.tiff_unused,
+                          name, tif->tif_header.big.tiff_unused,
                           tif->tif_header.big.tiff_unused);
             goto bad;
         }
@@ -823,7 +827,12 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             if (tif->tif_flags & TIFF_MAPPED)
             {
                 toff_t n;
-                if (TIFFMapFileContents(tif, (void **)(&tif->tif_base), &n))
+                /* Map through a void * rather than casting &tif_base, which
+                 * is a uint8_t *, to void **. */
+                void *base = tif->tif_base;
+                const int mapped = TIFFMapFileContents(tif, &base, &n);
+                tif->tif_base = (uint8_t *)base;
+                if (mapped)
                 {
                     tif->tif_size = (tmsize_t)n;
                     assert((toff_t)tif->tif_size == n);
@@ -896,7 +905,7 @@ const char *TIFFFileName(TIFF *tif) { return (tif->tif_name); }
 const char *TIFFSetFileName(TIFF *tif, const char *name)
 {
     const char *old_name = tif->tif_name;
-    tif->tif_name = (char *)name;
+    tif->tif_name = name;
     return (old_name);
 }
 

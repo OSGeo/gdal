@@ -311,7 +311,7 @@ static int LZWSetupDecode(TIFF *tif)
          * Allocate state block so tag methods have storage to record
          * values.
          */
-        tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LZWCodecState));
+        tif->tif_data = _TIFFmallocExt(tif, sizeof(LZWCodecState));
         if (tif->tif_data == NULL)
         {
             TIFFErrorExtR(tif, module, "No space for LZW state block");
@@ -475,12 +475,15 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
 #if WORDS_BIGENDIAN
 #define GetNextData(nextdata, bp) memcpy(&nextdata, bp, sizeof(nextdata))
 #elif SIZEOF_WORDTYPE == 8
-#if defined(_M_X64)
-#define GetNextData(nextdata, bp) nextdata = _byteswap_uint64(*(uint64_t *)(bp))
+#ifdef _M_X64
+/* bp can be at any byte of the input, so copy rather than dereference. */
+#define GetNextData(nextdata, bp)                                              \
+    memcpy(&(nextdata), bp, sizeof(nextdata));                                 \
+    (nextdata) = _byteswap_uint64(nextdata)
 #elif defined(__GNUC__)
 #define GetNextData(nextdata, bp)                                              \
-    memcpy(&nextdata, bp, sizeof(nextdata));                                   \
-    nextdata = __builtin_bswap64(nextdata)
+    memcpy(&(nextdata), bp, sizeof(nextdata));                                 \
+    (nextdata) = __builtin_bswap64(nextdata)
 #else
 #define GetNextData(nextdata, bp)                                              \
     nextdata = (((uint64_t)bp[0]) << 56) | (((uint64_t)bp[1]) << 48) |         \
@@ -489,9 +492,11 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
                (((uint64_t)bp[6]) << 8) | (((uint64_t)bp[7]))
 #endif
 #elif SIZEOF_WORDTYPE == 4
-#if defined(_M_X86)
+#ifdef _M_X86
+/* bp can be at any byte of the input, so copy rather than dereference. */
 #define GetNextData(nextdata, bp)                                              \
-    nextdata = _byteswap_ulong(*(unsigned long *)(bp))
+    memcpy(&(nextdata), bp, sizeof(nextdata));                                 \
+    (nextdata) = _byteswap_ulong(nextdata)
 #elif defined(__GNUC__)
 #define GetNextData(nextdata, bp)                                              \
     memcpy(&nextdata, bp, sizeof(nextdata));                                   \
@@ -505,6 +510,12 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
 #error "Unhandled SIZEOF_WORDTYPE"
 #endif
 
+/*
+ * The decoder and encoder keep pending bits in the low bits of nextdata,
+ * and shift the bits already used out of the top.  This discards them by
+ * design, so the functions that use it are marked
+ * TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE.
+ */
 #define GetNextCodeLZW()                                                       \
     do                                                                         \
     {                                                                          \
@@ -570,11 +581,12 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
  * @return One when requested output is filled, zero on detected decoding
  * error.
  */
+TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE
 static int LZWDecode(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
 {
     static const char module[] = "LZWDecode";
     LZWCodecState *sp = LZWDecoderState(tif);
-    uint8_t *op = (uint8_t *)op0;
+    uint8_t *op = op0;
     tmsize_t occ = occ0;
     uint8_t *bp;
     long nbits, nextbits, nbitsmask;
@@ -642,7 +654,7 @@ static int LZWDecode(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
         sp->dec_restart = 0;
     }
 
-    bp = (uint8_t *)tif->tif_rawcp;
+    bp = tif->tif_rawcp;
     sp->dec_bitsleft +=
         (((uint64_t)tif->tif_rawcc - (uint64_t)sp->old_tif_rawcc) << 3);
     uint64_t dec_bitsleft = sp->dec_bitsleft;
@@ -915,8 +927,8 @@ too_short_buffer:
 }
 
 after_loop:
-    tif->tif_rawcc -= (tmsize_t)((uint8_t *)bp - tif->tif_rawcp);
-    tif->tif_rawcp = (uint8_t *)bp;
+    tif->tif_rawcc -= (tmsize_t)(bp - tif->tif_rawcp);
+    tif->tif_rawcp = bp;
     sp->old_tif_rawcc = tif->tif_rawcc;
     sp->dec_bitsleft = dec_bitsleft;
     sp->lzw_nbits = (unsigned short)nbits;
@@ -949,7 +961,8 @@ no_eoi:
 error_code:
     memset(op, 0, (size_t)occ);
     sp->read_error = 1;
-    TIFFErrorExtR(tif, tif->tif_name, "Using code not yet in table");
+    TIFFErrorExtR(tif, module, "%s: Using code not yet in table",
+                  tif->tif_name);
     return 0;
 }
 
@@ -960,21 +973,22 @@ error_code:
  * strip is suppose to be terminated with CODE_EOI.
  */
 #define NextCode(_tif, _sp, _bp, _code, _get, dec_bitsleft)                    \
+    do                                                                         \
     {                                                                          \
-        if (dec_bitsleft < (uint64_t)nbits)                                    \
+        if ((dec_bitsleft) < (uint64_t)nbits)                                  \
         {                                                                      \
             TIFFWarningExtR(_tif, module,                                      \
                             "LZWDecode: Strip %" PRIu32                        \
                             " not terminated with EOI code",                   \
-                            _tif->tif_dir.td_curstrip);                        \
-            _code = CODE_EOI;                                                  \
+                            (_tif)->tif_dir.td_curstrip);                      \
+            (_code) = CODE_EOI;                                                \
         }                                                                      \
         else                                                                   \
         {                                                                      \
             _get(_sp, _bp, _code);                                             \
-            dec_bitsleft -= (uint64_t)nbits;                                   \
+            (dec_bitsleft) -= (uint64_t)nbits;                                 \
         }                                                                      \
-    }
+    } while (0)
 
 /*
  * Decode a "hunk of data" for old images.
@@ -988,7 +1002,7 @@ error_code:
             nextdata |= (unsigned long)*(bp)++ << nextbits;                    \
             nextbits += 8;                                                     \
         }                                                                      \
-        code = (hcode_t)(nextdata & (unsigned long)nbitsmask);                 \
+        (code) = (hcode_t)(nextdata & (unsigned long)nbitsmask);               \
         nextdata >>= nbits;                                                    \
         nextbits -= nbits;                                                     \
     }
@@ -1023,7 +1037,7 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
 {
     static const char module[] = "LZWDecodeCompat";
     LZWCodecState *sp = LZWDecoderState(tif);
-    uint8_t *op = (uint8_t *)op0;
+    uint8_t *op = op0;
     tmsize_t occ = occ0;
     uint8_t *tp;
     uint8_t *bp;
@@ -1090,7 +1104,7 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
         sp->dec_restart = 0;
     }
 
-    bp = (uint8_t *)tif->tif_rawcp;
+    bp = tif->tif_rawcp;
 
     sp->dec_bitsleft +=
         (((uint64_t)tif->tif_rawcc - (uint64_t)sp->old_tif_rawcc) << 3);
@@ -1131,10 +1145,9 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
             {
                 memset(op0, 0, (size_t)occ0);
                 sp->read_error = 1;
-                TIFFErrorExtR(
-                    tif, tif->tif_name,
-                    "LZWDecode: Corrupted LZW table at scanline %" PRIu32,
-                    tif->tif_dir.td_row);
+                TIFFErrorExtR(tif, module,
+                              "%s: Corrupted LZW table at scanline %" PRIu32,
+                              tif->tif_name, tif->tif_dir.td_row);
                 return (0);
             }
             *op++ = (uint8_t)code;
@@ -1240,8 +1253,8 @@ static int LZWDecodeCompat(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
         }
     }
 
-    tif->tif_rawcc -= (tmsize_t)((uint8_t *)bp - tif->tif_rawcp);
-    tif->tif_rawcp = (uint8_t *)bp;
+    tif->tif_rawcc -= (tmsize_t)(bp - tif->tif_rawcp);
+    tif->tif_rawcp = bp;
 
     sp->old_tif_rawcc = tif->tif_rawcc;
     sp->dec_bitsleft = dec_bitsleft;
@@ -1374,30 +1387,34 @@ static int LZWPreEncode(TIFF *tif, uint16_t s)
 }
 
 #define CALCRATIO(sp, rat)                                                     \
+    do                                                                         \
     {                                                                          \
         if (incount > 0x007fffff)                                              \
         { /* NB: shift will overflow */                                        \
-            rat = outcount >> 8;                                               \
-            rat = (rat == 0 ? 0x7fffffff : incount / rat);                     \
+            (rat) = outcount >> 8;                                             \
+            (rat) = ((rat) == 0 ? 0x7fffffff : incount / (rat));               \
         }                                                                      \
         else                                                                   \
-            rat = (incount << 8) / outcount;                                   \
-    }
+        {                                                                      \
+            (rat) = (incount << 8) / outcount;                                 \
+        }                                                                      \
+    } while (0)
 
 /* Explicit 0xff masking to make icc -check=conversions happy */
 #define PutNextCode(op, c)                                                     \
+    do                                                                         \
     {                                                                          \
-        nextdata = (nextdata << nbits) | c;                                    \
+        nextdata = (nextdata << nbits) | (c);                                  \
         nextbits += nbits;                                                     \
-        *op++ = (unsigned char)((nextdata >> (nextbits - 8)) & 0xff);          \
+        *(op)++ = (unsigned char)((nextdata >> (nextbits - 8)) & 0xff);        \
         nextbits -= 8;                                                         \
         if (nextbits >= 8)                                                     \
         {                                                                      \
-            *op++ = (unsigned char)((nextdata >> (nextbits - 8)) & 0xff);      \
+            *(op)++ = (unsigned char)((nextdata >> (nextbits - 8)) & 0xff);    \
             nextbits -= 8;                                                     \
         }                                                                      \
         outcount += nbits;                                                     \
-    }
+    } while (0)
 
 /*
  * Encode a chunk of pixels.
@@ -1432,6 +1449,7 @@ static int LZWPreEncode(TIFF *tif, uint16_t s)
  * stride.
  * @return One after encoding, zero for missing state or flush failure.
  */
+TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE
 static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     LZWCodecState *sp = LZWEncoderState(tif);
@@ -1511,7 +1529,8 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                  * Avoid pointer arithmetic because of
                  * wraparound problems with segments.
                  */
-                if ((h -= (int)disp) < 0)
+                h -= (int)disp;
+                if (h < 0)
                 {
                     h += HSIZE;
                 }
@@ -1634,6 +1653,7 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
  * cursors and matching geometry; serialise access.
  * @return One after final codes buffered, zero on flush failure.
  */
+TIFF_NOSANITIZE_UNSIGNED_SHIFT_BASE
 static int LZWPostEncode(TIFF *tif)
 {
     LZWCodecState *sp = LZWEncoderState(tif);
@@ -1799,7 +1819,7 @@ int TIFFInitLZW(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LZWCodecState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(LZWCodecState));
     if (tif->tif_data == NULL)
     {
         goto bad;
@@ -2033,8 +2053,8 @@ bad:
  * without a bounds check; does not advance bp. The portable variants
  * evaluate bp once per byte, and the memcpy/bswap variants expand to two
  * statements, so bp must be free of side effects and the macro must be used
- * inside braces. The _M_X64/_M_X86 variants dereference bp through a
- * wider pointer type, i.e. an unaligned load.
+ * inside braces. bp need not be aligned: every variant reads it one byte at
+ * a time or with memcpy(), never through a wider pointer.
  *
  * @param[in,out] nextdata Unsigned WordType lvalue that receives the word.
  * @param[in] bp Byte pointer to at least SIZEOF_WORDTYPE readable bytes.

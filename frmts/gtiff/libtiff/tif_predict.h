@@ -120,7 +120,7 @@ typedef struct
     TIFFBoolMethod setupencode;
 } TIFFPredictorState;
 
-#if defined(__cplusplus)
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -158,7 +158,7 @@ extern "C"
      * @return One unconditionally.
      */
     extern int TIFFPredictorCleanup(TIFF *tif);
-#if defined(__cplusplus)
+#ifdef __cplusplus
 }
 #endif
 #endif /* _TIFFPREDICT_ */

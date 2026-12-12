@@ -52,10 +52,10 @@ typedef struct tableentry
 #define EOL 0x001 /* EOL code value - 0000 0000 0000 1 */
 
 /* status values returned instead of a run length */
-#define G3CODE_EOL -1     /* NB: ACT_EOL - ACT_WRUNT */
-#define G3CODE_INVALID -2 /* NB: ACT_INVALID - ACT_WRUNT */
-#define G3CODE_EOF -3     /* end of input data */
-#define G3CODE_INCOMP -4  /* incomplete run code */
+#define G3CODE_EOL (-1)     /* NB: ACT_EOL - ACT_WRUNT */
+#define G3CODE_INVALID (-2) /* NB: ACT_INVALID - ACT_WRUNT */
+#define G3CODE_EOF (-3)     /* end of input data */
+#define G3CODE_INCOMP (-4)  /* incomplete run code */
 
 /*
  * Note that these tables are ordered such that the
@@ -67,7 +67,7 @@ typedef struct tableentry
  */
 
 #ifdef G3CODES
-const tableentry TIFFFaxWhiteCodes[] = {
+static const tableentry TIFFFaxWhiteCodes[] = {
     {8, 0x35, 0},              /* 0011 0101 */
     {6, 0x7, 1},               /* 0001 11 */
     {4, 0x7, 2},               /* 0111 */
@@ -179,7 +179,7 @@ const tableentry TIFFFaxWhiteCodes[] = {
     {12, 0x0, G3CODE_INVALID}, /* 0000 0000 0000 */
 };
 
-const tableentry TIFFFaxBlackCodes[] = {
+static const tableentry TIFFFaxBlackCodes[] = {
     {10, 0x37, 0},             /* 0000 1101 11 */
     {3, 0x2, 1},               /* 010 */
     {2, 0x3, 2},               /* 11 */

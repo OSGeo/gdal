@@ -837,7 +837,10 @@ typedef struct
     uint16_t *tbuf;
     /** @brief Samples per interleaved pixel or one for separate data. */
     uint16_t stride;
-    /** @brief PLSTATE_INIT after dependency setup. */
+    /**
+     * @brief PLSTATE_INIT_DECODE or PLSTATE_INIT_ENCODE after dependency
+     * setup for that direction; never both.
+     */
     int state;
     /** @brief Cached application-facing format, initially UNKNOWN. */
     int user_datafmt;
@@ -845,7 +848,9 @@ typedef struct
      * @brief Cached zlib quality, applied at setup or active parameter update.
      */
     int quality;
-#define PLSTATE_INIT 1
+#define PLSTATE_INIT_DECODE 0x01
+#define PLSTATE_INIT_ENCODE 0x02
+#define PLSTATE_INIT (PLSTATE_INIT_DECODE | PLSTATE_INIT_ENCODE)
 
     /**
      * @brief Borrowed parent getter stored under the declared compatible method
@@ -870,6 +875,14 @@ typedef struct
 
 } PixarLogState;
 
+/*
+ * GCC's static analyser warns that the size of the first table is
+ * computed with floating-point arithmetic.  It is computed only from
+ * constants, so its value does not depend on the input.
+ */
+#if defined(__GNUC__) && __GNUC__ >= 13
+TIFF_ANALYZER_IGNORE("-Wanalyzer-imprecise-fp-arithmetic")
+#endif
 /**
  * @brief Build linear/log companding tables for PixarLog sample formats.
  * @ingroup libtiff_private_pixarlog
@@ -920,8 +933,8 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
     LogK1 = (float)(1. / c); /* if (v >= 2)  token = k1*log(v*k2) */
     LogK2 = (float)(1. / b);
     lt2size = (int)(2. / linstep) + 1;
-    FromLT2 = (uint16_t *)_TIFFmallocExt(
-        tif, (tmsize_t)((size_t)lt2size * sizeof(uint16_t)));
+    FromLT2 = (uint16_t *)_TIFFmallocExt(tif, (tmsize_t)lt2size *
+                                                  (tmsize_t)sizeof(uint16_t));
     From14 = (uint16_t *)_TIFFmallocExt(tif, 16384 * sizeof(uint16_t));
     From8 = (uint16_t *)_TIFFmallocExt(tif, 256 * sizeof(uint16_t));
     ToLinearF = (float *)_TIFFmallocExt(tif, TSIZEP1 * sizeof(float));
@@ -1025,6 +1038,8 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
         From8[i] = (uint16_t)j;
     }
 
+    /* The truncating division is intended: it defines the encoding. */
+    /* NOLINTNEXTLINE(bugprone-integer-division) */
     Fltsize = (float)(lt2size / 2);
 
     sp->ToLinearF = ToLinearF;
@@ -1036,6 +1051,9 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
 
     return 1;
 }
+#if defined(__GNUC__) && __GNUC__ >= 13
+TIFF_ANALYZER_IGNORE_END
+#endif
 
 #define PixarLogDecoderState(tif) ((PixarLogState *)(tif)->tif_data)
 #define PixarLogEncoderState(tif) ((PixarLogState *)(tif)->tif_data)
@@ -1043,7 +1061,7 @@ static int PixarLogMakeTables(TIFF *tif, PixarLogState *sp)
 static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s);
 static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s);
 
-#define PIXARLOGDATAFMT_UNKNOWN -1
+#define PIXARLOGDATAFMT_UNKNOWN (-1)
 
 /**
  * @brief Infer the PixarLog user format from depth and sample format.
@@ -1140,11 +1158,7 @@ static tmsize_t add_ms(tmsize_t m1, tmsize_t m2)
 {
     assert(m1 >= 0 && m2 >= 0);
     /* if either input is zero, assume overflow already occurred */
-    if (m1 == 0 || m2 == 0)
-    {
-        return 0;
-    }
-    else if (m1 > TIFF_TMSIZE_T_MAX - m2)
+    if (m1 == 0 || m2 == 0 || m1 > TIFF_TMSIZE_T_MAX - m2)
     {
         return 0;
     }
@@ -1171,10 +1185,11 @@ static int PixarLogFixupTags(TIFF *tif)
  * @brief Allocate companded row storage and initialise PixarLog inflation.
  * @ingroup libtiff_private_pixarlog
  *
- * Returns immediately for initialised state. Disables ordinary postdecode
- * swapping, derives positive sample stride, sizes tile/strip staging with
- * an extra stride through checked size helpers, allocates Ext storage,
- * guesses user format if needed and calls inflateInit. Detected
+ * Ends a stream set up for encoding, then returns immediately if the stream
+ * is already set up for decoding. Disables ordinary postdecode swapping,
+ * derives positive sample stride, sizes tile/strip staging with an extra
+ * stride through checked size helpers, replaces any staging with new Ext
+ * storage, guesses user format if needed and calls inflateInit. Detected
  * format/dependency errors and extent multiplication overflow diagnose; an
  * add overflow and ordinary allocation failure have no explicit diagnostic.
  * Failure can change postdecode/stride and releases staging on specified
@@ -1195,10 +1210,17 @@ static int PixarLogSetupDecode(TIFF *tif)
 
     assert(sp != NULL);
 
+    /* If we were last encoding, terminate this mode. */
+    if (sp->state & PLSTATE_INIT_ENCODE)
+    {
+        deflateEnd(&sp->stream);
+        sp->state &= ~PLSTATE_INIT_ENCODE;
+    }
+
     /* This function can possibly be called several times by */
     /* PredictorSetupDecode() if this function succeeds but */
     /* PredictorSetup() fails */
-    if ((sp->state & PLSTATE_INIT) != 0)
+    if ((sp->state & PLSTATE_INIT_DECODE) != 0)
     {
         return 1;
     }
@@ -1241,12 +1263,15 @@ static int PixarLogSetupDecode(TIFF *tif)
     }
     /* add one more stride in case input ends mid-stride */
     tbuf_size =
-        add_ms(tbuf_size, (tmsize_t)(sizeof(uint16_t) * (size_t)sp->stride));
+        add_ms(tbuf_size, (tmsize_t)sizeof(uint16_t) * (tmsize_t)sp->stride);
     if (tbuf_size == 0)
     {
         return (0); /* TODO: this is an error return without error report
                        through TIFFErrorExt */
     }
+    /* Release any buffer the encoder sized for its own input. */
+    _TIFFfreeExt(tif, sp->tbuf);
+    sp->tbuf_size = 0;
     sp->tbuf = (uint16_t *)_TIFFmallocExt(tif, tbuf_size);
     if (sp->tbuf == NULL)
     {
@@ -1280,7 +1305,7 @@ static int PixarLogSetupDecode(TIFF *tif)
     }
     else
     {
-        sp->state |= PLSTATE_INIT;
+        sp->state |= PLSTATE_INIT_DECODE;
         return (1);
     }
 }
@@ -1292,14 +1317,16 @@ static int PixarLogSetupDecode(TIFF *tif)
  * @brief Reset PixarLog inflation over the current raw strile.
  * @ingroup libtiff_private_pixarlog
  *
- * Requires successful decode setup. Attaches raw input, rejects a raw
+ * Runs decode setup first if the stream is not set up for decoding, as
+ * after a write on the same handle. Attaches raw input, rejects a raw
  * extent that does not round-trip through zlib uInt and calls inflateReset.
  * Dependency state can change; no direct client I/O or ownership transfer.
  *
  * @param[in,out] tif Non-NULL live PixarLog handle with valid
  * state/geometry; serialise handle operations.
  * @param[in] s Unused sample-plane argument.
- * @return One on reset success, zero on size/reset rejection.
+ * @return One on reset success, zero on setup failure or size/reset
+ * rejection.
  */
 static int PixarLogPreDecode(TIFF *tif, uint16_t s)
 {
@@ -1308,6 +1335,12 @@ static int PixarLogPreDecode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
+    /* The stream may have been set up for encoding instead, by a write
+     * on the same handle. */
+    if ((sp->state & PLSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
+    {
+        return (0);
+    }
     sp->stream.next_in = tif->tif_rawdata;
     assert(sizeof(sp->stream.avail_in) == 4); /* if this assert gets raised,
          we need to simplify this code to reflect a ZLib that is likely updated
@@ -1332,10 +1365,12 @@ static int PixarLogPreDecode(TIFF *tif, uint16_t s)
  * needed, accumulates prediction and converts to the selected output
  * format. A partial final sample row is warned/truncated and its unproduced
  * output tail zeroed. Error paths generally clear requested output and
- * diagnose after dependency state can change. The current three-channel
- * ABGR size comparison rejects ordinary positive expanded requests; do not
- * infer usable RGB-to-ABGR support from the format flag alone. No ownership
- * transfer; dependency allocations can occur, no direct client I/O.
+ * diagnose after dependency state can change. For three-channel ABGR
+ * output, occ must be a positive whole number of expanded rows (four bytes
+ * per pixel), and that many rows of three-sample codes are decoded; note
+ * that TIFFReadEncodedStrip() limits occ to the three-byte-per-pixel strip
+ * size. No ownership transfer; dependency allocations can occur, no direct
+ * client I/O.
  *
  * @param[in,out] tif Non-NULL live PixarLog handle with valid
  * state/geometry; serialise handle operations.
@@ -1394,7 +1429,6 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         /* row_width × 4: fits tmsize_t (row_width is uint32) */
         tmsize_t required = (tmsize_t)row_width * 4;
         tmsize_t max_rows;
-        tmsize_t max_nsamples;
 
         /*
          * Ensure at least one expanded output row fits.
@@ -1422,19 +1456,15 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
         /*
          * PixarLogDecode() may process multiple rows per call
-         * (e.g. strip decoding). Limit nsamples so the total
-         * output written by the loop below never exceeds occ.
+         * (e.g. strip decoding). nsamples was set from occ, which counts
+         * output bytes (four per pixel), but it must count decoded
+         * samples (three per pixel). Decode exactly the whole expanded
+         * rows that fit in occ, so the loop below, which writes
+         * `required` bytes per row of llen samples, writes max_rows *
+         * required == occ bytes and never more.
          */
         max_rows = occ / required;
-        max_nsamples = max_rows * llen;
-
-        if (nsamples > max_nsamples)
-        {
-            TIFFErrorExtR(tif, module,
-                          "Output buffer too small for PixarLog ABGR data");
-            memset(op, 0, (size_t)occ);
-            return (0);
-        }
+        nsamples = max_rows * llen;
     }
 
     (void)s;
@@ -1585,9 +1615,11 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
  * @brief Allocate PixarLog code staging and initialise zlib deflation.
  * @ingroup libtiff_private_pixarlog
  *
- * Requires fresh encoder state. Sets the stride, guesses user format and
- * calls deflateInit at cached quality. Does not allocate code staging:
- * PixarLogEncode() sizes it from the data actually supplied, since
+ * Disables ordinary pre-encode swapping of the caller's host-order samples
+ * and ends a stream set up for decoding, keeping its code staging. Sets the
+ * stride and guesses user format, then, unless the stream is already set up
+ * for encoding, calls deflateInit at cached quality. Does not allocate code
+ * staging: PixarLogEncode() sizes it from the data actually supplied, since
  * RowsPerStrip may be unset or (uint32_t)-1 and a tiled image is not sized
  * by strips. Failure can leave modified state for cleanup. No pixel I/O or
  * caller ownership transfer.
@@ -1603,6 +1635,19 @@ static int PixarLogSetupEncode(TIFF *tif)
     PixarLogState *sp = PixarLogEncoderState(tif);
 
     assert(sp != NULL);
+
+    /* The caller's samples are in host byte order. Make sure the write
+     * path does not byte swap them before encoding: PixarLogEncode()
+     * swaps the code words instead. */
+    tif->tif_postdecode = _TIFFNoPostDecode;
+
+    /* If we were last decoding, terminate this mode. The decoder's tbuf
+     * is kept: PixarLogEncode() grows it as needed. */
+    if (sp->state & PLSTATE_INIT_DECODE)
+    {
+        inflateEnd(&sp->stream);
+        sp->state &= ~PLSTATE_INIT_DECODE;
+    }
 
     /* for some reason, we can't do this in TIFFInitPixarLog */
 
@@ -1625,6 +1670,14 @@ static int PixarLogSetupEncode(TIFF *tif)
         return (0);
     }
 
+    /* This function can possibly be called several times by */
+    /* PredictorSetupEncode() if this function succeeds but */
+    /* PredictorSetup() fails. Do not initialise the stream twice. */
+    if ((sp->state & PLSTATE_INIT_ENCODE) != 0)
+    {
+        return 1;
+    }
+
     if (deflateInit(&sp->stream, sp->quality) != Z_OK)
     {
         TIFFErrorExtR(tif, module, "%s",
@@ -1633,7 +1686,7 @@ static int PixarLogSetupEncode(TIFF *tif)
     }
     else
     {
-        sp->state |= PLSTATE_INIT;
+        sp->state |= PLSTATE_INIT_ENCODE;
         return (1);
     }
 }
@@ -1645,7 +1698,8 @@ static int PixarLogSetupEncode(TIFF *tif)
  * @brief Reset PixarLog deflation with the current raw output buffer.
  * @ingroup libtiff_private_pixarlog
  *
- * Requires successful encoder setup and positive usable raw capacity.
+ * Requires positive usable raw capacity. Runs encode setup first if the
+ * stream is not set up for encoding, as after a read on the same handle.
  * Attaches raw output, checks uInt round-trip conversion and calls
  * deflateReset. No payload flush or ownership transfer; dependency state
  * can change on reset failure.
@@ -1653,7 +1707,8 @@ static int PixarLogSetupEncode(TIFF *tif)
  * @param[in,out] tif Non-NULL live PixarLog handle with valid
  * state/geometry; serialise handle operations.
  * @param[in] s Unused sample-plane argument.
- * @return One on reset success, zero on size/reset rejection.
+ * @return One on reset success, zero on setup failure or size/reset
+ * rejection.
  */
 static int PixarLogPreEncode(TIFF *tif, uint16_t s)
 {
@@ -1662,6 +1717,12 @@ static int PixarLogPreEncode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
+    /* The stream may have been set up for decoding instead, by a read
+     * on the same handle. */
+    if ((sp->state & PLSTATE_INIT_ENCODE) == 0 && !tif->tif_setupencode(tif))
+    {
+        return (0);
+    }
     sp->stream.next_out = tif->tif_rawdata;
     assert(sizeof(sp->stream.avail_out) == 4); /* if this assert gets raised,
          we need to simplify this code to reflect a ZLib that is likely updated
@@ -1677,21 +1738,20 @@ static int PixarLogPreEncode(TIFF *tif, uint16_t s)
 }
 
 /**
- * @brief Compand finite native float32 samples and difference eleven-bit codes.
+ * @brief Compand native float32 samples and difference eleven-bit codes.
  * @ingroup libtiff_private_pixarlog
  *
  * Requires positive stride and n complete interleaved samples, disjoint
  * input/code storage and initialised mapping coefficients/tables. Keeps
  * first-pixel codes then stores horizontal code differences modulo 2048.
- * Float negatives clamp to zero, values above 24.2 cap at 2047 and
- * intermediate values use linear/log mapping; NaNs are not safe for casts.
+ * Float negatives and NaNs clamp to zero, values above 24.2 cap at 2047 and
+ * intermediate values use linear/log mapping.
  * Reads global coefficients that table setup writes. Native memcpy load
  * helpers allow unaligned public wide input; code output remains uint16_t
  * aligned. No allocation, I/O, diagnostics, retained pointers, ownership
  * transfer or status result.
  *
- * @param[in] ip Borrowed complete n-sample input, finite when floating
- * point, native byte order.
+ * @param[in] ip Borrowed complete n-sample input, native byte order.
  * @param[in] n Nonnegative sample count divisible by positive stride;
  * buffers must cover complete rows.
  * @param[in] stride Positive samples per interleaved pixel, or one for
@@ -1707,11 +1767,11 @@ static void horizontalDifferenceF(const uint8_t *ip, tmsize_t n, int stride,
     float fltsize = Fltsize;
 
 #define CLAMP(v)                                                               \
-    ((v < (float)0.)   ? 0                                                     \
-     : (v < (float)2.) ? FromLT2[(int)(v * fltsize)]                           \
-     : (v > (float)24.2)                                                       \
+    (!((v) >= (float)0.) ? 0                                                   \
+     : ((v) < (float)2.) ? FromLT2[(int)((v) * fltsize)]                       \
+     : ((v) > (float)24.2)                                                     \
          ? 2047                                                                \
-         : (double)LogK1 * log((double)v * (double)LogK2) + 0.5)
+         : (double)LogK1 * log((double)(v) * (double)LogK2) + 0.5)
 
     mask = CODE_MASK;
     if (n >= stride)
@@ -2025,10 +2085,11 @@ static void horizontalDifference8(unsigned char *ip, tmsize_t n, int stride,
  * unknown format is rejected immediately; PIXARLOGDATAFMT_8BITABGR, 11BITLOG
  * and 12BITPICIO are diagnosed and rejected when the input holds at least one
  * sample, while shorter input with them skips conversion and calls deflate with
- * no new input. Writes owned tbuf, feeds bounded zlib input and flushes full
- * raw buffers. Caller input remains unchanged; float samples must be finite for
- * companding casts. Dependency/I/O failure can leave partial cache/file state;
- * no rollback or ownership transfer.
+ * no new input. Writes owned tbuf, swaps the code words to file byte order
+ * when needed, feeds bounded zlib input and flushes full
+ * raw buffers. Caller input remains unchanged; NaN float samples clamp to
+ * zero during companding. Dependency/I/O failure can leave partial cache/file
+ * state; no rollback or ownership transfer.
  *
  * @param[in,out] tif Non-NULL live PixarLog handle with valid
  * state/geometry; serialise handle operations. The float path reads the
@@ -2126,6 +2187,13 @@ static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
                               td->td_bitspersample);
                 return 0;
         }
+    }
+
+    /* The code words are stored in file byte order, as PixarLogDecode()
+     * expects. */
+    if (tif->tif_flags & TIFF_SWAB)
+    {
+        TIFFSwabArrayOfShort(sp->tbuf, n);
     }
 
     sp->stream.next_in = (unsigned char *)sp->tbuf;
@@ -2298,7 +2366,7 @@ static void PixarLogClose(TIFF *tif)
  * @ingroup libtiff_private_pixarlog
  *
  * Restores predictor and saved tag hooks, frees all six tables, ends zlib
- * in the mode inferred from the handle open mode, frees tbuf and outer Ext
+ * in the direction it was set up for, frees tbuf and outer Ext
  * state, clears tif_data and installs default methods. Invalidates all
  * codec-owned views. Does not finish/flush pending payload or close the
  * handle; no status result.
@@ -2341,16 +2409,13 @@ static void PixarLogCleanup(TIFF *tif)
     {
         _TIFFfreeExt(tif, sp->ToLinear8);
     }
-    if (sp->state & PLSTATE_INIT)
+    if (sp->state & PLSTATE_INIT_DECODE)
     {
-        if (tif->tif_mode == O_RDONLY)
-        {
-            inflateEnd(&sp->stream);
-        }
-        else
-        {
-            deflateEnd(&sp->stream);
-        }
+        inflateEnd(&sp->stream);
+    }
+    else if (sp->state & PLSTATE_INIT_ENCODE)
+    {
+        deflateEnd(&sp->stream);
     }
     if (sp->tbuf)
     {
@@ -2367,7 +2432,7 @@ static void PixarLogCleanup(TIFF *tif)
  * @ingroup libtiff_private_pixarlog
  *
  * Both pseudo-tags consume int and cache it without comprehensive
- * validation. QUALITY can call deflateParams on an initialised writer;
+ * validation. QUALITY calls deflateParams on a stream set up for encoding;
  * failure diagnoses after storing the value. DATAFMT changes depth/sample
  * format through nested TIFFSetField calls whose statuses are ignored, then
  * recomputes tile/scanline sizes and returns success even for unrecognised
@@ -2393,7 +2458,7 @@ static int PixarLogVSetField(TIFF *tif, uint32_t tag, va_list ap)
     {
         case TIFFTAG_PIXARLOGQUALITY:
             sp->quality = (int)va_arg(ap, int);
-            if (tif->tif_mode != O_RDONLY && (sp->state & PLSTATE_INIT))
+            if (sp->state & PLSTATE_INIT_ENCODE)
             {
                 if (deflateParams(&sp->stream, sp->quality,
                                   Z_DEFAULT_STRATEGY) != Z_OK)
@@ -2540,7 +2605,7 @@ int TIFFInitPixarLog(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(PixarLogState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(PixarLogState));
     if (tif->tif_data == NULL)
     {
         goto bad;
@@ -2682,14 +2747,35 @@ bad:
  */
 
 /**
- * @def PLSTATE_INIT
- * @brief Mark dependency stream initialised.
+ * @def PLSTATE_INIT_DECODE
+ * @brief Mark the zlib stream initialised for decoding.
  * @ingroup libtiff_private_pixarlog
  *
- * Bit in PixarLogState::state, set once setup has initialised the zlib
- * stream. Checked to avoid repeating setup, to decide whether cleanup ends
- * the stream, and before applying quality changes or the close-time tag
- * rewrite.
+ * Bit 0x01 in PixarLogState::state, set by PixarLogSetupDecode() after
+ * inflateInit. PixarLogSetupEncode() ends the stream and clears it. Checked
+ * to avoid repeating setup, by PixarLogPreDecode() to set up decoding when
+ * needed, and by cleanup to choose inflateEnd.
+ */
+
+/**
+ * @def PLSTATE_INIT_ENCODE
+ * @brief Mark the zlib stream initialised for encoding.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Bit 0x02 in PixarLogState::state, set by PixarLogSetupEncode() after
+ * deflateInit. PixarLogSetupDecode() ends the stream and clears it. Checked
+ * to avoid repeating setup, by PixarLogPreEncode() to set up encoding when
+ * needed, by cleanup to choose deflateEnd, and before applying quality
+ * changes.
+ */
+
+/**
+ * @def PLSTATE_INIT
+ * @brief Mark the zlib stream initialised in either direction.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Union of PLSTATE_INIT_DECODE and PLSTATE_INIT_ENCODE, at most one of which
+ * is set. Checked before the close-time tag rewrite.
  */
 
 /**
@@ -2730,8 +2816,9 @@ bad:
  * enclosing converter.
  * @ingroup libtiff_private_pixarlog
  *
- * Defined three times as a local helper. In horizontalDifferenceF it maps a
- * float through FromLT2 below 2.0, returns 2047 above 24.2, and otherwise
+ * Defined three times as a local helper. In horizontalDifferenceF it clamps
+ * negatives and NaNs to 0, maps a float through FromLT2 below 2.0, returns
+ * 2047 above 24.2, and otherwise
  * applies the LogK1/LogK2 logarithm; it evaluates v (unparenthesised) up to
  * four times. In horizontalDifference16 it indexes From14 with v >> 2, and
  * in horizontalDifference8 it indexes From8 with v; both evaluate v once.

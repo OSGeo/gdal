@@ -103,7 +103,13 @@ uint64_t _TIFFAdd64(TIFF *tif, uint64_t first, uint64_t second,
 tmsize_t _TIFFMultiplySSize(TIFF *tif, tmsize_t first, tmsize_t second,
                             const char *where)
 {
-    if (first <= 0 || second <= 0)
+    /* A zero operand is usually a size that has already failed and been
+     * reported, so return 0 silently, as _TIFFMultiply32/64() do. */
+    if (first == 0 || second == 0)
+    {
+        return 0;
+    }
+    if (first < 0 || second < 0)
     {
         if (tif != NULL && where != NULL)
         {
@@ -275,6 +281,7 @@ uint64_t _TIFFComputeRowSize64(TIFF *tif, uint32_t width, uint16_t spp,
 void *_TIFFCheckRealloc(TIFF *tif, void *buffer, tmsize_t nmemb,
                         tmsize_t elem_size, const char *what)
 {
+    static const char module[] = "_TIFFCheckRealloc";
     void *cp = NULL;
     tmsize_t count = _TIFFMultiplySSize(tif, nmemb, elem_size, NULL);
     /*
@@ -287,11 +294,11 @@ void *_TIFFCheckRealloc(TIFF *tif, void *buffer, tmsize_t nmemb,
 
     if (cp == NULL)
     {
-        TIFFErrorExtR(tif, tif->tif_name,
-                      "Failed to allocate memory for %s "
+        TIFFErrorExtR(tif, module,
+                      "%s: Failed to allocate memory for %s "
                       "(%" TIFF_SSIZE_FORMAT " elements of %" TIFF_SSIZE_FORMAT
                       " bytes each)",
-                      what, nmemb, elem_size);
+                      tif->tif_name, what, nmemb, elem_size);
     }
 
     return cp;
@@ -467,6 +474,7 @@ static int TIFFDefaultRefBlackWhite(TIFF *tif, TIFFDirectory *td)
  */
 int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
 {
+    static const char module[] = "TIFFVGetFieldDefaulted";
     TIFFDirectory *td = &tif->tif_dir;
 
     if (TIFFVGetField(tif, tag, ap))
@@ -537,9 +545,10 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             TIFFPredictorState *sp = (TIFFPredictorState *)tif->tif_data;
             if (sp == NULL)
             {
-                TIFFErrorExtR(
-                    tif, tif->tif_name,
-                    "Cannot get \"Predictor\" tag as plugin is not configured");
+                TIFFErrorExtR(tif, module,
+                              "%s: Cannot get \"Predictor\" tag as plugin is "
+                              "not configured",
+                              tif->tif_name);
                 *va_arg(ap, uint16_t *) = 0;
                 return 0;
             }
@@ -614,8 +623,9 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             if (!td->td_transferfunction[0] &&
                 !TIFFDefaultTransferFunction(tif, td))
             {
-                TIFFErrorExtR(tif, tif->tif_name,
-                              "No space for \"TransferFunction\" tag");
+                TIFFErrorExtR(tif, module,
+                              "%s: No space for \"TransferFunction\" tag",
+                              tif->tif_name);
                 return (0);
             }
             *va_arg(ap, const uint16_t **) = td->td_transferfunction[0];

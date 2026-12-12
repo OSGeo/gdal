@@ -126,7 +126,7 @@ typedef void *tdata_t;
  * By default tif_unix.c is assumed.
  */
 
-#if defined(_WIN32)
+#ifdef _WIN32
 #if !defined(__CYGWIN) && !defined(AVOID_WIN32_FILEIO) &&                      \
     !defined(USE_WIN32_FILEIO)
 /**
@@ -137,7 +137,7 @@ typedef void *tdata_t;
 #endif
 #endif
 
-#if defined(USE_WIN32_FILEIO)
+#ifdef USE_WIN32_FILEIO
 /**
  * @brief Limit Windows header declarations requested by this header.
  * @ingroup libtiff_public_data
@@ -370,17 +370,9 @@ typedef struct
 #define CIELABTORGB_TABLE_RANGE 1500
     /** @brief Red luminance increment per lookup-table interval. */
     float rstep;
-    /**
-     * @brief Green luminance increment per lookup-table interval. Currently
-     * initialised from the red-channel d_YCR/d_Y0R values by
-     * TIFFCIELabToRGBInit().
-     */
+    /** @brief Green luminance increment per lookup-table interval. */
     float gstep;
-    /**
-     * @brief Blue luminance increment per lookup-table interval. Currently
-     * initialised from the red-channel d_YCR/d_Y0R values by
-     * TIFFCIELabToRGBInit().
-     */
+    /** @brief Blue luminance increment per lookup-table interval. */
     float bstep;
     /** @brief Reference-white X coordinate. */
     float X0;
@@ -715,14 +707,18 @@ typedef struct
     TIFFInitMethod init;
 } TIFFCodec;
 
+#ifndef TIFF_DISABLE_DEPRECATED
 /**
  * @brief Represent an unsigned TIFF rational as numerator and denominator.
  * @ingroup libtiff_public_data
  *
  * Contains inline integer values, not a floating-point approximation. The type
  * does not allocate storage or validate division by zero.
+ *
+ * @deprecated Use TIFFRational, which has the same layout with the fields
+ * numerator and denominator. Not defined when TIFF_DISABLE_DEPRECATED is.
  */
-typedef struct
+typedef TIFF_MSC_DEPRECATED_MSG("use TIFFRational") struct
 {
     /** @brief Unsigned 32-bit numerator. */
     uint32_t uNum;
@@ -731,7 +727,75 @@ typedef struct
      * validation.
      */
     uint32_t uDenom;
-} TIFFRational_t;
+} TIFFRational_t TIFF_GCC_DEPRECATED_MSG("use TIFFRational");
+#endif
+
+/**
+ * @brief Represent a TIFF RATIONAL value exactly.
+ * @ingroup libtiff_public_rational
+ *
+ * Holds the unsigned 32-bit numerator and denominator of a TIFF RATIONAL
+ * (type 5) value as stored in the file. Every bit pattern is a legal value of
+ * the type, including a zero denominator; the rational functions give values
+ * their meaning, and none of them normalises a value unless it says so.
+ */
+typedef struct
+{
+    /** @brief Unsigned 32-bit numerator. */
+    uint32_t numerator;
+    /** @brief Unsigned 32-bit denominator; zero makes the value undefined. */
+    uint32_t denominator;
+} TIFFRational;
+
+/**
+ * @brief Represent a TIFF SRATIONAL value exactly.
+ * @ingroup libtiff_public_rational
+ *
+ * Holds the signed 32-bit numerator and denominator of a TIFF SRATIONAL
+ * (type 10) value as stored in the file. Every bit pattern is a legal value of
+ * the type, including a zero or negative denominator; the rational functions
+ * give values their meaning, and none of them normalises a value unless it
+ * says so.
+ */
+typedef struct
+{
+    /** @brief Signed 32-bit numerator. */
+    int32_t numerator;
+    /**
+     * @brief Signed 32-bit denominator; zero makes the value undefined, and a
+     * negative denominator negates the value.
+     */
+    int32_t denominator;
+} TIFFSRational;
+
+/**
+ * @brief Report the outcome of a rational value function.
+ * @ingroup libtiff_public_rational
+ *
+ * Each rational function writes its output only when it returns
+ * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED, and otherwise leaves the
+ * output unchanged. When several outcomes apply, the first of
+ * TIFF_RATIONAL_INVALID_ARGUMENT, TIFF_RATIONAL_UNDEFINED and
+ * TIFF_RATIONAL_RANGE is reported. The enumerator values are fixed. These
+ * status values are specific to the rational functions, and may be aligned
+ * with a library-wide error-code scheme in future.
+ */
+typedef enum
+{
+    /** @brief The output was written and equals the input value exactly. */
+    TIFF_RATIONAL_EXACT = 0,
+    /** @brief The output was written and is the nearest representable value. */
+    TIFF_RATIONAL_ROUNDED = 1,
+    /** @brief The value is outside the target range; no output was written. */
+    TIFF_RATIONAL_RANGE = 2,
+    /**
+     * @brief The value is undefined (zero denominator or NaN); no output was
+     * written.
+     */
+    TIFF_RATIONAL_UNDEFINED = 3,
+    /** @brief An output pointer was NULL; no output was written. */
+    TIFF_RATIONAL_INVALID_ARGUMENT = 4
+} TIFFRationalStatus;
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -781,7 +845,7 @@ typedef struct
  * with the wrong function (-Wmismatched-dealloc) or used after it has been
  * released (-Wuse-after-free).
  */
-#if defined(__has_attribute)
+#ifdef __has_attribute
 #if __has_attribute(__malloc__)
 #define TIFF_ATTRIBUTE_MALLOC __attribute__((__malloc__))
 #endif
@@ -1123,9 +1187,10 @@ extern "C"
      * remain, and registered entries are copied even if their callback is NULL.
      * The sentinel record has all fields zero. Caller frees the array with
      * _TIFFfree(); names and callback pointers are shallow borrowed copies.
-     * Registration removal invalidates names in earlier snapshots. Reallocation
-     * failure frees partial output and returns NULL; no explicit diagnostic is
-     * emitted here. The process-global registry is unsynchronised; serialise
+     * Registration removal invalidates names in earlier snapshots. The array
+     * is allocated once; allocation failure returns NULL with no explicit
+     * diagnostic, and an entry count too large to allocate returns NULL with
+     * an error. The process-global registry is unsynchronised; serialise
      * queries and modifications externally. No registry operation manages
      * active codec state or unloads callback code.
      *
@@ -1294,12 +1359,12 @@ extern "C"
  * For pass-count fields, the variadic API uses a 16-bit count. The field
  * access contract determines whether a count is passed at all.
  */
-#define TIFF_VARIABLE -1 /* marker for variable length tags */
+#define TIFF_VARIABLE (-1) /* marker for variable length tags */
 /**
  * @brief Mark a field whose count follows SamplesPerPixel.
  * @ingroup libtiff_public_data
  */
-#define TIFF_SPP -2 /* marker for SamplesPerPixel tags */
+#define TIFF_SPP (-2) /* marker for SamplesPerPixel tags */
 /**
  * @brief Mark a variable-length field with a 32-bit count convention.
  * @ingroup libtiff_public_data
@@ -1307,7 +1372,7 @@ extern "C"
  * For pass-count fields, the variadic API uses a 32-bit count. The field
  * access contract determines whether a count is passed at all.
  */
-#define TIFF_VARIABLE2 -3 /* marker for uint32_t var-length tags */
+#define TIFF_VARIABLE2 (-3) /* marker for uint32_t var-length tags */
 
 /**
  * @brief Identify a field stored through the custom-metadata mechanism.
@@ -3178,7 +3243,8 @@ extern "C"
      * image/metadata parent; the caller must store the offset in the
      * appropriate parent tag. Can reuse a recorded fitting custom span or
      * append at EOF. Does not finalise encoder/raw-buffer state. Read-only mode
-     * returns one before assigning the output.
+     * returns one before assigning the output. A directory with no fields is
+     * diagnosed and rejected, since an IFD needs at least one entry.
      *
      * @param[in,out] tif Non-NULL live handle with matching schema/state;
      * serialise access externally.
@@ -3208,16 +3274,19 @@ extern "C"
      * Retains directory arrays/codec context for continued writing, although
      * in-place swapping can change array contents. Attempts strip setup without
      * checking its result first. Always seeks to EOF and resets the image write
-     * offset afterwards, even when the IFD write failed; that seek result is
-     * not checked. A checkpoint is not a guarantee that buffered pixel data is
-     * complete or decoder-ready. Read-only handling in the shared writer is a
-     * success no-op, but surrounding setup/seek can still run.
+     * offset afterwards, even when the IFD write failed; a failed seek is
+     * diagnosed and returns zero. A strip or tile partly written before the
+     * checkpoint is moved to EOF when more data is appended to it, so that it
+     * stays contiguous and does not overlap the checkpointed IFD. A checkpoint
+     * is not a guarantee that buffered pixel data is complete or
+     * decoder-ready. Read-only handling in the shared writer is a success
+     * no-op, but surrounding setup/seek can still run.
      *
      * @param[in,out] tif Non-NULL live handle with matching schema/state;
      * serialise access externally.
      * @return Shared writer result: one on completion/read-only no-op, zero on
-     * detected writer failure; EOF reposition/setup failures are not
-     * independently reflected.
+     * detected writer failure or a failed EOF seek; strip setup failures are
+     * not independently reflected.
      */
     extern int TIFFCheckpointDirectory(TIFF *tif);
     /**
@@ -3402,8 +3471,9 @@ extern int TIFFReadScanline(TIFF *tif, void *buf, uint32_t row,
  * ImageLength extends it to row+1.
  * @param[in] sample Separate sample plane; ordinary contiguous access uses
  * zero.
- * @return Encoder callback status (normally one/zero), or minus one for
- * setup, seek, or postdecode-length rejection; zero is also failure.
+ * @return One on success; minus one on any failure, including setup, seek,
+ * or postdecode-length rejection and an encoder or flush failure. Never
+ * zero.
  */
 extern int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row,
                              uint16_t sample);
@@ -3585,7 +3655,9 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @ingroup libtiff_public_rgba
      *
      * Examines compression availability, bit/sample formats, photometric
-     * interpretation, and selected channel/layout constraints. A positive
+     * interpretation, and selected channel/layout constraints, including
+     * the YCbCr sample depth, subsampling and planar configuration and
+     * whether the image is at least one subsampling block in size. A positive
      * result does not guarantee that Begin/Get will support the complete
      * conversion or allocate successfully. No pixel reads, allocation, or
      * conversion state. Borrows the handle without ownership transfer; tag
@@ -3967,7 +4039,7 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @return An owned options object, or NULL if allocation fails. Release it
      * with TIFFOpenOptionsFree().
      */
-    extern TIFFOpenOptions *TIFFOpenOptionsAlloc(void);
+    extern TIFFOpenOptions *TIFFOpenOptionsAlloc(void) TIFF_ATTRIBUTE_MALLOC;
 
     /**
      * @brief Release an open-options object.
@@ -4456,10 +4528,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * can already have changed, and data already written is not removed. No
      * errno, rollback, or durability guarantee. See @ref image_transfers.
      *
-     * The delegated TIFFWriteEncodedTile() tests encode callbacks for
-     * nonzero; negative callback errors, such as the fallback encoder used for
-     * unknown schemes, can therefore be accepted as success. A positive public
-     * status can accompany error diagnostics with no data stored.
+     * The delegated TIFFWriteEncodedTile() reports any encoder failure,
+     * including an unknown or unconfigured compression scheme, as failure.
      *
      * @param[in,out] tif Non-NULL live handle with matching current geometry
      * and codec methods; serialise access externally.
@@ -4708,10 +4778,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * written is not removed. No errno, rollback, or durability guarantee. See
      * @ref image_transfers.
      *
-     * Codec encode callbacks are tested for nonzero here; negative callback
-     * errors, such as the fallback encoder used for unknown schemes, can
-     * therefore be accepted as success. A positive public status can
-     * accompany error diagnostics with no data stored.
+     * Any encoder failure, including an unknown or unconfigured compression
+     * scheme, is reported as minus one.
      *
      * @param[in,out] tif Non-NULL live handle with matching current geometry
      * and codec methods; serialise access externally.
@@ -4776,10 +4844,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * can already have changed, and data already written is not removed. No
      * errno, rollback, or durability guarantee. See @ref image_transfers.
      *
-     * Codec encode callbacks are tested for nonzero here; negative callback
-     * errors, such as the fallback encoder used for unknown schemes, can
-     * therefore be accepted as success. A positive public status can
-     * accompany error diagnostics with no data stored.
+     * Any encoder failure, including an unknown or unconfigured compression
+     * scheme, is reported as minus one.
      *
      * @param[in,out] tif Non-NULL live handle with matching current geometry
      * and codec methods; serialise access externally.
@@ -4854,22 +4920,282 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
     extern int TIFFDataWidth(
         TIFFDataType type); /* table of tag datatype widths within TIFF file. */
     /**
+     * @brief Test whether an unsigned rational has a defined value.
+     * @ingroup libtiff_public_rational
+     *
+     * Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to test.
+     * @return 1 if the denominator is nonzero, otherwise 0.
+     */
+    extern int TIFFRationalIsValid(TIFFRational r);
+    /**
+     * @brief Test whether a signed rational has a defined value.
+     * @ingroup libtiff_public_rational
+     *
+     * A negative denominator is valid. Pure function: no handle, state or
+     * diagnostics.
+     *
+     * @param[in] r Value to test.
+     * @return 1 if the denominator is nonzero, otherwise 0.
+     */
+    extern int TIFFSRationalIsValid(TIFFSRational r);
+    /**
+     * @brief Convert an unsigned rational to the nearest double.
+     * @ingroup libtiff_public_rational
+     *
+     * Computes the exact quotient correctly rounded to double
+     * (round-to-nearest, ties-to-even), independently of the host's
+     * floating-point evaluation. Overflow and underflow cannot occur. Zero
+     * converts to +0.0. Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] value Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals the value,
+     * TIFF_RATIONAL_ROUNDED if it was rounded, TIFF_RATIONAL_UNDEFINED for a
+     * zero denominator, or TIFF_RATIONAL_INVALID_ARGUMENT if value is NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalToDouble(TIFFRational r,
+                                                   double *value);
+    /**
+     * @brief Convert a signed rational to the nearest double.
+     * @ingroup libtiff_public_rational
+     *
+     * Computes the exact quotient correctly rounded to double
+     * (round-to-nearest, ties-to-even), independently of the host's
+     * floating-point evaluation. Accepts negative denominators and INT32_MIN
+     * components. Overflow and underflow cannot occur. Zero converts to +0.0,
+     * whatever the signs. Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] value Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals the value,
+     * TIFF_RATIONAL_ROUNDED if it was rounded, TIFF_RATIONAL_UNDEFINED for a
+     * zero denominator, or TIFF_RATIONAL_INVALID_ARGUMENT if value is NULL.
+     */
+    extern TIFFRationalStatus TIFFSRationalToDouble(TIFFSRational r,
+                                                    double *value);
+    /**
+     * @brief Convert an unsigned rational to the nearest float.
+     * @ingroup libtiff_public_rational
+     *
+     * Computes the exact quotient correctly rounded to float
+     * (round-to-nearest, ties-to-even), independently of the host's
+     * floating-point evaluation. Overflow and underflow cannot occur. Zero
+     * converts to +0.0f. Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] value Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals the value,
+     * TIFF_RATIONAL_ROUNDED if it was rounded, TIFF_RATIONAL_UNDEFINED for a
+     * zero denominator, or TIFF_RATIONAL_INVALID_ARGUMENT if value is NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalToFloat(TIFFRational r, float *value);
+    /**
+     * @brief Convert a signed rational to the nearest float.
+     * @ingroup libtiff_public_rational
+     *
+     * Computes the exact quotient correctly rounded to float
+     * (round-to-nearest, ties-to-even), independently of the host's
+     * floating-point evaluation. Accepts negative denominators and INT32_MIN
+     * components. Overflow and underflow cannot occur. Zero converts to
+     * +0.0f, whatever the signs. Pure function: no handle, state or
+     * diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] value Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals the value,
+     * TIFF_RATIONAL_ROUNDED if it was rounded, TIFF_RATIONAL_UNDEFINED for a
+     * zero denominator, or TIFF_RATIONAL_INVALID_ARGUMENT if value is NULL.
+     */
+    extern TIFFRationalStatus TIFFSRationalToFloat(TIFFSRational r,
+                                                   float *value);
+    /**
+     * @brief Convert a double to the closest unsigned rational.
+     * @ingroup libtiff_public_rational
+     *
+     * Finds the closest rational whose components fit, by an exact integer
+     * continued-fraction search, so the result does not depend on the host's
+     * floating-point evaluation. Equal distances go to the smaller
+     * denominator, then the smaller numerator magnitude. The result is
+     * reduced, with a positive denominator; zero (including -0.0) gives 0/1.
+     * A value nearer zero than the smallest positive representable value
+     * gives 0/1 with TIFF_RATIONAL_ROUNDED. Pure function: no handle, state
+     * or diagnostics.
+     *
+     * @param[in] value Value to convert.
+     * @param[out] r Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals value,
+     * TIFF_RATIONAL_ROUNDED if it is the nearest representable value,
+     * TIFF_RATIONAL_RANGE if value is negative, infinite or above
+     * 4294967295, TIFF_RATIONAL_UNDEFINED for NaN, or
+     * TIFF_RATIONAL_INVALID_ARGUMENT if r is NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalFromDouble(double value,
+                                                     TIFFRational *r);
+    /**
+     * @brief Convert a double to the closest signed rational.
+     * @ingroup libtiff_public_rational
+     *
+     * Finds the closest rational whose numerator is in [-2^31, 2^31 - 1] and
+     * whose denominator is in [1, 2^31 - 1], by an exact integer
+     * continued-fraction search, so the result does not depend on the host's
+     * floating-point evaluation. Equal distances go to the smaller
+     * denominator, then the smaller numerator magnitude. The result is
+     * reduced, with the sign on the numerator and a positive
+     * denominator; zero (including -0.0) gives 0/1.
+     * A value nearer zero than the smallest positive representable value
+     * gives 0/1 with TIFF_RATIONAL_ROUNDED. Pure function: no handle, state
+     * or diagnostics.
+     *
+     * @param[in] value Value to convert.
+     * @param[out] r Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT if the result equals value,
+     * TIFF_RATIONAL_ROUNDED if it is the nearest representable value,
+     * TIFF_RATIONAL_RANGE if value is infinite or outside
+     * [-2147483648, 2147483647], TIFF_RATIONAL_UNDEFINED for NaN, or
+     * TIFF_RATIONAL_INVALID_ARGUMENT if r is NULL.
+     */
+    extern TIFFRationalStatus TIFFSRationalFromDouble(double value,
+                                                      TIFFSRational *r);
+    /**
+     * @brief Reduce an unsigned rational to its canonical form.
+     * @ingroup libtiff_public_rational
+     *
+     * Divides both components by their greatest common divisor; zero gives
+     * 0/1. Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to reduce.
+     * @param[out] out Receives the result when the status is
+     * TIFF_RATIONAL_EXACT; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_UNDEFINED for a zero
+     * denominator, or TIFF_RATIONAL_INVALID_ARGUMENT if out is NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalReduce(TIFFRational r,
+                                                 TIFFRational *out);
+    /**
+     * @brief Reduce a signed rational to its canonical form.
+     * @ingroup libtiff_public_rational
+     *
+     * Produces the reduced value with the sign on the numerator and a
+     * positive denominator; zero gives 0/1. The canonical form does not fit
+     * when it needs a component of 2^31, which happens only for INT32_MIN
+     * inputs: INT32_MIN/d with odd negative d, and x/INT32_MIN with odd x.
+     * INT32_MIN/-1 (2^31) is then out of range; the others are rounded to
+     * the closest representable value, with equal distances going to the
+     * smaller denominator, then the smaller numerator magnitude. Pure
+     * function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to reduce.
+     * @param[out] out Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_ROUNDED if the canonical
+     * form does not fit, TIFF_RATIONAL_RANGE for INT32_MIN/-1,
+     * TIFF_RATIONAL_UNDEFINED for a zero denominator, or
+     * TIFF_RATIONAL_INVALID_ARGUMENT if out is NULL.
+     */
+    extern TIFFRationalStatus TIFFSRationalReduce(TIFFSRational r,
+                                                  TIFFSRational *out);
+    /**
+     * @brief Compare two unsigned rationals by value.
+     * @ingroup libtiff_public_rational
+     *
+     * Exact: compares by cross-multiplication in 64 bits, so 1/2 equals 2/4.
+     * Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] a First value.
+     * @param[in] b Second value.
+     * @param[out] result Receives -1, 0 or 1 as a is less than, equal to or
+     * greater than b when the status is TIFF_RATIONAL_EXACT; otherwise
+     * unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_UNDEFINED if either
+     * denominator is zero, or TIFF_RATIONAL_INVALID_ARGUMENT if result is
+     * NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalCompare(TIFFRational a,
+                                                  TIFFRational b, int *result);
+    /**
+     * @brief Compare two signed rationals by value.
+     * @ingroup libtiff_public_rational
+     *
+     * Exact: compares by cross-multiplication in 64 bits after moving each
+     * sign to the numerator, so -1/2 equals 1/-2. Pure function: no handle,
+     * state or diagnostics.
+     *
+     * @param[in] a First value.
+     * @param[in] b Second value.
+     * @param[out] result Receives -1, 0 or 1 as a is less than, equal to or
+     * greater than b when the status is TIFF_RATIONAL_EXACT; otherwise
+     * unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_UNDEFINED if either
+     * denominator is zero, or TIFF_RATIONAL_INVALID_ARGUMENT if result is
+     * NULL.
+     */
+    extern TIFFRationalStatus
+    TIFFSRationalCompare(TIFFSRational a, TIFFSRational b, int *result);
+    /**
+     * @brief Convert an unsigned rational to a signed one.
+     * @ingroup libtiff_public_rational
+     *
+     * Produces the canonical form (reduced, positive denominator) when it
+     * fits, and otherwise the closest representable value: a reduced
+     * numerator or denominator above 2^31 - 1 makes the result rounded even
+     * though the value is in range. Equal distances go to the smaller
+     * denominator, then the smaller numerator, so 1/4294967294 gives 0/1.
+     * Pure function: no handle, state or diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] out Receives the result when the status is
+     * TIFF_RATIONAL_EXACT or TIFF_RATIONAL_ROUNDED; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_ROUNDED,
+     * TIFF_RATIONAL_RANGE if the value exceeds 2147483647,
+     * TIFF_RATIONAL_UNDEFINED for a zero denominator, or
+     * TIFF_RATIONAL_INVALID_ARGUMENT if out is NULL.
+     */
+    extern TIFFRationalStatus TIFFRationalToSRational(TIFFRational r,
+                                                      TIFFSRational *out);
+    /**
+     * @brief Convert a signed rational to an unsigned one.
+     * @ingroup libtiff_public_rational
+     *
+     * Produces the canonical (reduced) form of a non-negative value, which
+     * always fits, including INT32_MIN/-1 as 2147483648/1. Pure function: no
+     * handle, state or diagnostics.
+     *
+     * @param[in] r Value to convert.
+     * @param[out] out Receives the result when the status is
+     * TIFF_RATIONAL_EXACT; otherwise unchanged.
+     * @return TIFF_RATIONAL_EXACT, TIFF_RATIONAL_RANGE if the value is
+     * negative, TIFF_RATIONAL_UNDEFINED for a zero denominator, or
+     * TIFF_RATIONAL_INVALID_ARGUMENT if out is NULL.
+     */
+    extern TIFFRationalStatus TIFFSRationalToRational(TIFFSRational r,
+                                                      TIFFRational *out);
+    /**
      * @brief Change the cached next payload write offset.
      * @ingroup libtiff_public_image_writing
      *
      * Assigns the cached continuation offset (tif_curoff) and clears the saved
      * reusable-extent boundary without seeking, validating file layout,
      * writing, allocating, or diagnosing. The offset only matters when further
-     * data is appended to a strile that already has an offset: it is then
-     * taken as the current write position for size and boundary bookkeeping,
-     * but no seek to it is performed. It does not choose the location of a new
-     * strile: for a strile with no offset, or after the offset is reset to
-     * zero, the next append reuses the strile's existing on-disk slot when the
-     * new data fits and otherwise appends at EOF, ignoring any nonzero value.
-     * TIFFWriteEncodedStrip() and TIFFWriteEncodedTile() reset the offset to
-     * zero on entry, and TIFFWriteScanline() and TIFFWriteRawStrip() reset it
-     * when the strip changes. Does not set IFD metadata offsets, prevent
-     * overlap, flush buffers, or transfer ownership.
+     * data is appended to a strile that already has an offset: if it equals
+     * the end of that strile's data it is taken as the current write position
+     * for size and boundary bookkeeping, but no seek to it is performed;
+     * otherwise the strile's data is first moved to EOF. It does not choose the
+     * location of a new strile: for a strile with no offset, or after the
+     * offset is reset to zero, the next append reuses the strile's existing
+     * on-disk slot when the new data fits and otherwise appends at EOF,
+     * ignoring any nonzero value. TIFFWriteEncodedStrip() and
+     * TIFFWriteEncodedTile() reset the offset to zero on entry, and
+     * TIFFWriteScanline() and TIFFWriteRawStrip() reset it when the strip
+     * changes. Does not set IFD metadata offsets, prevent overlap, flush
+     * buffers, or transfer ownership.
      *
      * @param[in,out] tif Non-NULL live handle; serialise access externally.
      * @param[in] off Continuation offset in file bytes for the strile being
@@ -5402,8 +5728,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * structure and fills embedded gamma tables. Allocates no storage and
      * retains no input pointers. Requires finite, physically usable
      * coefficients, positive gammas and nonzero usable table steps; inputs are
-     * not validated. Current implementation computes all three table steps from
-     * the red-channel luminance endpoints. No I/O or diagnostics; caller owns
+     * not validated. Each channel's table step is computed from that
+     * channel's own luminance endpoints. No I/O or diagnostics; caller owns
      * and releases the state.
      *
      * @param[out] cielab Non-NULL writable full conversion structure, disjoint

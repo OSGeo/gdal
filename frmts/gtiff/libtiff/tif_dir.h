@@ -26,6 +26,7 @@
 #define _TIFFDIR_
 
 #include "tiff.h"
+#include "tiff_bounds_safety.h"
 #include "tiffio.h"
 
 /**
@@ -187,9 +188,9 @@ typedef struct
     /** @brief Legacy unsigned maximum sample value. */
     uint16_t td_maxsamplevalue;
     /** @brief Owned SamplesPerPixel-length array of minimum values, or NULL. */
-    double *td_sminsamplevalue;
+    double *td_sminsamplevalue TIFF_COUNTED_BY_OR_NULL(td_samplesperpixel);
     /** @brief Owned SamplesPerPixel-length array of maximum values, or NULL. */
-    double *td_smaxsamplevalue;
+    double *td_smaxsamplevalue TIFF_COUNTED_BY_OR_NULL(td_samplesperpixel);
     /** @brief Horizontal pixels per resolution unit. */
     float td_xresolution;
     /** @brief Vertical pixels per resolution unit. */
@@ -234,7 +235,7 @@ typedef struct
      * @brief Owned ExtraSamples interpretation array of td_extrasamples
      * entries, or NULL.
      */
-    uint16_t *td_sampleinfo;
+    uint16_t *td_sampleinfo TIFF_COUNTED_BY_OR_NULL(td_extrasamples);
     /* strip support */
     /** @brief Current scanline index; UINT32_MAX before traversal starts. */
     uint32_t td_row;
@@ -273,15 +274,18 @@ typedef struct
      * @brief Owned offset array/cache, possibly NULL or partial; use
      * TIFFGetStrileOffset().
      */
-    uint64_t *td_stripoffset_p;
+    uint64_t *
+        td_stripoffset_p TIFF_COUNTED_BY_OR_NULL(td_stripoffsetbyteallocsize);
     /**
      * @brief Owned byte-count array/cache, possibly NULL or partial; use
      * TIFFGetStrileByteCount().
      */
-    uint64_t *td_stripbytecount_p;
+    uint64_t *td_stripbytecount_p
+        TIFF_COUNTED_BY_OR_NULL(td_stripoffsetbyteallocsize);
     /**
-     * @brief Allocated element capacity of lazy strile offset/count caches, not
-     * byte size.
+     * @brief Element capacity of each non-NULL strile offset and byte-count
+     * array (not a byte size), zero when neither is allocated; at most
+     * td_nstrips while the strile arrays are loaded lazily.
      */
     uint32_t td_stripoffsetbyteallocsize;
 #ifdef STRIPBYTECOUNTSORTED_UNUSED
@@ -306,7 +310,7 @@ typedef struct
     /** @brief Number of child-directory offsets in td_subifd. */
     uint16_t td_nsubifd;
     /** @brief Owned array of td_nsubifd child-directory offsets, or NULL. */
-    uint64_t *td_subifd;
+    uint64_t *td_subifd TIFF_COUNTED_BY_OR_NULL(td_nsubifd);
     /* YCbCr parameters */
     /** @brief Horizontal and vertical YCbCr subsampling factors. */
     uint16_t td_ycbcrsubsampling[2];
@@ -332,7 +336,7 @@ typedef struct
      */
     int td_inknameslen;
     /** @brief Owned concatenated null-terminated ink names, or NULL. */
-    char *td_inknames;
+    char *td_inknames TIFF_COUNTED_BY_OR_NULL(td_inknameslen);
     /**
      * @brief Number of inks, kept consistent with accepted InkNames where
      * possible.
@@ -345,7 +349,7 @@ typedef struct
      */
     int td_customValueCount;
     /** @brief Owned array of custom-value records, each owning its value. */
-    TIFFTagValue *td_customValues;
+    TIFFTagValue *td_customValues TIFF_COUNTED_BY_OR_NULL(td_customValueCount);
 
     /**
      * @brief Nonzero to reserve strile entries for later explicit array
@@ -375,9 +379,15 @@ typedef struct
     uint64_t td_dirdatasize_read;
     /** @brief Number of ranges collected in td_dirdatasize_offsets. */
     uint32_t td_dirdatasize_Noffsets;
+    /**
+     * @brief Number of entries allocated in td_dirdatasize_offsets, zero when
+     * it is NULL.
+     */
+    uint32_t td_dirdatasize_Nalloc;
 
     /** @brief Owned auxiliary array of external IFD-value ranges, or NULL. */
-    TIFFEntryOffsetAndLength *td_dirdatasize_offsets;
+    TIFFEntryOffsetAndLength *
+        td_dirdatasize_offsets TIFF_COUNTED_BY_OR_NULL(td_dirdatasize_Nalloc);
 } TIFFDirectory;
 
 /**
@@ -702,7 +712,7 @@ extern void _TIFFResetTifDirAndInitStrileCounters(TIFFDirectory *td);
  * @return Nonzero mask if set, zero otherwise; no bounds check or state
  * change.
  */
-#define FieldSet(fields, f) (fields[(f) / 32] & BITn(f))
+#define FieldSet(fields, f) ((fields)[(f) / 32] & BITn(f))
 /**
  * @brief Clear a bit in a supplied presence bitmap.
  * @ingroup libtiff_private_fields
@@ -716,7 +726,7 @@ extern void _TIFFResetTifDirAndInitStrileCounters(TIFFDirectory *td);
  * effects.
  * @return Updated bitmap word; no validation or resource cleanup.
  */
-#define ResetFieldBit(fields, f) (fields[(f) / 32] &= ~BITn(f))
+#define ResetFieldBit(fields, f) ((fields)[(f) / 32] &= ~BITn(f))
 
 /**
  * @brief Encode the internal value and variadic count representation.
@@ -838,10 +848,27 @@ typedef enum
     TIFF_SETGET_OTHER = 51
 } TIFFSetGetFieldType;
 
-#if defined(__cplusplus)
+#ifdef __cplusplus
 extern "C"
 {
 #endif
+
+    /**
+     * @brief Record the capacity of a strile array that has just been replaced.
+     * @ingroup libtiff_private_fields
+     *
+     * td_stripoffsetbyteallocsize is the capacity of both strile arrays, so it
+     * becomes @p n when the other array is NULL, and otherwise the smaller of
+     * @p n and the other array's capacity. Does not allocate, perform I/O or
+     * emit diagnostics.
+     *
+     * @param[in,out] td Non-NULL directory whose strile array was replaced.
+     * @param[in] other The other strile array (td_stripoffset_p or
+     *            td_stripbytecount_p), or NULL.
+     * @param[in] n Number of elements in the replaced array.
+     */
+    extern void _TIFFSetStrileArrayCapacity(TIFFDirectory *td,
+                                            const uint64_t *other, uint32_t n);
 
     /**
      * @brief Return the built-in image field schema.
@@ -975,7 +1002,7 @@ extern "C"
          * @brief Descriptor array; static/borrowed or owned according to
          * allocated_size and creator.
          */
-        TIFFField *fields;
+        const TIFFField *fields;
     };
 
     /**
@@ -1040,7 +1067,7 @@ extern "C"
          * @brief Borrowed child-directory schema, or NULL; not recursively
          * freed here.
          */
-        TIFFFieldArray *field_subfields;
+        const TIFFFieldArray *field_subfields;
     };
 
     /**
@@ -1065,33 +1092,6 @@ extern "C"
     extern int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n);
 
     /**
-     * @brief Find a typed field or register an anonymous replacement.
-     * @ingroup libtiff_private_fields
-     *
-     * Existing matches remain borrowed. If absent, allocates an anonymous
-     * descriptor/name and merges it into the handle table, which owns it on
-     * success. Merge failure follows _TIFFMergeFields() state changes and does
-     * not free the newly allocated descriptor/name in this implementation. No
-     * new ownership is returned on failure; this path can leak. Diagnostics
-     * follow the allocation/merge helpers. Existing tag numbers prevent a
-     * different type from actually being added, so use only for genuinely
-     * unknown tags or matching registered types (see @return).
-     *
-     * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
-     * locking.
-     * @param[in] tag Tag number to find/register.
-     * @param[in] dt Required on-disk type.
-     * @return Borrowed descriptor on success, or NULL on allocation/merge
-     * failure; valid until relevant table/handle cleanup. If the tag is
-     * already registered with a different type, the returned descriptor is a
-     * new anonymous descriptor that was not added to the table; it is not
-     * released by field-table or handle cleanup (it leaks), and later lookups
-     * return the existing descriptor.
-     */
-    extern const TIFFField *_TIFFFindOrRegisterField(TIFF *tif, uint32_t tag,
-                                                     TIFFDataType dt);
-
-    /**
      * @brief Allocate a counted anonymous field descriptor.
      * @ingroup libtiff_private_fields
      *
@@ -1113,6 +1113,24 @@ extern "C"
      */
     extern TIFFField *_TIFFCreateAnonField(TIFF *tif, uint32_t tag,
                                            TIFFDataType field_type);
+
+    /**
+     * @brief Free an anonymous field descriptor that was never registered.
+     * @ingroup libtiff_private_fields
+     *
+     * Releases the generated name and then the descriptor allocated by
+     * _TIFFCreateAnonField(), using the matching Ext allocator. For use when
+     * registration with _TIFFMergeFields() fails, so that the caller still
+     * owns both allocations. Must not be called for a descriptor that the
+     * field table owns; registered anonymous storage is released by
+     * field-table/handle cleanup. Does not emit diagnostics.
+     *
+     * @param[in,out] tif Non-NULL live TIFF handle whose allocator created the
+     * descriptor; accessed without internal locking.
+     * @param[in] fld Unregistered descriptor from _TIFFCreateAnonField(), or
+     * NULL (no effect). Invalid after the call.
+     */
+    extern void _TIFFFreeAnonField(TIFF *tif, TIFFField *fld);
 
     /**
      * @brief Filter recognised codec-specific tags against current compression.
@@ -1209,7 +1227,7 @@ extern "C"
     extern int _TIFFRemoveEntryFromDirectoryListByOffset(TIFF *tif,
                                                          uint64_t diroff);
 
-#if defined(__cplusplus)
+#ifdef __cplusplus
 }
 #endif
 #endif /* _TIFFDIR_ */

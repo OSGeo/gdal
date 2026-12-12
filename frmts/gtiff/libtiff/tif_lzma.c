@@ -362,7 +362,7 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         return 0;
     }
 
-    tif->tif_rawcp = (uint8_t *)sp->stream.next_in; /* cast away const */
+    tif->tif_rawcp = TIFF_CONST_CAST(uint8_t *, sp->stream.next_in);
     tif->tif_rawcc = (tmsize_t)sp->stream.avail_in;
 
     return 1;
@@ -640,19 +640,22 @@ static void LZMACleanup(TIFF *tif)
  * @brief Store LZMA preset or delegate a tag assignment.
  * @ingroup libtiff_private_lzma
  *
- * TIFFTAG_LZMAPRESET consumes int, stores it, updates LZMA options without
- * checking lzma_lzma_preset status and, in encode mode, reinitialises the
- * stream immediately. Dependency reinitialisation errors diagnose but still
- * return success. This can disturb an active frame; no rollback or
- * ownership transfer. Other tags follow parent variadic contracts.
+ * TIFFTAG_LZMAPRESET consumes int, a liblzma preset (level 0-9, optionally
+ * ORed with LZMA_PRESET_EXTREME). It is validated with lzma_lzma_preset()
+ * into a local options block; an invalid preset is diagnosed and rejected,
+ * leaving the stored preset and LZMA options unchanged. In encode mode an
+ * accepted preset reinitialises the stream immediately, which can disturb
+ * an active frame; if that reinitialisation fails, it is diagnosed, the
+ * previous options are restored and the preset is not stored. No ownership
+ * transfer. Other tags follow parent variadic contracts.
  *
  * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
  * state and valid raw buffers; serialise operations.
  * @param[in] tag Codec pseudo-tag or delegated tag identifier.
  * @param[in,out] ap Live tag-specific va_list consumed synchronously; not
  * retained.
- * @return One for preset assignment including diagnosed reinitialisation
- * errors, otherwise parent setter status.
+ * @return One for an accepted preset, zero for an invalid preset or a
+ * stream reinitialisation failure, otherwise parent setter status.
  */
 static int LZMAVSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
@@ -662,8 +665,18 @@ static int LZMAVSetField(TIFF *tif, uint32_t tag, va_list ap)
     switch (tag)
     {
         case TIFFTAG_LZMAPRESET:
-            sp->preset = (int)va_arg(ap, int);
-            lzma_lzma_preset(&sp->opt_lzma, (uint32_t)sp->preset);
+        {
+            int preset = (int)va_arg(ap, int);
+            lzma_options_lzma opt_lzma;
+            lzma_options_lzma old_opt_lzma;
+
+            if (lzma_lzma_preset(&opt_lzma, (uint32_t)preset))
+            {
+                TIFFErrorExtR(tif, module, "Invalid LZMA2 preset: %d", preset);
+                return 0;
+            }
+            old_opt_lzma = sp->opt_lzma;
+            sp->opt_lzma = opt_lzma;
             if (sp->state & LSTATE_INIT_ENCODE)
             {
                 lzma_ret ret =
@@ -672,9 +685,13 @@ static int LZMAVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 {
                     TIFFErrorExtR(tif, module, "Liblzma error: %s",
                                   LZMAStrerror(ret));
+                    sp->opt_lzma = old_opt_lzma;
+                    return 0;
                 }
             }
+            sp->preset = preset;
             return 1;
+        }
         default:
             return (*sp->vsetparent)(tif, tag, ap);
     }
@@ -753,9 +770,18 @@ int TIFFInitLZMA(TIFF *tif, int scheme)
     static const char module[] = "TIFFInitLZMA";
     LZMAState *sp;
     lzma_stream tmp_stream = LZMA_STREAM_INIT;
+    lzma_options_lzma opt_lzma;
 
     (void)scheme;
     assert(scheme == COMPRESSION_LZMA);
+
+    /* Check the default preset before any state is allocated. */
+    if (lzma_lzma_preset(&opt_lzma, LZMA_PRESET_DEFAULT))
+    {
+        TIFFErrorExtR(tif, module, "Invalid default LZMA2 preset: %d",
+                      (int)LZMA_PRESET_DEFAULT);
+        return 0;
+    }
 
     /*
      * Merge codec-specific tag information.
@@ -769,7 +795,7 @@ int TIFFInitLZMA(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = (uint8_t *)_TIFFmallocExt(tif, sizeof(LZMAState));
+    tif->tif_data = _TIFFmallocExt(tif, sizeof(LZMAState));
     if (tif->tif_data == NULL)
     {
         goto bad;
@@ -802,7 +828,7 @@ int TIFFInitLZMA(TIFF *tif, int scheme)
     sp->filters[0].id = LZMA_FILTER_DELTA;
     sp->filters[0].options = &sp->opt_delta;
 
-    lzma_lzma_preset(&sp->opt_lzma, (uint32_t)sp->preset);
+    sp->opt_lzma = opt_lzma;
     sp->filters[1].id = LZMA_FILTER_LZMA2;
     sp->filters[1].options = &sp->opt_lzma;
 

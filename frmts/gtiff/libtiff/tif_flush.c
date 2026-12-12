@@ -93,7 +93,8 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
 
     if (tif->tif_mode == O_RDONLY)
     {
-        TIFFErrorExtR(tif, tif->tif_name, "File opened in read-only mode");
+        TIFFErrorExtR(tif, module, "%s: File opened in read-only mode",
+                      tif->tif_name);
         return 0;
     }
     if (tif->tif_diroff == 0)

@@ -81,7 +81,7 @@ typedef void (*TIFFFaxFillFunc)(unsigned char *buf, uint32_t *runs,
 /*
  * The default run filler; made external for other decoders.
  */
-#if defined(__cplusplus)
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -109,7 +109,7 @@ extern "C"
      */
     extern void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs,
                                   uint32_t *erun, uint32_t lastx);
-#if defined(__cplusplus)
+#ifdef __cplusplus
 }
 #endif
 
@@ -262,7 +262,8 @@ extern const TIFFFaxTabEnt TIFFFaxBlackTable[];
             else                                                               \
             {                                                                  \
                 BitAcc |= ((uint32_t)bitmap[*cp++]) << BitsAvail;              \
-                if ((BitsAvail += 8) < (n))                                    \
+                BitsAvail += 8;                                                \
+                if (BitsAvail < (n))                                           \
                 {                                                              \
                     if (EndOfData())                                           \
                     {                                                          \
@@ -280,11 +281,12 @@ extern const TIFFFaxTabEnt TIFFFaxBlackTable[];
     } while (0)
 #endif
 #define GetBits(n) (BitAcc & ((1 << (n)) - 1))
+/* Shift before subtracting: n may be BitsAvail itself, to clear them all. */
 #define ClrBits(n)                                                             \
     do                                                                         \
     {                                                                          \
-        BitsAvail -= (n);                                                      \
         BitAcc >>= (n);                                                        \
+        BitsAvail -= (n);                                                      \
     } while (0)
 
 #ifdef FAX3_DEBUG
@@ -358,14 +360,14 @@ static const char *StateNames[] = {
     do                                                                         \
     {                                                                          \
         NeedBits8(wid, eoflab);                                                \
-        TabEnt = tab + GetBits(wid);                                           \
+        TabEnt = (tab) + GetBits(wid);                                         \
         ClrBits(TabEnt->Width);                                                \
     } while (0)
 #define LOOKUP16(wid, tab, eoflab)                                             \
     do                                                                         \
     {                                                                          \
         NeedBits16(wid, eoflab);                                               \
-        TabEnt = tab + GetBits(wid);                                           \
+        TabEnt = (tab) + GetBits(wid);                                         \
         ClrBits(TabEnt->Width);                                                \
     } while (0)
 
