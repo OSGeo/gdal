@@ -1125,7 +1125,8 @@ CPLErr GDALGeoPackageDataset::IRasterIO(
 
 static int GetOGRTableLimit()
 {
-    return atoi(CPLGetConfigOption("OGR_TABLE_LIMIT", "10000"));
+    return std::clamp(atoi(CPLGetConfigOption("OGR_TABLE_LIMIT", "10000")), 0,
+                      (std::numeric_limits<int>::max() - 1) / 10);
 }
 
 /************************************************************************/
