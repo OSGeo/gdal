@@ -722,9 +722,9 @@ void OGRSQLiteBaseDataSource::LoadRelationshipsFromForeignKeys(
             "JOIN pragma_foreign_key_list(m.name) p ON m.name != p.\"table\" "
             "WHERE m.type = 'table' "
             // skip over foreign keys which relate to private GPKG tables
-            "AND base_table_name NOT LIKE 'gpkg_%' "
+            "AND base_table_name NOT LIKE 'gpkg\\_%' ESCAPE '\\'"
             // Same with NGA GeoInt system tables
-            "AND base_table_name NOT LIKE 'nga_%' "
+            "AND base_table_name NOT LIKE 'nga\\_%' ESCAPE '\\'"
             // Same with Spatialite system tables
             "AND base_table_name NOT IN ('geometry_columns', "
             "'spatial_ref_sys', 'views_geometry_columns', "
