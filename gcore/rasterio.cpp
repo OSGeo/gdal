@@ -1401,9 +1401,11 @@ CPLErr GDALRasterBand::RasterIOResampled(
                         nChunkYSizeQueried, GDT_UInt8, 0, 0, nullptr);
 
                     /* Optimizations if mask if fully opaque or transparent */
-                    int nPixels = nChunkXSizeQueried * nChunkYSizeQueried;
-                    GByte bVal = pabyChunkNoDataMask[0];
-                    int i = 1;
+                    const size_t nPixels =
+                        static_cast<size_t>(nChunkXSizeQueried) *
+                        nChunkYSizeQueried;
+                    const GByte bVal = pabyChunkNoDataMask[0];
+                    size_t i = 1;
                     for (; i < nPixels; i++)
                     {
                         if (pabyChunkNoDataMask[i] != bVal)
@@ -1854,9 +1856,11 @@ CPLErr GDALDataset::RasterIOResampled(
                         nChunkYSizeQueried, GDT_UInt8, 0, 0, nullptr);
 
                     /* Optimizations if mask if fully opaque or transparent */
-                    const int nPixels = nChunkXSizeQueried * nChunkYSizeQueried;
+                    const size_t nPixels =
+                        static_cast<size_t>(nChunkXSizeQueried) *
+                        nChunkYSizeQueried;
                     const GByte bVal = pabyChunkNoDataMask[0];
-                    int i = 1;  // Used after for.
+                    size_t i = 1;  // Used after for.
                     for (; i < nPixels; i++)
                     {
                         if (pabyChunkNoDataMask[i] != bVal)
