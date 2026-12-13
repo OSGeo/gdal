@@ -41,6 +41,7 @@ constexpr const char *MD_GDAL_OGR_COMMENT = "GDAL:OGR:comment";
 constexpr const char *MD_GDAL_OGR_DEFAULT = "GDAL:OGR:default";
 constexpr const char *MD_GDAL_OGR_SUBTYPE = "GDAL:OGR:subtype";
 constexpr const char *MD_GDAL_OGR_WIDTH = "GDAL:OGR:width";
+constexpr const char *MD_GDAL_OGR_PRECISION = "GDAL:OGR:precision";
 constexpr const char *MD_GDAL_OGR_UNIQUE = "GDAL:OGR:unique";
 constexpr const char *MD_GDAL_OGR_DOMAIN_NAME = "GDAL:OGR:domain_name";
 
@@ -649,10 +650,16 @@ int OGRLayer::GetArrowSchema(struct ArrowArrayStream *,
             oMetadata.emplace_back(std::pair(
                 MD_GDAL_OGR_SUBTYPE, OGR_GetFieldSubTypeName(eSubType)));
         }
-        if (eType == OFTString && poFieldDefn->GetWidth() > 0)
+        if (poFieldDefn->GetWidth() > 0)
         {
             oMetadata.emplace_back(std::pair(
                 MD_GDAL_OGR_WIDTH, CPLSPrintf("%d", poFieldDefn->GetWidth())));
+        }
+        if (poFieldDefn->GetPrecision() > 0)
+        {
+            oMetadata.emplace_back(
+                std::pair(MD_GDAL_OGR_PRECISION,
+                          CPLSPrintf("%d", poFieldDefn->GetPrecision())));
         }
         if (poFieldDefn->IsUnique())
         {
@@ -2647,7 +2654,12 @@ const char *OGRLayer::GetLastErrorArrowArrayStream(struct ArrowArrayStream *)
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetPrecision()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -2857,7 +2869,12 @@ bool OGRLayer::GetArrowStream(struct ArrowArrayStream *out_stream,
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetPrecision()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -6605,6 +6622,8 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
                 }
                 else if (oIter.first == MD_GDAL_OGR_WIDTH)
                     oFieldDefn.SetWidth(atoi(oIter.second.c_str()));
+                else if (oIter.first == MD_GDAL_OGR_PRECISION)
+                    oFieldDefn.SetPrecision(atoi(oIter.second.c_str()));
                 else if (oIter.first == MD_GDAL_OGR_UNIQUE)
                     oFieldDefn.SetUnique(oIter.second == "true");
                 else if (oIter.first == MD_GDAL_OGR_DOMAIN_NAME)
@@ -6783,7 +6802,12 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetWidth()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -6830,7 +6854,12 @@ bool OGRLayer::CreateFieldFromArrowSchema(const struct ArrowSchema *schema,
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetWidth()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
