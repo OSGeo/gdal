@@ -6877,6 +6877,70 @@ def test_zarr_read_sharded_3d():
 
 
 ###############################################################################
+# Test a sharded dataset, with index at start
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_v3_sharding_index_location_start(tmp_vsimem):
+
+    dirname = tmp_vsimem / "test.zarr"
+    gdal.Mkdir(dirname, 0o755)
+    gdal.Mkdir(dirname / "c", 0o755)
+
+    metadata = {
+        "zarr_format": 3,
+        "node_type": "array",
+        "shape": [1],
+        "data_type": "uint8",
+        "chunk_grid": {
+            "name": "regular",
+            "configuration": {"chunk_shape": [1]},
+        },
+        "chunk_key_encoding": {
+            "name": "default",
+            "configuration": {"separator": "/"},
+        },
+        "fill_value": 0,
+        "codecs": [
+            {
+                "name": "sharding_indexed",
+                "configuration": {
+                    "chunk_shape": [1],
+                    "codecs": [
+                        {
+                            "name": "bytes",
+                            "configuration": {"endian": "little"},
+                        }
+                    ],
+                    "index_codecs": [
+                        {
+                            "name": "bytes",
+                            "configuration": {"endian": "little"},
+                        }
+                    ],
+                    "index_location": "start",
+                },
+            }
+        ],
+        "attributes": {},
+    }
+
+    gdal.FileFromMemBuffer(dirname / "zarr.json", json.dumps(metadata))
+
+    # chunk 0: offset=16, size=1
+    shard = struct.pack("<QQ", 16, 1) + bytes([1])
+
+    gdal.FileFromMemBuffer(dirname / "c/0", shard)
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray(rg.GetMDArrayNames()[0])
+
+    assert ar.Read() == array.array("B", [1])
+
+
+###############################################################################
 # Test a sharded dataset, where sharding happens after a transpose codec.
 
 
