@@ -1139,13 +1139,16 @@ def test_band_getitem():
 
     ds = gdal.Open("data/rgba.tif")
 
-    assert ds[2].this == ds.GetRasterBand(2).this
+    assert ds[0].this == ds.GetRasterBand(1).this
+    assert ds[3].this == ds.GetRasterBand(4).this
+    assert [band.GetBand() for band in ds[:2]] == [1, 2]
+    assert [band.GetBand() for band in ds[2:]] == [3, 4]
 
     with pytest.raises(IndexError):
-        ds[0]
+        ds[4]
 
     with pytest.raises(IndexError):
-        ds[5]
+        ds[-1]
 
 
 def test_colorinterp():
