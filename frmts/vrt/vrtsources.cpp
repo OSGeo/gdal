@@ -774,10 +774,8 @@ CPLErr VRTSimpleSource::ParseSrcRectAndDstRect(const CPLXMLNode *psSrc)
     if (psDstRect)
     {
         double xOff = GetAttrValue(psDstRect, "xOff", UNINIT_WINDOW);
-        ;
         double yOff = GetAttrValue(psDstRect, "yOff", UNINIT_WINDOW);
         double xSize = GetAttrValue(psDstRect, "xSize", UNINIT_WINDOW);
-        ;
         double ySize = GetAttrValue(psDstRect, "ySize", UNINIT_WINDOW);
         // Test written that way to catch NaN values
         if (!(xOff >= INT_MIN && xOff <= INT_MAX) ||
