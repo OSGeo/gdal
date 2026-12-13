@@ -1297,9 +1297,9 @@ CPLErr GDALRasterBand::RasterIOResampled(
         GByte *pabyChunkNoDataMask = nullptr;
 
         GDALRasterBand *poMaskBand = GetMaskBand();
-        int l_nMaskFlags = GetMaskFlags();
+        const int l_nMaskFlags = GetMaskFlags();
 
-        bool bUseNoDataMask = ((l_nMaskFlags & GMF_ALL_VALID) == 0);
+        const bool bUseNoDataMask = ((l_nMaskFlags & GMF_ALL_VALID) == 0);
         if (bUseNoDataMask)
         {
             pabyChunkNoDataMask = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
@@ -1323,20 +1323,17 @@ CPLErr GDALRasterBand::RasterIOResampled(
         for (int nDstYOff = 0; nDstYOff < nBufYSize && eErr == CE_None;
              nDstYOff += nDstBlockYSize)
         {
-            int nDstYCount;
-            if (nDstYOff + nDstBlockYSize <= nBufYSize)
-                nDstYCount = nDstBlockYSize;
-            else
-                nDstYCount = nBufYSize - nDstYOff;
+            const int nDstYCount =
+                std::min(nDstBlockYSize, nBufYSize - nDstYOff);
 
-            int nChunkYOff =
+            const int nChunkYOff =
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
-            int nChunkYOff2 = nYOff + 1 +
-                              static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                    dfYRatioDstToSrc));
-            if (nChunkYOff2 > nRasterYSize)
-                nChunkYOff2 = nRasterYSize;
-            int nYCount = nChunkYOff2 - nChunkYOff;
+            const int nChunkYOff2 =
+                std::min(nYOff + 1 +
+                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
+                                                   dfYRatioDstToSrc)),
+                         nRasterYSize);
+            const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
 
             int nChunkYOffQueried = nChunkYOff - nKernelRadius * nOvrYFactor;
@@ -1350,25 +1347,20 @@ CPLErr GDALRasterBand::RasterIOResampled(
                 nChunkYSizeQueried = nRasterYSize - nChunkYOffQueried;
             CPLAssert(nChunkYSizeQueried <= nFullResYSizeQueried);
 
-            int nDstXOff = 0;
-            for (nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
+            for (int nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
                  nDstXOff += nDstBlockXSize)
             {
-                int nDstXCount = 0;
-                if (nDstXOff + nDstBlockXSize <= nBufXSize)
-                    nDstXCount = nDstBlockXSize;
-                else
-                    nDstXCount = nBufXSize - nDstXOff;
+                const int nDstXCount =
+                    std::min(nDstBlockXSize, nBufXSize - nDstXOff);
 
-                int nChunkXOff =
+                const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                int nChunkXOff2 =
-                    nXOff + 1 +
-                    static_cast<int>(
-                        ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
-                if (nChunkXOff2 > nRasterXSize)
-                    nChunkXOff2 = nRasterXSize;
-                int nXCount = nChunkXOff2 - nChunkXOff;
+                const int nChunkXOff2 =
+                    std::min(nXOff + 1 +
+                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
+                                                       dfXRatioDstToSrc)),
+                             nRasterXSize);
+                const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 
                 int nChunkXOffQueried =
@@ -1713,7 +1705,7 @@ CPLErr GDALDataset::RasterIOResampled(
         GDALResampleFunctionMultiBands pfnResampleFuncMultiBands =
             GDALGetResampleFunctionMultiBands(pszResampling, &nKernelRadius);
 #endif
-        GDALDataType eWrkDataType =
+        const GDALDataType eWrkDataType =
             GDALGetOvrWorkDataType(pszResampling, eDataType);
 
         int nDstBlockXSize = nBufXSize;
@@ -1761,9 +1753,9 @@ CPLErr GDALDataset::RasterIOResampled(
         GByte *pabyChunkNoDataMask = nullptr;
 
         GDALRasterBand *poMaskBand = poFirstSrcBand->GetMaskBand();
-        int nMaskFlags = poFirstSrcBand->GetMaskFlags();
+        const int nMaskFlags = poFirstSrcBand->GetMaskFlags();
 
-        bool bUseNoDataMask = ((nMaskFlags & GMF_ALL_VALID) == 0);
+        const bool bUseNoDataMask = ((nMaskFlags & GMF_ALL_VALID) == 0);
         if (bUseNoDataMask)
         {
             pabyChunkNoDataMask = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
@@ -1785,20 +1777,17 @@ CPLErr GDALDataset::RasterIOResampled(
         for (int nDstYOff = 0; nDstYOff < nBufYSize && eErr == CE_None;
              nDstYOff += nDstBlockYSize)
         {
-            int nDstYCount;
-            if (nDstYOff + nDstBlockYSize <= nBufYSize)
-                nDstYCount = nDstBlockYSize;
-            else
-                nDstYCount = nBufYSize - nDstYOff;
+            const int nDstYCount =
+                std::min(nDstBlockYSize, nBufYSize - nDstYOff);
 
-            int nChunkYOff =
+            const int nChunkYOff =
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
-            int nChunkYOff2 = nYOff + 1 +
-                              static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                    dfYRatioDstToSrc));
-            if (nChunkYOff2 > nRasterYSize)
-                nChunkYOff2 = nRasterYSize;
-            int nYCount = nChunkYOff2 - nChunkYOff;
+            const int nChunkYOff2 =
+                std::min(nYOff + 1 +
+                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
+                                                   dfYRatioDstToSrc)),
+                         nRasterYSize);
+            const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
 
             int nChunkYOffQueried = nChunkYOff - nKernelRadius * nOvrFactor;
@@ -1812,25 +1801,20 @@ CPLErr GDALDataset::RasterIOResampled(
                 nChunkYSizeQueried = nRasterYSize - nChunkYOffQueried;
             CPLAssert(nChunkYSizeQueried <= nFullResYSizeQueried);
 
-            int nDstXOff;
-            for (nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
+            for (int nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
                  nDstXOff += nDstBlockXSize)
             {
-                int nDstXCount;
-                if (nDstXOff + nDstBlockXSize <= nBufXSize)
-                    nDstXCount = nDstBlockXSize;
-                else
-                    nDstXCount = nBufXSize - nDstXOff;
+                const int nDstXCount =
+                    std::min(nDstBlockXSize, nBufXSize - nDstXOff);
 
-                int nChunkXOff =
+                const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                int nChunkXOff2 =
-                    nXOff + 1 +
-                    static_cast<int>(
-                        ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
-                if (nChunkXOff2 > nRasterXSize)
-                    nChunkXOff2 = nRasterXSize;
-                int nXCount = nChunkXOff2 - nChunkXOff;
+                const int nChunkXOff2 =
+                    std::min(nXOff + 1 +
+                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
+                                                       dfXRatioDstToSrc)),
+                             nRasterXSize);
+                const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 
                 int nChunkXOffQueried = nChunkXOff - nKernelRadius * nOvrFactor;
