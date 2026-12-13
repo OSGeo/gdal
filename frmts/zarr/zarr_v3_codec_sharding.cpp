@@ -667,7 +667,7 @@ bool ZarrV3CodecShardingIndexed::Decode(const ZarrByteVectorQuickResize &abySrc,
     else
     {
         abyIndex.insert(abyIndex.end(), abySrc.begin(),
-                        abySrc.end() + nIndexEncodedSize);
+                        abySrc.begin() + nIndexEncodedSize);
     }
 
     if (!m_poIndexCodecSequence->Decode(abyIndex))
