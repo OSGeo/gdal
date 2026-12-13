@@ -452,7 +452,7 @@ static int OGR2SQLITEDetectSuspiciousUsage(sqlite3 *hDB,
                        "WHERE (type = 'trigger' OR type = 'view') AND ("
                        "sql LIKE '%%%s%%' OR "
                        "sql LIKE '%%\"%s\"%%' OR "
-                       "sql LIKE '%%ogr_layer_%%' )",
+                       "sql LIKE '%%ogr\\_layer\\_%%' ESCAPE '\\')",
                        osDBName.c_str(), pszVirtualTableName,
                        SQLEscapeName(pszVirtualTableName).c_str());
 

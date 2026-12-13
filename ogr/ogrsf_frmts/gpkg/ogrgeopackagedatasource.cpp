@@ -1139,10 +1139,11 @@ GDALGeoPackageDataset::GetNameTypeMapFromSQliteMaster()
     if (!m_oMapNameToType.empty())
         return m_oMapNameToType;
 
-    CPLString osSQL(
-        "SELECT name, type FROM sqlite_master WHERE "
-        "type IN ('view', 'table') OR "
-        "(name LIKE 'trigger_%_feature_count_%' AND type = 'trigger')");
+    CPLString osSQL("SELECT name, type FROM sqlite_master WHERE "
+                    "type IN ('view', 'table') OR "
+                    "(name LIKE 'trigger\\_%\\_feature\\_count\\_%' "
+                    "ESCAPE '\\' "
+                    "AND type = 'trigger')");
     const int nTableLimit = GetOGRTableLimit();
     if (nTableLimit > 0)
     {
@@ -1585,9 +1586,11 @@ int GDALGeoPackageDataset::Open(GDALOpenInfo *poOpenInfo,
                 "xmin, 0 AS ymin, 0 AS xmax, 0 AS ymax, 0 AS "
                 "is_in_gpkg_contents, type AS object_type "
                 "FROM sqlite_master WHERE type IN ('table', 'view') "
-                "AND name NOT LIKE 'gpkg_%' "
-                "AND name NOT LIKE 'vgpkg_%' "
-                "AND name NOT LIKE 'rtree_%' AND name NOT LIKE 'sqlite_%' "
+                "AND name <> 'gpkgext_relations' "
+                "AND name NOT LIKE 'gpkg\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'vgpkg\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'rtree\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' "
                 // Avoid reading those views from simple_sewer_features.gpkg
                 "AND name NOT IN ('st_spatial_ref_sys', 'spatial_ref_sys', "
                 "'st_geometry_columns', 'geometry_columns') "
@@ -1885,9 +1888,9 @@ void GDALGeoPackageDataset::DetectSpatialRefSysColumns()
 void GDALGeoPackageDataset::FixupWrongRTreeTrigger()
 {
     auto oResult = SQLQuery(
-        hDB,
-        "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND "
-        "NAME LIKE 'rtree_%_update3' AND sql LIKE '% AFTER UPDATE OF % ON %'");
+        hDB, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND "
+             "NAME LIKE 'rtree\\_%\\_update3'  ESCAPE '\\' "
+             "AND sql LIKE '% AFTER UPDATE OF % ON %'");
     if (oResult == nullptr)
         return;
     if (oResult->RowCount() > 0)
@@ -9825,12 +9828,12 @@ GDALGeoPackageDataset::GetFieldDomainNames(CSLConstList) const
 
     std::unique_ptr<SQLResult> oResultTable;
     {
-        std::string osSQL =
-            "SELECT DISTINCT constraint_name "
-            "FROM gpkg_data_column_constraints "
-            "WHERE constraint_name NOT LIKE '_%_domain_description' "
-            "ORDER BY constraint_name "
-            "LIMIT 10000"  // to avoid denial of service
+        std::string osSQL = "SELECT DISTINCT constraint_name "
+                            "FROM gpkg_data_column_constraints "
+                            "WHERE constraint_name "
+                            "NOT LIKE '\\_%\\_domain\\_description' ESCAPE '\\'"
+                            "ORDER BY constraint_name "
+                            "LIMIT 10000"  // to avoid denial of service
             ;
         oResultTable = SQLQuery(hDB, osSQL.c_str());
         if (!oResultTable)

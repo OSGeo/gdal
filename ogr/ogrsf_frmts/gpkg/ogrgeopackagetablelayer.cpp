@@ -9358,7 +9358,7 @@ OGRErr OGRGeoPackageTableLayer::Truncate()
             "AND tbl_name = '%q' "
             "AND name NOT IN ('trigger_insert_feature_count_%q',"
             "'trigger_delete_feature_count_%q') "
-            "AND name NOT LIKE 'rtree_%q_%%'",
+            "AND name NOT LIKE 'rtree\\_%q\\_%%' ESCAPE '\\'",
             m_pszTableName, m_pszTableName, m_pszTableName, m_pszTableName);
         OGRErr eErr = OGRERR_NONE;
         if (SQLGetInteger(m_poDS->GetDB(), pszSQL, &eErr) == 0 &&
