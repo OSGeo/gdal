@@ -4043,10 +4043,7 @@ CPLErr VRTComplexSource::RasterIOInternal(
                                                 (m_dfSrcMax - m_dfSrcMin);
                     if (m_bClip)
                     {
-                        if (dfPowVal < 0.0)
-                            dfPowVal = 0.0;
-                        else if (dfPowVal > 1.0)
-                            dfPowVal = 1.0;
+                        dfPowVal = std::clamp(dfPowVal, 0.0, 1.0);
                     }
                     fResult =
                         static_cast<WorkingDT>((m_dfDstMax - m_dfDstMin) *
