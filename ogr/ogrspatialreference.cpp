@@ -4183,6 +4183,12 @@ OGRErr OGRSpatialReference::SetFromUserInput(const char *pszDefinition,
 
     if (STARTS_WITH_CI(pszDefinition, "DICT:") && strstr(pszDefinition, ","))
     {
+        if (!CPLTestBool(
+                CSLFetchNameValueDef(papszOptions, "ALLOW_FILE_ACCESS", "YES")))
+        {
+            return OGRERR_CORRUPT_DATA;
+        }
+
         char *pszFile = CPLStrdup(pszDefinition + 5);
         char *pszCode = strstr(pszFile, ",") + 1;
 
