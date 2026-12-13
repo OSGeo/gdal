@@ -2275,42 +2275,39 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
 
     def __iter__(self):
         if self.RasterCount:
-            for band in range(1, self.RasterCount + 1):
+            for band in range(self.RasterCount):
                 yield self[band]
         else:
             for layer in range(self.GetLayerCount()):
                 yield self[layer]
 
     def __getitem__(self, value):
-        """Support list and slice -like access to the dataset.
+        """Support dictionary, list, and slice -like access to the dataset.
+        For a raster dataset, ds[0] returns the first band (note that
+        GetRasterBand() is 1-based), and ds[0:2] a list of the first two bands.
         For a vector dataset, ds[0] returns the first layer, ds['aname'] the
         layer named "aname", and ds[0:4] a list of the first four layers.
-        For a raster dataset, ds[1] returns the first band (1-based, as in
-        GetRasterBand()). Slicing a raster dataset raises ValueError.
-        For a dataset with both raster bands and vector layers, slicing
-        returns layers, and ds[i] raises ValueError."""
+        For a dataset with both raster bands and vector layers, ds['aname']
+        and slicing return layers, and ds[i] raises ValueError.
+        In GDAL 3.10 to 3.13, ds[1] returned the first band."""
 
         if isinstance(value, str):
             return self.GetLayer(value)
 
-        if isinstance(value, slice):
-            if self.RasterCount and self.GetLayerCount() == 0:
-                raise ValueError("Slicing a Dataset with raster bands is not supported")
-            return [self.GetLayer(i) for i in range(*value.indices(self.GetLayerCount()))]
-
-        if self.RasterCount and self.GetLayerCount():
-            raise ValueError("Cannot access slice of Dataset with both raster bands and vector layers")
-
         if self.GetLayerCount():
             get = self.GetLayer
-            min = 0
-            max = self.GetLayerCount() - 1
+            count = self.GetLayerCount()
         else:
-            get = self.GetRasterBand
-            min = 1
-            max = self.RasterCount
+            get = lambda i: self.GetRasterBand(i + 1)
+            count = self.RasterCount
 
-        if value < min or value > max:
+        if isinstance(value, slice):
+            return [get(i) for i in range(*value.indices(count))]
+
+        if self.RasterCount and self.GetLayerCount():
+            raise ValueError("Cannot index a Dataset with both raster bands and vector layers")
+
+        if value < 0 or value >= count:
             # Exception needed to make for _ in loop finish
             raise IndexError(value)
 
