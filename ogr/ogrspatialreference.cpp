@@ -4532,9 +4532,7 @@ OGRErr OGRSpatialReference::importFromUrl(const char *pszUrl)
         }
     }
 
-    const char *pszTimeout = "TIMEOUT=10";
-    char *apszOptions[] = {const_cast<char *>(pszTimeout), nullptr};
-
+    const char *const apszOptions[] = {"TIMEOUT=10", nullptr};
     CPLHTTPResult *psResult = CPLHTTPFetch(osUrl.c_str(), apszOptions);
 
     /* -------------------------------------------------------------------- */

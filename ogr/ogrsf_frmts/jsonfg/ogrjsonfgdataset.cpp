@@ -532,11 +532,10 @@ bool OGRJSONFGDataset::ReadFromService(GDALOpenInfo *poOpenInfo,
     /* -------------------------------------------------------------------- */
     /*      Fetch the result.                                               */
     /* -------------------------------------------------------------------- */
-    char *papsOptions[] = {
-        const_cast<char *>("HEADERS=Accept: text/plain, application/json"),
-        nullptr};
+    const char *const apszOptions[] = {
+        "HEADERS=Accept: text/plain, application/json", nullptr};
 
-    CPLHTTPResult *pResult = CPLHTTPFetch(pszSource, papsOptions);
+    CPLHTTPResult *pResult = CPLHTTPFetch(pszSource, apszOptions);
 
     /* -------------------------------------------------------------------- */
     /*      Try to handle CURL/HTTP errors.                                 */

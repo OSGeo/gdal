@@ -2467,8 +2467,8 @@ const OGRSpatialReference *OGRShapeGeomFieldDefn::GetSpatialRef() const
     std::string l_osPrjFile =
         CPLResetExtensionSafe(m_osFullName.c_str(), "prj");
 
-    char *apszOptions[] = {
-        const_cast<char *>("EMIT_ERROR_IF_CANNOT_OPEN_FILE=FALSE"), nullptr};
+    const char *const apszOptions[] = {"EMIT_ERROR_IF_CANNOT_OPEN_FILE=FALSE",
+                                       nullptr};
     char **papszLines = CSLLoad2(l_osPrjFile.c_str(), -1, -1, apszOptions);
     if (papszLines == nullptr)
     {
