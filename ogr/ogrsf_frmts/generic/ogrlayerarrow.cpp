@@ -5690,7 +5690,9 @@ static bool OGRCloneArrowArray(const struct ArrowSchema *schema,
     const size_t nLength =
         static_cast<size_t>(src_array->length) - nParentOffset;
     out_array->length = nLength;
-    out_array->null_count = src_array->null_count;
+    out_array->null_count = nParentOffset > 0 && src_array->null_count > 0
+                                ? -1
+                                : src_array->null_count;
     out_array->release = OGRLayerDefaultReleaseArray;
 
     bool bRet = true;
