@@ -8905,31 +8905,29 @@ def test_zarr_build_overviews_3d(tmp_vsimem):
 # Test BuildOverviews via AsClassicDataset bridge
 
 
-def test_zarr_build_overviews_classic_bridge(tmp_vsimem):
+def test_zarr_build_overviews_classic_bridge(tmp_path):
 
-    path = tmp_vsimem / "test_ovr_bridge.zarr"
+    path = tmp_path / "test_ovr_bridge.zarr"
 
-    def create():
-        ds = gdal.GetDriverByName("ZARR").CreateMultiDimensional(
-            path, options=["FORMAT=ZARR_V3"]
-        )
-        rg = ds.GetRootGroup()
-        dim_y = rg.CreateDimension("Y", None, None, 64)
-        dim_x = rg.CreateDimension("X", None, None, 64)
-        ar = rg.CreateMDArray(
-            "data",
-            [dim_y, dim_x],
-            gdal.ExtendedDataType.Create(gdal.GDT_Float32),
-        )
-        ar.Write(struct.pack("f" * 64 * 64, *[7.0] * (64 * 64)))
-        classic_ds = ar.AsClassicDataset(1, 0)
-        assert classic_ds.BuildOverviews("NEAREST", [2]) == gdal.CE_None
+    src_ds = gdal.GetDriverByName("MEM").Create(path, 64, 64, 1, gdal.GDT_Float32)
+    src_ds.SetSpatialRef(osr.SpatialReference(epsg=32631))
+    src_ds.SetGeoTransform([500000, 1, 0, 4500000, 0, -1])
+    src_ds.GetRasterBand(1).WriteRaster(
+        0, 0, 64, 64, struct.pack("f" * 64 * 64, *[7.0] * (64 * 64))
+    )
+    gdal.GetDriverByName("ZARR").CreateCopy(
+        path,
+        src_ds,
+        options=["FORMAT=ZARR_V3", "GEOREFERENCING_CONVENTION=SPATIAL_PROJ"],
+    )
 
-    create()
+    ds = gdal.Open(path, gdal.GA_Update)
+    assert ds.BuildOverviews("NEAREST", [2]) == gdal.CE_None
+    ds.Close()
 
     ds = gdal.Open(path, gdal.OF_MULTIDIM_RASTER)
     rg = ds.GetRootGroup()
-    ar = rg.OpenMDArray("data")
+    ar = rg.OpenMDArray("test_ovr_bridge")
     assert ar.GetOverviewCount() == 1
     ovr = ar.GetOverview(0)
     assert ovr.GetDimensions()[0].GetSize() == 32
@@ -8946,6 +8944,10 @@ def test_zarr_build_overviews_classic_bridge(tmp_vsimem):
     ovr_band = band.GetOverview(0)
     assert ovr_band.XSize == 32 and ovr_band.YSize == 32
     assert len(ds.GetSubDatasets()) == 1
+
+    ds = gdal.Open(path / "ovr_2x")
+    assert ds.GetGeoTransform() == (500000, 2, 0, 4500000, 0, -2)
+    assert ds.GetSpatialRef().GetAuthorityCode() == "32631"
 
 
 ###############################################################################

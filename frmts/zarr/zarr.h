@@ -307,7 +307,6 @@ class ZarrSharedResource
     CPLStringList m_aosOpenOptions{};
     std::weak_ptr<ZarrGroupBase> m_poWeakRootGroup{};
     std::set<std::string> m_oSetArrayInLoading{};
-    std::map<std::string, std::shared_ptr<GDALMDArray>> m_oCacheIndexingVar{};
     std::string m_osKerchunkParquetPath{};
 
     explicit ZarrSharedResource(const std::string &osRootDirectoryName,
@@ -413,12 +412,6 @@ class ZarrSharedResource
             return m_bOK;
         }
     };
-
-    void RegisterIndexingVariable(const std::string &osDimName,
-                                  const std::shared_ptr<GDALMDArray> &poVar)
-    {
-        m_oCacheIndexingVar[osDimName] = poVar;
-    }
 };
 
 /************************************************************************/
@@ -1290,6 +1283,15 @@ class ZarrArray CPL_NON_FINAL : public GDALPamMDArray
     static void GetDimensionTypeDirection(CPLJSONObject &oAttributes,
                                           std::string &osType,
                                           std::string &osDirection);
+
+    void RegisterIndexingVariable(const std::string &osDimName,
+                                  const std::shared_ptr<GDALMDArray> &poVar)
+    {
+        m_oCacheIndexingVar[osDimName] = poVar;
+    }
+
+  private:
+    std::map<std::string, std::shared_ptr<GDALMDArray>> m_oCacheIndexingVar{};
 };
 
 /************************************************************************/
