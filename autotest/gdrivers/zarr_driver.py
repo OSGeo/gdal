@@ -7797,6 +7797,18 @@ def test_zarr_read_spatial_proj_at_parent_level():
 
 
 @gdaltest.enable_exceptions()
+def test_zarr_read_spatial_proj_at_parent_level_no_consolidated():
+
+    ds = gdal.Open("data/zarr/v3/spatial_proj_at_parent_level_no_consolidated.zarr")
+    assert ds.GetGeoTransform() == (450000, 10, 0, 5000000, 0, -10)
+    assert ds.GetSpatialRef().GetAuthorityCode() == "32631"
+
+
+###############################################################################
+#
+
+
+@gdaltest.enable_exceptions()
 def test_zarr_read_spatial_proj_convention_at_root_level():
 
     ds = gdal.Open("data/zarr/v3/spatial_proj_convention_at_root_level.zarr")
