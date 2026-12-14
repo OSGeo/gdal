@@ -155,7 +155,7 @@ jobs:
           mkdir -p python_pkgs
           mkdir -p dist
           cd python_pkgs
-          cmake .. -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF -DOGR_BUILD_OPTIONAL_DRIVERS=OFF
+          cmake .. -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF -DOGR_BUILD_OPTIONAL_DRIVERS=OFF -DBUILD_CSHARP_BINDINGS=OFF
           cmake --build . --config Debug -j$(nproc)
       - name: make gdal-utils bdist_wheel
         run: |
