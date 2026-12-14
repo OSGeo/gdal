@@ -339,7 +339,7 @@ char **GDALMDReaderALOS::LoadRPCTxtFile()
         if (strlen(pszFirstRow) < static_cast<size_t>(nRequiredSize))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
-                     "%s has only %d bytes wherea %d are required",
+                     "%s has only %d bytes whereas %d are required",
                      m_osRPBSourceFilename.c_str(), int(strlen(pszFirstRow)),
                      nRequiredSize);
             return nullptr;
