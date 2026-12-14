@@ -2242,9 +2242,9 @@ ZarrV3Group::LoadArray(const std::string &osArrayName,
             else
             {
                 CPLError(CE_Warning, CPLE_AppDefined,
-                         "Size of _ARRAY_DIMENSIONS[%d] different "
+                         "Size of dimension_names[%d]=%s different "
                          "from the one of shape",
-                         i);
+                         i, osDimName.c_str());
                 return false;
             }
         }
@@ -2327,6 +2327,32 @@ ZarrV3Group::LoadArray(const std::string &osArrayName,
                 {
                     const auto osDimName = arrayDims[i].ToString();
                     FindDimension(osDimName, aoDims[i], i);
+                    if (aoDims.size() >= 2 && aoDims[i]->GetType().empty() &&
+                        oAttributes["spatial:dimensions"].IsValid())
+                    {
+                        std::string osType;
+                        if (osDimName == "X")
+                        {
+                            osType = GDAL_DIM_TYPE_HORIZONTAL_X;
+                        }
+                        else if (osDimName == "Y")
+                        {
+                            osType = GDAL_DIM_TYPE_HORIZONTAL_Y;
+                        }
+                        if (!osType.empty())
+                        {
+                            auto poDimLocal = std::make_shared<ZarrDimension>(
+                                m_poSharedResource,
+                                std::dynamic_pointer_cast<ZarrGroupBase>(
+                                    m_pSelf.lock()),
+                                GetFullName(), aoDims[i]->GetName(), osType,
+                                aoDims[i]->GetDirection(),
+                                aoDims[i]->GetSize());
+                            poDimLocal->SetXArrayDimension();
+                            m_oMapDimensions[osDimName] = poDimLocal;
+                            aoDims[i] = std::move(poDimLocal);
+                        }
+                    }
                 }
             }
         }
@@ -3734,6 +3760,14 @@ CPLErr ZarrV3Array::BuildOverviews(const char *pszResampling, int nOverviews,
                 aosCreateOptions.SetNameValue("SHARD_CHUNK_SHAPE", nullptr);
         }
 
+        if (const char *pszGeorefConvention =
+                m_aosCreationOptions.FetchNameValue(
+                    "GEOREFERENCING_CONVENTION"))
+        {
+            aosCreateOptions.SetNameValue("GEOREFERENCING_CONVENTION",
+                                          pszGeorefConvention);
+        }
+
         auto poOvrArray = poOvrGroup->CreateMDArray(
             osArrayName, aoOvrDims, GetDataType(), aosCreateOptions.List());
         if (!poOvrArray)
@@ -3745,6 +3779,9 @@ CPLErr ZarrV3Array::BuildOverviews(const char *pszResampling, int nOverviews,
 
         if (pRawNoData)
             poOvrArray->SetRawNoDataValue(pRawNoData);
+
+        if (auto poSRS = GetSpatialRef())
+            poOvrArray->SetSpatialRef(poSRS.get());
 
         // Wrap as classic datasets for GDALRegenerateOverviews.
         // Non-spatial dims become bands automatically.

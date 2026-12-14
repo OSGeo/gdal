@@ -3011,9 +3011,9 @@ static void ParseProjCRS(const ZarrAttributeGroup *poAttrGroup,
 /************************************************************************/
 
 static void ParseSpatialConventions(
-    const std::shared_ptr<ZarrSharedResource> &poSharedResource,
-    const ZarrAttributeGroup *poAttrGroup, CPLJSONObject &oAttributes,
-    std::shared_ptr<OGRSpatialReference> &poSRS, bool &bAxisAssigned,
+    ZarrArray *poArray, const ZarrAttributeGroup *poAttrGroup,
+    CPLJSONObject &oAttributes, std::shared_ptr<OGRSpatialReference> &poSRS,
+    bool &bAxisAssigned,
     const std::vector<std::shared_ptr<GDALDimension>> &apoDims)
 {
     // From https://github.com/zarr-conventions/spatial
@@ -3140,21 +3140,16 @@ static void ParseSpatialConventions(
                         adfSpatialTransform[2] + adfSpatialTransform[0] / 2,
                         adfSpatialTransform[0], 0);
                     poDimX->SetIndexingVariable(poIndexingVarX);
-
-                    // Make the shared resource hold a strong
-                    // reference on the indexing variable,
-                    // so that it remains available to anyone
-                    // querying the dimension for it.
-                    poSharedResource->RegisterIndexingVariable(
-                        poDimX->GetFullName(), poIndexingVarX);
+                    poArray->RegisterIndexingVariable(poDimX->GetFullName(),
+                                                      poIndexingVarX);
 
                     auto poIndexingVarY = GDALMDArrayRegularlySpaced::Create(
                         std::string(), poDimY->GetName(), poDimY,
                         adfSpatialTransform[5] + adfSpatialTransform[4] / 2,
                         adfSpatialTransform[4], 0);
                     poDimY->SetIndexingVariable(poIndexingVarY);
-                    poSharedResource->RegisterIndexingVariable(
-                        poDimY->GetFullName(), poIndexingVarY);
+                    poArray->RegisterIndexingVariable(poDimY->GetFullName(),
+                                                      poIndexingVarY);
                 }
             }
         }
@@ -3540,8 +3535,13 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
     // for EOPF Sentinel Zarr Samples Service datasets
     if (!bFoundSpatialUUID && !bFoundProjUUID)
         apoAttrGroup.resize(1);
-    else if (apoAttrGroup.size() == 3)
-        apoAttrGroup.resize(2);
+    else
+    {
+        m_aosCreationOptions.SetNameValue("GEOREFERENCING_CONVENTION",
+                                          "SPATIAL_PROJ");
+        if (apoAttrGroup.size() == 3)
+            apoAttrGroup.resize(2);
+    }
 
     bool bAxisAssigned = false;
     for (const ZarrAttributeGroup *poAttrGroup : apoAttrGroup)
@@ -3554,9 +3554,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
         if (GetDimensionCount() >= 2 && bFoundSpatialUUID)
         {
             const bool bAxisAssignedBefore = bAxisAssigned;
-            ParseSpatialConventions(m_poSharedResource, poAttrGroup,
-                                    oAttributes, poSRS, bAxisAssigned,
-                                    m_aoDims);
+
+            ParseSpatialConventions(this, poAttrGroup, oAttributes, poSRS,
+                                    bAxisAssigned, m_aoDims);
             if (bAxisAssigned && !bAxisAssignedBefore)
                 SetSRS(poSRS);
 
