@@ -334,7 +334,7 @@ _gdal_contour()
   cur="${COMP_WORDS[$COMP_CWORD]}"
   case "$cur" in
     -*)
-      key_list="--help --long-usage --help-general -b -a -amin -amax -3d -inodata -snodata -i -e -fl -off -nln -p -gt --quiet -oo -dsco -of -co -lco --version --build --license --formats --format --optfile --config --debug --pause --locale "
+      key_list="--help --long-usage --help-general -b -a -amin -amax -3d -inodata -snodata -i -e -fl -off -nln -p -gt --quiet -of -co -dsco -lco -oo --version --build --license --formats --format --optfile --config --debug --pause --locale "
       if [ "$CURRENT_SHELL" = "bash" ]; then
         mapfile -t COMPREPLY < <(compgen -W "$key_list" -- "$cur")
       else
