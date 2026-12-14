@@ -147,3 +147,42 @@ def test_ogr_avc_5():
         if last_feature.GetGeometryRef().ExportToWkt() != expected_wkt:
             f.DumpReadable()
             pytest.fail(filename)
+
+
+###############################################################################
+# Reading PAL (which assembles polygons from ARC) in the middle of an ARC
+# iteration must not disturb the ARC layer's read position.
+
+
+def test_ogr_avc_e00_pal_read_does_not_reset_arc_iteration():
+
+    filename = "data/avc/testpoly.e00"
+
+    # Reference: a plain, uninterrupted pass over ARC on its own datasource.
+    ref_ds = ogr.Open(filename)
+    expected_fids = [f.GetFID() for f in ref_ds.GetLayerByName("ARC")]
+    ref_ds = None
+    n_before_pal = 2
+    assert len(expected_fids) > n_before_pal
+
+    avc_ds = ogr.Open(filename)
+    arc_lyr = avc_ds.GetLayerByName("ARC")
+    pal_lyr = avc_ds.GetLayerByName("PAL")
+
+    fids = []
+    for _ in range(n_before_pal):
+        fids.append(arc_lyr.GetNextFeature().GetFID())
+
+    pal_count = 0
+    for f in pal_lyr:
+        assert f.GetGeometryRef() is not None
+        pal_count += 1
+    assert pal_count == 3
+
+    f = arc_lyr.GetNextFeature()
+    while f is not None:
+        fids.append(f.GetFID())
+        f = arc_lyr.GetNextFeature()
+
+    assert len(fids) == len(expected_fids)
+    assert fids == expected_fids
