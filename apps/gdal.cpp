@@ -16,6 +16,7 @@
 
 #include "gdal.h"
 
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -254,7 +255,7 @@ MAIN_START(argc, argv)
     if (retCodeArg && retCodeArg->GetType() == GAAT_INTEGER &&
         retCodeArg->IsOutput())
     {
-        ret = retCodeArg->Get<int>();
+        ret = std::min(retCodeArg->Get<int>(), 255);
     }
 
     alg.reset();
