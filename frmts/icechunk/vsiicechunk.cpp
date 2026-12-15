@@ -434,7 +434,7 @@ VSIIcechunkFileSystem::GetFileInfo(const char *pszFilename)
                                                  info.osFilename.c_str());
                                         return {};
                                     }
-                                    if (static_cast<int64_t>(sStat.st_mtime) !=
+                                    if (static_cast<int64_t>(sStat.st_mtime) >
                                         static_cast<int64_t>(
                                             chunkRef->checksumLastModified))
                                     {
@@ -443,7 +443,8 @@ VSIIcechunkFileSystem::GetFileInfo(const char *pszFilename)
                                             "Last modified timestamp "
                                             "verification on %s failed: got "
                                             "%" PRId64
-                                            ", expected %u. If you want to "
+                                            ", expected it to be <= %u. "
+                                            "If you want to "
                                             "ignore this check, append "
                                             "'?ignore-timestamp-etag=yes' to "
                                             "the connection string",
