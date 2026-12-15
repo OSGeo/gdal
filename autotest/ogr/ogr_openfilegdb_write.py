@@ -4762,3 +4762,21 @@ def test_ogropenfilegdb_write_gdal_driver_openfilegdb_repack(tmp_path):
     alg["dataset"] = out_directory
     assert alg.Run(my_progress)
     assert last_pct[0] == 1.0
+
+
+###############################################################################
+# Test that reading back after CreateFeature() doesn't return stale content
+
+
+def test_ogr_openfilegdb_write_read_after_create_feature(tmp_vsimem):
+
+    ds = ogr.GetDriverByName("OpenFileGDB").CreateDataSource(tmp_vsimem / "out.gdb")
+    lyr = ds.CreateLayer("test", geom_type=ogr.wkbNone)
+    lyr.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+    names = []
+    for name in ("a", "b"):
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["name"] = name
+        lyr.CreateFeature(f)
+        names.append(name)
+        assert [f["name"] for f in lyr] == names

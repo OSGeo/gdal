@@ -1800,6 +1800,9 @@ bool FileGDBTable::CreateFeature(const std::vector<OGRField> &asRawFields,
         nObjectID = static_cast<int>(m_nTotalRecordCount + 1);
     }
 
+    // EncodeFeature() overwrites the current row buffer
+    m_nCurRow = -1;
+
     try
     {
         if (!EncodeFeature(asRawFields, poGeom, -1))
