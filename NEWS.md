@@ -9,6 +9,7 @@ GDAL 3.13.x bugfix release.
 ## In a nutshell...
 
 * New "gdal" CLI commands:
+  - [gdal crs info](https://gdal.org/en/latest/programs/gdal_crs_info.html)
   - [gdal driver zarr add-georeferencing-convention](https://gdal.org/en/latest/programs/gdal_driver_zarr_add_georeferencing_convention.html)
   - [gdal mdim compare](https://gdal.org/en/latest/programs/gdal_mdim_compare.html)
   - [gdal mdim pipeline](https://gdal.org/en/latest/programs/gdal_mdim_pipeline.html)
