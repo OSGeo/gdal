@@ -735,6 +735,9 @@ static int TABDATFileSetFieldDefinition(TABDATFieldDef *psFieldDef,
     else if (nWidth == 0)
         nWidth = 254;  // char fields.
 
+    // WriteHeader() writes all 11 bytes of szName to the .DAT header, so
+    // clear the bytes after the terminating nul to avoid leaking memory.
+    memset(psFieldDef->szName, 0, sizeof(psFieldDef->szName));
     snprintf(psFieldDef->szName, sizeof(psFieldDef->szName), "%s", pszName);
     psFieldDef->eTABType = eType;
     psFieldDef->byDecimals = 0;
