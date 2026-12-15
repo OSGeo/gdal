@@ -606,8 +606,8 @@ def Calc(
                         if myNDVs is None:
                             # this is the first band that has NDV set. we initializes myNDVs to a zero buffer
                             # as we didn't see any NDV value yet.
-                            myNDVs = numpy.zeros((nYValid, nXValid))
-                        myNDVs = 1 * numpy.logical_or(myNDVs == 1, myval == myNDV[i])
+                            myNDVs = numpy.zeros((nYValid, nXValid), dtype=bool)
+                        myNDVs |= myval == myNDV[i]
 
                     # add an array of values for this block to the eval namespace
                     if Alpha not in myAlphaFileLists:
@@ -625,10 +625,9 @@ def Calc(
                     print(f"evaluation of calculation {this_calc} failed")
                     raise
 
-                # Propagate nodata values (set nodata cells to zero
-                # then add nodata value to these cells).
+                # Propagate nodata values using myNDVs mask to fill myOutNDV
                 if myNDVs is not None and myOutNDV is not None:
-                    myResult = ((1 * (myNDVs == 0)) * myResult) + (myOutNDV * myNDVs)
+                    myResult = numpy.where(myNDVs, numpy.asarray(myOutNDV), myResult)
                 elif not isinstance(myResult, numpy.ndarray):
                     myResult = numpy.ones((nYValid, nXValid)) * myResult
 
