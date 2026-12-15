@@ -1155,7 +1155,7 @@ def test_gdalalg_raster_compare_metadata():
     ) as alg:
         assert (
             alg["output-string"]
-            == "Reference metadata (dataset default metadata domain) contains key 'four' but input metadata does not.\nReference metadata (dataset default metadata domain) has value '3' for key 'three' but input metadata has value 'three'.\nInput metadata (dataset default metadata domain) contains key 'one' but reference metadata does not.\n"
+            == "Reference metadata (dataset default metadata domain) contains key 'four' but input metadata does not.\nReference metadata (dataset default metadata domain) has value 'three' for key 'three' but input metadata has value '3'.\nInput metadata (dataset default metadata domain) contains key 'one' but reference metadata does not.\n"
         )
 
     with gdal.Run(
@@ -1197,7 +1197,7 @@ def test_gdalalg_raster_compare_rpc():
     ) as alg:
         assert (
             alg["output-string"]
-            == "Reference metadata RPC has value 'baz' for key 'bar' but input metadata has value 'baw'.\n"
+            == "Reference metadata RPC has value 'baw' for key 'bar' but input metadata has value 'baz'.\n"
         )
 
     with gdal.Run(
