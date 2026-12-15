@@ -1582,11 +1582,11 @@ void HDF4ImageDataset::GetSwatAttrs(int32 hSW)
             }
             else
             {
-                char *pszTemp = SPrintArray(GetDataType(l_iNumType), pData,
-                                            nValues / nDataTypeSize, ", ");
+                const std::string osVal =
+                    SPrintArray(GetDataType(l_iNumType), pData,
+                                nValues / nDataTypeSize, ", ");
                 papszLocalMetadata = CSLAddNameValue(
-                    papszLocalMetadata, papszAttributes[i], pszTemp);
-                CPLFree(pszTemp);
+                    papszLocalMetadata, papszAttributes[i], osVal.c_str());
             }
 
             CPLFree(pData);
@@ -1687,11 +1687,11 @@ void HDF4ImageDataset::GetGridAttrs(int32 hGD)
             }
             else
             {
-                char *pszTemp = SPrintArray(GetDataType(l_iNumType), pData,
-                                            nValues / nDataTypeSize, ", ");
+                const std::string osVal =
+                    SPrintArray(GetDataType(l_iNumType), pData,
+                                nValues / nDataTypeSize, ", ");
                 papszLocalMetadata = CSLAddNameValue(
-                    papszLocalMetadata, papszAttributes[i], pszTemp);
-                CPLFree(pszTemp);
+                    papszLocalMetadata, papszAttributes[i], osVal.c_str());
             }
 
             CPLFree(pData);
@@ -1929,9 +1929,9 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
                  pszSubdatasetName, static_cast<long>(nDataFields));
         CPLDebug("HDF4Image", "List of geolocation fields in swath \"%s\": %s",
                  pszSubdatasetName, pszGeoList);
-        char *pszTmp = SPrintArray(GDT_UInt32, paiRank, nDataFields, ",");
-        CPLDebug("HDF4Image", "Geolocation fields ranks: %s", pszTmp);
-        CPLFree(pszTmp);
+        const std::string osTmp =
+            SPrintArray(GDT_UInt32, paiRank, nDataFields, ",");
+        CPLDebug("HDF4Image", "Geolocation fields ranks: %s", osTmp.c_str());
     }
 #endif
 
@@ -1997,12 +1997,12 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
             CPLDebug("HDF4Image",
                      "List of geolocation maps in swath \"%s\": %s",
                      pszSubdatasetName, pszDimMaps);
-            char *pszTmp = SPrintArray(GDT_Int32, paiOffset, nDimMaps, ",");
-            CPLDebug("HDF4Image", "Geolocation map offsets: %s", pszTmp);
-            CPLFree(pszTmp);
-            pszTmp = SPrintArray(GDT_Int32, paiIncrement, nDimMaps, ",");
-            CPLDebug("HDF4Image", "Geolocation map increments: %s", pszTmp);
-            CPLFree(pszTmp);
+            std::string osTmp =
+                SPrintArray(GDT_Int32, paiOffset, nDimMaps, ",");
+            CPLDebug("HDF4Image", "Geolocation map offsets: %s", osTmp.c_str());
+            osTmp = SPrintArray(GDT_Int32, paiIncrement, nDimMaps, ",");
+            CPLDebug("HDF4Image", "Geolocation map increments: %s",
+                     osTmp.c_str());
         }
 #endif
 
