@@ -59,6 +59,9 @@ possible to select:
 * a given tag by prepending ``ICECHUNK:`` and suffixing
   ``?tag=<tag-name>`` to the Icechunk directory
 
+* a given snapshot by its id by prepending ``ICECHUNK:`` and suffixing
+  ``?snapshot=<id>`` to the Icechunk directory
+
 The ``ignore-timestamp-etag=yes`` key-value pair can also be appended to ignore
 timestamp and ETag checks for chunk files.
 

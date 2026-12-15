@@ -509,11 +509,7 @@ IcechunkRepo::OpenSnapshotOnBranch(const std::string &name,
         return nullptr;
     }
     const auto &snapshotId = oIter->second;
-
-    std::string osSnapshotFilename = CPLFormFilenameSafe(
-        CPLFormFilenameSafe(m_osRootPath.c_str(), "snapshots", nullptr).c_str(),
-        snapshotId.c_str(), nullptr);
-    return IcechunkSnapshot::Open(osSnapshotFilename.c_str());
+    return OpenSnapshotOnId(snapshotId);
 }
 
 /************************************************************************/
@@ -533,7 +529,23 @@ IcechunkRepo::OpenSnapshotOnTag(const std::string &name,
         return nullptr;
     }
     const auto &snapshotId = oIter->second;
+    return OpenSnapshotOnId(snapshotId);
+}
 
+/************************************************************************/
+/*                   IcechunkRepo::OpenSnapshotOnId()                   */
+/************************************************************************/
+
+/** Open the snapshot corresponding to the passed id. */
+std::unique_ptr<IcechunkSnapshot>
+IcechunkRepo::OpenSnapshotOnId(const std::string &snapshotId) const
+{
+    if (snapshotId.find_first_of("/\\") != std::string::npos)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid snapshot id '%s'",
+                 snapshotId.c_str());
+        return nullptr;
+    }
     std::string osSnapshotFilename = CPLFormFilenameSafe(
         CPLFormFilenameSafe(m_osRootPath.c_str(), "snapshots", nullptr).c_str(),
         snapshotId.c_str(), nullptr);

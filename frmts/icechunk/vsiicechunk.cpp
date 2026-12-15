@@ -47,6 +47,7 @@ class VSIIcechunkFileSystem final : public VSIFilesystemHandler
         std::string osRootFilename{};
         std::string osBranchName{};
         std::string osTagName{};
+        std::string osSnapshot{};
         std::string osKey{};
         bool ignoreTimestampEtag = false;
     };
@@ -172,9 +173,10 @@ VSIIcechunkFileSystem::SplitFilename(const char *pszFilename)
             ref.osRootFilenameWithBranchOrTag = osRootFilename;
 
             ref.osRootFilename = GetFilenameFromDatasetName(
-                osRootFilename, ref.osBranchName, ref.osTagName,
+                osRootFilename, ref.osBranchName, ref.osTagName, ref.osSnapshot,
                 ref.ignoreTimestampEtag);
-            if (ref.osBranchName.empty() && ref.osTagName.empty())
+            if (ref.osBranchName.empty() && ref.osTagName.empty() &&
+                ref.osSnapshot.empty())
                 ref.osBranchName = "main";
 
             ref.osKey = *pszFilename == 0 ? "/" : pszFilename;
@@ -184,8 +186,8 @@ VSIIcechunkFileSystem::SplitFilename(const char *pszFilename)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Invalid %s syntax for \"%s\": should be "
-                 "%s{/path/to/some/icechunk/repo[?[branch|tag]=<name>]}[/"
-                 "optional_key]",
+                 "%s{/path/to/some/icechunk/repo[?[branch|tag|snapshot]"
+                 "=<name>]}[/optional_key]",
                  FS_PREFIX, pszFilename, FS_PREFIX);
     }
     return ref;
@@ -208,7 +210,9 @@ VSIIcechunkFileSystem::Load(const Ref &ref)
         auto repo = IcechunkRepo::Open(ref.osRootFilename.c_str());
         if (repo)
         {
-            auto snapshot = !ref.osBranchName.empty()
+            auto snapshot = !ref.osSnapshot.empty()
+                                ? repo->OpenSnapshotOnId(ref.osSnapshot)
+                            : !ref.osBranchName.empty()
                                 ? repo->OpenSnapshotOnBranch(ref.osBranchName)
                                 : repo->OpenSnapshotOnTag(ref.osTagName);
             if (snapshot)

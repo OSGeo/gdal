@@ -297,6 +297,33 @@ def test_icechunk_open_tag():
         )
 
 
+def test_icechunk_open_snapshot_id():
+
+    with gdal.Open(
+        "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=4HY7Z2Z0STABHN4GKHZG",
+        gdal.OF_MULTIDIM_RASTER,
+    ) as ds:
+        assert ds.GetRootGroup().GetMDArrayNames() == ["my_array"]
+
+    with pytest.raises(
+        Exception,
+        match="Invalid snapshot id '/path/traversal'",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=/path/traversal",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot open data/icechunk/scalar_array_v1.*non_existing",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=non_existing",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+
 def test_icechunk_open_unknown_parameter():
 
     with pytest.raises(Exception, match="Invalid Icechunk connection string"):

@@ -27,6 +27,7 @@ namespace gdal::icechunk
 std::string GetFilenameFromDatasetName(const std::string &osDatasetName,
                                        std::string &osBranchName,
                                        std::string &osTagName,
+                                       std::string &osSnapshot,
                                        bool &ignoreTimestampEtag)
 {
     ignoreTimestampEtag = false;
@@ -55,6 +56,10 @@ std::string GetFilenameFromDatasetName(const std::string &osDatasetName,
             else if (STARTS_WITH(pszToken, "tag="))
             {
                 osTagName = pszToken + strlen("tag=");
+            }
+            else if (STARTS_WITH(pszToken, "snapshot="))
+            {
+                osSnapshot = pszToken + strlen("snapshot=");
             }
             else
             {

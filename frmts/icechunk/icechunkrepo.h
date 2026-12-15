@@ -49,6 +49,9 @@ class IcechunkRepo final : public IcechunkFile
     OpenSnapshotOnTag(const std::string &id,
                       bool emitErrorIfUnknownTag = true) const;
 
+    std::unique_ptr<IcechunkSnapshot>
+    OpenSnapshotOnId(const std::string &snapshotId) const;
+
     std::shared_ptr<IcechunkManifest>
     OpenManifest(const std::string &manifestId, uint64_t nExpectedFileSize,
                  uint32_t nExpectedChunkRefs) const;
