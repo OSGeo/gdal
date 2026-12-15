@@ -114,15 +114,20 @@ std::unique_ptr<IcechunkRepo> IcechunkRepo::OpenV1(const char *pszRootPath)
 /*                           ProcessConfig()                            */
 /************************************************************************/
 
-static void ProcessConfig(const CPLJSONObject &oConfig)
+static void
+ProcessConfig(const CPLJSONObject &oConfig,
+              std::map<std::string, std::string> &oMapVCCNameToPrefix)
 {
     const auto oVCC = oConfig["virtual_chunk_containers"];
     if (oVCC.GetType() == CPLJSONObject::Type::Object)
     {
         for (const auto &oVCCChild : oVCC.GetChildren())
         {
+            const auto osName = oVCCChild.GetString("name");
             const auto osURLPrefix = oVCCChild.GetString("url_prefix");
             const auto oStore = oVCCChild["store"];
+            if (!osName.empty())
+                oMapVCCNameToPrefix[osName] = osURLPrefix;
             if (cpl::starts_with(osURLPrefix, "s3://") &&
                 oStore.GetType() == CPLJSONObject::Type::Object)
             {
@@ -367,7 +372,7 @@ std::unique_ptr<IcechunkRepo> IcechunkRepo::Open(const char *pszFilename,
                      "%s: invalid configuration: %s", pszFilename, val.c_str());
             return nullptr;
         }
-        ProcessConfig(oDoc.GetRoot());
+        ProcessConfig(oDoc.GetRoot(), repo->m_oMapVCCNameToPrefix);
     }
 
     const auto snapshots = repoPtr->snapshots();

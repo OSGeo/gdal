@@ -63,12 +63,19 @@ class IcechunkRepo final : public IcechunkFile
         return m_oMapBranchNameToSnapshotId;
     }
 
+    /** Return the map from Virtual Chunk Container name to their URL prefix */
+    const std::map<std::string, std::string> &GetVCCMap() const
+    {
+        return m_oMapVCCNameToPrefix;
+    }
+
     static void ClearCaches();
 
   private:
     std::string m_osRootPath{};
     std::map<std::string, std::string> m_oMapTagNameToSnapshotId{};
     std::map<std::string, std::string> m_oMapBranchNameToSnapshotId{};
+    std::map<std::string, std::string> m_oMapVCCNameToPrefix{};
 
     static std::unique_ptr<IcechunkRepo> OpenV1(const char *pszRootPath);
 };

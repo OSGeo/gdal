@@ -309,7 +309,8 @@ GetChunkRef(const IcechunkRepo &repo, const IcechunkSnapshot &snapshot,
 /*                          GetChunkFilename()                          */
 /************************************************************************/
 
-static std::string GetChunkFilename(const IcechunkManifest &manifest,
+static std::string GetChunkFilename(const IcechunkRepo &repo,
+                                    const IcechunkManifest &manifest,
                                     const IcechunkManifest::ChunkRef &chunkRef)
 {
     std::string osChunkFilename;
@@ -317,53 +318,84 @@ static std::string GetChunkFilename(const IcechunkManifest &manifest,
     {
         osChunkFilename = manifest.GetChunkFilename(chunkRef.chunkId);
     }
-    else if (cpl::starts_with(chunkRef.location, "file://") &&
-             CPLTestBool(CPLGetConfigOption(
-                 "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
-    {
-        osChunkFilename = chunkRef.location.substr(strlen("file://"));
-    }
     else
     {
-        static const struct
-        {
-            const char *pszStandardPrefix;
-            const char *pszVSIPrefix;
-        } asPrefixes[] = {
-            {"s3://", "/vsis3/"},
-            {"gs://", "/vsigs/"},
-            {"gcs://", "/vsigs/"},
-            {"az://", "/vsiaz/"},
-            {"azure://", "/vsiaz/"},
-            {"http://", "/vsicurl/http://"},
-            {"https://", "/vsicurl/https://"},
-        };
+        std::string resolvedLoc = chunkRef.location;
 
-        for (const auto &sPrefix : asPrefixes)
+        if (cpl::starts_with(resolvedLoc, "vcc://"))
         {
-            if (cpl::starts_with(chunkRef.location, sPrefix.pszStandardPrefix))
+            resolvedLoc = resolvedLoc.substr(strlen("vcc://"));
+            const auto nPos = resolvedLoc.find('/');
+            if (nPos == std::string::npos)
             {
-                osChunkFilename = std::string(sPrefix.pszVSIPrefix)
-                                      .append(chunkRef.location.substr(
-                                          strlen(sPrefix.pszStandardPrefix)));
-                break;
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "'%s' should be of the form vcc://vcc-name/path",
+                         chunkRef.location.c_str());
+                return {};
             }
+
+            const auto osVCCName = resolvedLoc.substr(0, nPos);
+            const auto &oVCCMap = repo.GetVCCMap();
+            const auto iter = oVCCMap.find(osVCCName);
+            if (iter == oVCCMap.end())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Virtual chunk container name '%s' in '%s' is not "
+                         "registered",
+                         osVCCName.c_str(), chunkRef.location.c_str());
+                return {};
+            }
+            resolvedLoc = iter->second + resolvedLoc.substr(nPos + 1);
         }
-        if (osChunkFilename.empty())
+
+        if (cpl::starts_with(resolvedLoc, "file://") &&
+            CPLTestBool(CPLGetConfigOption(
+                "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
         {
-            if (CPLTestBool(CPLGetConfigOption(
-                    "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
+            osChunkFilename = resolvedLoc.substr(strlen("file://"));
+        }
+        else
+        {
+            static const struct
             {
-                osChunkFilename = chunkRef.location;
+                const char *pszStandardPrefix;
+                const char *pszVSIPrefix;
+            } asPrefixes[] = {
+                {"s3://", "/vsis3/"},
+                {"gs://", "/vsigs/"},
+                {"gcs://", "/vsigs/"},
+                {"az://", "/vsiaz/"},
+                {"azure://", "/vsiaz/"},
+                {"http://", "/vsicurl/http://"},
+                {"https://", "/vsicurl/https://"},
+            };
+
+            for (const auto &sPrefix : asPrefixes)
+            {
+                if (cpl::starts_with(resolvedLoc, sPrefix.pszStandardPrefix))
+                {
+                    osChunkFilename = std::string(sPrefix.pszVSIPrefix)
+                                          .append(resolvedLoc.substr(strlen(
+                                              sPrefix.pszStandardPrefix)));
+                    break;
+                }
             }
-            else
+            if (osChunkFilename.empty())
             {
-                CPLError(
-                    CE_Failure, CPLE_AppDefined,
-                    "Access to non-network chunk location '%s' disabled by "
-                    "default. Set the ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION "
-                    "configuration option to YES to enable it.",
-                    chunkRef.location.c_str());
+                if (CPLTestBool(CPLGetConfigOption(
+                        "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
+                {
+                    osChunkFilename = chunkRef.location;
+                }
+                else
+                {
+                    CPLError(
+                        CE_Failure, CPLE_AppDefined,
+                        "Access to non-network chunk location '%s' disabled by "
+                        "default. Set the ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION "
+                        "configuration option to YES to enable it.",
+                        chunkRef.location.c_str());
+                }
             }
         }
     }
@@ -425,7 +457,7 @@ VSIIcechunkFileSystem::GetFileInfo(const char *pszFilename)
                         if (chunkRef->length)
                         {
                             info.osFilename =
-                                GetChunkFilename(*manifest, *chunkRef);
+                                GetChunkFilename(*repo, *manifest, *chunkRef);
                             if (!info.osFilename.empty())
                             {
                                 if (!ref.ignoreTimestampEtag &&
