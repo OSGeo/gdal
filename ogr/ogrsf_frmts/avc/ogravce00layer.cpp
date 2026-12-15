@@ -312,16 +312,13 @@ bool OGRAVCE00Layer::FormPolygonGeometry(OGRFeature *poFeature, AVCPal *psPAL)
         if (psPAL->pasArcs[iArc].nAdjPoly == psPAL->nPolyId)
             continue;
 
-        auto poArc = std::unique_ptr<OGRFeature>(
-            poArcLayer->GetFeature(std::abs(psPAL->pasArcs[iArc].nArcId)));
+        const OGRLineString *poArc =
+            poArcLayer->GetCachedArc(std::abs(psPAL->pasArcs[iArc].nArcId));
 
         if (poArc == nullptr)
             return false;
 
-        if (poArc->GetGeometryRef() == nullptr)
-            return false;
-
-        oArcs.addGeometryDirectly(poArc->StealGeometry());
+        oArcs.addGeometry(poArc);
     }
 
     OGRErr eErr;
@@ -334,6 +331,60 @@ bool OGRAVCE00Layer::FormPolygonGeometry(OGRFeature *poFeature, AVCPal *psPAL)
     }
 
     return eErr == OGRERR_NONE;
+}
+
+/************************************************************************/
+/*                           GetCachedArc()                             */
+/*                                                                      */
+/*      Return the arc at 1-based position nArcPos in file order, or    */
+/*      nullptr if out of range.  On first call, read every arc of      */
+/*      this section once through a private reader, so this layer's     */
+/*      own cursor (psRead, nNextFID, bNeedReset) is never touched.     */
+/************************************************************************/
+
+const OGRLineString *OGRAVCE00Layer::GetCachedArc(int nArcPos)
+{
+    if (!m_bArcCacheFilled)
+    {
+        // Set first: a failed or empty pass must not be retried on every
+        // polygon.
+        m_bArcCacheFilled = true;
+
+        AVCE00ReadE00Ptr psArcRead = AVCE00ReadOpenE00(psSection->pszFilename);
+        if (psArcRead != nullptr)
+        {
+            if (AVCE00ReadGotoSectionE00(psArcRead, psSection, 0) == 0)
+            {
+                if (psSection->nFeatureCount > 0)
+                    m_aoArcCache.reserve(psSection->nFeatureCount);
+
+                void *pObj = nullptr;
+                while ((pObj = AVCE00ReadNextObjectE00(psArcRead)) != nullptr &&
+                       psArcRead->hParseInfo->eFileType == AVCFileARC)
+                {
+                    // The parser reuses its buffer, so copy the vertices
+                    // before the next read.
+                    const AVCArc *psArc = static_cast<const AVCArc *>(pObj);
+
+                    m_aoArcCache.emplace_back();
+                    OGRLineString &oLine = m_aoArcCache.back();
+                    oLine.setNumPoints(psArc->numVertices);
+                    for (int iVert = 0; iVert < psArc->numVertices; iVert++)
+                    {
+                        oLine.setPoint(iVert, psArc->pasVertices[iVert].x,
+                                       psArc->pasVertices[iVert].y);
+                    }
+                }
+            }
+
+            AVCE00ReadCloseE00(psArcRead);
+        }
+    }
+
+    if (nArcPos < 1 || static_cast<size_t>(nArcPos) > m_aoArcCache.size())
+        return nullptr;
+
+    return &m_aoArcCache[static_cast<size_t>(nArcPos) - 1];
 }
 
 /************************************************************************/

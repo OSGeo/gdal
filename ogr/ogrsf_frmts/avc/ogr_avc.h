@@ -16,6 +16,8 @@
 #include "ogrsf_frmts.h"
 #include "avc.h"
 
+#include <vector>
+
 constexpr int SERIAL_ACCESS_FID = INT_MIN;
 
 class OGRAVCDataSource;
@@ -173,6 +175,11 @@ class OGRAVCE00Layer final : public OGRAVCLayer
     int nTablePos;
     int nTableBaseField;
     int nTableAttrIndex;
+
+    std::vector<OGRLineString> m_aoArcCache{};
+    bool m_bArcCacheFilled = false;
+
+    const OGRLineString *GetCachedArc(int nArcPos);
 
     bool FormPolygonGeometry(OGRFeature *poFeature, AVCPal *psPAL);
 
