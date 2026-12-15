@@ -3160,3 +3160,30 @@ def test_ogr_mitab_gh_14529(tmp_vsimem):
             for lyr in ds:
                 for f in lyr:
                     pass
+
+
+###############################################################################
+# Check that field names in the .dat header are zero-padded to 11 bytes,
+# rather than leaving uninitialized memory after the terminating nul.
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_mitab_dat_field_names_zero_padded(tmp_vsimem):
+
+    filename = tmp_vsimem / "field_name_padding.tab"
+
+    with gdal.GetDriverByName("MapInfo File").CreateVector(filename) as ds:
+        lyr = ds.CreateLayer("field_name_padding")
+        # A one-character name leaves 9 padding bytes after its nul,
+        # so it is the least likely to pass by luck.
+        lyr.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+        lyr.CreateField(ogr.FieldDefn("x", ogr.OFTString))
+    # The dataset is closed here, so the .dat header has been flushed.
+
+    with gdal.VSIFile(filename.with_suffix(".dat"), "rb") as f:
+        data = f.read()
+
+    for i, name in enumerate((b"name", b"x")):
+        got = data[32 + 32 * i : 43 + 32 * i]
+        expected = name.ljust(11, b"\x00")
+        assert got == expected, f"field {i}: got {got!r}, expected {expected!r}"
