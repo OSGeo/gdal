@@ -3472,7 +3472,7 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
     {
         apoAttrGroup.push_back(&(poGroup->GetAttributeGroup()));
         // Only use root group to detect conventions
-        if (poRootGroup)
+        if (poRootGroup && poRootGroup != poGroup)
             apoAttrGroup.push_back(&(poRootGroup->GetAttributeGroup()));
     }
 

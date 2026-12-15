@@ -587,6 +587,7 @@ class ZarrGroupBase CPL_NON_FINAL : public GDALGroup
 
     const ZarrAttributeGroup &GetAttributeGroup() const
     {
+        LoadAttributes();
         return m_oAttrGroup;
     }
 };
