@@ -186,7 +186,7 @@ class HDF4ImageDataset final : public HDF4Dataset
     const GDAL_GCP *GetGCPs() override;
 };
 
-char *SPrintArray(GDALDataType eDataType, const void *paDataArray, int nValues,
-                  const char *pszDelimiter);
+std::string SPrintArray(GDALDataType eDataType, const void *paDataArray,
+                        int nValues, const char *pszDelimiter);
 
 #endif /* HDF4DATASET_H_INCLUDED_ */
