@@ -34,34 +34,33 @@ std::string GetFilenameFromDatasetName(const std::string &osDatasetName,
     if (STARTS_WITH_CI(osFilename.c_str(), ICECHUNK_PREFIX))
     {
         osFilename = osDatasetName.substr(strlen(ICECHUNK_PREFIX));
-        const size_t nQuestionMarkPos = osFilename.find('?');
-        if (nQuestionMarkPos != std::string::npos)
+    }
+    const size_t nQuestionMarkPos = osFilename.rfind('?');
+    if (nQuestionMarkPos != std::string::npos)
+    {
+        const std::string osSuffix = osFilename.substr(nQuestionMarkPos + 1);
+        osFilename.resize(nQuestionMarkPos);
+        const CPLStringList aosTokens(
+            CSLTokenizeString2(osSuffix.c_str(), "&", 0));
+        for (const char *pszToken : aosTokens)
         {
-            const std::string osSuffix =
-                osFilename.substr(nQuestionMarkPos + 1);
-            osFilename.resize(nQuestionMarkPos);
-            const CPLStringList aosTokens(
-                CSLTokenizeString2(osSuffix.c_str(), "&", 0));
-            for (const char *pszToken : aosTokens)
+            if (EQUAL(pszToken, "ignore-timestamp-etag=yes"))
             {
-                if (EQUAL(pszToken, "ignore-timestamp-etag=yes"))
-                {
-                    ignoreTimestampEtag = true;
-                }
-                else if (STARTS_WITH(pszToken, "branch="))
-                {
-                    osBranchName = pszToken + strlen("branch=");
-                }
-                else if (STARTS_WITH(pszToken, "tag="))
-                {
-                    osTagName = pszToken + strlen("tag=");
-                }
-                else
-                {
-                    CPLError(CE_Failure, CPLE_AppDefined,
-                             "Invalid Icechunk connection string");
-                    return {};
-                }
+                ignoreTimestampEtag = true;
+            }
+            else if (STARTS_WITH(pszToken, "branch="))
+            {
+                osBranchName = pszToken + strlen("branch=");
+            }
+            else if (STARTS_WITH(pszToken, "tag="))
+            {
+                osTagName = pszToken + strlen("tag=");
+            }
+            else
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Invalid Icechunk connection string");
+                return {};
             }
         }
     }
