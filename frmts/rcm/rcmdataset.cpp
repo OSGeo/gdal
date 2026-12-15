@@ -24,6 +24,7 @@
 #include "rcmdataset.h"
 #include "rcmdrivercore.h"
 
+#include <algorithm>
 #include <limits>
 
 constexpr int max_space_for_string = 32;
@@ -78,11 +79,16 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
                                  int stepSize, int numberOfValues,
                                  int pixelFirstLutValue)
 {
+    if (stepSize == INT_MIN)
+        return nullptr;
+
     /* Allocate the right LUT size according to the product range pixel */
     double *table =
         static_cast<double *>(VSI_CALLOC_VERBOSE(sizeof(double), tableSize));
     if (!table)
         return nullptr;
+
+    const int nListSize = CSLCount(papszList);
 
     if (stepSize <= 0)
     {
@@ -95,6 +101,23 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
 
         if (positiveStepSize == 1)
         {
+            if (pixelFirstLutValue >= tableSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "pixelFirstLutValue (=%d) >= tableSize (=%d)",
+                         pixelFirstLutValue, tableSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (pixelFirstLutValue >= nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "pixelFirstLutValue (=%d) >= nListSize (=%d)",
+                         pixelFirstLutValue, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             // Be fast and just copy the values because all gain values
             // represent all image wide pixel
             /* Start at the end position and store in the opposite */
@@ -106,6 +129,24 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
         }
         else
         {
+            if (numberOfValues > tableSize / std::max(1, positiveStepSize))
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > tableSize (=%d) / std::max(1, "
+                         "positiveStepSize)(=%d)",
+                         numberOfValues, tableSize,
+                         std::max(1, positiveStepSize));
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
 
             /* Interpolation between 2 numbers */
             for (int i = numberOfValues - 1; i >= 0; i--)
@@ -146,6 +187,23 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
          * gains array */
         if (stepSize == 1)
         {
+            if (numberOfValues > tableSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > tableSize (=%d)",
+                         numberOfValues, tableSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             // Be fast and just copy the values because all gain values
             // represent all image wide pixel
             for (int i = 0; i < numberOfValues; i++)
@@ -156,6 +214,24 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
         }
         else
         {
+            if (numberOfValues > tableSize / stepSize)
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "numberOfValues (=%d) > tableSize (=%d) / stepSize(=%d)",
+                    numberOfValues, tableSize, stepSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             /* Interpolation between 2 numbers */
             int k = 0;
             for (int i = 0; i < numberOfValues; i++)
