@@ -2329,7 +2329,59 @@ def test_icechunk_manifest_chunk_ref_invalid_location(tmp_path):
 
     with pytest.raises(
         Exception,
-        match="Access to non-network chunk location 'data/byte.tif' disabled by default",
+        match=r"Access to non-network chunk location '.*' disabled by default",
+    ):
+        ar.Read()
+
+    ds = gdal.Open(rootdirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    assert ar
+
+    with gdal.config_option("ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "YES"):
+        assert ar.Read() == b"I"
+
+
+def test_icechunk_manifest_chunk_ref_file_location(tmp_path):
+
+    rootdirname = Path(
+        "data/icechunk/test_icechunk_manifest_chunk_ref_invalid_location"
+    )
+
+    if FORCE_REGENERATE or not os.path.exists(rootdirname):
+
+        manifest = {
+            "id": {"bytes": [2] * 12},
+            "arrays": [
+                {
+                    "node_id": {"bytes": [0] * 8},
+                    "refs": [
+                        {
+                            "index": [0],
+                            "location": "file://data/byte.tif",
+                            "length": 1,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        _create_simple_repo_and_snapshot_with_manifest_file(
+            tmp_path,
+            rootdirname,
+            "081040G2081040G20810",
+            manifest,
+            manifest_num_chunk_refs=1,
+        )
+
+    ds = gdal.Open(rootdirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    assert ar
+
+    with pytest.raises(
+        Exception,
+        match="Access to non-network chunk location 'file://data/byte.tif' disabled by default",
     ):
         ar.Read()
 
@@ -2587,7 +2639,7 @@ def test_icechunk_GetFileMetadata():
 
     with pytest.raises(
         Exception,
-        match="Access to non-network chunk location 'data/byte.tif' disabled by default",
+        match=r"Access to non-network chunk location '.*' disabled by default",
     ):
         gdal.GetFileMetadata(
             "/vsiicechunk/{data/icechunk/test_icechunk_manifest_chunk_ref_invalid_location}/my_array/c/0",

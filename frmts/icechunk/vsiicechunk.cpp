@@ -317,6 +317,12 @@ static std::string GetChunkFilename(const IcechunkManifest &manifest,
     {
         osChunkFilename = manifest.GetChunkFilename(chunkRef.chunkId);
     }
+    else if (cpl::starts_with(chunkRef.location, "file://") &&
+             CPLTestBool(CPLGetConfigOption(
+                 "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
+    {
+        osChunkFilename = chunkRef.location.substr(strlen("file://"));
+    }
     else
     {
         static const struct
