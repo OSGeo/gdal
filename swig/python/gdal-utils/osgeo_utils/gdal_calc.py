@@ -513,32 +513,32 @@ def Calc(
                             largest_datatype_per_alpha[Alpha], band.DataType
                         )
 
-        # loop through X-lines
-        for X in range(0, nXBlocks):
+        # loop through Y-lines
+        for Y in range(0, nYBlocks):
 
             # in case the blocks don't fit perfectly
             # change the block size of the final piece
-            if X == nXBlocks - 1:
-                nXValid = DimensionsCheck[0] - X * myBlockSize[0]
+            if Y == nYBlocks - 1:
+                nYValid = DimensionsCheck[1] - Y * myBlockSize[1]
 
-            # find X offset
-            myX = X * myBlockSize[0]
+            # find Y offset
+            myY = Y * myBlockSize[1]
 
             # reset buffer size for start of Y loop
-            nYValid = myBlockSize[1]
+            nXValid = myBlockSize[0]
 
-            # loop through Y lines
-            for Y in range(0, nYBlocks):
+            # loop through X lines
+            for X in range(0, nXBlocks):
                 ProgressCt += 1
                 if not quiet:
                     progress_callback(float(ProgressCt) / ProgressEnd, "", None)
 
                 # change the block size of the final piece
-                if Y == nYBlocks - 1:
-                    nYValid = DimensionsCheck[1] - Y * myBlockSize[1]
+                if X == nXBlocks - 1:
+                    nXValid = DimensionsCheck[0] - X * myBlockSize[0]
 
-                # find Y offset
-                myY = Y * myBlockSize[1]
+                # find X offset
+                myX = X * myBlockSize[0]
 
                 # create empty buffer to mark where nodata occurs
                 myNDVs = None
