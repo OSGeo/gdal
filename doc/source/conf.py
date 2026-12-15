@@ -827,7 +827,7 @@ man_pages = [
     ),
     (
         "programs/gdal_raster_shift_longitude",
-        "gdal-shift-longitude",
+        "gdal-raster-shift-longitude",
         "Shift the longitude values of a raster dataset",
         [author_dbaston],
         1,
