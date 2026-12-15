@@ -468,6 +468,11 @@ def Calc(
 
     # use the block size of the first layer to read efficiently
     myBlockSize = myFiles[0].GetRasterBand(myBands[0]).GetBlockSize()
+    # strip layout: treat multiple strips to improve efficiency
+    MAX_READ_PIXELS = 2**18
+    if myBlockSize[0] >= DimensionsCheck[0]:
+        myBlockSize[1] *= max(1, MAX_READ_PIXELS // (myBlockSize[0] * myBlockSize[1]))
+
     # find total x and y blocks to be read
     nXBlocks = (int)((DimensionsCheck[0] + myBlockSize[0] - 1) / myBlockSize[0])
     nYBlocks = (int)((DimensionsCheck[1] + myBlockSize[1] - 1) / myBlockSize[1])
