@@ -323,8 +323,9 @@ bool OGRAVCBinLayer::CheckSetupTable()
     AVCE00Section *l_psSection = nullptr;
     for (int iSection = 0; iSection < psInfo->numSections; iSection++)
     {
-        if (EQUAL(szTableName,
-                  CPLString(psInfo->pasSections[iSection].pszName).Trim()) &&
+        if (cpl::equals_ci(
+                szTableName,
+                CPLString(psInfo->pasSections[iSection].pszName).Trim()) &&
             psInfo->pasSections[iSection].eType == AVCFileTABLE)
             l_psSection = psInfo->pasSections + iSection;
     }

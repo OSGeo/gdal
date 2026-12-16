@@ -480,9 +480,9 @@ bool GMLASWriter::Write(GDALProgressFunc pfnProgress, void *pProgressData)
         szLINEFORMAT_OPTION, m_oConf.m_osLineFormat);
     if (!osLineFormat.empty())
     {
-        if (EQUAL(osLineFormat, szCRLF))
+        if (cpl::equals_ci(osLineFormat, szCRLF))
             m_osEOL = "\r\n";
-        else if (EQUAL(osLineFormat, szLF))
+        else if (cpl::equals_ci(osLineFormat, szLF))
             m_osEOL = "\n";
     }
 

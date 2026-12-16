@@ -726,7 +726,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
             // If geographic values are in seconds, we must transform.
             // Is there a code for minutes too?
             if (oSRS.IsGeographic() &&
-                EQUAL(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
+                cpl::equals_ci(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
             {
                 psInfo->dfLLX /= 3600.0;
                 psInfo->dfURY /= 3600.0;

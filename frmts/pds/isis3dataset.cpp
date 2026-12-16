@@ -2258,10 +2258,10 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                              child.GetType() == CPLJSONObject::Type::String)
                     {
                         CPLString unit(child.ToString());
-                        if (STARTS_WITH_CI(unit, "micromet") ||
-                            EQUAL(unit, "um") ||
-                            STARTS_WITH_CI(unit, "nanomet") ||
-                            EQUAL(unit, "nm"))
+                        if (cpl::starts_with_ci(unit, "micromet") ||
+                            cpl::equals_ci(unit, "um") ||
+                            cpl::starts_with_ci(unit, "nanomet") ||
+                            cpl::equals_ci(unit, "nm"))
                         {
                             aosWavelengthsUnit.push_back(child.ToString());
                         }

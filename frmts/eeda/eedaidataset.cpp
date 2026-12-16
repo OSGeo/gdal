@@ -616,7 +616,7 @@ CPLErr GDALEEDAIRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
              psResult->nDataLen);
 #endif
 
-    if (EQUAL(poGDS->m_osPixelEncoding, "NPY"))
+    if (cpl::equals_ci(poGDS->m_osPixelEncoding, "NPY"))
     {
         if (!DecodeNPYArray(psResult->pabyData, psResult->nDataLen,
                             bQueryAllBands, pBuffer, nBlockXOff, nBlockYOff,
@@ -1034,7 +1034,7 @@ bool GDALEEDAIDataset::ComputeQueryStrategy()
         }
     }
 
-    if (EQUAL(m_osPixelEncoding, "AUTO"))
+    if (cpl::equals_ci(m_osPixelEncoding, "AUTO"))
     {
         if (bHeterogeneousDataTypes)
         {
@@ -1053,8 +1053,9 @@ bool GDALEEDAIDataset::ComputeQueryStrategy()
         }
     }
 
-    if (EQUAL(m_osPixelEncoding, "PNG") || EQUAL(m_osPixelEncoding, "JPEG") ||
-        EQUAL(m_osPixelEncoding, "AUTO_JPEG_PNG"))
+    if (cpl::equals_ci(m_osPixelEncoding, "PNG") ||
+        cpl::equals_ci(m_osPixelEncoding, "JPEG") ||
+        cpl::equals_ci(m_osPixelEncoding, "AUTO_JPEG_PNG"))
     {
         if (nBands != 1 && nBands != 3)
         {
@@ -1286,11 +1287,11 @@ bool GDALEEDAIDataset::Open(GDALOpenInfo *poOpenInfo)
             poBand->SetDescription(aoBandDesc[i].osName);
 
             // as images in USDA/NAIP/DOQQ catalog
-            if (EQUAL(aoBandDesc[i].osName, "R"))
+            if (cpl::equals_ci(aoBandDesc[i].osName, "R"))
                 poBand->SetColorInterpretation(GCI_RedBand);
-            else if (EQUAL(aoBandDesc[i].osName, "G"))
+            else if (cpl::equals_ci(aoBandDesc[i].osName, "G"))
                 poBand->SetColorInterpretation(GCI_GreenBand);
-            else if (EQUAL(aoBandDesc[i].osName, "B"))
+            else if (cpl::equals_ci(aoBandDesc[i].osName, "B"))
                 poBand->SetColorInterpretation(GCI_BlueBand);
 
             for (size_t iOvr = 0; iOvr < m_apoOverviewDS.size(); iOvr++)

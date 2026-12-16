@@ -770,7 +770,7 @@ int OGRPGTableLayer::ReadTableDefinition()
         if (pszIsUnique && EQUAL(pszIsUnique, "t"))
             oField.SetUnique(TRUE);
 
-        if (EQUAL(oField.GetNameRef(), osPrimaryKey))
+        if (cpl::equals_ci(oField.GetNameRef(), osPrimaryKey))
         {
             pszFIDColumn = CPLStrdup(oField.GetNameRef());
             CPLDebug("PG", "Using column '%s' as FID for table '%s'",

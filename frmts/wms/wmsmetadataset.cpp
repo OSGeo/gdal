@@ -408,7 +408,7 @@ void GDALWMSMetaDataset::ExploreLayer(CPLXMLNode *psXML,
             pszSRSLocal = GetCRS(psSRS);
             if (osPreferredSRS.empty() || pszSRSLocal == nullptr)
                 break;
-            if (EQUAL(osPreferredSRS, pszSRSLocal))
+            if (cpl::equals_ci(osPreferredSRS, pszSRSLocal))
                 break;
             psSRS = nullptr;
             pszSRSLocal = nullptr;

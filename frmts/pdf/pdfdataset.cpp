@@ -6485,8 +6485,8 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         }
     }
 
-    else if (EQUAL(osProjectionType,
-                   "UP")) /* Universal Polar Stereographic (UPS) */
+    /* Universal Polar Stereographic (UPS) */
+    else if (cpl::equals_ci(osProjectionType, "UP"))
     {
         int bNorth = cpl::equals_ci(osHemisphere, "N");
         if (bIsWGS84)

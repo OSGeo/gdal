@@ -602,7 +602,7 @@ int WMTSDataset::ReadTMS(CPLXMLNode *psContents, const CPLString &osIdentifier,
             strcmp(psIter->pszValue, "TileMatrixSet") != 0)
             continue;
         const char *pszIdentifier = CPLGetXMLValue(psIter, "Identifier", "");
-        if (!EQUAL(osIdentifier, pszIdentifier))
+        if (!cpl::equals_ci(osIdentifier, pszIdentifier))
             continue;
         const char *pszSupportedCRS =
             CPLGetXMLValue(psIter, "SupportedCRS", nullptr);
@@ -630,7 +630,7 @@ int WMTSDataset::ReadTMS(CPLXMLNode *psContents, const CPLString &osIdentifier,
         if (psBB != nullptr)
         {
             CPLString osCRS = CPLGetXMLValue(psBB, "crs", "");
-            if (EQUAL(osCRS, "") || EQUAL(osCRS, pszSupportedCRS))
+            if (osCRS.empty() || cpl::equals_ci(osCRS, pszSupportedCRS))
             {
                 CPLString osLowerCorner =
                     CPLGetXMLValue(psBB, "LowerCorner", "");
@@ -787,7 +787,7 @@ int WMTSDataset::ReadTMS(CPLXMLNode *psContents, const CPLString &osIdentifier,
             if ((nMaxZoomLevel >= 0 &&
                  static_cast<int>(oTMS.aoTM.size()) - 1 == nMaxZoomLevel) ||
                 (!osMaxTileMatrixIdentifier.empty() &&
-                 EQUAL(osMaxTileMatrixIdentifier, l_pszIdentifier)))
+                 cpl::equals_ci(osMaxTileMatrixIdentifier, l_pszIdentifier)))
             {
                 bFoundTileMatrix = true;
                 break;
@@ -1317,8 +1317,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 nCountInfoFormat++;
                 if (osSelectInfoFormat.empty() ||
                     (EQUAL(pszValue, "application/vnd.ogc.gml") &&
-                     !EQUAL(osSelectInfoFormat,
-                            "application/vnd.ogc.gml/3.1.1")) ||
+                     !cpl::equals_ci(osSelectInfoFormat,
+                                     "application/vnd.ogc.gml/3.1.1")) ||
                     EQUAL(pszValue, "application/vnd.ogc.gml/3.1.1"))
                 {
                     osSelectInfoFormat = pszValue;

@@ -417,7 +417,8 @@ CPLErr MMRRasterBand::CreateRATFromDBF(const CPLString &osRELName,
     MM_EXT_DBF_N_FIELDS nCategIndex = oAttributteTable.nFields;
     for (nIField = 0; nIField < oAttributteTable.nFields; nIField++)
     {
-        if (EQUAL(oAttributteTable.pField[nIField].FieldName, osAssociateRel))
+        if (cpl::equals_ci(oAttributteTable.pField[nIField].FieldName,
+                           osAssociateRel))
         {
             nFieldIndex = nIField;
             if (nIField + 1 < oAttributteTable.nFields)

@@ -3926,7 +3926,7 @@ void SENTINEL2Dataset::AddL1CL2ABandMetadata(
     int nSCLBand = 0;
     for (int nBand = 1; nBand <= static_cast<int>(aosBands.size()); nBand++)
     {
-        if (EQUAL(aosBands[nBand - 1], "SCL"))
+        if (cpl::equals_ci(aosBands[nBand - 1], "SCL"))
         {
             nSCLBand = nBand;
             break;

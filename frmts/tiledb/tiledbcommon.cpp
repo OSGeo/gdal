@@ -71,30 +71,30 @@ CPLErr TileDBDataset::AddFilter(tiledb::Context &ctx,
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_NONE)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "GZIP")
+        else if (EQUAL(pszFilterName, "GZIP"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_GZIP)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "ZSTD")
+        else if (EQUAL(pszFilterName, "ZSTD"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_ZSTD)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "LZ4")
+        else if (EQUAL(pszFilterName, "LZ4"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_LZ4)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "RLE")
+        else if (EQUAL(pszFilterName, "RLE"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_RLE)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "BZIP2")
+        else if (EQUAL(pszFilterName, "BZIP2"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_BZIP2)
                     .set_option(TILEDB_COMPRESSION_LEVEL, level));
-        else if EQUAL (pszFilterName, "DOUBLE-DELTA")
+        else if (EQUAL(pszFilterName, "DOUBLE-DELTA"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_DOUBLE_DELTA));
-        else if EQUAL (pszFilterName, "POSITIVE-DELTA")
+        else if (EQUAL(pszFilterName, "POSITIVE-DELTA"))
             filterList.add_filter(
                 tiledb::Filter(ctx, TILEDB_FILTER_POSITIVE_DELTA));
         else

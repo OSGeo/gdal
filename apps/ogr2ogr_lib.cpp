@@ -1554,7 +1554,7 @@ static int GetFieldType(const char *pszArg, int *pnSubFieldType)
                     const char *pszFieldSubTypeName =
                         OGRFieldDefn::GetFieldSubTypeName(
                             static_cast<OGRFieldSubType>(iSubType));
-                    if (EQUAL(pszFieldSubTypeName, osArgSubType))
+                    if (cpl::equals_ci(pszFieldSubTypeName, osArgSubType))
                     {
                         *pnSubFieldType = iSubType;
                         break;

@@ -176,14 +176,15 @@ int GNMFileNetwork::CheckNetworkExist(const char *pszFilename,
         // search for base GNM files
         for (int i = 0; papszFiles[i] != nullptr; i++)
         {
-            if (EQUAL(papszFiles[i], ".") || EQUAL(papszFiles[i], ".."))
+            const std::string_view osvFile(papszFiles[i]);
+            if (osvFile == "." || osvFile == "..")
                 continue;
 
             const CPLString osBasename = CPLGetBasenameSafe(papszFiles[i]);
-            if (EQUAL(osBasename, GNM_SYSLAYER_META) ||
-                EQUAL(osBasename, GNM_SYSLAYER_GRAPH) ||
-                EQUAL(osBasename, GNM_SYSLAYER_FEATURES) ||
-                EQUAL(papszFiles[i], GNM_SRSFILENAME))
+            if (cpl::equals_ci(osBasename, GNM_SYSLAYER_META) ||
+                cpl::equals_ci(osBasename, GNM_SYSLAYER_GRAPH) ||
+                cpl::equals_ci(osBasename, GNM_SYSLAYER_FEATURES) ||
+                cpl::equals_ci(papszFiles[i], GNM_SRSFILENAME))
             {
                 if (bOverwrite)
                 {

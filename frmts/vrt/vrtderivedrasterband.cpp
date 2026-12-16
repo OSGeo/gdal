@@ -1273,7 +1273,7 @@ CPLErr VRTDerivedRasterBand::IRasterIO(
     const std::pair<PixelFunc, std::string> *poPixelFunc = nullptr;
     std::vector<std::pair<CPLString, CPLString>> oAdditionalArgs;
 
-    if (EQUAL(m_poPrivate->m_osLanguage, "C"))
+    if (cpl::equals_ci(m_poPrivate->m_osLanguage, "C"))
     {
         poPixelFunc =
             VRTDerivedRasterBand::GetPixelFunction(osFuncName.c_str());
@@ -1564,7 +1564,7 @@ CPLErr VRTDerivedRasterBand::IRasterIO(
 
     // Apply pixel function.
     const int nBufferCount = static_cast<int>(anMapBufferIdxToSourceIdx.size());
-    if (eErr == CE_None && EQUAL(m_poPrivate->m_osLanguage, "Python"))
+    if (eErr == CE_None && cpl::equals_ci(m_poPrivate->m_osLanguage, "Python"))
     {
         // numpy doesn't have native cint16/cint32/cfloat16
         if (eSrcType == GDT_CInt16 || eSrcType == GDT_CInt32 ||
@@ -1765,8 +1765,8 @@ CPLErr VRTDerivedRasterBand::XMLInit(const CPLXMLNode *psTree,
 
     m_poPrivate->m_osLanguage =
         CPLGetXMLValue(psTree, "PixelFunctionLanguage", "C");
-    if (!EQUAL(m_poPrivate->m_osLanguage, "C") &&
-        !EQUAL(m_poPrivate->m_osLanguage, "Python"))
+    if (!cpl::equals_ci(m_poPrivate->m_osLanguage, "C") &&
+        !cpl::equals_ci(m_poPrivate->m_osLanguage, "Python"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Unsupported PixelFunctionLanguage");
@@ -1775,7 +1775,7 @@ CPLErr VRTDerivedRasterBand::XMLInit(const CPLXMLNode *psTree,
 
     m_poPrivate->m_osCode = CPLGetXMLValue(psTree, "PixelFunctionCode", "");
     if (!m_poPrivate->m_osCode.empty() &&
-        !EQUAL(m_poPrivate->m_osLanguage, "Python"))
+        !cpl::equals_ci(m_poPrivate->m_osLanguage, "Python"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "PixelFunctionCode can only be used with Python");
@@ -1790,7 +1790,7 @@ CPLErr VRTDerivedRasterBand::XMLInit(const CPLXMLNode *psTree,
         return CE_Failure;
     }
     if (m_poPrivate->m_nBufferRadius != 0 &&
-        !EQUAL(m_poPrivate->m_osLanguage, "Python"))
+        !cpl::equals_ci(m_poPrivate->m_osLanguage, "Python"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "BufferRadius can only be used with Python");
@@ -1850,7 +1850,7 @@ CPLXMLNode *VRTDerivedRasterBand::SerializeToXML(const char *pszVRTPath,
                      CXT_Text, "VRTDerivedRasterBand");
 
     /* ---- Encode DerivedBand-specific fields ---- */
-    if (!EQUAL(m_poPrivate->m_osLanguage, "C"))
+    if (!cpl::equals_ci(m_poPrivate->m_osLanguage, "C"))
     {
         CPLSetXMLValue(psTree, "PixelFunctionLanguage",
                        m_poPrivate->m_osLanguage);

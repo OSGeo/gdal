@@ -223,7 +223,7 @@ bool VICARKeywordHandler::Parse()
         if (!ReadPair(osName, osValue, osGroupName.empty() ? oJSon : oCurObj))
             return false;
 
-        if (EQUAL(osName, SYNTHETIC_END_MARKER))
+        if (cpl::equals_ci(osName, SYNTHETIC_END_MARKER))
             break;
 
         if (cpl::equals_ci(osName, "PROPERTY"))

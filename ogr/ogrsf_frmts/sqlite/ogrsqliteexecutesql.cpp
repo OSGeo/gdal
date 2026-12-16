@@ -625,7 +625,7 @@ static int OGR2SQLITEDealWithSpatialColumn(
         for (; oIter2 != oSetLayers.end(); ++oIter2)
         {
             const LayerDesc &oLayerDescIter = *oIter2;
-            if (EQUAL(oLayerDescIter.osLayerName, osIdxNameRaw))
+            if (cpl::equals_ci(oLayerDescIter.osLayerName, osIdxNameRaw))
             {
                 bCreateSpatialIndex = true;
                 break;
@@ -641,7 +641,7 @@ static int OGR2SQLITEDealWithSpatialColumn(
             for (; oIter3 != oSetSpatialIndex.end(); ++oIter3)
             {
                 const CPLString &osNameIter = *oIter3;
-                if (EQUAL(osNameIter, oLayerDesc.osLayerName))
+                if (cpl::equals_ci(osNameIter, oLayerDesc.osLayerName))
                 {
                     bCreateSpatialIndex = true;
                     break;

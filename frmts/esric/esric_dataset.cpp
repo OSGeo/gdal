@@ -338,7 +338,7 @@ CPLErr ECDataset::Initialize(CPLXMLNode *CacheInfo, bool ignoreOversizedLods)
         SetMetadataItem("COMPRESS", compression.c_str(),
                         GDAL_MDD_IMAGE_STRUCTURE);
 
-        nBands = EQUAL(compression, "JPEG") ? 3 : 4;
+        nBands = cpl::equals_ci(compression, "JPEG") ? 3 : 4;
         for (int i = 1; i <= nBands; i++)
         {
             ECBand *band = new ECBand(this, i);
@@ -560,7 +560,7 @@ CPLErr ECDataset::InitializeFromJSON(const CPLJSONObject &oRoot,
             }
         }
 
-        nBands = EQUAL(compression, "JPEG") ? 3 : 4;
+        nBands = cpl::equals_ci(compression, "JPEG") ? 3 : 4;
         for (int i = 1; i <= nBands; i++)
         {
             ECBand *band = new ECBand(this, i);

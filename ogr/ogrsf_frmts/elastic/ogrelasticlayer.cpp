@@ -437,7 +437,7 @@ void OGRElasticLayer::InitFeatureDefnFromMapping(
             }
         }
 
-        if (aosPath.empty() && EQUAL(it.key, m_poDS->GetFID()))
+        if (aosPath.empty() && cpl::equals_ci(it.key, m_poDS->GetFID()))
         {
             m_osFID = it.key;
         }
@@ -812,10 +812,10 @@ void OGRElasticLayer::FinalizeFeatureDefn(bool bReadFeatures)
                 {
                     if (!m_osFID.empty())
                     {
-                        if (EQUAL(it.key, m_osFID))
+                        if (cpl::equals_ci(it.key, m_osFID))
                             continue;
                     }
-                    else if (EQUAL(it.key, m_poDS->GetFID()))
+                    else if (cpl::equals_ci(it.key, m_poDS->GetFID()))
                     {
                         m_osFID = it.key;
                         continue;
@@ -1439,7 +1439,8 @@ void OGRElasticLayer::BuildFeature(OGRFeature *poFeature, json_object *poSource,
     CPLString osCurPath;
     json_object_object_foreachC(poSource, it)
     {
-        if (osPath.empty() && !m_osFID.empty() && EQUAL(m_osFID, it.key))
+        if (osPath.empty() && !m_osFID.empty() &&
+            cpl::equals_ci(m_osFID, it.key))
         {
             json_type eJSONType = json_object_get_type(it.val);
             if (eJSONType == json_type_int)

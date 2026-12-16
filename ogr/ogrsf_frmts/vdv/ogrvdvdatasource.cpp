@@ -1563,11 +1563,11 @@ OGRErr OGRVDVWriterLayer::CreateField(const OGRFieldDefn *poFieldDefn,
         {
             const char *pszFieldName = poFieldDefn->GetNameRef();
             if ((m_osVDV452Lang == "en" &&
-                 EQUAL(m_poVDV452Table->aosFields[i].osEnglishName,
-                       pszFieldName)) ||
+                 cpl::equals_ci(m_poVDV452Table->aosFields[i].osEnglishName,
+                                pszFieldName)) ||
                 (m_osVDV452Lang == "de" &&
-                 EQUAL(m_poVDV452Table->aosFields[i].osGermanName,
-                       pszFieldName)))
+                 cpl::equals_ci(m_poVDV452Table->aosFields[i].osGermanName,
+                                pszFieldName)))
             {
                 bFound = true;
                 break;

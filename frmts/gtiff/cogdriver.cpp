@@ -131,7 +131,7 @@ static bool COGGetTargetSRS(const char *const *papszOptions,
     osTargetSRS = CSLFetchNameValueDef(papszOptions, "TARGET_SRS", "");
     CPLString osTilingScheme(
         CSLFetchNameValueDef(papszOptions, "TILING_SCHEME", "CUSTOM"));
-    if (EQUAL(osTargetSRS, "") && cpl::equals_ci(osTilingScheme, "CUSTOM"))
+    if (osTargetSRS.empty() && cpl::equals_ci(osTilingScheme, "CUSTOM"))
         return false;
 
     if (!cpl::equals_ci(osTilingScheme, "CUSTOM"))

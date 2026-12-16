@@ -1379,14 +1379,15 @@ GDALDAASRasterBand::GDALDAASRasterBand(GDALDAASDataset *poDSIn, int nBandIn,
 
     for (size_t i = 0; i < CPL_ARRAYSIZE(asColorInterpretations); ++i)
     {
-        if (EQUAL(oBandDesc.osColorInterp, asColorInterpretations[i].pszName))
+        if (cpl::equals_ci(oBandDesc.osColorInterp,
+                           asColorInterpretations[i].pszName))
         {
             m_eColorInterp = asColorInterpretations[i].eColorInterp;
             break;
         }
     }
     if (!oBandDesc.osColorInterp.empty() &&
-        !EQUAL(oBandDesc.osColorInterp, "UNDEFINED") &&
+        !cpl::equals_ci(oBandDesc.osColorInterp, "UNDEFINED") &&
         m_eColorInterp != GCI_Undefined)
     {
         SetMetadataItem("COLOR_INTERPRETATION", oBandDesc.osColorInterp);
@@ -2302,7 +2303,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
             {
                 iMetadataPart = i;
             }
-            else if (EQUAL(pszContentType, osDataContentType))
+            else if (cpl::equals_ci(pszContentType, osDataContentType))
             {
                 iDataPart = i;
             }

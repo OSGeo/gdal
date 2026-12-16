@@ -218,7 +218,7 @@ static CPLString GetXmlAttribute(const CPLXMLNode *psElt,
         {
             continue;
         }
-        if (EQUAL(psAttr->pszValue, osAttrName))
+        if (cpl::equals_ci(psAttr->pszValue, osAttrName))
         {
             return psAttr->psChild->pszValue;
         }
@@ -239,7 +239,7 @@ static bool ParseGeoref(const CPLXMLNode *psGeorefElt, GDALGeoTransform &gt)
         GetXmlNameValuePair(elt, osName, osValue);
         for (int k = 0; k != 6; ++k)
         {
-            if (EQUAL(osName, apszGeoKeys[k]))
+            if (cpl::equals_ci(osName, apszGeoKeys[k]))
             {
                 gt[k] = CPLAtof(osValue);
                 abOk[k] = true;
@@ -276,7 +276,7 @@ static bool ParseDemShift(const CPLXMLNode *psDemShiftElt, double *padfDemShift)
         GetXmlNameValuePair(elt, osName, osValue);
         for (int k = 0; k != 3; ++k)
         {
-            if (EQUAL(osName, apszDemShiftKeys[k]))
+            if (cpl::equals_ci(osName, apszDemShiftKeys[k]))
             {
                 padfDemShift[k] = CPLAtof(osValue);
                 abOk[k] = true;
@@ -467,7 +467,7 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             for (int n = 0; n != nDemMDCount; ++n)
             {
-                if (EQUAL(osName, apszDemKeys[n]))
+                if (cpl::equals_ci(osName, apszDemKeys[n]))
                 {
                     adfDemMetadata[n] = CPLAtof(osValue);
                     abDemMetadataOk[n] = true;

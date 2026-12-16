@@ -3595,7 +3595,7 @@ bool PDS4Dataset::InitImageFile()
         const int nBlockSizeBytes = nBlockXSize * nBlockYSize * nDTSize;
         const int l_nBlocksPerColumn = DIV_ROUND_UP(nRasterYSize, nBlockYSize);
 
-        if (nBands == 1 || EQUAL(m_osInterleave, "BSQ"))
+        if (nBands == 1 || cpl::equals_ci(m_osInterleave, "BSQ"))
         {
             // We need to make sure that blocks are written in the right order
             for (int i = 0; i < nBands; i++)
@@ -3969,34 +3969,37 @@ void PDS4Dataset::WriteArray(const CPLString &osPrefix, CPLXMLNode *psFAO,
             psArray, CXT_Element, (osPrefix + "Axis_Array").c_str());
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "axis_name").c_str(),
-            EQUAL(m_osInterleave, "BSQ")
+            cpl::equals_ci(m_osInterleave, "BSQ")
                 ? "Band"
                 :
-                /* EQUAL(m_osInterleave, "BIL") ? "Line" : */
+                /* cpl::equals_ci(m_osInterleave, "BIL") ? "Line" : */
                 "Line");
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "elements").c_str(),
-            CPLSPrintf("%d",
-                       EQUAL(m_osInterleave, "BSQ")
-                           ? nBands
-                           :
-                           /* EQUAL(m_osInterleave, "BIL") ? nRasterYSize : */
-                           nRasterYSize));
+            CPLSPrintf(
+                "%d",
+                cpl::equals_ci(m_osInterleave, "BSQ")
+                    ? nBands
+                    :
+                    /* cpl::equals_ci(m_osInterleave, "BIL") ? nRasterYSize : */
+                    nRasterYSize));
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "sequence_number").c_str(), "1");
     }
     {
         CPLXMLNode *psAxis = CPLCreateXMLNode(
             psArray, CXT_Element, (osPrefix + "Axis_Array").c_str());
-        CPLCreateXMLElementAndValue(psAxis, (osPrefix + "axis_name").c_str(),
-                                    EQUAL(m_osInterleave, "BSQ")   ? "Line"
-                                    : EQUAL(m_osInterleave, "BIL") ? "Band"
-                                                                   : "Sample");
+        CPLCreateXMLElementAndValue(
+            psAxis, (osPrefix + "axis_name").c_str(),
+            cpl::equals_ci(m_osInterleave, "BSQ")   ? "Line"
+            : cpl::equals_ci(m_osInterleave, "BIL") ? "Band"
+                                                    : "Sample");
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "elements").c_str(),
-            CPLSPrintf("%d", EQUAL(m_osInterleave, "BSQ")   ? nRasterYSize
-                             : EQUAL(m_osInterleave, "BIL") ? nBands
-                                                            : nRasterXSize));
+            CPLSPrintf("%d",
+                       cpl::equals_ci(m_osInterleave, "BSQ")   ? nRasterYSize
+                       : cpl::equals_ci(m_osInterleave, "BIL") ? nBands
+                                                               : nRasterXSize));
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "sequence_number").c_str(), "2");
     }
@@ -4004,15 +4007,17 @@ void PDS4Dataset::WriteArray(const CPLString &osPrefix, CPLXMLNode *psFAO,
     {
         CPLXMLNode *psAxis = CPLCreateXMLNode(
             psArray, CXT_Element, (osPrefix + "Axis_Array").c_str());
-        CPLCreateXMLElementAndValue(psAxis, (osPrefix + "axis_name").c_str(),
-                                    EQUAL(m_osInterleave, "BSQ")   ? "Sample"
-                                    : EQUAL(m_osInterleave, "BIL") ? "Sample"
-                                                                   : "Band");
+        CPLCreateXMLElementAndValue(
+            psAxis, (osPrefix + "axis_name").c_str(),
+            cpl::equals_ci(m_osInterleave, "BSQ")   ? "Sample"
+            : cpl::equals_ci(m_osInterleave, "BIL") ? "Sample"
+                                                    : "Band");
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "elements").c_str(),
-            CPLSPrintf("%d", EQUAL(m_osInterleave, "BSQ")   ? nRasterXSize
-                             : EQUAL(m_osInterleave, "BIL") ? nRasterXSize
-                                                            : nBands));
+            CPLSPrintf("%d",
+                       cpl::equals_ci(m_osInterleave, "BSQ")   ? nRasterXSize
+                       : cpl::equals_ci(m_osInterleave, "BIL") ? nRasterXSize
+                                                               : nBands));
         CPLCreateXMLElementAndValue(
             psAxis, (osPrefix + "sequence_number").c_str(), "3");
     }
@@ -5528,7 +5533,7 @@ CPLErr PDS4Dataset::Delete(const char *pszFilename)
     for (int i = 0; papszFileList[i] != nullptr; ++i)
     {
         if (bCreatedFromExistingBinaryFile &&
-            EQUAL(papszFileList[i], osImageFilename))
+            cpl::equals_ci(papszFileList[i], osImageFilename))
         {
             continue;
         }

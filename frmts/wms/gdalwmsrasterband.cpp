@@ -126,7 +126,7 @@ CPLErr GDALWMSRasterBand::ReadBlocks(int x, int y, void *buffer, int bx0,
                     ret = CE_Failure;
                 }
                 // A missing tile is signaled by setting a range of "none"
-                if (EQUAL(request.Range, "none"))
+                if (cpl::equals_ci(request.Range, "none"))
                 {
                     if (!advise_read)
                     {

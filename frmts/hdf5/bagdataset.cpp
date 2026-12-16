@@ -5119,7 +5119,7 @@ bool BAGCreator::SubstituteVariables(CPLXMLNode *psNode, char **papszDict)
                     if (pszKey && pszValue)
                     {
                         const char *pszVarName = pszKey + strlen("VAR_");
-                        if (EQUAL(pszVarName, osKeyName))
+                        if (cpl::equals_ci(pszVarName, osKeyName))
                         {
                             bSubstFound = true;
                             osVal = osVal.substr(0, nPos) + pszValue +

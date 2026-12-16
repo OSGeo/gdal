@@ -32,6 +32,8 @@ namespace PCIDSK
 
 #ifndef EQUAL
 #define EQUAL(x,y) (pci_strcasecmp(x,y) == 0)
+#endif
+#ifndef EQUALN
 #define EQUALN(x,y,n) (pci_strncasecmp(x,y,n) == 0)
 #endif
 #ifndef STARTS_WITH_CI

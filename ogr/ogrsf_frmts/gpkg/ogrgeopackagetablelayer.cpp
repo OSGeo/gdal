@@ -1217,7 +1217,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
         {
             // For a view, if the geometry column is computed, we don't
             // get a type, so trust the one from gpkg_geometry_columns
-            if (EQUAL(osGeomColumnName, pszName))
+            if (cpl::equals_ci(osGeomColumnName, pszName))
             {
                 osType = osGeomColsType;
             }
@@ -1226,7 +1226,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
         /* Not a standard field type... */
         if (!osType.empty() && !EQUAL(pszName, "OGC_FID") &&
             ((nType > OFTMaxType && !osGeomColsType.empty()) ||
-             EQUAL(osGeomColumnName, pszName)))
+             cpl::equals_ci(osGeomColumnName, pszName)))
         {
             /* Maybe it is a geometry type? */
             OGRwkbGeometryType oGeomType;
@@ -1372,8 +1372,9 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                         CPLString osDefault("(");
                         osDefault += pszDefault;
                         osDefault += ")";
-                        if (EQUAL(osDefault,
-                                  "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"))
+                        if (cpl::equals_ci(
+                                osDefault,
+                                "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"))
                             oField.SetDefault("CURRENT_TIMESTAMP");
                         else
                             oField.SetDefault(osDefault);

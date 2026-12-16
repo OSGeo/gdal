@@ -828,7 +828,7 @@ try_again:
             // User facing FID column name.
             osFIDFieldName =
                 CPLGetXMLValue(psFIDNode, "name", pszSrcFIDFieldName);
-            if (!EQUAL(osFIDFieldName, poSrcLayer->GetFIDColumn()))
+            if (!cpl::equals_ci(osFIDFieldName, poSrcLayer->GetFIDColumn()))
             {
                 bAttrFilterPassThrough = false;
             }

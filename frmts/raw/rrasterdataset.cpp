@@ -1156,7 +1156,7 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         bNativeOrder = !CPL_IS_LSB;
     }
-    else if (!EQUAL(osByteOrder, ""))
+    else if (!osByteOrder.empty())
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "Unhandled byteorder=%s. Assuming native order",

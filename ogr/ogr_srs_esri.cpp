@@ -298,7 +298,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
     bool bHasRadiusOfSphereOfReference = false;
     double dfRadiusOfSphereOfReference = 0.0;
 
-    if (EQUAL(osProj, ""))
+    if (osProj.empty())
     {
         CPLDebug("OGR_ESRI", "Can't find Projection");
         return OGRERR_CORRUPT_DATA;
@@ -363,7 +363,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
         if (nZone != 0)
         {
             bDatumApplied = true;
-            if (EQUAL(OSR_GDS(papszPrj, "Datum", "NAD83"), "NAD27"))
+            if (cpl::equals_ci(OSR_GDS(papszPrj, "Datum", "NAD83"), "NAD27"))
                 SetStatePlane(nZone, FALSE);
             else
                 SetStatePlane(nZone, TRUE);
@@ -501,7 +501,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                        OSR_GDV(papszPrj, "PARAM_3", 0.0),
                        OSR_GDV(papszPrj, "PARAM_4", 0.0));
     }
-    else if (EQUAL(osProj, SRS_PT_MERCATOR_AUXILIARY_SPHERE))
+    else if (cpl::equals_ci(osProj, SRS_PT_MERCATOR_AUXILIARY_SPHERE))
     {
         // This is EPSG:3875 Pseudo Mercator. We might as well import it from
         // the EPSG spec.
@@ -645,7 +645,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                 osOldAuth = pszOldAuth;
         }
 
-        if (EQUAL(osValue, ""))
+        if (osValue.empty())
             SetLinearUnitsAndUpdateParameters(SRS_UL_METER, 1.0);
         else if (cpl::equals_ci(osValue, "FEET"))
             SetLinearUnitsAndUpdateParameters(SRS_UL_US_FOOT,

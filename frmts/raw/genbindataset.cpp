@@ -421,7 +421,8 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
         osHDRFilename = CPLFormCIFilenameSafe(osPath, osName, "hdr");
     }
 
-    const bool bSelectedHDR = EQUAL(osHDRFilename, poOpenInfo->pszFilename);
+    const bool bSelectedHDR =
+        cpl::equals_ci(osHDRFilename, poOpenInfo->pszFilename);
 
     /* -------------------------------------------------------------------- */
     /*      Do we have a .hdr file?                                         */

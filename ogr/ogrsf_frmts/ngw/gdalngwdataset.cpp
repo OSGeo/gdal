@@ -1171,7 +1171,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
 
         for (int iLayer = 0; iLayer < GetLayerCount(); ++iLayer)
         {
-            if (EQUAL(aoLayers[iLayer]->GetName(), osLayerName))
+            if (cpl::equals_ci(aoLayers[iLayer]->GetName(), osLayerName))
             {
                 DeleteLayer(iLayer);
                 return nullptr;
@@ -1279,7 +1279,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
 
         for (int iLayer = 0; iLayer < GetLayerCount(); ++iLayer)
         {
-            if (EQUAL(aoLayers[iLayer]->GetName(), osLayerName))
+            if (cpl::equals_ci(aoLayers[iLayer]->GetName(), osLayerName))
             {
                 DeleteLayer(iLayer);
                 return nullptr;

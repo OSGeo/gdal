@@ -37,7 +37,7 @@ static GDALDataset *OGRPLScenesOpen(GDALOpenInfo *poOpenInfo)
                  "Please use DATA_V1 API instead");
         return nullptr;
     }
-    else if (cpl::equals_ci(osVersion, "data_v1") || EQUAL(osVersion, ""))
+    else if (cpl::equals_ci(osVersion, "data_v1") || osVersion.empty())
     {
         return OGRPLScenesDataV1Dataset::Open(poOpenInfo);
     }

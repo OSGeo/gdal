@@ -526,10 +526,30 @@ static inline char *CPL_afl_friendly_strstr(const char *haystack,
 /** Alias for strncasecmp() */
 #define STRNCASECMP(a, b, n) (strncasecmp(a, b, n))
 #endif
+
+#ifndef EQUALN
 /** Alias for strncasecmp() == 0 */
 #define EQUALN(a, b, n) (STRNCASECMP(a, b, n) == 0)
+#endif
+
+#if defined(__cplusplus) && defined(GDAL_COMPILATION)
+extern "C++"
+{
+#include <string_view>
+
+    // Use cpl::equals_ci() instead
+    bool EQUAL(std::string_view, std::string_view) = delete;
+
+    /** Alias for strcasecmp() == 0 */
+    inline bool EQUAL(const char *l, const char *r)
+    {
+        return STRCASECMP(l, r) == 0;
+    }
+}
+#else
 /** Alias for strcasecmp() == 0 */
 #define EQUAL(a, b) (STRCASECMP(a, b) == 0)
+#endif
 #endif
 
 /*---------------------------------------------------------------------

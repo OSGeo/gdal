@@ -4730,7 +4730,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
             GDALClose(poODS);
             poODS = nullptr;
         }
-        else if (!EQUAL(pszDep, osJustFile))
+        else if (!cpl::equals_ci(pszDep, osJustFile))
         {
             VSIStatBufL sStatBuf;
 
@@ -4827,7 +4827,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
                 GDALClose(poODS);
                 poODS = nullptr;
             }
-            else if (!EQUAL(pszDep, osJustFile))
+            else if (!cpl::equals_ci(pszDep, osJustFile))
             {
                 VSIStatBufL sStatBuf;
 

@@ -637,7 +637,8 @@ bool MMRDataset::BandInTheSameDataset(int nIBand1, int nIBand2) const
         return false;
 
     // Two images with different simbolization are assigned to different subdatasets
-    if (!EQUAL(pThisBand->GetColor_Const(), pOtherBand->GetColor_Const()))
+    if (!cpl::equals_ci(pThisBand->GetColor_Const(),
+                        pOtherBand->GetColor_Const()))
         return false;
     if (pThisBand->GetConstantColorRGB().c1 !=
         pOtherBand->GetConstantColorRGB().c1)
@@ -648,19 +649,20 @@ bool MMRDataset::BandInTheSameDataset(int nIBand1, int nIBand2) const
     if (pThisBand->GetConstantColorRGB().c3 !=
         pOtherBand->GetConstantColorRGB().c3)
         return false;
-    if (!EQUAL(pThisBand->GetColor_Paleta(), pOtherBand->GetColor_Paleta()))
+    if (!cpl::equals_ci(pThisBand->GetColor_Paleta(),
+                        pOtherBand->GetColor_Paleta()))
         return false;
-    if (!EQUAL(pThisBand->GetColor_TractamentVariable(),
-               pOtherBand->GetColor_TractamentVariable()))
+    if (!cpl::equals_ci(pThisBand->GetColor_TractamentVariable(),
+                        pOtherBand->GetColor_TractamentVariable()))
         return false;
-    if (!EQUAL(pThisBand->GetTractamentVariable(),
-               pOtherBand->GetTractamentVariable()))
+    if (!cpl::equals_ci(pThisBand->GetTractamentVariable(),
+                        pOtherBand->GetTractamentVariable()))
         return false;
-    if (!EQUAL(pThisBand->GetColor_EscalatColor(),
-               pOtherBand->GetColor_EscalatColor()))
+    if (!cpl::equals_ci(pThisBand->GetColor_EscalatColor(),
+                        pOtherBand->GetColor_EscalatColor()))
         return false;
-    if (!EQUAL(pThisBand->GetColor_N_SimbolsALaTaula(),
-               pOtherBand->GetColor_N_SimbolsALaTaula()))
+    if (!cpl::equals_ci(pThisBand->GetColor_N_SimbolsALaTaula(),
+                        pOtherBand->GetColor_N_SimbolsALaTaula()))
         return false;
     if (pThisBand->IsCategorical() != pOtherBand->IsCategorical())
         return false;
@@ -676,8 +678,10 @@ bool MMRDataset::BandInTheSameDataset(int nIBand1, int nIBand2) const
     }
 
     // Two images with different RATs are assigned to different subdatasets
-    if (!EQUAL(pThisBand->GetShortRATName(), pOtherBand->GetShortRATName()) ||
-        !EQUAL(pThisBand->GetAssociateREL(), pOtherBand->GetAssociateREL()))
+    if (!cpl::equals_ci(pThisBand->GetShortRATName(),
+                        pOtherBand->GetShortRATName()) ||
+        !cpl::equals_ci(pThisBand->GetAssociateREL(),
+                        pOtherBand->GetAssociateREL()))
         return false;
 
     // One image has NoData values and the other does not;
@@ -856,7 +860,7 @@ bool MMRDataset::BandInOptionsList(CSLConstList papszOptions,
 
         for (int i = 0; i < aosTokens.size(); ++i)
         {
-            if (EQUAL(aosTokens[i], osIndexBand))
+            if (cpl::equals_ci(aosTokens[i], osIndexBand))
                 return true;
         }
     }

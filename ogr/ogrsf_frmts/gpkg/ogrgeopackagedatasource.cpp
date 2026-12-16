@@ -3308,7 +3308,7 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         double dfPixelYSizeZoomLevel = 0.0;
         int nTileMatrixWidth = 0;
         int nTileMatrixHeight = 0;
-        if (EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             dfPixelXSizeZoomLevel = m_gt[1] * (1 << (m_nZoomLevel - i));
             dfPixelYSizeZoomLevel = fabs(m_gt[5]) * (1 << (m_nZoomLevel - i));
@@ -5587,7 +5587,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
 
         m_osTilingScheme =
             CSLFetchNameValueDef(papszOptions, "TILING_SCHEME", "CUSTOM");
-        if (!EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (!cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             const auto poTS = GetTilingScheme(m_osTilingScheme);
             if (!poTS)

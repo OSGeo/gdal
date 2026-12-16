@@ -978,7 +978,7 @@ CPLErr GDALDriverManager::LoadPlugin(const char *name)
                     continue;
 
                 CPLString osFuncName;
-                if (EQUAL(prefix, "gdal_"))
+                if (cpl::equals_ci(prefix, "gdal_"))
                 {
                     osFuncName.Printf("GDALRegister_%s", name);
                 }
