@@ -5404,21 +5404,16 @@ GDALDataset *HFADataset::CreateCopy(const char *pszFilename,
                     CSLSetNameValue(papszStatsMD, "STATISTICS_HISTONUMBINS",
                                     osValue.Printf("%d", nBuckets));
 
-                int nBinValuesLen = 0;
-                char *pszBinValues =
-                    static_cast<char *>(CPLCalloc(20, nBuckets + 1));
+                std::string osBinValues;
                 for (int iBin = 0; iBin < nBuckets; iBin++)
                 {
-
-                    strcat(pszBinValues + nBinValuesLen,
-                           osValue.Printf(CPL_FRMT_GUIB, panHistogram[iBin]));
-                    strcat(pszBinValues + nBinValuesLen, "|");
-                    nBinValuesLen +=
-                        static_cast<int>(strlen(pszBinValues + nBinValuesLen));
+                    osBinValues +=
+                        osValue.Printf(CPL_FRMT_GUIB, panHistogram[iBin]);
+                    osBinValues += '|';
                 }
-                papszStatsMD = CSLSetNameValue(
-                    papszStatsMD, "STATISTICS_HISTOBINVALUES", pszBinValues);
-                CPLFree(pszBinValues);
+                papszStatsMD =
+                    CSLSetNameValue(papszStatsMD, "STATISTICS_HISTOBINVALUES",
+                                    osBinValues.c_str());
             }
 
             CPLFree(panHistogram);
