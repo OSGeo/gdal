@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
+#include "cpl_error_internal.h"
 #include "cpl_enumerate.h"
 #include "cpl_float.h"
 #include "cpl_vsi_virtual.h"
@@ -881,12 +882,14 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
         const std::vector<uint64_t> *panReqBlocksIndices = nullptr;
         size_t nFirstIdx = 0;
         size_t nLastIdxNotIncluded = 0;
+        std::vector<CPLErrorHandlerAccumulatorStruct> *paoErrors = nullptr;
     };
 
     std::vector<JobStruct> asJobStructs;
 
     bool bGlobalStatus = true;
-    int nRemainingThreads = nThreads;
+    int nRemainingThreads = 0;
+    std::vector<CPLErrorHandlerAccumulatorStruct> aoErrors;
     // Check for very highly overflow in below loop
     assert(static_cast<size_t>(nThreads) <
            std::numeric_limits<size_t>::max() / nReqBlocks);
@@ -902,6 +905,7 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
         jobStruct.nFirstIdx = static_cast<size_t>(i * nReqBlocks / nThreads);
         jobStruct.nLastIdxNotIncluded = std::min(
             static_cast<size_t>((i + 1) * nReqBlocks / nThreads), nReqBlocks);
+        jobStruct.paoErrors = &aoErrors;
         asJobStructs.emplace_back(std::move(jobStruct));
     }
 
@@ -928,7 +932,7 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
             {
                 std::lock_guard<std::mutex> oLock(poArray->m_oMutex);
                 if (!(*jobStruct->pbGlobalStatus))
-                    return;
+                    break;
             }
 
             const uint64_t *blockIndices =
@@ -943,14 +947,23 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
             }
 
             bool bIsEmpty = false;
-            bool success = poArray->LoadBlockData(
-                blockIndices,
-                true,  // use mutex
-                poCodecs.get(), abyRawBlockData, abyDecodedBlockData, bIsEmpty);
+            bool success;
+            CPLErrorAccumulator oErrorAccumulator;
+            {
+                auto oAccumulator = oErrorAccumulator.InstallForCurrentScope();
+                CPL_IGNORE_RET_VAL(oAccumulator);
+                success =
+                    poArray->LoadBlockData(blockIndices,
+                                           true,  // use mutex
+                                           poCodecs.get(), abyRawBlockData,
+                                           abyDecodedBlockData, bIsEmpty);
+            }
 
             std::lock_guard<std::mutex> oLock(poArray->m_oMutex);
             if (!success)
             {
+                if (jobStruct->paoErrors->empty())
+                    *jobStruct->paoErrors = oErrorAccumulator.GetErrors();
                 *jobStruct->pbGlobalStatus = false;
                 break;
             }
@@ -979,9 +992,10 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
         {
             std::lock_guard<std::mutex> oLock(m_oMutex);
             bGlobalStatus = false;
-            nRemainingThreads = i;
             break;
         }
+        std::lock_guard<std::mutex> oLock(m_oMutex);
+        ++nRemainingThreads;
     }
 
     // Wait for all jobs to be finished
@@ -993,6 +1007,12 @@ bool ZarrV3Array::IAdviseRead(const GUInt64 *arrayStartIdx, const size_t *count,
                 break;
         }
         wtp->WaitEvent();
+    }
+
+    // Replay errors
+    for (const auto &err : aoErrors)
+    {
+        CPLError(err.type, err.no, "%s", err.msg.c_str());
     }
 
     return bGlobalStatus;
