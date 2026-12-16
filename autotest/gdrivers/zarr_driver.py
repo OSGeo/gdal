@@ -9879,3 +9879,39 @@ def test_zarr_driver_v3_ovr_advise_read(tmp_path):
         gdal.Translate(
             tmp_path / "out.tif", tmp_path / "test.zarr", width=1024, height=1024
         )
+
+
+###############################################################################
+# Test https://github.com/OSGeo/gdal/issues/15746
+
+
+@pytest.mark.parametrize("format", ["ZARR_V2", "ZARR_V3"])
+@gdaltest.enable_exceptions()
+def test_zarr_driver_advise_read_corrupted_chunk(tmp_vsimem, format):
+
+    dirname = str(tmp_vsimem / "test.zarr")
+
+    def create():
+        ds = gdal.GetDriverByName("Zarr").CreateMultiDimensional(
+            dirname, options=["FORMAT=" + format]
+        )
+        rg = ds.GetRootGroup()
+        dims = [rg.CreateDimension(n, None, None, 8) for n in ("y", "x")]
+        a = rg.CreateMDArray(
+            "a", dims, gdal.ExtendedDataType.Create(gdal.GDT_Float64), ["BLOCKSIZE=2,2"]
+        )
+        a.Write(b"\x01" * 512)
+        del a, rg, ds
+
+        # corrupt chunk 0,0
+        with gdal.VSIFile(
+            (dirname + "/a/0.0") if format == "ZARR_V2" else (dirname + "/a/c/0/0"),
+            "wb",
+        ) as f:
+            f.write(b"x")
+
+    create()
+
+    ds = gdal.OpenEx(dirname, gdal.OF_MULTIDIM_RASTER).GetRootGroup().OpenMDArray("a")
+    with pytest.raises(Exception, match=r"Decompressed tile .* has not expected size"):
+        ds.AdviseRead(options=["NUM_THREADS=ALL_CPUS"])
