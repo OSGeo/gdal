@@ -178,11 +178,12 @@ decisions related to the GDAL/OGR project. The current members are (@github user
 - Daniel Morissette    (`@dmorissette <https://github.com/dmorissette>`__)
 - Howard Butler        (`@hobu <https://github.com/hobu>`__)
 - Tamas Szekeres       (`@szekerest <https://github.com/szekerest>`__)
+- Even Rouault         (`@rouault <https://github.com/rouault>`__)
 - Jukka Rahkonen       (`@jratike80 <https://github.com/jratike80>`__)
 - Kurt Schwehr         (`@schwehr <https://github.com/schwehr>`__)
 - Norman Barker        (`@normanb <https://github.com/normanb>`__)
 - Javier Jimenez Shaw  (`@jjimenezshaw <https://github.com/jjimenezshaw>`__)
-- Dan Baston           (`@dbaston <https://github.com/dbaston>`__)
+- Dan Baston (chair)   (`@dbaston <https://github.com/dbaston>`__)
 - Michael Smith        (`@msmitherdc <https://github.com/msmitherdc>`__)
 
 Past members:
@@ -190,7 +191,6 @@ Past members:
 - Andrey Kiselev       (@strezen) (retired in 2019)
 - Mateusz Łoskot       (@mloskot) (retired in 2023)
 - Sean Gillies         (@sgillies) (retired in 2025)
-- Even Rouault         (@rouault) (retired in 2026)
 
 Note that discussion of proposals to the PSC take place on gdal-dev, and input
 from all subscribers is welcome. A :ref:`list of past RFC <rfclist>` is available for review.
