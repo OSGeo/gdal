@@ -137,3 +137,10 @@ def test_rcm_open_real_dataset():
     ds = gdal.Open("/vsicurl/" + remote_file)
     assert ds.GetDriver().ShortName == "RCM"
     assert ds.GetRasterBand(1).DataType == gdal.GDT_Float32
+
+
+def test_rcm_open_rcm_complex_repro_gh_15750():
+
+    ds = gdal.Open("data/rcm/rcm_complex_repro_gh_15750")
+    assert ds.GetRasterBand(1).DataType == gdal.GDT_CInt16
+    assert ds.GetRasterBand(1).Checksum() == 36

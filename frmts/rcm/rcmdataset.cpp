@@ -777,37 +777,16 @@ CPLErr RCMCalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
             eErr = m_poBandDataset->RasterIO(
                 GF_Read, nBlockXOff * nBlockXSize, nBlockYOff * nBlockYSize,
                 nRequestXSize, nRequestYSize, panImageTmp, nRequestXSize,
-                nRequestYSize, this->m_eOriginalType, 2, nullptr, 4,
-                nBlockXSize * 4, 4, nullptr);
-
-            /*
-            eErr = m_poBandDataset->RasterIO(GF_Read,
-                nBlockXOff * nBlockXSize,
-                nBlockYOff * nBlockYSize,
-                nRequestXSize, nRequestYSize,
-                panImageTmp, nRequestXSize, nRequestYSize,
-                GDT_Int32,
-                2, nullptr, 4, nBlockXSize * 4, 2, nullptr);
-            */
+                nRequestYSize, GDT_Int16, 2, nullptr, 4, nBlockXSize * 4, 2,
+                nullptr);
         }
         else
         {
             eErr = m_poBandDataset->RasterIO(
                 GF_Read, nBlockXOff * nBlockXSize, nBlockYOff * nBlockYSize,
                 nRequestXSize, nRequestYSize, panImageTmp, nRequestXSize,
-                nRequestYSize, this->m_eOriginalType, 1, nullptr, 4,
-                nBlockXSize * 4, 0, nullptr);
-
-            /*
-            eErr =
-                m_poBandDataset->RasterIO(GF_Read,
-                    nBlockXOff * nBlockXSize,
-                    nBlockYOff * nBlockYSize,
-                    nRequestXSize, nRequestYSize,
-                    panImageTmp, nRequestXSize, nRequestYSize,
-                    GDT_UInt32,
-                    1, nullptr, 4, nBlockXSize * 4, 0, nullptr);
-            */
+                nRequestYSize, GDT_CInt16, 1, nullptr, 4, nBlockXSize * 4, 0,
+                nullptr);
 
 #ifdef CPL_LSB
             /* First, undo the 32bit swap. */
