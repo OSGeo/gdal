@@ -183,7 +183,7 @@ decisions related to the GDAL/OGR project. The current members are (@github user
 - Kurt Schwehr         (`@schwehr <https://github.com/schwehr>`__)
 - Norman Barker        (`@normanb <https://github.com/normanb>`__)
 - Javier Jimenez Shaw  (`@jjimenezshaw <https://github.com/jjimenezshaw>`__)
-- Dan Baston           (`@dbaston <https://github.com/dbaston>`__)
+- Dan Baston (chair)   (`@dbaston <https://github.com/dbaston>`__)
 - Michael Smith        (`@msmitherdc <https://github.com/msmitherdc>`__)
 
 Past members:
