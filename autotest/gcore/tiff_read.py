@@ -5927,7 +5927,7 @@ def test_tiff_multi_threaded_read_floating_point_window(
     np = pytest.importorskip("numpy")
 
     # 1024 x 1024 GeoTIFF, pixel values are the column index
-    ds = gdal.GetDriverByName("MEM").Create("", 1024, 1024, 1, gdal.GDT_Float32)
+    ds = gdal.GetDriverByName("MEM").Create("", 1024, 1024, 2, gdal.GDT_Float32)
     ds.GetRasterBand(1).WriteArray(
         np.tile(np.arange(1024, dtype=np.float32), (1024, 1))
     )
@@ -5936,14 +5936,16 @@ def test_tiff_multi_threaded_read_floating_point_window(
     with gdal.config_option("GDAL_NUM_THREADS", num_threads):
         ds = gdal.Open(tmp_vsimem / "src.tif")
 
-        with gdaltest.error_raised(
-            gdal.CE_None if num_threads == 1 else gdal.CE_Warning,
-            "Multi-threaded reading is disabled",
-        ):
-            a = ds.GetRasterBand(1).ReadAsArray(
-                x_off, y_off, x_size, y_size, buf_xsize=500, buf_ysize=600
-            )
+        a = ds.GetRasterBand(1).ReadAsArray(
+            x_off, y_off, x_size, y_size, buf_xsize=500, buf_ysize=600
+        )
 
         assert (
             a[0, -1] == 800.0
+        ), f"Did not read expected data 800 with num_threads={num_threads}"
+
+        a = ds.ReadAsArray(x_off, y_off, x_size, y_size, buf_xsize=500, buf_ysize=600)
+
+        assert (
+            a[0, 0, -1] == 800.0
         ), f"Did not read expected data 800 with num_threads={num_threads}"

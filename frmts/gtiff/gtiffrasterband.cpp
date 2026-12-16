@@ -291,21 +291,14 @@ CPLErr GTiffRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
         const int nYBlocks = nBlockY2 - nBlockY1 + 1;
         if (nXBlocks > 1 || nYBlocks > 1)
         {
-            if (psExtraArg->bFloatingPointWindowValidity)
+            if (psExtraArg->bFloatingPointWindowValidity &&
+                (psExtraArg->dfXOff != nXOff || psExtraArg->dfYOff != nYOff ||
+                 psExtraArg->dfXSize != nXSize ||
+                 psExtraArg->dfYSize != nYSize))
             {
-                const char *pszNumThreads =
-                    CPLGetConfigOption("GDAL_NUM_THREADS", nullptr);
-                if (pszNumThreads != nullptr)
-                {
-                    if (!m_bWarnedAboutMultiThreadedReadDisabled)
-                    {
-                        m_bWarnedAboutMultiThreadedReadDisabled = true;
-                        ReportError(
-                            CE_Warning, CPLE_AppDefined,
-                            "Multi-threaded reading is disabled because a "
-                            "floating point window is requested.");
-                    }
-                }
+                CPLDebug("GTiff",
+                         "Multi-threaded reading is disabled because a "
+                         "floating point window is requested.");
             }
             else
             {
