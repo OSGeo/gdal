@@ -19,6 +19,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -803,7 +804,8 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
             for (int iQuad = 0; iQuad < QUAD_COUNT; iQuad++)
             {
-                adfQuadDist[iQuad] = dfMaxSearchDist + 1.0;
+                adfQuadDist[iQuad] = std::nextafter(
+                    dfMaxSearchDist, std::numeric_limits<double>::max());
                 afQuadValue[iQuad] = 0.0;
             }
 
@@ -852,7 +854,8 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
             bool bHasSrcValues = false;
             if (bNearest)
             {
-                double dfNearestDist = dfMaxSearchDist + 1;
+                double dfNearestDist = std::nextafter(
+                    dfMaxSearchDist, std::numeric_limits<double>::max());
                 float fNearestValue = 0.0f;
 
                 for (int iQuad = 0; iQuad < QUAD_COUNT; iQuad++)
