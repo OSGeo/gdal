@@ -557,10 +557,37 @@ extern "C++"
  * with CI, it is a case-insensitive comparison.
  *--------------------------------------------------------------------- */
 #ifndef STARTS_WITH_CI
+
+#if defined(__cplusplus) && defined(GDAL_COMPILATION)
+extern "C++"
+{
+    // Use cpl::starts_with() instead
+    bool STARTS_WITH(std::string_view, std::string_view) = delete;
+
+    /** Returns whether a starts with b */
+    inline bool STARTS_WITH(const char *l, const char *r)
+    {
+        return strncmp(l, r, strlen(r)) == 0;
+    }
+
+    // Use cpl::starts_with_ci() instead
+    bool STARTS_WITH_CI(std::string_view, std::string_view) = delete;
+
+    /** Returns whether a starts with b (case insensitive comparison) */
+    inline bool STARTS_WITH_CI(const char *l, const char *r)
+    {
+        return EQUALN(l, r, strlen(r));
+    }
+}
+#else
+
 /** Returns whether a starts with b */
 #define STARTS_WITH(a, b) (strncmp(a, b, strlen(b)) == 0)
 /** Returns whether a starts with b (case insensitive comparison) */
 #define STARTS_WITH_CI(a, b) EQUALN(a, b, strlen(b))
+
+#endif
+
 #endif
 
 /*! @cond Doxygen_Suppress */

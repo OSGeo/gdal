@@ -35,7 +35,7 @@ MMRRel::MMRRel(const CPLString &osRELFilenameIn, bool bIMGMustExist)
 
     // Getting the name of the REL
     const CPLString osMMRPrefix = "MiraMonRaster:";
-    if (STARTS_WITH(osRelCandidate, osMMRPrefix))
+    if (cpl::starts_with(osRelCandidate, osMMRPrefix))
     {
         // SUBDATASET case: gets the names of the bands in the subdataset
         size_t nPos = osRelCandidate.ifind(osMMRPrefix);
@@ -669,7 +669,7 @@ CPLErr MMRRel::CheckBandInRel(const CPLString &osRELFileName,
 int MMRRel::IdentifySubdataSetFile(const CPLString &osFileName)
 {
     const CPLString osMMRPrefix = "MiraMonRaster:";
-    if (!STARTS_WITH(osFileName, osMMRPrefix))
+    if (!cpl::starts_with(osFileName, osMMRPrefix))
         return FALSE;
 
     // SUBDATASETS

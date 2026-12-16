@@ -1820,7 +1820,7 @@ CPLErr TileDBRasterDataset::CreateAttribute(GDALDataType eType,
             // a few special cases
             // remove any leading slashes or
             // additional slashes as in the case of hdf5
-            if STARTS_WITH (osName, "//")
+            if (cpl::starts_with(osName, "//"))
             {
                 osName = osName.substr(2);
             }
