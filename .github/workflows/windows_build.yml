@@ -267,6 +267,9 @@ jobs:
       # Disable mySQL since C:/mysql/lib/mysqlclient.lib (unrelated to msys) is found, which causes linking issues
       # Set explicitly CMAKE_C|CXX_COMPILER otherwise C:/ProgramData/chocolatey/bin/gcc.exe would be used
       # Disable GDAL_ENABLE_DRIVER_HDF5 because of https://github.com/OSGeo/gdal/issues/11181
+      # Disable Python bindings because of error:
+      #   Generating osgeo/_gdal.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gdalconst.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gnm.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_ogr.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_osr.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gdal_array.cp314-mingw_x86_64_ucrt_gnu.pyd
+      #   cmake -E env: no command given
       - name: Configure
         run: |
           cmake -S . -B build -G "${generator}" -Werror=dev \
@@ -280,7 +283,8 @@ jobs:
             -DCMAKE_INSTALL_PREFIX=$PWD/install-gdal \
             "-DCMAKE_UNITY_BUILD=${CMAKE_UNITY_BUILD}" \
             -DGDAL_USE_MYSQL:BOOL=OFF \
-            -DGDAL_ENABLE_DRIVER_HDF5=OFF
+            -DGDAL_ENABLE_DRIVER_HDF5=OFF \
+            -DBUILD_PYTHON_BINDINGS=OFF
         working-directory: ${{ github.workspace }}
       - name: Build
         run: cmake --build build -j 3
