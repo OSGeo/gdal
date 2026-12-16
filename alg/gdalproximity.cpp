@@ -469,7 +469,9 @@ static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
          */
         if (nTargetValues == 0)
         {
-            bIsTarget = panSrcScanline[iPixel] != 0;
+            bIsTarget = panSrcScanline[iPixel] != 0 &&
+                        (pdfSrcNoDataValue == nullptr ||
+                         panSrcScanline[iPixel] != *pdfSrcNoDataValue);
         }
         else
         {
