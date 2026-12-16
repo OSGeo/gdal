@@ -1356,7 +1356,7 @@ NCDFGetProjAttribs(const OGR_SRSNode *poPROJCS, const char *pszProjection)
                 oOutList.push_back(std::make_pair(oAttIter->second, dfValue));
             }
             /* for SRS_PP_SCALE_FACTOR write 2 mappings */
-            else if (EQUAL(osGDALAtt.c_str(), SRS_PP_SCALE_FACTOR))
+            else if (cpl::equals_ci(osGDALAtt, SRS_PP_SCALE_FACTOR))
             {
                 oOutList.push_back(std::make_pair(
                     std::string(CF_PP_SCALE_FACTOR_MERIDIAN), dfValue));

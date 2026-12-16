@@ -6894,7 +6894,7 @@ struct curl_slist *VSICurlSetContentTypeFromExt(struct curl_slist *poList,
     {
         for (const auto &pair : aosExtMimePairs)
         {
-            if (EQUAL(osExt.c_str(), pair.ext))
+            if (cpl::equals_ci(osExt, pair.ext))
             {
 
                 const std::string osContentType(

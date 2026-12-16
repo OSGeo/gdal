@@ -2073,8 +2073,8 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
                     {
                         const std::string osExtension(
                             CPLGetExtensionSafe(aosSubDirContent[i]));
-                        if (EQUAL(osExtension.c_str(),
-                                  osTileExtension.c_str()) ||
+                        if (cpl::equals_ci(osExtension,
+                                           osTileExtension.c_str()) ||
                             cpl::equals_ci(osExtension, "mvt"))
                         {
                             return TRUE;

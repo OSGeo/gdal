@@ -890,8 +890,8 @@ char **ADRGDataset::GetGENListFromTHF(const char *pszFileName)
                 char *c = (char *)strchr(osSubFileName.c_str(), ' ');
                 if (c)
                     *c = 0;
-                if (EQUAL(CPLGetExtensionSafe(osSubFileName.c_str()).c_str(),
-                          "GEN"))
+                if (cpl::equals_ci(CPLGetExtensionSafe(osSubFileName.c_str()),
+                                   "GEN"))
                 {
                     CPLDebug("ADRG", "Found GEN file in THF : %s",
                              osSubFileName.c_str());

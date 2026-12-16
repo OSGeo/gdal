@@ -93,7 +93,7 @@ bool S57ClassRegistrar::FindFile(const char *pszTarget,
             pszFilename = pszTarget;
 #endif
         osFilename = pszFilename;
-        if (EQUAL(osFilename.c_str(), pszTarget))
+        if (cpl::equals_ci(osFilename, pszTarget))
         {
 #ifdef EMBED_RESOURCE_FILES
             const char *pszContent = S57GetEmbeddedCSV(pszTarget);

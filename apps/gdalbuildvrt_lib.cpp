@@ -893,7 +893,7 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
                     const auto &existingValue =
                         asBandProperties[j].mapBandMetadata[pszKey];
                     if (existingValue.empty() ||
-                        !EQUAL(existingValue.c_str(), pszValue))
+                        !cpl::equals_ci(existingValue, pszValue))
                     {
                         keysToErase.push_back(pszKey);
                     }

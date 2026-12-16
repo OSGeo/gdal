@@ -1057,7 +1057,7 @@ OGRLayer *OGRShapeDataSource::GetLayerByName(const char *pszLayerNameIn)
                 }
                 else
                 {
-                    if (!EQUAL(osLayerName.c_str(), pszLayerNameIn))
+                    if (!cpl::equals_ci(osLayerName, pszLayerNameIn))
                         continue;
                 }
 

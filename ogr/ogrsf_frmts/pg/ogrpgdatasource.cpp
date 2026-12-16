@@ -1722,7 +1722,7 @@ OGRLayer *OGRPGDataSource::ICreateLayer(const char *pszLayerName,
 
     for (int iLayer = 0; iLayer < nLayers; iLayer++)
     {
-        if (EQUAL(osSQLLayerName.c_str(), papoLayers[iLayer]->GetName()))
+        if (cpl::equals_ci(osSQLLayerName, papoLayers[iLayer]->GetName()))
         {
             if (CSLFetchNameValue(papszOptions, "OVERWRITE") != nullptr &&
                 !EQUAL(CSLFetchNameValue(papszOptions, "OVERWRITE"), "NO"))

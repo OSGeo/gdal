@@ -4664,7 +4664,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
     const char *pszAuxSuffixLC = "aux";
     const char *pszAuxSuffixUC = "AUX";
 
-    if (EQUAL(CPLGetExtensionSafe(pszBasename).c_str(), pszAuxSuffixLC))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszBasename), pszAuxSuffixLC))
         return nullptr;
 
     /* -------------------------------------------------------------------- */

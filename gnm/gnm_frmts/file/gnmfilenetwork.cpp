@@ -74,7 +74,8 @@ CPLErr GNMFileNetwork::Open(GDALOpenInfo *poOpenInfo)
         if (EQUAL(papszFiles[i], ".") || EQUAL(papszFiles[i], ".."))
             continue;
 
-        if (EQUAL(CPLGetBasenameSafe(papszFiles[i]).c_str(), GNM_SYSLAYER_META))
+        if (cpl::equals_ci(CPLGetBasenameSafe(papszFiles[i]),
+                           GNM_SYSLAYER_META))
         {
             soMetadatafile = CPLFormFilenameSafe(m_soNetworkFullName,
                                                  papszFiles[i], nullptr);

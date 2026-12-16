@@ -809,7 +809,7 @@ Bundle &ECDataset::GetBundle(const char *fname)
     for (auto &bundle : bundles)
     {
         // If a bundle is missing, it still occupies a slot, with fh == nullptr
-        if (EQUAL(bundle.name.c_str(), fname))
+        if (cpl::equals_ci(bundle.name, fname))
             return bundle;
     }
     // Not found, look for an empty // missing slot

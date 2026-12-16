@@ -6670,7 +6670,7 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
     for (int iLayer = 0; iLayer < static_cast<int>(m_apoLayers.size());
          iLayer++)
     {
-        if (EQUAL(osTableName.c_str(), m_apoLayers[iLayer]->GetName()))
+        if (cpl::equals_ci(osTableName, m_apoLayers[iLayer]->GetName()))
         {
             const char *pszOverwrite =
                 CSLFetchNameValue(papszOptions, "OVERWRITE");

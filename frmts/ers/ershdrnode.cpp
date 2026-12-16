@@ -416,7 +416,7 @@ ERSHdrNode *ERSHdrNode::FindNode(const char *pszPath)
 
     for (int i = 0; i < nItemCount; i++)
     {
-        if (EQUAL(osPathFirst.c_str(), papszItemName[i]))
+        if (cpl::equals_ci(osPathFirst, papszItemName[i]))
         {
             if (papoItemChild[i] != nullptr)
             {

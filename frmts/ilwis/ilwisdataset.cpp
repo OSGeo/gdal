@@ -910,7 +910,7 @@ GDALDataset *ILWISDataset::Create(const char *pszFilename, int nXSize,
     std::string sDomain = "value.dom";
     double stepsize = 1;
     std::string sStoreType = GDALType2ILWIS(eType);
-    if (EQUAL(sStoreType.c_str(), ""))
+    if (cpl::equals_ci(sStoreType, ""))
         return nullptr;
     else if (cpl::equals_ci(sStoreType, "Real") ||
              cpl::equals_ci(sStoreType, "float"))
@@ -1138,7 +1138,7 @@ GDALDataset *ILWISDataset::CreateCopy(const char *pszFilename,
         // Determine store type of ILWIS raster
         const std::string sStoreType = GDALType2ILWIS(eType);
         double stepsize = 1;
-        if (EQUAL(sStoreType.c_str(), ""))
+        if (cpl::equals_ci(sStoreType, ""))
             return nullptr;
         else if (cpl::equals_ci(sStoreType, "Real") ||
                  cpl::equals_ci(sStoreType, "float"))
@@ -1485,8 +1485,8 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
     const std::string osPath = CPLGetPathSafe(pszFileName.c_str());
 
     // Check against all "system-domains"
-    if (EQUAL(osBaseName.c_str(),
-              "value")  // is it a system domain with Type=DomainValue?
+    if (cpl::equals_ci(osBaseName,
+                       "value")  // is it a system domain with Type=DomainValue?
         || cpl::equals_ci(osBaseName, "count") ||
         cpl::equals_ci(osBaseName, "distance") ||
         cpl::equals_ci(osBaseName, "min1to1") ||
@@ -1528,9 +1528,9 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
             CPLFormFilenameSafe(osPath.c_str(), osBaseName.c_str(), "dom");
         std::string domType =
             ReadElement("Domain", "Type", osDomainFileName.c_str());
-        if (EQUAL(domType.c_str(),
-                  "domainvalue"))  // is it a self-created domain of
-                                   // type=DomainValue?
+        if (cpl::equals_ci(domType,
+                           "domainvalue"))  // is it a self-created domain of
+                                            // type=DomainValue?
         {
             ReadValueDomainProperties(pszFileName);
         }

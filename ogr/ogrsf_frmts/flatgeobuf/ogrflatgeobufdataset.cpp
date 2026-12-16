@@ -95,8 +95,8 @@ static CPLErr OGRFlatGoBufDriverDelete(const char *pszDataSource)
              papszDirEntries != nullptr && papszDirEntries[iFile] != nullptr;
              iFile++)
         {
-            if (EQUAL(CPLGetExtensionSafe(papszDirEntries[iFile]).c_str(),
-                      "fgb"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(papszDirEntries[iFile]),
+                               "fgb"))
             {
                 const std::string osFilename = CPLFormFilenameSafe(
                     pszDataSource, papszDirEntries[iFile], nullptr);

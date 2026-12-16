@@ -298,8 +298,8 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         if (!bFoundNumThreads && m_numThreads > 1 &&
             (cpl::equals_ci(format, "GTIFF") || cpl::equals_ci(format, "COG") ||
              (format.empty() &&
-              EQUAL(CPLGetExtensionSafe(outputFilename.c_str()).c_str(),
-                    "tif"))))
+              cpl::equals_ci(CPLGetExtensionSafe(outputFilename.c_str()),
+                             "tif"))))
         {
             aosOptions.AddString("-co");
             aosOptions.AddString(CPLSPrintf("NUM_THREADS=%d", m_numThreads));

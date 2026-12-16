@@ -952,7 +952,7 @@ OGRHanaTableLayer::GetColumnTypeInfo(const OGRFieldDefn &field) const
 {
     for (const auto &clmType : customColumnDefs_)
     {
-        if (EQUAL(clmType.name.c_str(), field.GetNameRef()))
+        if (cpl::equals_ci(clmType.name, field.GetNameRef()))
             return ParseColumnTypeInfo(clmType.typeDef);
     }
 
@@ -1700,7 +1700,7 @@ OGRErr OGRHanaTableLayer::AlterFieldDefn(int field, OGRFieldDefn *newFieldDefn,
     int columnDescIdx = -1;
     for (size_t i = 0; i < attrColumns_.size(); ++i)
     {
-        if (EQUAL(attrColumns_[i].name.c_str(), fieldDefn->GetNameRef()))
+        if (cpl::equals_ci(attrColumns_[i].name, fieldDefn->GetNameRef()))
         {
             columnDescIdx = static_cast<int>(i);
             break;

@@ -1616,7 +1616,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             "IGNORE_DATA_AXIS_TO_SRS_AXIS_MAPPING=YES", nullptr};
         if (!bHasWarnedInconsistentGeogCRSEPSG &&
             !oSRSTmp.IsSame(&oSRS, apszOptions) &&
-            EQUAL(osGTiffSRSSource.c_str(), ""))
+            cpl::equals_ci(osGTiffSRSSource, ""))
         {
             // See https://github.com/OSGeo/gdal/issues/5399
             // where a file has inconsistent GeogSemiMinorAxisGeoKey /
@@ -1638,7 +1638,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
         {
             oSRS = std::move(oSRSTmp);
         }
-        else if (bPCSCodeValid && EQUAL(osGTiffSRSSource.c_str(), ""))
+        else if (bPCSCodeValid && cpl::equals_ci(osGTiffSRSSource, ""))
         {
             oSRS.SetAuthority(nullptr, "EPSG", psDefn->PCS);
         }
@@ -2210,10 +2210,10 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
         EQUAL(poSRS->GetAuthorityName("PROJCS|UNIT"), "EPSG") &&
         poSRS->GetAttrNode("PROJCS|UNIT") != poSRS->GetAttrNode("GEOGCS|UNIT"))
         nUOMLengthCode = atoi(poSRS->GetAuthorityCode("PROJCS|UNIT"));
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_FOOT) ||
              fabs(dfLinearUOM - GTIFAtof(SRS_UL_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9002;  // International foot.
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_US_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_US_FOOT) ||
              std::abs(dfLinearUOM - GTIFAtof(SRS_UL_US_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9003;  // US survey foot.
     else if (fabs(dfLinearUOM - 1.0) > 0.00000001)

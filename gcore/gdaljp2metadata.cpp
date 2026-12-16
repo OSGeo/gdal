@@ -2984,8 +2984,8 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
         {
             // Is the file already a KML file?
             CPLXMLTreeCloser psKMLFile(nullptr);
-            if (EQUAL(CPLGetExtensionSafe(aoAnnotations[i].osFile).c_str(),
-                      "kml"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(aoAnnotations[i].osFile),
+                               "kml"))
                 psKMLFile =
                     CPLXMLTreeCloser(CPLParseXMLFile(aoAnnotations[i].osFile));
             GDALDriverH hDrv = nullptr;

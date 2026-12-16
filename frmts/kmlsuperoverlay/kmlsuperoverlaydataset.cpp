@@ -1318,8 +1318,8 @@ CPLErr KmlSuperOverlayReadDataset::IRasterIO(
                     else
                     {
                         const char *pszBaseFilename = osFilename.c_str();
-                        if (EQUAL(CPLGetExtensionSafe(pszBaseFilename).c_str(),
-                                  "kmz") &&
+                        if (cpl::equals_ci(CPLGetExtensionSafe(pszBaseFilename),
+                                           "kmz") &&
                             !STARTS_WITH(pszBaseFilename, "/vsizip/"))
                         {
                             osSubFilename = "/vsizip/";
@@ -1348,8 +1348,8 @@ CPLErr KmlSuperOverlayReadDataset::IRasterIO(
                     }
 
                     KmlSuperOverlayReadDataset *poSubImageDS = nullptr;
-                    if (EQUAL(CPLGetExtensionSafe(osSubFilename).c_str(),
-                              "kml"))
+                    if (cpl::equals_ci(CPLGetExtensionSafe(osSubFilename),
+                                       "kml"))
                     {
                         KmlSuperOverlayReadDataset *poRoot =
                             poParent ? poParent : this;

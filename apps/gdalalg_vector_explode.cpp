@@ -153,8 +153,8 @@ class GDALVectorExplodeLayer final : public GDALVectorPipelineOutputLayer
             if (iSrcGeomField < 0)
             {
                 if (poSrcDefn->GetGeomFieldCount() > 0 &&
-                    EQUAL(fieldName.c_str(),
-                          OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME))
+                    cpl::equals_ci(fieldName,
+                                   OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME))
                 {
                     iSrcGeomField = 0;
                 }

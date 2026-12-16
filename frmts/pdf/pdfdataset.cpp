@@ -5996,7 +5996,7 @@ int PDFDataset::ParseLGIDictDictFirstPass(GDALPDFDictionary *poLGIDict,
             CPLDebug("PDF", "Description = %s",
                      poDescription->GetString().c_str());
 
-            if (EQUAL(poDescription->GetString().c_str(), pszNeatlineToSelect))
+            if (cpl::equals_ci(poDescription->GetString(), pszNeatlineToSelect))
             {
                 m_dfMaxArea = 1e300;
                 bIsAskedNeatline = true;
@@ -6886,7 +6886,7 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         if (poName != nullptr && poName->GetType() == PDFObjectType_String)
         {
             CPLDebug("PDF", "Name = %s", poName->GetString().c_str());
-            if (EQUAL(poName->GetString().c_str(), pszNeatlineToSelect))
+            if (cpl::equals_ci(poName->GetString(), pszNeatlineToSelect))
             {
                 iRequestedVP = i;
             }

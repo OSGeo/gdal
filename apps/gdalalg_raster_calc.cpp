@@ -1116,8 +1116,8 @@ bool GDALRasterCalcAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     const bool bIsVRT =
         m_format == "VRT" ||
         (m_format.empty() &&
-         EQUAL(CPLGetExtensionSafe(m_outputDataset.GetName().c_str()).c_str(),
-               "VRT"));
+         cpl::equals_ci(CPLGetExtensionSafe(m_outputDataset.GetName().c_str()),
+                        "VRT"));
 
     std::variant<GDALDataset *, const std::vector<std::string> *> inputs;
     if (poPipelineInput)

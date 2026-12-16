@@ -1016,8 +1016,8 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         /* GML is a special case. It needs the .xsd file that has been saved */
         /* as file.xsd, so we cannot used the attachment filename */
         else if (pszAttachmentFilename &&
-                 !EQUAL(CPLGetExtensionSafe(pszAttachmentFilename).c_str(),
-                        "GML"))
+                 !cpl::equals_ci(CPLGetExtensionSafe(pszAttachmentFilename),
+                                 "GML"))
         {
             osTmpFileName = m_osTmpDir + "/";
             osTmpFileName += pszAttachmentFilename;

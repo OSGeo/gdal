@@ -1018,8 +1018,8 @@ bool GDALVectorPartitionAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
                              OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME);
                     nIdx = 0;
                 }
-                else if (EQUAL(fieldName.c_str(),
-                               OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME) &&
+                else if (cpl::equals_ci(fieldName,
+                                        OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME) &&
                          poSrcFeatureDefn->GetGeomFieldCount() > 0)
                 {
                     nIdx = 0;

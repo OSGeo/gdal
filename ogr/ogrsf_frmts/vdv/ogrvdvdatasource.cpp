@@ -1247,8 +1247,8 @@ GDALDataset *OGRVDVDataSource::Open(GDALOpenInfo *poOpenInfo)
         for (char **papszIter = papszFiles; papszIter && *papszIter;
              ++papszIter)
         {
-            if (!EQUAL(CPLGetExtensionSafe(*papszIter).c_str(),
-                       osMajorityExtension))
+            if (!cpl::equals_ci(CPLGetExtensionSafe(*papszIter),
+                                osMajorityExtension))
                 continue;
             VSILFILE *fp =
                 VSIFOpenL(CPLFormFilenameSafe(poOpenInfo->pszFilename,

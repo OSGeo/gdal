@@ -3062,10 +3062,10 @@ bool GDALAlgorithm::ProcessDatasetArg(GDALAlgorithmArg *arg,
             if (!(outputFormatArg &&
                   outputFormatArg->GetType() == GAAT_STRING &&
                   (cpl::equals_ci(outputFormatArg->Get<std::string>(), "MEM") ||
-                   EQUAL(outputFormatArg->Get<std::string>().c_str(),
-                         "stream") ||
-                   EQUAL(outputFormatArg->Get<std::string>().c_str(),
-                         "Memory"))))
+                   cpl::equals_ci(outputFormatArg->Get<std::string>(),
+                                  "stream") ||
+                   cpl::equals_ci(outputFormatArg->Get<std::string>(),
+                                  "Memory"))))
             {
                 const char *pszType = "";
                 GDALDriver *poDriver = nullptr;

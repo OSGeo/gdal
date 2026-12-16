@@ -2130,8 +2130,8 @@ OGRErr OGRLIBKMLDataSource::DeleteLayerKmz(int iLayer)
                         /***** is the link relative? *****/
                         if (oKmlHref.IsRelativePath())
                         {
-                            if (EQUAL(oKmlHref.get_path().c_str(),
-                                      poOgrLayer->GetFileName()))
+                            if (cpl::equals_ci(oKmlHref.get_path(),
+                                               poOgrLayer->GetFileName()))
                             {
                                 m_poKmlDocKml->DeleteFeatureAt(iKmlFeature);
                                 break;

@@ -1984,7 +1984,7 @@ char *GDALVectorInfo(GDALDatasetH hDataset,
     }
 
     if (!bJson && psOptions->bVerbose &&
-        !EQUAL(osFilename.c_str(), poDS->GetDescription()))
+        !cpl::equals_ci(osFilename, poDS->GetDescription()))
     {
         Concat(osRet, psOptions->bStdoutOutput,
                "INFO: Internal data source name `%s'\n"

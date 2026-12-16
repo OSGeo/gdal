@@ -610,8 +610,8 @@ static GDALDataset *OGRParquetDriverOpen(GDALOpenInfo *poOpenInfo)
                 const CPLStringList aosFiles(VSIReadDir(osBasePath.c_str()));
                 for (const char *pszFilename : cpl::Iterate(aosFiles))
                 {
-                    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(),
-                              "parquet"))
+                    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename),
+                                       "parquet"))
                     {
                         bLikelyParquetDataset = true;
                         break;

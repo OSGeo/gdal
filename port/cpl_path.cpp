@@ -1667,7 +1667,7 @@ std::string CPLLaunderForFilenameSafe(const std::string &osInput,
     };
     for (const char *pszReservedName : apszReservedNames)
     {
-        if (EQUAL(ret.c_str(), pszReservedName))
+        if (cpl::equals_ci(ret, pszReservedName))
         {
             ret += chReplacementChar ? chReplacementChar : '_';
             break;

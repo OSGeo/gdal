@@ -2814,8 +2814,8 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
                     poSrcDS->GetMetadataItem(oFetchMD.osRasterItemName.c_str());
                 if (pszMD)
                 {
-                    if (EQUAL(oFetchMD.osRasterItemName.c_str(),
-                              "TIFFTAG_DATETIME"))
+                    if (cpl::equals_ci(oFetchMD.osRasterItemName,
+                                       "TIFFTAG_DATETIME"))
                     {
                         int nYear, nMonth, nDay, nHour, nMin, nSec;
                         if (sscanf(pszMD, "%04d:%02d:%02d %02d:%02d:%02d",

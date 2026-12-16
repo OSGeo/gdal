@@ -2017,7 +2017,7 @@ bool OGCAPIDataset::InitWithTilesAPI(GDALOpenInfo *poOpenInfo,
 
         for (const auto &tileMatrix : tms->tileMatrixList())
         {
-            if (pszTileMatrix && !EQUAL(tileMatrix.mId.c_str(), pszTileMatrix))
+            if (pszTileMatrix && !cpl::equals_ci(tileMatrix.mId, pszTileMatrix))
             {
                 continue;
             }

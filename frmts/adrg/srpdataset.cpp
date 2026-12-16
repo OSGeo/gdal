@@ -1151,8 +1151,8 @@ char **SRPDataset::GetGENListFromTHF(const char *pszFileName)
                         {
                             while (*ptrDir)
                             {
-                                if (EQUAL(CPLGetExtensionSafe(*ptrDir).c_str(),
-                                          "GEN"))
+                                if (cpl::equals_ci(CPLGetExtensionSafe(*ptrDir),
+                                                   "GEN"))
                                 {
                                     bFound = 1;
                                     osGENFileName = CPLFormFilenameSafe(
