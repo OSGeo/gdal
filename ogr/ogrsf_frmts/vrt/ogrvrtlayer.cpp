@@ -549,7 +549,7 @@ bool OGRVRTLayer::FullInitialize()
              i++)
         {
             const char *pszPrefix = apszPrefixes[i];
-            if (EQUALN(osSrcDSName.c_str(), pszPrefix, strlen(pszPrefix)))
+            if (cpl::starts_with_ci(osSrcDSName, pszPrefix))
             {
                 auto nLastPart = osSrcDSName.find(':') + 1;
                 // CSV:z:/foo.xyz

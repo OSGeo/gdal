@@ -390,9 +390,10 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
                 osPrefix.resize(strchr(pszSyntax, ':') - pszSyntax + 1);
                 if (pszSyntax[osPrefix.size()] == '"')
                     osPrefix += '"';
-                if (EQUALN(osSourceFilename.c_str(), osPrefix, osPrefix.size()))
+                if (cpl::starts_with_ci(osSourceFilename, osPrefix))
                 {
-                    if (STARTS_WITH_CI(pszSyntax + osPrefix.size(), "{ANY}"))
+                    if (cpl::starts_with_ci(pszSyntax + osPrefix.size(),
+                                            "{ANY}"))
                     {
                         const char *pszLastPart =
                             strrchr(osSourceFilename.c_str(), ':') + 1;
@@ -408,8 +409,8 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
                             pszVRTPath, pszLastPart, &bRelativeToVRT);
                         osSourceFilename = osPrefixFilename + osSourceFilename;
                     }
-                    else if (STARTS_WITH_CI(pszSyntax + osPrefix.size(),
-                                            "{FILENAME}"))
+                    else if (cpl::starts_with_ci(pszSyntax + osPrefix.size(),
+                                                 "{FILENAME}"))
                     {
                         CPLString osFilename(osSourceFilename.c_str() +
                                              osPrefix.size());
@@ -439,7 +440,7 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
     {
         std::string osVRTFilename = pszVRTPath;
         std::string osSourceDataset = osSourceNameIn;
-        ;
+
         char *pszCurDir = CPLGetCurrentDir();
         if (CPLIsFilenameRelative(osSourceDataset.c_str()) &&
             !CPLIsFilenameRelative(osVRTFilename.c_str()) &&

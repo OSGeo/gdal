@@ -349,9 +349,9 @@ bool OGRShapeDataSource::Open(GDALOpenInfo *poOpenInfo, bool bTestOpen,
             {
                 const char *pszCandidate2 = aosCandidates[iCan2];
 
-                if (EQUALN(pszCandidate2, osLayerNameOri.c_str(),
-                           osLayerNameOri.size()) &&
-                    EQUAL(pszCandidate2 + osLayerNameOri.size(), ".tab"))
+                if (cpl::starts_with_ci(pszCandidate2, osLayerNameOri) &&
+                    cpl::equals_ci(pszCandidate2 + osLayerNameOri.size(),
+                                   ".tab"))
                     bFoundTAB = true;
             }
 

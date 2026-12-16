@@ -7737,8 +7737,8 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                          sizeof(apszFuncsWithSideEffects[0]);
              i++)
         {
-            if (EQUALN(apszFuncsWithSideEffects[i], osSQLCommand.c_str() + 7,
-                       strlen(apszFuncsWithSideEffects[i])))
+            if (cpl::starts_with_ci(std::string_view(osSQLCommand).substr(0, 7),
+                                    apszFuncsWithSideEffects[i]))
             {
                 if (sqlite3_column_count(hSQLStmt) == 1 &&
                     sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)

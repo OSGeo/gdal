@@ -1178,10 +1178,13 @@ char **SRPDataset::GetGENListFromTHF(const char *pszFileName)
                         {
                             while (*ptrDir)
                             {
-                                if (EQUAL(CPLGetExtensionSafe(*ptrDir).c_str(),
-                                          "GEN") &&
-                                    EQUALN(CPLGetBasenameSafe(*ptrDir).c_str(),
-                                           osName, 6))
+                                if (cpl::equals_ci(CPLGetExtensionSafe(*ptrDir),
+                                                   "GEN") &&
+                                    cpl::starts_with_ci(
+                                        CPLGetBasenameSafe(*ptrDir),
+                                        std::string_view(osName).substr(
+                                            0, std::min<size_t>(
+                                                   6, osName.size()))))
                                 {
                                     bFound = 1;
                                     osGENFileName = CPLFormFilenameSafe(
