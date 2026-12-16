@@ -683,16 +683,6 @@ std::shared_ptr<TileDBArray> TileDBArray::OpenFromDisk(
         // with https://github.com/TileDB-Inc/TileDB-CF-Py
         if (poParent && !poSRS)
         {
-            const auto ENDS_WITH_CI =
-                [](const char *pszStr, const char *pszNeedle)
-            {
-                const size_t nLenStr = strlen(pszStr);
-                const size_t nLenNeedle = strlen(pszNeedle);
-                return nLenStr >= nLenNeedle &&
-                       memcmp(pszStr + (nLenStr - nLenNeedle), pszNeedle,
-                              nLenNeedle) == 0;
-            };
-
             const auto GetSRSFromGridMappingArray =
                 [](const std::shared_ptr<GDALMDArray> &poOtherArray,
                    const std::string &osGMPrefix)
@@ -745,7 +735,8 @@ std::shared_ptr<TileDBArray> TileDBArray::OpenFromDisk(
                 if (poAttr->GetDataType().GetClass() == GEDTC_STRING &&
                     STARTS_WITH_CI(poAttr->GetName().c_str(),
                                    "__tiledb_attr.") &&
-                    ENDS_WITH_CI(poAttr->GetName().c_str(), ".grid_mapping"))
+                    cpl::ends_with_ci(poAttr->GetName().c_str(),
+                                      ".grid_mapping"))
                 {
                     const char *pszGridMapping = poAttr->ReadAsString();
                     if (pszGridMapping)

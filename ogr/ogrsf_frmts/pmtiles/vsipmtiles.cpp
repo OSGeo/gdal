@@ -19,9 +19,6 @@
 
 #include <set>
 
-#define ENDS_WITH_CI(a, b)                                                     \
-    (strlen(a) >= strlen(b) && EQUAL(a + strlen(a) - strlen(b), b))
-
 constexpr const char *PMTILES_HEADER_JSON = "pmtiles_header.json";
 constexpr const char *METADATA_JSON = "metadata.json";
 
@@ -196,7 +193,7 @@ VSIPMTilesOpen(const char *pszFilename, std::string &osSubfilename,
     if (nComponents == 3)
     {
         const char *pszTileExt = VSIPMTilesGetTileExtension(poDS.get());
-        if (!ENDS_WITH_CI(aosTokens[2], pszTileExt))
+        if (!cpl::ends_with_ci(aosTokens[2], pszTileExt))
             return nullptr;
         aosTokens[2][strlen(aosTokens[2]) - strlen(pszTileExt)] = 0;
         if (CPLGetValueType(aosTokens[2]) != CPL_VALUE_INTEGER)

@@ -21,9 +21,6 @@
 #include "ogrsf_frmts.h"
 #include "FGdbDriverCore.h"
 
-#define ENDS_WITH(str, strLen, end)                                            \
-    (strLen >= strlen(end) && EQUAL(str + strLen - strlen(end), end))
-
 /************************************************************************/
 /*                  OGRFileGDBDriverIdentifyInternal()                  */
 /************************************************************************/
@@ -32,9 +29,8 @@ GDALIdentifyEnum OGRFileGDBDriverIdentifyInternal(GDALOpenInfo *poOpenInfo,
                                                   const char *&pszFilename)
 {
     // First check if we have to do any work.
-    size_t nLen = strlen(pszFilename);
-    if (ENDS_WITH(pszFilename, nLen, ".gdb") ||
-        ENDS_WITH(pszFilename, nLen, ".gdb/"))
+    if (cpl::ends_with_ci(pszFilename, ".gdb") ||
+        cpl::ends_with_ci(pszFilename, ".gdb/"))
     {
         // Check that the filename is really a directory, to avoid confusion
         // with Garmin MapSource - gdb format which can be a problem when the

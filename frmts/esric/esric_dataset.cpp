@@ -31,9 +31,6 @@ CPL_C_END
 namespace ESRIC
 {
 
-#define ENDS_WITH_CI(a, b)                                                     \
-    (strlen(a) >= strlen(b) && EQUAL(a + strlen(a) - strlen(b), b))
-
 // ESRI tpkx files use root.json
 static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
 {
@@ -43,7 +40,7 @@ static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
     // Recognize .tpkx file directly passed
     if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-        ENDS_WITH_CI(poOpenInfo->pszFilename, ".tpkx") &&
+        cpl::ends_with_ci(poOpenInfo->pszFilename, ".tpkx") &&
 #endif
         memcmp(poOpenInfo->pabyHeader, "PK\x03\x04", 4) == 0)
     {
@@ -51,7 +48,7 @@ static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
     }
 
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-    if (!ENDS_WITH_CI(poOpenInfo->pszFilename, "root.json"))
+    if (!cpl::ends_with_ci(poOpenInfo->pszFilename, "root.json"))
         return false;
 #endif
     for (int i = 0; i < 2; ++i)
@@ -84,7 +81,7 @@ static int IdentifyXML(GDALOpenInfo *poOpenInfo)
 {
     if (poOpenInfo->eAccess != GA_ReadOnly
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-        || !ENDS_WITH_CI(poOpenInfo->pszFilename, "conf.xml")
+        || !cpl::ends_with_ci(poOpenInfo->pszFilename, "conf.xml")
 #endif
         || poOpenInfo->nHeaderBytes < 512)
         return false;
@@ -686,7 +683,7 @@ GDALDataset *ECDataset::Open(GDALOpenInfo *poOpenInfo,
         // Recognize .tpkx file directly passed
         if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".tpkx") &&
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".tpkx") &&
 #endif
             memcmp(poOpenInfo->pabyHeader, "PK\x03\x04", 4) == 0)
         {
