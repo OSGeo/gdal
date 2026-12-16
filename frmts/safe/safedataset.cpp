@@ -1201,7 +1201,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 // open the first vignette in the dataset.
                 osSelectedSubDS3 = osImageNumber;
             }
-            if (!EQUAL(osSelectedSubDS1.c_str(), osSwath.c_str()))
+            if (!cpl::equals_ci(osSelectedSubDS1, osSwath))
             {
                 // do not mix swath, otherwise it does not work for SLC products
                 continue;
@@ -1215,7 +1215,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             }
 
             if (!osSelectedSubDS3.empty() &&
-                !EQUAL(osSelectedSubDS3.c_str(), osImageNumber.c_str()))
+                !cpl::equals_ci(osSelectedSubDS3, osImageNumber))
             {
                 // Add only selected image number (for Wave)
                 continue;

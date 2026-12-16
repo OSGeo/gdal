@@ -858,7 +858,7 @@ char **SRPDataset::GetFileList()
         {
             CPLString osShortMainFilename = CPLGetFilename(osMainFilename);
             CPLString osShortGENFileName = CPLGetFilename(osGENFileName);
-            if (!EQUAL(osShortMainFilename.c_str(), osShortGENFileName.c_str()))
+            if (!cpl::equals_ci(osShortMainFilename, osShortGENFileName))
                 papszFileList =
                     CSLAddString(papszFileList, osGENFileName.c_str());
         }
@@ -978,7 +978,7 @@ DDFRecord *SRPDataset::FindRecordInGENForIMG(DDFModule &module,
                     osBAD.resize(nSpacePos);
             }
 
-            if (EQUAL(osShortIMGFilename.c_str(), osBAD.c_str()))
+            if (cpl::equals_ci(osShortIMGFilename, osBAD))
             {
                 return record;
             }

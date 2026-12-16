@@ -826,7 +826,7 @@ std::string GDALAlgorithmArg::ValidateChoice(const std::string &value) const
 {
     for (const std::string &choice : GetChoices())
     {
-        if (EQUAL(value.c_str(), choice.c_str()))
+        if (cpl::equals_ci(value, choice))
         {
             return choice;
         }
@@ -834,7 +834,7 @@ std::string GDALAlgorithmArg::ValidateChoice(const std::string &value) const
 
     for (const std::string &choice : GetHiddenChoices())
     {
-        if (EQUAL(value.c_str(), choice.c_str()))
+        if (cpl::equals_ci(value, choice))
         {
             return choice;
         }
@@ -4667,7 +4667,7 @@ bool GDALAlgorithm::ValidateFormat(const GDALAlgorithmArg &arg,
             {
                 for (const auto &extraFormat : *extraFormats)
                 {
-                    if (EQUAL(val.c_str(), extraFormat.c_str()))
+                    if (cpl::equals_ci(val, extraFormat))
                         return true;
                 }
             }

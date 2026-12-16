@@ -154,7 +154,7 @@ bool FileGDBTable::CreateIndex(const std::string &osIndexName,
     GetIndexCount();
     for (const auto &poIndex : m_apoIndexes)
     {
-        if (EQUAL(poIndex->GetIndexName().c_str(), osIndexName.c_str()))
+        if (cpl::equals_ci(poIndex->GetIndexName(), osIndexName))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "An index with same name already exists");
