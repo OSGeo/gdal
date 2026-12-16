@@ -77,8 +77,7 @@ static int OGRShapeDriverIdentify(GDALOpenInfo *poOpenInfo)
     }
     if (cpl::equals_ci(osExt, "shz") ||
         (cpl::equals_ci(osExt, "zip") &&
-         (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
-          CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP"))))
+         (cpl::ends_with_ci(poOpenInfo->pszFilename, ".shp.zip"))))
     {
         return poOpenInfo->nHeaderBytes >= 4 &&
                memcmp(poOpenInfo->pabyHeader, "\x50\x4B\x03\x04", 4) == 0;
@@ -122,8 +121,7 @@ static GDALDataset *OGRShapeDriverOpen(GDALOpenInfo *poOpenInfo)
     if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
         (cpl::equals_ci(osExt, "shz") ||
          (cpl::equals_ci(osExt, "zip") &&
-          (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
-           CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP")))))
+          cpl::ends_with_ci(poOpenInfo->pszFilename, ".shp.zip"))))
     {
         GDALOpenInfo oOpenInfo(
             (CPLString("/vsizip/{") + poOpenInfo->pszFilename + '}').c_str(),
@@ -189,8 +187,7 @@ static GDALDataset *OGRShapeDriverCreate(const char *pszName, int /* nBands */,
 
     else if (cpl::equals_ci(osExt, "shz") ||
              (cpl::equals_ci(osExt, "zip") &&
-              (CPLString(pszName).endsWith(".shp.zip") ||
-               CPLString(pszName).endsWith(".SHP.ZIP"))))
+              cpl::ends_with_ci(pszName, ".shp.zip")))
     {
         auto poDS = std::make_unique<OGRShapeDataSource>();
 
@@ -254,8 +251,7 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
     if (VSI_ISREG(sStatBuf.st_mode) &&
         (cpl::equals_ci(osExt, "shz") ||
          (cpl::equals_ci(osExt, "zip") &&
-          (CPLString(pszDataSource).endsWith(".shp.zip") ||
-           CPLString(pszDataSource).endsWith(".SHP.ZIP")))))
+          cpl::ends_with_ci(pszDataSource, ".shp.zip"))))
     {
         if (VSIUnlinkOrEmit(pszDataSource, CE_Failure) != 0)
         {
