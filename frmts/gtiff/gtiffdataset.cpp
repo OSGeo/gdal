@@ -487,7 +487,19 @@ CPLErr GTiffDataset::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
             (m_nPlanarConfig == PLANARCONFIG_CONTIG ? 1 : nBandCount);
         if (nBlocks > 1)
         {
-            bCanUseMultiThreadedRead = true;
+            if (psExtraArg->bFloatingPointWindowValidity &&
+                (psExtraArg->dfXOff != nXOff || psExtraArg->dfYOff != nYOff ||
+                 psExtraArg->dfXSize != nXSize ||
+                 psExtraArg->dfYSize != nYSize))
+            {
+                CPLDebug("GTiff",
+                         "Multi-threaded reading is disabled because a "
+                         "floating point window is requested.");
+            }
+            else
+            {
+                bCanUseMultiThreadedRead = true;
+            }
         }
     }
 
