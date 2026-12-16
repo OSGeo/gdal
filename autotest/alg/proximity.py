@@ -11,6 +11,8 @@
 # SPDX-License-Identifier: MIT
 ###############################################################################
 
+import struct
+
 import gdaltest
 import pytest
 
@@ -101,3 +103,28 @@ def test_proximity_3(tmp_path):
     dst_ds = None
 
     assert cs == cs_expected
+
+
+###############################################################################
+# Input nodata pixels must not be treated as targets when VALUES is not set
+# (https://github.com/OSGeo/gdal/issues/15722)
+
+
+def test_proximity_input_nodata_not_target():
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 5, 1, 1, gdal.GDT_Int16)
+    src_band = src_ds.GetRasterBand(1)
+    src_band.WriteRaster(0, 0, 5, 1, struct.pack("5h", 1, 0, -9999, 0, 0))
+    src_band.SetNoDataValue(-9999)
+
+    dst_ds = gdal.GetDriverByName("MEM").Create("", 5, 1, 1, gdal.GDT_Float32)
+    dst_band = dst_ds.GetRasterBand(1)
+
+    gdal.ComputeProximity(
+        src_band, dst_band, options=["USE_INPUT_NODATA=YES", "NODATA=-1"]
+    )
+
+    result = struct.unpack(
+        "5f", dst_band.ReadRaster(0, 0, 5, 1, buf_type=gdal.GDT_Float32)
+    )
+    assert result == (0, 1, -1, 3, 4)
