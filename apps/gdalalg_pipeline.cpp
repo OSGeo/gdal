@@ -760,13 +760,13 @@ bool GDALPipelineStepAlgorithm::CreateDatasetSingleOutputLayerIfNeeded(
     }
 
     if (poDstDriver && EQUAL(poDstDriver->GetDescription(), "ESRI Shapefile") &&
-        (cpl::equals_ci(CPLGetExtensionSafe(poDstDS->GetDescription()),
-                        "shp") ||
-         EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(),
-               "shz")) &&
         poDstDS->GetLayerCount() <= 1)
     {
-        outputLayerName = CPLGetBasenameSafe(poDstDS->GetDescription());
+        const auto osExt(CPLGetExtensionSafe(poDstDS->GetDescription()));
+        if (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "shz"))
+        {
+            outputLayerName = CPLGetBasenameSafe(poDstDS->GetDescription());
+        }
     }
     if (outputLayerName.empty())
         outputLayerName = defaultLayerName;
