@@ -1819,17 +1819,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("BETA_NOUGHT_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("BETA_NOUGHT_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
@@ -1857,17 +1851,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("SIGMA_NOUGHT_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("SIGMA_NOUGHT_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
@@ -1893,17 +1881,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("GAMMA_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("GAMMA_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
