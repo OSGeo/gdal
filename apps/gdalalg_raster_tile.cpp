@@ -2122,8 +2122,8 @@ CPLErr MosaicRasterBand::IReadBlock(int nXBlock, int nYBlock, void *pData)
         // CPLDebugOnly("gdal_raster_tile", "Opening %s", filename.c_str());
         poTileDS.reset(GDALDataset::Open(
             filename.c_str(), GDAL_OF_RASTER | GDAL_OF_INTERNAL,
-            EQUAL(poThisDS->m_format.c_str(), "COG") ? apszAllowedDriversForCOG
-                                                     : apszAllowedDrivers));
+            cpl::equals_ci(poThisDS->m_format, "COG") ? apszAllowedDriversForCOG
+                                                      : apszAllowedDrivers));
         if (!poTileDS)
         {
             VSIStatBufL sStat;
@@ -2561,7 +2561,7 @@ GenerateSTAC(const std::string &osDirectory, const std::string &osTitle,
     }
     oAssetTemplate["href"] = osHref;
 
-    if (EQUAL(osFormat.c_str(), "COG"))
+    if (cpl::equals_ci(osFormat, "COG"))
         oAssetTemplate["type"] =
             "image/tiff; application=geotiff; profile=cloud-optimized";
     else if (osExtension == "tif")
@@ -4983,8 +4983,8 @@ bool GDALRasterTileAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
          m_poSrcDS->GetRasterBand(m_poSrcDS->GetRasterCount())
                  ->GetColorInterpretation() == GCI_AlphaBand);
 
-    const bool bOutputSupportsAlpha = !EQUAL(m_format.c_str(), "JPEG");
-    const bool bOutputSupportsNoData = EQUAL(m_format.c_str(), "GTiff");
+    const bool bOutputSupportsAlpha = !cpl::equals_ci(m_format, "JPEG");
+    const bool bOutputSupportsNoData = cpl::equals_ci(m_format, "GTiff");
     const bool bDstNoDataSpecified = GetArg("dst-nodata")->IsExplicitlySet();
     auto poColorTable = std::unique_ptr<GDALColorTable>(
         [this]()

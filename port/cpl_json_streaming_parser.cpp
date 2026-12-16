@@ -509,7 +509,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                 const char firstCh = m_osToken[0];
                 if (firstCh == 'i' || firstCh == 'I')
                 {
-                    if (!EQUAL(m_osToken.c_str(), "Infinity"))
+                    if (!cpl::equals_ci(m_osToken, "Infinity"))
                     {
                         return EmitException("Invalid number");
                     }
@@ -518,7 +518,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                 {
                     if (m_osToken[1] == 'i' || m_osToken[1] == 'I')
                     {
-                        if (!EQUAL(m_osToken.c_str(), "-Infinity"))
+                        if (!cpl::equals_ci(m_osToken, "-Infinity"))
                         {
                             return EmitException("Invalid number");
                         }
@@ -528,7 +528,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                 {
                     if (m_osToken[1] == 'a' || m_osToken[1] == 'A')
                     {
-                        if (!EQUAL(m_osToken.c_str(), "NaN"))
+                        if (!cpl::equals_ci(m_osToken, "NaN"))
                         {
                             return EmitException("Invalid number");
                         }

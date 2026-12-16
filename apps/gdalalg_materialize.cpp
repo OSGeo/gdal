@@ -99,8 +99,8 @@ bool GDALMaterializeRasterAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
 
     const bool autoDeleteFile = !m_reopenAndDoNotEarlyDelete &&
                                 filename.empty() &&
-                                !EQUAL(m_format.c_str(), "MEM");
-    if (filename.empty() && !EQUAL(m_format.c_str(), "MEM"))
+                                !cpl::equals_ci(m_format, "MEM");
+    if (filename.empty() && !cpl::equals_ci(m_format, "MEM"))
     {
         filename = CPLGenerateTempFilenameSafe(nullptr);
 
@@ -113,7 +113,7 @@ bool GDALMaterializeRasterAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     }
 
     CPLStringList aosOptions(m_creationOptions);
-    if (EQUAL(m_format.c_str(), "GTiff"))
+    if (cpl::equals_ci(m_format, "GTiff"))
     {
         if (aosOptions.FetchNameValue("TILED") == nullptr)
         {
@@ -279,8 +279,8 @@ bool GDALMaterializeVectorAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
 
     const bool autoDeleteFile = !m_reopenAndDoNotEarlyDelete &&
                                 filename.empty() &&
-                                !EQUAL(m_format.c_str(), "MEM");
-    if (filename.empty() && !EQUAL(m_format.c_str(), "MEM"))
+                                !cpl::equals_ci(m_format, "MEM");
+    if (filename.empty() && !cpl::equals_ci(m_format, "MEM"))
     {
         filename = CPLGenerateTempFilenameSafe(nullptr);
 
@@ -307,7 +307,7 @@ bool GDALMaterializeVectorAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         aosOptions.AddString(co.c_str());
     }
     CPLStringList aosReopenOpenOptions;
-    if (EQUAL(m_format.c_str(), "SQLite"))
+    if (cpl::equals_ci(m_format, "SQLite"))
     {
         const char *pszCOList =
             poDrv->GetMetadataItem(GDAL_DMD_CREATIONOPTIONLIST);

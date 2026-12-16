@@ -194,12 +194,12 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         m_osDirName = CPLGetPathSafe(m_osDirName);
     }
 
-    if (EQUAL(CPLGetExtensionSafe(m_osDirName).c_str(), "zip") &&
+    if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "zip") &&
         !STARTS_WITH(m_osDirName, "/vsizip/"))
     {
         m_osDirName = "/vsizip/" + m_osDirName;
     }
-    else if (EQUAL(CPLGetExtensionSafe(m_osDirName).c_str(), "tar") &&
+    else if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "tar") &&
              !STARTS_WITH(m_osDirName, "/vsitar/"))
     {
         m_osDirName = "/vsitar/" + m_osDirName;
@@ -214,7 +214,7 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         for (int i = 0; papszDir && papszDir[i] != nullptr; i++)
         {
             VSIStatBufL sStat;
-            if (EQUAL(CPLGetExtensionSafe(papszDir[i]).c_str(), "gdb") &&
+            if (cpl::equals_ci(CPLGetExtensionSafe(papszDir[i]), "gdb") &&
                 VSIStatL(CPLSPrintf("%s/%s", m_osDirName.c_str(), papszDir[i]),
                          &sStat) == 0 &&
                 VSI_ISDIR(sStat.st_mode))

@@ -692,11 +692,11 @@ bool ZarrV2Array::LoadBlockData(const uint64_t *blockIndices, bool bUseMutex,
             if (osFilterId == "bitround")
                 continue;  // no-op on decoding
             psFilterDecompressor =
-                EQUAL(osFilterId.c_str(), "shuffle")
+                cpl::equals_ci(osFilterId, "shuffle")
                     ? ZarrGetShuffleDecompressor()
-                : EQUAL(osFilterId.c_str(), "quantize")
+                : cpl::equals_ci(osFilterId, "quantize")
                     ? ZarrGetQuantizeDecompressor()
-                : EQUAL(osFilterId.c_str(), "fixedscaleoffset")
+                : cpl::equals_ci(osFilterId, "fixedscaleoffset")
                     ? ZarrGetFixedScaleOffsetDecompressor()
                     : CPLGetDecompressor(osFilterId.c_str());
             CPLAssert(psFilterDecompressor);
@@ -1001,7 +1001,7 @@ bool ZarrV2Array::FlushDirtyBlock() const
             return false;
         }
         const auto psFilterCompressor =
-            EQUAL(osFilterId.c_str(), "shuffle")
+            cpl::equals_ci(osFilterId, "shuffle")
                 ? ZarrGetShuffleCompressor()
                 : CPLGetCompressor(osFilterId.c_str());
         CPLAssert(psFilterCompressor);

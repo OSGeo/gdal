@@ -254,7 +254,7 @@ MAIN_START(argc, argv)
         {
             osFormat = pszFormat;
         }
-        if (EQUAL(osFormat.c_str(), "VRT"))
+        if (cpl::equals_ci(osFormat, "VRT"))
         {
             printf("Output format VRT is not supported\n");
             GDALDestroyDriverManager();

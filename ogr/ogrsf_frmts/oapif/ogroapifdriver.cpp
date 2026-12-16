@@ -584,10 +584,10 @@ const CPLJSONDocument &OGROAPIFDataset::GetAPIDoc(std::string &osURLOut)
                 }
                 const auto osRel(oLink.GetString("rel"));
                 const auto osType(oLink.GetString("type"));
-                if (EQUAL(osRel.c_str(), "service-desc")
+                if (cpl::equals_ci(osRel, "service-desc")
 #ifndef REMOVE_SUPPORT_FOR_OLD_VERSIONS
                     // Needed for http://beta.fmi.fi/data/3/wfs/sofp
-                    || EQUAL(osRel.c_str(), "service")
+                    || cpl::equals_ci(osRel, "service")
 #endif
                 )
                 {
@@ -907,7 +907,7 @@ bool OGROAPIFDataset::LoadJSONCollections(const CPLString &osResultIn,
                 {
                     continue;
                 }
-                if (EQUAL(oLink.GetString("rel").c_str(), "next"))
+                if (cpl::equals_ci(oLink.GetString("rel"), "next"))
                 {
                     osNextURL = oLink.GetString("href");
                     nCountRelNext++;
@@ -1389,7 +1389,7 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
             const auto osRel(oLink.GetString("rel"));
             const auto osURL = oLink.GetString("href");
             const auto type = oLink.GetString("type");
-            if (EQUAL(osRel.c_str(), "describedby"))
+            if (cpl::equals_ci(osRel, "describedby"))
             {
                 if (type == MEDIA_TYPE_TEXT_XML ||
                     type == MEDIA_TYPE_APPLICATION_XML)
@@ -1417,7 +1417,7 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
                     m_osQueryablesURL = m_poDS->ResolveURL(osURL, osParentURL);
                 }
             }
-            else if (EQUAL(osRel.c_str(), "items"))
+            else if (cpl::equals_ci(osRel, "items"))
             {
                 if (type == MEDIA_TYPE_GEOJSON)
                 {
@@ -2177,7 +2177,7 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                         {
                             continue;
                         }
-                        if (EQUAL(oLink.GetString("rel").c_str(), "next"))
+                        if (cpl::equals_ci(oLink.GetString("rel"), "next"))
                         {
                             nCountRelNext++;
                             auto type = oLink.GetString("type");

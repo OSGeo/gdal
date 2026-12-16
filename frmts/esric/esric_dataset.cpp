@@ -414,7 +414,7 @@ CPLErr ECDataset::InitializeFromJSON(const CPLJSONObject &oRoot,
     try
     {
         auto format = oRoot.GetString("storageInfo/storageFormat");
-        isV2 = EQUAL(format.c_str(), "esriMapCacheStorageModeCompactV2");
+        isV2 = cpl::equals_ci(format, "esriMapCacheStorageModeCompactV2");
         if (!isV2)
             throw CPLString("Not recognized as esri V2 bundled cache");
         if (BSZ != oRoot.GetInteger("storageInfo/packetSize"))

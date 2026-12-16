@@ -1502,7 +1502,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         CPLString osFileName(poOpenInfo->pszFilename);
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "THF"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "THF"))
         {
 
             CPLDebug("SRP", "Read THF");
@@ -1543,7 +1543,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (bTHFWithSingleGEN
 #ifdef OPEN_GEN
-            || EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "GEN")
+            || cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "GEN")
 #endif
         )
         {
@@ -1572,7 +1572,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "IMG"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "IMG"))
         {
 
             osIMGFileName = osFileName;

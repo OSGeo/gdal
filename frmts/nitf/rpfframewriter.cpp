@@ -2031,7 +2031,7 @@ bool RPFFrameWriteCADRG_RPFDES(GDALOffsetPatcher::OffsetPatcher *offsetPatcher,
 
     const auto GetYYYMMDDDate = [](const std::string &osValue) -> std::string
     {
-        if (EQUAL(osValue.c_str(), "NOW"))
+        if (cpl::equals_ci(osValue, "NOW"))
         {
             time_t unixTime;
             time(&unixTime);

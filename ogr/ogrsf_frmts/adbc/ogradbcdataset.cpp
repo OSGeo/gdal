@@ -276,7 +276,7 @@ OGRLayer *OGRADBCDataset::ExecuteSQL(const char *pszStatement,
 static bool IsParquetExtension(const char *pszStr)
 {
     const std::string osExt = CPLGetExtensionSafe(pszStr);
-    return EQUAL(osExt.c_str(), "parquet") || EQUAL(osExt.c_str(), "parq");
+    return cpl::equals_ci(osExt, "parquet") || cpl::equals_ci(osExt, "parq");
 }
 
 /************************************************************************/

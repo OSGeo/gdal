@@ -3523,7 +3523,7 @@ int NITFDataset::CheckForRSets(const char *pszNITFFilename,
                                char **papszSiblingFiles)
 
 {
-    bool isR0File = EQUAL(CPLGetExtensionSafe(pszNITFFilename).c_str(), "r0");
+    bool isR0File = cpl::equals_ci(CPLGetExtensionSafe(pszNITFFilename), "r0");
 
     /* -------------------------------------------------------------------- */
     /*      Check to see if we have RSets.                                  */

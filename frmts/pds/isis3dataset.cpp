@@ -2041,7 +2041,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
 
         // Sanity checks in case the external raw file appears to be a
         // TIFF file
-        if (EQUAL(CPLGetExtensionSafe(osQubeFile).c_str(), "tif"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osQubeFile), "tif"))
         {
             const char *const apszAllowedDrivers[] = {"GTiff", nullptr};
             auto poTIF_DS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
@@ -2188,7 +2188,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                         std::string::npos)
                     {
                         // Use "name" in priority
-                        if (EQUAL(child.GetName().c_str(), "name"))
+                        if (cpl::equals_ci(child.GetName(), "name"))
                         {
                             aosBandNames.clear();
                         }
@@ -2224,7 +2224,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandSuffixUnit") &&
+                    else if (cpl::equals_ci(child.GetName(),
+                                            "BandSuffixUnit") &&
                              child.GetType() == CPLJSONObject::Type::Array)
                     {
                         auto oArray = child.ToArray();
@@ -2246,13 +2247,13 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinCenter") ||
-                             EQUAL(child.GetName().c_str(), "Center"))
+                    else if (cpl::equals_ci(child.GetName(), "BandBinCenter") ||
+                             cpl::equals_ci(child.GetName(), "Center"))
                     {
                         GetValueAndUnits(child, adfWavelengths,
                                          aosWavelengthsUnit, nBands);
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinUnit") &&
+                    else if (cpl::equals_ci(child.GetName(), "BandBinUnit") &&
                              child.GetType() == CPLJSONObject::Type::String)
                     {
                         CPLString unit(child.ToString());
@@ -2264,7 +2265,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             aosWavelengthsUnit.push_back(child.ToString());
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "Width"))
+                    else if (cpl::equals_ci(child.GetName(), "Width"))
                     {
                         GetValueAndUnits(child, adfBandwidth, aosBandwidthUnit,
                                          nBands);
@@ -3977,7 +3978,7 @@ GDALDataset *ISIS3Dataset::Create(const char *pszFilename, int nXSize,
     const int nBlockYSize = std::max(
         1, atoi(CSLFetchNameValueDef(papszOptions, "BLOCKYSIZE", "256")));
     if (!EQUAL(pszDataLocation, "LABEL") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "LBL"))
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "LBL"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "For DATA_LOCATION=%s, "

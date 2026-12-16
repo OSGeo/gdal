@@ -1398,7 +1398,7 @@ GDALDataset *ERSDataset::Create(const char *pszFilename, int nXSize, int nYSize,
     /* -------------------------------------------------------------------- */
     CPLString osBinFile, osErsFile;
 
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ers"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ers"))
     {
         osErsFile = pszFilename;
         osBinFile = osErsFile.substr(0, osErsFile.length() - 4);

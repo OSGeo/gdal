@@ -1961,7 +1961,7 @@ static bool add_file_to_list(const char *filename, const char *tile_index,
                              CPLStringList &aosList)
 {
 
-    if (EQUAL(CPLGetExtensionSafe(filename).c_str(), "SHP"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(filename), "SHP"))
     {
         /* Handle gdaltindex Shapefile as a special case */
         auto poDS = std::unique_ptr<GDALDataset>(GDALDataset::Open(filename));
@@ -2132,7 +2132,7 @@ GDALDatasetH GDALBuildVRT(const char *pszDest, int nSrcCount,
 
     if (sOptions.we_res != 0 && sOptions.ns_res != 0 &&
         !sOptions.osResolution.empty() &&
-        !EQUAL(sOptions.osResolution.c_str(), "user"))
+        !cpl::equals_ci(sOptions.osResolution, "user"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "-tr option is not compatible with -resolution %s",
@@ -2163,11 +2163,11 @@ GDALDatasetH GDALBuildVRT(const char *pszDest, int nSrcCount,
 
     ResolutionStrategy eStrategy = AVERAGE_RESOLUTION;
     if (sOptions.osResolution.empty() ||
-        EQUAL(sOptions.osResolution.c_str(), "user"))
+        cpl::equals_ci(sOptions.osResolution, "user"))
     {
         if (sOptions.we_res != 0 || sOptions.ns_res != 0)
             eStrategy = USER_RESOLUTION;
-        else if (EQUAL(sOptions.osResolution.c_str(), "user"))
+        else if (cpl::equals_ci(sOptions.osResolution, "user"))
         {
             CPLError(CE_Failure, CPLE_NotSupported,
                      "-tr option must be used with -resolution user.");
@@ -2176,15 +2176,15 @@ GDALDatasetH GDALBuildVRT(const char *pszDest, int nSrcCount,
             return nullptr;
         }
     }
-    else if (EQUAL(sOptions.osResolution.c_str(), "average"))
+    else if (cpl::equals_ci(sOptions.osResolution, "average"))
         eStrategy = AVERAGE_RESOLUTION;
-    else if (EQUAL(sOptions.osResolution.c_str(), "highest"))
+    else if (cpl::equals_ci(sOptions.osResolution, "highest"))
         eStrategy = HIGHEST_RESOLUTION;
-    else if (EQUAL(sOptions.osResolution.c_str(), "lowest"))
+    else if (cpl::equals_ci(sOptions.osResolution, "lowest"))
         eStrategy = LOWEST_RESOLUTION;
-    else if (EQUAL(sOptions.osResolution.c_str(), "same"))
+    else if (cpl::equals_ci(sOptions.osResolution, "same"))
         eStrategy = SAME_RESOLUTION;
-    else if (EQUAL(sOptions.osResolution.c_str(), "common"))
+    else if (cpl::equals_ci(sOptions.osResolution, "common"))
         eStrategy = COMMON_RESOLUTION;
 
     /* If -srcnodata is specified, use it as the -vrtnodata if the latter is not
@@ -2327,12 +2327,12 @@ GDALBuildVRTOptionsGetParser(GDALBuildVRTOptions *psOptions,
             [psOptions](const std::string &s)
             {
                 psOptions->osResolution = s;
-                if (!EQUAL(psOptions->osResolution.c_str(), "user") &&
-                    !EQUAL(psOptions->osResolution.c_str(), "average") &&
-                    !EQUAL(psOptions->osResolution.c_str(), "highest") &&
-                    !EQUAL(psOptions->osResolution.c_str(), "lowest") &&
-                    !EQUAL(psOptions->osResolution.c_str(), "same") &&
-                    !EQUAL(psOptions->osResolution.c_str(), "common"))
+                if (!cpl::equals_ci(psOptions->osResolution, "user") &&
+                    !cpl::equals_ci(psOptions->osResolution, "average") &&
+                    !cpl::equals_ci(psOptions->osResolution, "highest") &&
+                    !cpl::equals_ci(psOptions->osResolution, "lowest") &&
+                    !cpl::equals_ci(psOptions->osResolution, "same") &&
+                    !cpl::equals_ci(psOptions->osResolution, "common"))
                 {
                     throw std::invalid_argument(
                         CPLSPrintf("Illegal resolution value (%s).",

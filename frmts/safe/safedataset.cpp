@@ -848,21 +848,21 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString osCalibrationValue = osMDFilename;
         osCalibrationValue.resize(pszSelectionCalib - osMDFilename.c_str());
         osMDFilename = pszSelectionCalib + strlen(":");
-        if (EQUAL(osCalibrationValue.c_str(), "UNCALIB"))
+        if (cpl::equals_ci(osCalibrationValue, "UNCALIB"))
         {
             bCalibrated = false;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "SIGMA0"))
+        else if (cpl::equals_ci(osCalibrationValue, "SIGMA0"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::SIGMA_NOUGHT;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "BETA0"))
+        else if (cpl::equals_ci(osCalibrationValue, "BETA0"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::BETA_NOUGHT;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "GAMMA"))
+        else if (cpl::equals_ci(osCalibrationValue, "GAMMA"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::GAMMA;
@@ -884,11 +884,11 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
 
         CPLString osUnitValue = osMDFilename.substr(nSelectionUnitPos + 1);
         osMDFilename.resize(nSelectionUnitPos);
-        if (EQUAL(osUnitValue.c_str(), "AMPLITUDE"))
+        if (cpl::equals_ci(osUnitValue, "AMPLITUDE"))
             eRequestType = AMPLITUDE;
-        else if (EQUAL(osUnitValue.c_str(), "COMPLEX"))
+        else if (cpl::equals_ci(osUnitValue, "COMPLEX"))
             eRequestType = COMPLEX;
-        else if (EQUAL(osUnitValue.c_str(), "INTENSITY"))
+        else if (cpl::equals_ci(osUnitValue, "INTENSITY"))
             eRequestType = INTENSITY;
         else
         {
@@ -1177,10 +1177,10 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             oMapSwaths2Pols[osSwath].insert(osPolarization);
             oImageNumberSwPol.push_back(osImageNumber + " " + osSwath + " " +
                                         osPolarization);
-            if (EQUAL(osMode.c_str(), "WV"))
+            if (cpl::equals_ci(osMode, "WV"))
                 isWave = true;
 
-            if (EQUAL(osProductType.c_str(), "SLC"))
+            if (cpl::equals_ci(osProductType, "SLC"))
                 bIsSLC = true;
 
             // if the dataunit is amplitude or complex and there is calibration
@@ -1434,7 +1434,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 }
 
                 // Create bands
-                if (EQUAL(osProductType.c_str(), "SLC"))
+                if (cpl::equals_ci(osProductType, "SLC"))
                 {
                     // only add bands if no subDS or uncalibrated subdataset
                     // with complex data. (Calibrated will always be intensity

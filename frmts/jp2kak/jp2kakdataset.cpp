@@ -2403,9 +2403,9 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     jpx_family_tgt jpx_family;
     jpx_target jpx_out;
     const bool bIsJPX =
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpf") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpc") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpf") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpc") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k") &&
         !(pszCodec != NULL && EQUAL(pszCodec, "J2K"));
 #endif
 
@@ -2413,8 +2413,8 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     jp2_target jp2_out;
     const char *pszCodec = CSLFetchNameValueDef(papszOptions, "CODEC", nullptr);
     const bool bIsJP2 =
-        (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpc") &&
-         !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k") &&
+        (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpc") &&
+         !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k") &&
 #ifdef KAKADU_JPX
          !bIsJPX &&
 #endif

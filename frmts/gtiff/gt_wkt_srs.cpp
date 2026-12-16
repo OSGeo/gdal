@@ -1156,7 +1156,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                     nGCS);
                 bHasWarnedInconsistentGeogCRSEPSG = true;
             }
-            if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+            if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
             {
                 oSRS.CopyGeogCSFrom(&oSRSGeog);
             }
@@ -1634,7 +1634,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                 "and drop the EPSG code.",
                 psDefn->PCS);
         }
-        if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+        if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
         {
             oSRS = std::move(oSRSTmp);
         }
@@ -3263,25 +3263,25 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
     if (bHasEllipsoid &&
         (nGCS == KvUserDefined || eVersion == GEOTIFF_VERSION_1_0))
     {
-        if (EQUAL(osAngUnitName.c_str(), "Degree"))
+        if (cpl::equals_ci(osAngUnitName, "Degree"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Degree);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-second"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-second"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Second);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-minute"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-minute"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Minute);
-        else if (EQUAL(osAngUnitName.c_str(), "grad"))
+        else if (cpl::equals_ci(osAngUnitName, "grad"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Grad);
-        else if (EQUAL(osAngUnitName.c_str(), "gon"))
+        else if (cpl::equals_ci(osAngUnitName, "gon"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Gon);
-        else if (EQUAL(osAngUnitName.c_str(), "radian"))
+        else if (cpl::equals_ci(osAngUnitName, "radian"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Radian);
-        // else if (EQUAL(osAngUnitName.c_str(), "microradian"))
+        // else if (cpl::equals_ci(osAngUnitName, "microradian"))
         //    GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
         //               9109);
         else

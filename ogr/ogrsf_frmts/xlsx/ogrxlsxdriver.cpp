@@ -180,7 +180,7 @@ static GDALDataset *OGRXLSXDriverCreate(const char *pszName, int /* nXSize */,
                                         CSLConstList papszOptions)
 
 {
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "XLSX"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "XLSX"))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "File extension should be XLSX");
         return nullptr;

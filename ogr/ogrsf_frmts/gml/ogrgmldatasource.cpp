@@ -434,7 +434,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     // it transparently with /vsigzip/.
     if (static_cast<GByte>(szHeader[0]) == 0x1f &&
         static_cast<GByte>(szHeader[1]) == 0x8b &&
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "gz") &&
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "gz") &&
         !STARTS_WITH(pszFilename, "/vsigzip/"))
     {
         if (fpToClose)
@@ -1926,7 +1926,7 @@ bool OGRGMLDataSource::Create(const char *pszFilename,
     }
     else if (STARTS_WITH(pszFilename, "/vsizip/"))
     {
-        if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "zip"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "zip"))
         {
             SetDescription(
                 CPLFormFilenameSafe(pszFilename, "out.gml", nullptr).c_str());

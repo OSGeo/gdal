@@ -164,15 +164,15 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
 
     typeName.Trim();
 
-    if (EQUAL(typeName.c_str(), "BOOLEAN"))
+    if (cpl::equals_ci(typeName, "BOOLEAN"))
         return {std::move(typeName), QGRHanaDataTypes::Boolean, 0, 0};
-    else if (EQUAL(typeName.c_str(), "TINYINT"))
+    else if (cpl::equals_ci(typeName, "TINYINT"))
         return {std::move(typeName), QGRHanaDataTypes::TinyInt, 0, 0};
-    else if (EQUAL(typeName.c_str(), "SMALLINT"))
+    else if (cpl::equals_ci(typeName, "SMALLINT"))
         return {std::move(typeName), QGRHanaDataTypes::SmallInt, 0, 0};
-    else if (EQUAL(typeName.c_str(), "INTEGER"))
+    else if (cpl::equals_ci(typeName, "INTEGER"))
         return {std::move(typeName), QGRHanaDataTypes::Integer, 0, 0};
-    else if (EQUAL(typeName.c_str(), "DECIMAL"))
+    else if (cpl::equals_ci(typeName, "DECIMAL"))
     {
         switch (typeSize.size())
         {
@@ -186,7 +186,7 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
                         typeSize[0], typeSize[1]};
         }
     }
-    else if (EQUAL(typeName.c_str(), "FLOAT"))
+    else if (cpl::equals_ci(typeName, "FLOAT"))
     {
         switch (typeSize.size())
         {
@@ -200,11 +200,11 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
                 return {"", QGRHanaDataTypes::Unknown, 0, 0};
         }
     }
-    else if (EQUAL(typeName.c_str(), "REAL"))
+    else if (cpl::equals_ci(typeName, "REAL"))
         return {std::move(typeName), QGRHanaDataTypes::Real, 0, 0};
-    else if (EQUAL(typeName.c_str(), "DOUBLE"))
+    else if (cpl::equals_ci(typeName, "DOUBLE"))
         return {std::move(typeName), QGRHanaDataTypes::Double, 0, 0};
-    else if (EQUAL(typeName.c_str(), "VARCHAR"))
+    else if (cpl::equals_ci(typeName, "VARCHAR"))
     {
         switch (typeSize.size())
         {
@@ -218,7 +218,7 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
                 return {"", QGRHanaDataTypes::Unknown, 0, 0};
         }
     }
-    else if (EQUAL(typeName.c_str(), "NVARCHAR"))
+    else if (cpl::equals_ci(typeName, "NVARCHAR"))
     {
         switch (typeSize.size())
         {
@@ -232,15 +232,15 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
                 return {"", QGRHanaDataTypes::Unknown, 0, 0};
         }
     }
-    else if (EQUAL(typeName.c_str(), "NCLOB"))
+    else if (cpl::equals_ci(typeName, "NCLOB"))
         return {std::move(typeName), QGRHanaDataTypes::WLongVarChar, 0, 0};
-    else if (EQUAL(typeName.c_str(), "DATE"))
+    else if (cpl::equals_ci(typeName, "DATE"))
         return {std::move(typeName), QGRHanaDataTypes::Date, 0, 0};
-    else if (EQUAL(typeName.c_str(), "TIME"))
+    else if (cpl::equals_ci(typeName, "TIME"))
         return {std::move(typeName), QGRHanaDataTypes::Time, 0, 0};
-    else if (EQUAL(typeName.c_str(), "TIMESTAMP"))
+    else if (cpl::equals_ci(typeName, "TIMESTAMP"))
         return {std::move(typeName), QGRHanaDataTypes::Timestamp, 0, 0};
-    else if (EQUAL(typeName.c_str(), "VARBINARY"))
+    else if (cpl::equals_ci(typeName, "VARBINARY"))
     {
         switch (typeSize.size())
         {
@@ -254,9 +254,9 @@ ColumnTypeInfo ParseColumnTypeInfo(const CPLString &typeDef)
                 return {"", QGRHanaDataTypes::Unknown, 0, 0};
         }
     }
-    else if (EQUAL(typeName.c_str(), "BLOB"))
+    else if (cpl::equals_ci(typeName, "BLOB"))
         return {std::move(typeName), QGRHanaDataTypes::LongVarBinary, 0, 0};
-    else if (EQUAL(typeName.c_str(), "REAL_VECTOR"))
+    else if (cpl::equals_ci(typeName, "REAL_VECTOR"))
     {
         switch (typeSize.size())
         {

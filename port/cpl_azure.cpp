@@ -1242,8 +1242,9 @@ std::string VSIAzureBlobHandleHelper::GetSignedURL(CSLConstList papszOptions)
     std::string osVerb(CSLFetchNameValueDef(papszOptions, "VERB", "GET"));
     std::string osSignedPermissions(CSLFetchNameValueDef(
         papszOptions, "SIGNEDPERMISSIONS",
-        (EQUAL(osVerb.c_str(), "GET") || EQUAL(osVerb.c_str(), "HEAD")) ? "r"
-                                                                        : "w"));
+        (cpl::equals_ci(osVerb, "GET") || cpl::equals_ci(osVerb, "HEAD"))
+            ? "r"
+            : "w"));
 
     std::string osSignedIdentifier(
         CSLFetchNameValueDef(papszOptions, "SIGNEDIDENTIFIER", ""));

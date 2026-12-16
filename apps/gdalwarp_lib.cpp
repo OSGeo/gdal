@@ -1059,7 +1059,7 @@ static GDALDatasetH GDALWarpIndirect(const char *pszDest, GDALDriverH hDriver,
     // warping to be done both during overview computation and creation of
     // full resolution image. Better materialize a temporary GTiff a bit later
     // in that method.
-    if (nSrcCount == 1 && !EQUAL(psOptions->osFormat.c_str(), "COG"))
+    if (nSrcCount == 1 && !cpl::equals_ci(psOptions->osFormat, "COG"))
     {
         psOptions->osFormat = "VRT";
         auto pfnProgress = psOptions->pfnProgress;
@@ -1099,7 +1099,7 @@ static GDALDatasetH GDALWarpIndirect(const char *pszDest, GDALDriverH hDriver,
                                 pahSrcDS[0], nBands)) != GCI_AlphaBand)) &&
             (psOptions->bEnableDstAlpha
 #ifdef HAVE_TIFF
-             || (EQUAL(psOptions->osFormat.c_str(), "COG") &&
+             || (cpl::equals_ci(psOptions->osFormat, "COG") &&
                  COGHasWarpingOptions(aosCreateOptions.List()) &&
                  CPLTestBool(
                      aosCreateOptions.FetchNameValueDef("ADD_ALPHA", "YES")))
@@ -1125,7 +1125,7 @@ static GDALDatasetH GDALWarpIndirect(const char *pszDest, GDALDriverH hDriver,
         // Special processing for COG output. As some of its options do
         // on-the-fly reprojection, take them into account now, and remove them
         // from the COG creation stage.
-        if (EQUAL(psOptions->osFormat.c_str(), "COG") &&
+        if (cpl::equals_ci(psOptions->osFormat, "COG") &&
             !DealWithCOGOptions(aosCreateOptions, nSrcCount, pahSrcDS,
                                 psOptions, hUniqueTransformArg))
         {
@@ -1237,7 +1237,7 @@ GDALDatasetH GDALWarp(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
 
         auto hDriver = GDALGetDriverByName(psOptions->osFormat.c_str());
         if (hDriver != nullptr &&
-            (EQUAL(psOptions->osFormat.c_str(), "COG") ||
+            (cpl::equals_ci(psOptions->osFormat, "COG") ||
              (GDALGetMetadataItem(hDriver, GDAL_DCAP_CREATE, nullptr) ==
                   nullptr &&
               GDALGetMetadataItem(hDriver, GDAL_DCAP_CREATECOPY, nullptr) !=
@@ -1300,8 +1300,8 @@ static bool CheckOptions(const char *pszDest, GDALDatasetH hDstDS,
     }
 
     if ((psOptions->osFormat.empty() &&
-         EQUAL(CPLGetExtensionSafe(pszDest).c_str(), "VRT")) ||
-        (EQUAL(psOptions->osFormat.c_str(), "VRT")))
+         cpl::equals_ci(CPLGetExtensionSafe(pszDest), "VRT")) ||
+        (cpl::equals_ci(psOptions->osFormat, "VRT")))
     {
         if (hDstDS != nullptr)
         {
@@ -1673,10 +1673,10 @@ static void ProcessMetadata(int iSrc, GDALDatasetH hSrcDS, GDALDatasetH hDstDS,
             CSLDestroy(papszMetadataNew);
 
             /* ISIS3 -> ISIS3 special case */
-            if (EQUAL(psOptions->osFormat.c_str(), "ISIS3") ||
-                EQUAL(psOptions->osFormat.c_str(), "PDS4") ||
-                EQUAL(psOptions->osFormat.c_str(), "GTIFF") ||
-                EQUAL(psOptions->osFormat.c_str(), "COG"))
+            if (cpl::equals_ci(psOptions->osFormat, "ISIS3") ||
+                cpl::equals_ci(psOptions->osFormat, "PDS4") ||
+                cpl::equals_ci(psOptions->osFormat, "GTIFF") ||
+                cpl::equals_ci(psOptions->osFormat, "COG"))
             {
                 CSLConstList papszMD_ISIS3 =
                     GDALGetMetadata(hSrcDS, "json:ISIS3");
@@ -1692,13 +1692,13 @@ static void ProcessMetadata(int iSrc, GDALDatasetH hSrcDS, GDALDatasetH hDstDS,
                     }
                 }
             }
-            else if (EQUAL(psOptions->osFormat.c_str(), "PDS4"))
+            else if (cpl::equals_ci(psOptions->osFormat, "PDS4"))
             {
                 CSLConstList papszMD_PDS4 = GDALGetMetadata(hSrcDS, "xml:PDS4");
                 if (papszMD_PDS4 != nullptr)
                     GDALSetMetadata(hDstDS, papszMD_PDS4, "xml:PDS4");
             }
-            else if (EQUAL(psOptions->osFormat.c_str(), "VICAR"))
+            else if (cpl::equals_ci(psOptions->osFormat, "VICAR"))
             {
                 CSLConstList papszMD_VICAR =
                     GDALGetMetadata(hSrcDS, "json:VICAR");
@@ -1798,7 +1798,7 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
                           const bool bInitDestSetByUser)
 {
     if (!psOptions->osSrcNodata.empty() &&
-        !EQUAL(psOptions->osSrcNodata.c_str(), "none"))
+        !cpl::equals_ci(psOptions->osSrcNodata, "none"))
     {
         CPLStringList aosTokens(
             CSLTokenizeString(psOptions->osSrcNodata.c_str()));
@@ -1913,7 +1913,7 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
     /*      nodata value, go through marking the bands with the information.*/
     /* -------------------------------------------------------------------- */
     if (!psOptions->osDstNodata.empty() &&
-        !EQUAL(psOptions->osDstNodata.c_str(), "none"))
+        !cpl::equals_ci(psOptions->osDstNodata, "none"))
     {
         CPLStringList aosTokens(
             CSLTokenizeString(psOptions->osDstNodata.c_str()));
@@ -2154,9 +2154,9 @@ static void SetupSkipNoSource(int iSrc, GDALDatasetH hDstDS,
         CSLFetchNameValue(psWO->papszWarpOptions, "STREAMABLE_OUTPUT") ==
             nullptr &&
         // This white list of drivers could potentially be extended.
-        (EQUAL(psOptions->osFormat.c_str(), "MEM") ||
-         EQUAL(psOptions->osFormat.c_str(), "GTiff") ||
-         EQUAL(psOptions->osFormat.c_str(), "GPKG")))
+        (cpl::equals_ci(psOptions->osFormat, "MEM") ||
+         cpl::equals_ci(psOptions->osFormat, "GTiff") ||
+         cpl::equals_ci(psOptions->osFormat, "GPKG")))
     {
         // We can enable the optimization only if the user didn't specify
         // a INIT_DEST value that would contradict the destination nodata.
@@ -2170,7 +2170,7 @@ static void SetupSkipNoSource(int iSrc, GDALDatasetH hDstDS,
 
             // The MEM driver will return non-initialized blocks at 0
             // so make sure that the nodata value is 0.
-            if (EQUAL(psOptions->osFormat.c_str(), "MEM"))
+            if (cpl::equals_ci(psOptions->osFormat, "MEM"))
             {
                 for (int i = 0; i < GDALGetRasterCount(hDstDS); i++)
                 {
@@ -2207,7 +2207,7 @@ static void SetupSkipNoSource(int iSrc, GDALDatasetH hDstDS,
                         bOKRegardingInitDest = false;
                         break;
                     }
-                    if (EQUAL(psOptions->osFormat.c_str(), "MEM") &&
+                    if (cpl::equals_ci(psOptions->osFormat, "MEM") &&
                         bHasNoData && dfDstNoDataVal != 0.0)
                     {
                         bOKRegardingInitDest = false;

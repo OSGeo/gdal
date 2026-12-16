@@ -3229,7 +3229,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
     CPLStringList aosMissingDriverNames;
 
     std::string osExt = CPLGetExtensionSafe(pszDestDataset);
-    if (EQUAL(osExt.c_str(), "zip"))
+    if (cpl::equals_ci(osExt, "zip"))
     {
         const CPLString osLower(CPLString(pszDestDataset).tolower());
         if (osLower.endsWith(".shp.zip"))
@@ -3241,7 +3241,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
             osExt = "gpkg.zip";
         }
     }
-    else if (EQUAL(osExt.c_str(), "json"))
+    else if (cpl::equals_ci(osExt, "json"))
     {
         const CPLString osLower(CPLString(pszDestDataset).tolower());
         if (osLower.endsWith(".gdalg.json"))
@@ -3309,7 +3309,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
 
     // GMT is registered before netCDF for opening reasons, but we want
     // netCDF to be used by default for output.
-    if (EQUAL(osExt.c_str(), "nc") && aosDriverNames.size() == 2 &&
+    if (cpl::equals_ci(osExt, "nc") && aosDriverNames.size() == 2 &&
         EQUAL(aosDriverNames[0], "GMT") && EQUAL(aosDriverNames[1], "netCDF"))
     {
         aosDriverNames.Clear();
@@ -3342,7 +3342,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
                 aosDriverNames.AddString(osDrvName.c_str());
             }
         }
-        else if (EQUAL(osExt.c_str(), "gdb") &&
+        else if (cpl::equals_ci(osExt, "gdb") &&
                  IsOnlyExpectedGDBDrivers(aosDriverNames))
         {
             // Do not warn about that case given that FileGDB write support

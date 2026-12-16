@@ -427,23 +427,23 @@ static CPLErr GetStoreType(const std::string &pszFileName,
 {
     std::string st = ReadElement("MapStore", "Type", pszFileName.c_str());
 
-    if (EQUAL(st.c_str(), "byte"))
+    if (cpl::equals_ci(st, "byte"))
     {
         stStoreType = stByte;
     }
-    else if (EQUAL(st.c_str(), "int"))
+    else if (cpl::equals_ci(st, "int"))
     {
         stStoreType = stInt;
     }
-    else if (EQUAL(st.c_str(), "long"))
+    else if (cpl::equals_ci(st, "long"))
     {
         stStoreType = stLong;
     }
-    else if (EQUAL(st.c_str(), "float"))
+    else if (cpl::equals_ci(st, "float"))
     {
         stStoreType = stFloat;
     }
-    else if (EQUAL(st.c_str(), "real"))
+    else if (cpl::equals_ci(st, "real"))
     {
         stStoreType = stReal;
     }
@@ -484,14 +484,14 @@ void ILWISDataset::CollectTransformCoef(std::string &osRefname)
 {
     osRefname = "";
     std::string georef;
-    if (EQUAL(pszFileType.c_str(), "Map"))
+    if (cpl::equals_ci(pszFileType, "Map"))
         georef = ReadElement("Map", "GeoRef", osFileName);
     else
         georef = ReadElement("MapList", "GeoRef", osFileName);
 
     // Capture the geotransform, only if the georef is not 'none',
     // otherwise, the default transform should be returned.
-    if (!georef.empty() && !EQUAL(georef.c_str(), "none"))
+    if (!georef.empty() && !cpl::equals_ci(georef, "none"))
     {
         // Form the geo-referencing name
         const std::string osBaseName = CPLGetBasenameSafe(georef.c_str());
@@ -501,7 +501,7 @@ void ILWISDataset::CollectTransformCoef(std::string &osRefname)
 
         // Check the geo-reference type,support for the GeoRefCorners only
         std::string georeftype = ReadElement("GeoRef", "Type", osRefname);
-        if (EQUAL(georeftype.c_str(), "GeoRefCorners"))
+        if (cpl::equals_ci(georeftype, "GeoRefCorners"))
         {
             // Center or top-left corner of the pixel approach?
             std::string IsCorner =
@@ -520,7 +520,7 @@ void ILWISDataset::CollectTransformCoef(std::string &osRefname)
             double PixelSizeX = deltaX / (double)nRasterXSize;
             double PixelSizeY = deltaY / (double)nRasterYSize;
 
-            if (EQUAL(IsCorner.c_str(), "Yes"))
+            if (cpl::equals_ci(IsCorner, "Yes"))
             {
                 m_gt.xorig = CPLAtof(sMinX.c_str());
                 m_gt.yorig = CPLAtof(sMaxY.c_str());
@@ -679,7 +679,7 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
 
     {
         const std::string &sExt = poOpenInfo->osExtension;
-        if (!EQUAL(sExt.c_str(), "mpr") && !EQUAL(sExt.c_str(), "mpl"))
+        if (!cpl::equals_ci(sExt, "mpr") && !cpl::equals_ci(sExt, "mpl"))
             return nullptr;
     }
 
@@ -703,7 +703,7 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
         std::string(CPLGetPathSafe(poOpenInfo->pszFilename));
 
     // Verify whether it is a map list or a map
-    if (EQUAL(ilwistype.c_str(), "MapList"))
+    if (cpl::equals_ci(ilwistype, "MapList"))
     {
         pszFileType = "MapList";
         std::string sMaps =
@@ -741,8 +741,8 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
     }
-    else if (EQUAL(ilwistype.c_str(), "BaseMap") &&
-             EQUAL(maptype.c_str(), "Map"))
+    else if (cpl::equals_ci(ilwistype, "BaseMap") &&
+             cpl::equals_ci(maptype, "Map"))
     {
         pszFileType = "Map";
         iBandCount = 1;
@@ -811,14 +811,14 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Translation from ILWIS coordinate system definition             */
     /* -------------------------------------------------------------------- */
-    if (!pszGeoRef.empty() && !EQUAL(pszGeoRef.c_str(), "none"))
+    if (!pszGeoRef.empty() && !cpl::equals_ci(pszGeoRef, "none"))
     {
 
         // Fetch coordinate system
         std::string csy = ReadElement("GeoRef", "CoordSystem", pszGeoRef);
         std::string pszProj;
 
-        if (!csy.empty() && !EQUAL(csy.c_str(), "unknown.csy"))
+        if (!csy.empty() && !cpl::equals_ci(csy, "unknown.csy"))
         {
 
             // Form the coordinate system file name
@@ -912,8 +912,8 @@ GDALDataset *ILWISDataset::Create(const char *pszFilename, int nXSize,
     std::string sStoreType = GDALType2ILWIS(eType);
     if (EQUAL(sStoreType.c_str(), ""))
         return nullptr;
-    else if (EQUAL(sStoreType.c_str(), "Real") ||
-             EQUAL(sStoreType.c_str(), "float"))
+    else if (cpl::equals_ci(sStoreType, "Real") ||
+             cpl::equals_ci(sStoreType, "float"))
         stepsize = 0;
 
     const std::string osBaseName = std::string(CPLGetBasenameSafe(pszFilename));
@@ -1140,8 +1140,8 @@ GDALDataset *ILWISDataset::CreateCopy(const char *pszFilename,
         double stepsize = 1;
         if (EQUAL(sStoreType.c_str(), ""))
             return nullptr;
-        else if (EQUAL(sStoreType.c_str(), "Real") ||
-                 EQUAL(sStoreType.c_str(), "float"))
+        else if (cpl::equals_ci(sStoreType, "Real") ||
+                 cpl::equals_ci(sStoreType, "float"))
             stepsize = 0;
 
         // Form the image file name, create the object definition file.
@@ -1222,32 +1222,32 @@ GDALDataset *ILWISDataset::CreateCopy(const char *pszFilename,
                     // band to ILWIS
                     for (int iCol = 0; iCol < nXSize; iCol++)
                     {
-                        if (EQUAL(sStoreType.c_str(), "Byte"))
+                        if (cpl::equals_ci(sStoreType, "Byte"))
                         {
                             if (static_cast<GByte *>(pData)[iCol] ==
                                 dNoDataValue)
                                 static_cast<GByte *>(pData)[iCol] = 0;
                         }
-                        else if (EQUAL(sStoreType.c_str(), "Int"))
+                        else if (cpl::equals_ci(sStoreType, "Int"))
                         {
                             if (static_cast<GInt16 *>(pData)[iCol] ==
                                 dNoDataValue)
                                 static_cast<GInt16 *>(pData)[iCol] = shUNDEF;
                         }
-                        else if (EQUAL(sStoreType.c_str(), "Long"))
+                        else if (cpl::equals_ci(sStoreType, "Long"))
                         {
                             if (static_cast<GInt32 *>(pData)[iCol] ==
                                 dNoDataValue)
                                 static_cast<GInt32 *>(pData)[iCol] = iUNDEF;
                         }
-                        else if (EQUAL(sStoreType.c_str(), "float"))
+                        else if (cpl::equals_ci(sStoreType, "float"))
                         {
                             if ((static_cast<float *>(pData)[iCol] ==
                                  dNoDataValue) ||
                                 (std::isnan(static_cast<float *>(pData)[iCol])))
                                 static_cast<float *>(pData)[iCol] = flUNDEF;
                         }
-                        else if (EQUAL(sStoreType.c_str(), "Real"))
+                        else if (cpl::equals_ci(sStoreType, "Real"))
                         {
                             if ((static_cast<double *>(pData)[iCol] ==
                                  dNoDataValue) ||
@@ -1304,7 +1304,7 @@ ILWISRasterBand::ILWISRasterBand(ILWISDataset *poDSIn, int nBandIn,
     nBand = nBandIn;
 
     std::string sBandName;
-    if (EQUAL(poDSIn->pszFileType.c_str(), "Map"))
+    if (cpl::equals_ci(poDSIn->pszFileType, "Map"))
     {
         sBandName = std::string(poDSIn->osFileName);
     }
@@ -1487,34 +1487,35 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
     // Check against all "system-domains"
     if (EQUAL(osBaseName.c_str(),
               "value")  // is it a system domain with Type=DomainValue?
-        || EQUAL(osBaseName.c_str(), "count") ||
-        EQUAL(osBaseName.c_str(), "distance") ||
-        EQUAL(osBaseName.c_str(), "min1to1") ||
-        EQUAL(osBaseName.c_str(), "nilto1") ||
-        EQUAL(osBaseName.c_str(), "noaa") ||
-        EQUAL(osBaseName.c_str(), "perc") || EQUAL(osBaseName.c_str(), "radar"))
+        || cpl::equals_ci(osBaseName, "count") ||
+        cpl::equals_ci(osBaseName, "distance") ||
+        cpl::equals_ci(osBaseName, "min1to1") ||
+        cpl::equals_ci(osBaseName, "nilto1") ||
+        cpl::equals_ci(osBaseName, "noaa") ||
+        cpl::equals_ci(osBaseName, "perc") ||
+        cpl::equals_ci(osBaseName, "radar"))
     {
         ReadValueDomainProperties(pszFileName);
     }
-    else if (EQUAL(osBaseName.c_str(), "bool") ||
-             EQUAL(osBaseName.c_str(), "byte") ||
-             EQUAL(osBaseName.c_str(), "bit") ||
-             EQUAL(osBaseName.c_str(), "image") ||
-             EQUAL(osBaseName.c_str(), "colorcmp") ||
-             EQUAL(osBaseName.c_str(), "flowdirection") ||
-             EQUAL(osBaseName.c_str(), "hortonratio") ||
-             EQUAL(osBaseName.c_str(), "yesno"))
+    else if (cpl::equals_ci(osBaseName, "bool") ||
+             cpl::equals_ci(osBaseName, "byte") ||
+             cpl::equals_ci(osBaseName, "bit") ||
+             cpl::equals_ci(osBaseName, "image") ||
+             cpl::equals_ci(osBaseName, "colorcmp") ||
+             cpl::equals_ci(osBaseName, "flowdirection") ||
+             cpl::equals_ci(osBaseName, "hortonratio") ||
+             cpl::equals_ci(osBaseName, "yesno"))
     {
         eDataType = GDT_UInt8;
-        if (EQUAL(osBaseName.c_str(), "image") ||
-            EQUAL(osBaseName.c_str(), "colorcmp"))
+        if (cpl::equals_ci(osBaseName, "image") ||
+            cpl::equals_ci(osBaseName, "colorcmp"))
             psInfo.stDomain = std::move(osBaseName);
     }
-    else if (EQUAL(osBaseName.c_str(), "color") ||
-             EQUAL(osBaseName.c_str(), "none") ||
-             EQUAL(osBaseName.c_str(), "coordbuf") ||
-             EQUAL(osBaseName.c_str(), "binary") ||
-             EQUAL(osBaseName.c_str(), "string"))
+    else if (cpl::equals_ci(osBaseName, "color") ||
+             cpl::equals_ci(osBaseName, "none") ||
+             cpl::equals_ci(osBaseName, "coordbuf") ||
+             cpl::equals_ci(osBaseName, "binary") ||
+             cpl::equals_ci(osBaseName, "string"))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Unsupported ILWIS domain type.");
         return CE_Failure;
@@ -1533,12 +1534,12 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
         {
             ReadValueDomainProperties(pszFileName);
         }
-        else if ((!EQUAL(domType.c_str(), "domainbit")) &&
-                 (!EQUAL(domType.c_str(), "domainstring")) &&
-                 (!EQUAL(domType.c_str(), "domaincolor")) &&
-                 (!EQUAL(domType.c_str(), "domainbinary")) &&
-                 (!EQUAL(domType.c_str(), "domaincoordBuf")) &&
-                 (!EQUAL(domType.c_str(), "domaincoord")))
+        else if ((!cpl::equals_ci(domType, "domainbit")) &&
+                 (!cpl::equals_ci(domType, "domainstring")) &&
+                 (!cpl::equals_ci(domType, "domaincolor")) &&
+                 (!cpl::equals_ci(domType, "domainbinary")) &&
+                 (!cpl::equals_ci(domType, "domaincoordBuf")) &&
+                 (!cpl::equals_ci(domType, "domaincoord")))
         {
             // Type is "DomainClass", "DomainBool" or "DomainIdentifier".
             // For now we set the GDAL storeType be the same as the ILWIS
@@ -1933,8 +1934,8 @@ double ILWISRasterBand::GetNoDataValue(int *pbSuccess)
         return shUNDEF;
     if (eDataType == GDT_Float32)
         return flUNDEF;
-    if (pbSuccess && (EQUAL(psInfo.stDomain.c_str(), "image") ||
-                      EQUAL(psInfo.stDomain.c_str(), "colorcmp")))
+    if (pbSuccess && (cpl::equals_ci(psInfo.stDomain, "image") ||
+                      cpl::equals_ci(psInfo.stDomain, "colorcmp")))
     {
         *pbSuccess = FALSE;
     }

@@ -684,7 +684,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
     }
 
     const bool bIsSTACGeoParquet =
-        EQUAL(psOptions->osProfile.c_str(), "STAC-GeoParquet");
+        cpl::equals_ci(psOptions->osProfile, "STAC-GeoParquet");
 
     auto poOutDrv = poTileIndexDS->GetDriver();
     if (osFormat.empty() && poOutDrv)
@@ -730,7 +730,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
         if (psOptions->osIndexLayerName.empty())
         {
             VSIStatBuf sStat;
-            if (EQUAL(osFormat.c_str(), "ESRI Shapefile") ||
+            if (cpl::equals_ci(osFormat, "ESRI Shapefile") ||
                 VSIStat(pszDest, &sStat) == 0)
             {
                 osLayerName = CPLGetBasenameSafe(pszDest);
@@ -2804,7 +2804,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
 
             for (const auto &oFetchMD : psOptions->aoFetchMD)
             {
-                if (EQUAL(oFetchMD.osRasterItemName.c_str(), "{PIXEL_SIZE}"))
+                if (cpl::equals_ci(oFetchMD.osRasterItemName, "{PIXEL_SIZE}"))
                 {
                     poFeature->SetField(oFetchMD.osFieldName.c_str(), dfRes);
                     continue;

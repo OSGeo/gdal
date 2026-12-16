@@ -3988,15 +3988,15 @@ void netCDFDataset::SetProjectionFromVar(
                     if (NCDFGetAttr(nGroupId, nVarDimXID, "units", osUnits) ==
                         CE_None)
                     {
-                        if (EQUAL(osUnits.c_str(), "microradian"))
+                        if (cpl::equals_ci(osUnits, "microradian"))
                         {
                             xMinMax[0] =
                                 xMinMax[0] * satelliteHeight * 0.000001;
                             xMinMax[1] =
                                 xMinMax[1] * satelliteHeight * 0.000001;
                         }
-                        else if (EQUAL(osUnits.c_str(), "rad") ||
-                                 EQUAL(osUnits.c_str(), "radian"))
+                        else if (cpl::equals_ci(osUnits, "rad") ||
+                                 cpl::equals_ci(osUnits, "radian"))
                         {
                             xMinMax[0] = xMinMax[0] * satelliteHeight;
                             xMinMax[1] = xMinMax[1] * satelliteHeight;
@@ -4005,15 +4005,15 @@ void netCDFDataset::SetProjectionFromVar(
                     if (NCDFGetAttr(nGroupId, nVarDimYID, "units", osUnits) ==
                         CE_None)
                     {
-                        if (EQUAL(osUnits.c_str(), "microradian"))
+                        if (cpl::equals_ci(osUnits, "microradian"))
                         {
                             yMinMax[0] =
                                 yMinMax[0] * satelliteHeight * 0.000001;
                             yMinMax[1] =
                                 yMinMax[1] * satelliteHeight * 0.000001;
                         }
-                        else if (EQUAL(osUnits.c_str(), "rad") ||
-                                 EQUAL(osUnits.c_str(), "radian"))
+                        else if (cpl::equals_ci(osUnits, "rad") ||
+                                 cpl::equals_ci(osUnits, "radian"))
                         {
                             yMinMax[0] = yMinMax[0] * satelliteHeight;
                             yMinMax[1] = yMinMax[1] * satelliteHeight;

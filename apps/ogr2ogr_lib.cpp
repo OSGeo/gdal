@@ -2622,8 +2622,8 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
     }
     else if (!bUpdate && strcmp(osDestFilename, poDS->GetDescription()) == 0 &&
              (psOptions->osFormat.empty() ||
-              (!EQUAL(psOptions->osFormat.c_str(), "MEM") &&
-               !EQUAL(psOptions->osFormat.c_str(), "Memory"))))
+              (!cpl::equals_ci(psOptions->osFormat, "MEM") &&
+               !cpl::equals_ci(psOptions->osFormat, "Memory"))))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Source and destination datasets must be different "
@@ -2836,7 +2836,7 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
         VSIStatBufL sStat;
         if (EQUAL(poDriver->GetDescription(), "ESRI Shapefile") &&
             !bSingleLayer && psOptions->osNewLayerName.empty() &&
-            EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "SHP") &&
+            cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "SHP") &&
             VSIStatL(osDestFilename, &sStat) != 0)
         {
             if (VSIMkdir(osDestFilename, 0755) != 0)
@@ -2920,7 +2920,7 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
         // creation option to avoid the GeoJSON driver to potentially reuse
         // the source feature collection name if the input is also GeoJSON.
         if (!psOptions->osNewLayerName.empty() &&
-            EQUAL(psOptions->osFormat.c_str(), "GeoJSON"))
+            cpl::equals_ci(psOptions->osFormat, "GeoJSON"))
         {
             psOptions->aosLCO.SetNameValue("@NAME",
                                            psOptions->osNewLayerName.c_str());
@@ -3227,9 +3227,9 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
                 psOptions->osNewLayerName.empty() &&
                 VSIStatL(osDestFilename, &sStat) == 0 &&
                 VSI_ISREG(sStat.st_mode) &&
-                (EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shp") ||
-                 EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shz") ||
-                 EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "dbf")))
+                (cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shp") ||
+                 cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shz") ||
+                 cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "dbf")))
             {
                 psOptions->osNewLayerName = CPLGetBasenameSafe(osDestFilename);
             }
@@ -3308,9 +3308,9 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
             (psOptions->aosLayers.size() == 1 || nSrcLayerCount == 1) &&
             psOptions->osNewLayerName.empty() &&
             VSIStatL(osDestFilename, &sStat) == 0 && VSI_ISREG(sStat.st_mode) &&
-            (EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shp") ||
-             EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shz") ||
-             EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "dbf")))
+            (cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shp") ||
+             cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shz") ||
+             cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "dbf")))
         {
             psOptions->osNewLayerName = CPLGetBasenameSafe(osDestFilename);
         }
@@ -3603,9 +3603,9 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
         if (EQUAL(poDriver->GetDescription(), "ESRI Shapefile") &&
             nLayerCount == 1 && psOptions->osNewLayerName.empty() &&
             VSIStatL(osDestFilename, &sStat) == 0 && VSI_ISREG(sStat.st_mode) &&
-            (EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shp") ||
-             EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "shz") ||
-             EQUAL(CPLGetExtensionSafe(osDestFilename).c_str(), "dbf")))
+            (cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shp") ||
+             cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "shz") ||
+             cpl::equals_ci(CPLGetExtensionSafe(osDestFilename), "dbf")))
         {
             psOptions->osNewLayerName = CPLGetBasenameSafe(osDestFilename);
         }
@@ -7774,7 +7774,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                     bIs3D = true;
                     osGeomName.pop_back();
                 }
-                if (EQUAL(osGeomName.c_str(), "NONE"))
+                if (cpl::equals_ci(osGeomName, "NONE"))
                 {
                     if (psOptions->eGType != GEOMTYPE_UNCHANGED)
                     {
@@ -7783,7 +7783,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                     }
                     psOptions->eGType = wkbNone;
                 }
-                else if (EQUAL(osGeomName.c_str(), "GEOMETRY"))
+                else if (cpl::equals_ci(osGeomName, "GEOMETRY"))
                 {
                     if (psOptions->eGType != GEOMTYPE_UNCHANGED)
                     {
@@ -7792,7 +7792,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                     }
                     psOptions->eGType = wkbUnknown;
                 }
-                else if (EQUAL(osGeomName.c_str(), "PROMOTE_TO_MULTI"))
+                else if (cpl::equals_ci(osGeomName, "PROMOTE_TO_MULTI"))
                 {
                     if (psOptions->eGeomTypeConversion == GTC_CONVERT_TO_LINEAR)
                         psOptions->eGeomTypeConversion =
@@ -7805,7 +7805,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                             "Unsupported combination of -nlt arguments.");
                     }
                 }
-                else if (EQUAL(osGeomName.c_str(), "CONVERT_TO_LINEAR"))
+                else if (cpl::equals_ci(osGeomName, "CONVERT_TO_LINEAR"))
                 {
                     if (psOptions->eGeomTypeConversion == GTC_PROMOTE_TO_MULTI)
                         psOptions->eGeomTypeConversion =
@@ -7818,7 +7818,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                             "Unsupported combination of -nlt arguments.");
                     }
                 }
-                else if (EQUAL(osGeomName.c_str(), "CONVERT_TO_CURVE"))
+                else if (cpl::equals_ci(osGeomName, "CONVERT_TO_CURVE"))
                 {
                     if (psOptions->eGeomTypeConversion == GTC_DEFAULT)
                         psOptions->eGeomTypeConversion = GTC_CONVERT_TO_CURVE;
@@ -7863,8 +7863,8 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                 [psOptions](const std::string &osOutputSRSDef)
                 {
                     psOptions->osOutputSRSDef = osOutputSRSDef;
-                    if (EQUAL(psOptions->osOutputSRSDef.c_str(), "NULL") ||
-                        EQUAL(psOptions->osOutputSRSDef.c_str(), "NONE"))
+                    if (cpl::equals_ci(psOptions->osOutputSRSDef, "NULL") ||
+                        cpl::equals_ci(psOptions->osOutputSRSDef, "NONE"))
                     {
                         psOptions->osOutputSRSDef.clear();
                         psOptions->bNullifyOutputSRS = true;
@@ -8082,17 +8082,17 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
         .action(
             [psOptions](const std::string &osDim)
             {
-                if (EQUAL(osDim.c_str(), "layer_dim"))
+                if (cpl::equals_ci(osDim, "layer_dim"))
                     psOptions->nCoordDim = COORD_DIM_LAYER_DIM;
-                else if (EQUAL(osDim.c_str(), "XY") ||
-                         EQUAL(osDim.c_str(), "2"))
+                else if (cpl::equals_ci(osDim, "XY") ||
+                         cpl::equals_ci(osDim, "2"))
                     psOptions->nCoordDim = 2;
-                else if (EQUAL(osDim.c_str(), "XYZ") ||
-                         EQUAL(osDim.c_str(), "3"))
+                else if (cpl::equals_ci(osDim, "XYZ") ||
+                         cpl::equals_ci(osDim, "3"))
                     psOptions->nCoordDim = 3;
-                else if (EQUAL(osDim.c_str(), "XYM"))
+                else if (cpl::equals_ci(osDim, "XYM"))
                     psOptions->nCoordDim = COORD_DIM_XYM;
-                else if (EQUAL(osDim.c_str(), "XYZM"))
+                else if (cpl::equals_ci(osDim, "XYZM"))
                     psOptions->nCoordDim = 4;
                 else
                 {
@@ -8417,7 +8417,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                modify nGroupTransactions = 1  #2409 */
                                 if (!psOptions->bSkipFailures)
                                 {
-                                    if (EQUAL(s.c_str(), "unlimited"))
+                                    if (cpl::equals_ci(s, "unlimited"))
                                         psOptions->nGroupTransactions = -1;
                                     else
                                         psOptions->nGroupTransactions =
@@ -8747,7 +8747,7 @@ GDALVectorTranslateOptions *GDALVectorTranslateOptionsNew(
                     return nullptr;
                 }
             }
-            else if (EQUAL(osVal.c_str(), "spat_extent"))
+            else if (cpl::equals_ci(osVal, "spat_extent"))
             {
                 // Nothing to do
             }

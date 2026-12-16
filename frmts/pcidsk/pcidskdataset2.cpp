@@ -1867,10 +1867,10 @@ GDALDataset *PCIDSK2Dataset::LLOpen(const char *pszFilename,
         /*      this is tiled or what the on disk interleaving is. */
         /* --------------------------------------------------------------------
          */
-        if (EQUAL(poFile->GetInterleaving().c_str(), "PIXEL"))
+        if (cpl::equals_ci(poFile->GetInterleaving(), "PIXEL"))
             poDS->SetMetadataItem(GDAL_MDD_IMAGE_STRUCTURE, "PIXEL",
                                   GDAL_MDD_IMAGE_STRUCTURE);
-        else if (EQUAL(poFile->GetInterleaving().c_str(), "BAND"))
+        else if (cpl::equals_ci(poFile->GetInterleaving(), "BAND"))
             poDS->SetMetadataItem(GDAL_MDD_IMAGE_STRUCTURE, "BAND",
                                   GDAL_MDD_IMAGE_STRUCTURE);
 

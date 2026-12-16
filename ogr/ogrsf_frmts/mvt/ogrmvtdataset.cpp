@@ -2075,7 +2075,7 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
                             CPLGetExtensionSafe(aosSubDirContent[i]));
                         if (EQUAL(osExtension.c_str(),
                                   osTileExtension.c_str()) ||
-                            EQUAL(osExtension.c_str(), "mvt"))
+                            cpl::equals_ci(osExtension, "mvt"))
                         {
                             return TRUE;
                         }
@@ -6142,7 +6142,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
 
     const char *pszFormat = CSLFetchNameValue(papszOptions, "FORMAT");
     const bool bMBTILESExt =
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "mbtiles");
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "mbtiles");
     if (pszFormat == nullptr && bMBTILESExt)
     {
         pszFormat = "MBTILES";

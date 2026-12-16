@@ -173,7 +173,7 @@ bool OGRShapeDataSource::OpenZip(GDALOpenInfo *poOpenInfo,
 
     m_bIsZip = true;
     m_bSingleLayerZip =
-        EQUAL(CPLGetExtensionSafe(pszOriFilename).c_str(), "shz");
+        cpl::equals_ci(CPLGetExtensionSafe(pszOriFilename), "shz");
 
     if (!m_bSingleLayerZip)
     {
@@ -207,7 +207,7 @@ bool OGRShapeDataSource::CreateZip(const char *pszOriFilename)
     eAccess = GA_Update;
     m_bIsZip = true;
     m_bSingleLayerZip =
-        EQUAL(CPLGetExtensionSafe(pszOriFilename).c_str(), "shz");
+        cpl::equals_ci(CPLGetExtensionSafe(pszOriFilename), "shz");
     return true;
 }
 
@@ -399,9 +399,9 @@ bool OGRShapeDataSource::OpenFile(const char *pszNewName, bool bUpdate)
 {
     const std::string osExtension = CPLGetExtensionSafe(pszNewName);
 
-    if (!EQUAL(osExtension.c_str(), "shp") &&
-        !EQUAL(osExtension.c_str(), "shx") &&
-        !EQUAL(osExtension.c_str(), "dbf"))
+    if (!cpl::equals_ci(osExtension, "shp") &&
+        !cpl::equals_ci(osExtension, "shx") &&
+        !cpl::equals_ci(osExtension, "dbf"))
         return false;
 
     /* -------------------------------------------------------------------- */
@@ -423,7 +423,7 @@ bool OGRShapeDataSource::OpenFile(const char *pszNewName, bool bUpdate)
     CPLPopErrorHandler();
 
     const bool bTryOpenDBF =
-        EQUAL(CPLGetExtensionSafe(pszNewName).c_str(), "dbf");
+        cpl::equals_ci(CPLGetExtensionSafe(pszNewName), "dbf");
     const bool bRestoreSHX =
         CPLTestBool(CPLGetConfigOption("SHAPE_RESTORE_SHX", "FALSE"));
     if (bRestoreSHX && bTryOpenDBF && CPLGetLastErrorMsg()[0] != '\0')
@@ -1648,9 +1648,9 @@ bool OGRShapeDataSource::RecompressIfNeeded(
                       return false;
                   if (iA != INT_MAX)
                   {
-                      if (EQUAL(CPLGetExtensionSafe(a).c_str(), "shp"))
+                      if (cpl::equals_ci(CPLGetExtensionSafe(a), "shp"))
                           return true;
-                      if (EQUAL(CPLGetExtensionSafe(b).c_str(), "shp"))
+                      if (cpl::equals_ci(CPLGetExtensionSafe(b), "shp"))
                           return false;
                   }
                   return a < b;

@@ -2998,10 +2998,10 @@ bool HFACreateSpillStack(HFAInfo_t *psInfo, int nXSize, int nYSize, int nLayers,
     if (psInfo->pszIGEFilename == nullptr)
     {
         const auto osExt = CPLGetExtensionSafe(psInfo->pszFilename);
-        if (EQUAL(osExt.c_str(), "rrd"))
+        if (cpl::equals_ci(osExt, "rrd"))
             psInfo->pszIGEFilename = CPLStrdup(
                 CPLResetExtensionSafe(psInfo->pszFilename, "rde").c_str());
-        else if (EQUAL(osExt.c_str(), "aux"))
+        else if (cpl::equals_ci(osExt, "aux"))
             psInfo->pszIGEFilename = CPLStrdup(
                 CPLResetExtensionSafe(psInfo->pszFilename, "axe").c_str());
         else

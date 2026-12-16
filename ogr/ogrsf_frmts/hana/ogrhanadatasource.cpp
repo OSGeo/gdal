@@ -1329,7 +1329,7 @@ void OGRHanaDataSource::CreateSpatialReferenceSystem(
 {
     CPLString refName((srs.IsProjected()) ? srs.GetAttrValue("PROJCS")
                                           : srs.GetAttrValue("GEOGCS"));
-    if (refName.empty() || EQUAL(refName.c_str(), "UNKNOWN"))
+    if (refName.empty() || cpl::equals_ci(refName, "UNKNOWN"))
         refName = "OGR_PROJECTION_" + std::to_string(srid);
 
     OGRErr err = OGRERR_NONE;

@@ -374,7 +374,7 @@ static GDALDataset *OGRGeoPackageDriverCreate(const char *pszFilename,
         {
             const std::string osExt = CPLGetExtensionSafe(pszFilename);
             const bool bIsRecognizedExtension =
-                EQUAL(osExt.c_str(), "GPKG") || EQUAL(osExt.c_str(), "GPKX");
+                cpl::equals_ci(osExt, "GPKG") || cpl::equals_ci(osExt, "GPKX");
             if (!bIsRecognizedExtension)
             {
                 CPLError(

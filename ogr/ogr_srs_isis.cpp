@@ -118,8 +118,9 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
             ++pszIter;
 
         // Group/Object terminators carry no value.
-        if (EQUAL(osKey.c_str(), "End") || EQUAL(osKey.c_str(), "End_Group") ||
-            EQUAL(osKey.c_str(), "End_Object"))
+        if (cpl::equals_ci(osKey, "End") ||
+            cpl::equals_ci(osKey, "End_Group") ||
+            cpl::equals_ci(osKey, "End_Object"))
             continue;
 
         if (*pszIter != '=')
@@ -159,7 +160,7 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
         }
 
         // The "Group = Mapping" / "Object = ..." preamble is not a real key.
-        if (EQUAL(osKey.c_str(), "Group") || EQUAL(osKey.c_str(), "Object"))
+        if (cpl::equals_ci(osKey, "Group") || cpl::equals_ci(osKey, "Object"))
             continue;
 
         if (!osKey.empty())

@@ -2001,7 +2001,7 @@ GDALAbstractPipelineAlgorithm::RunStepDealWithGDALGJson()
                 outputFormatArg->IsExplicitlySet())
             {
                 const auto &val = outputFormatArg->Get<std::string>();
-                isVRTOutput = EQUAL(val.c_str(), "vrt");
+                isVRTOutput = cpl::equals_ci(val, "vrt");
             }
             else
             {
@@ -2045,7 +2045,7 @@ GDALAbstractPipelineAlgorithm::RunStepDealWithGDALGJson()
         {
             if (step->GetName() == GDALRasterWriteAlgorithm::NAME)
             {
-                if (!EQUAL(step->m_format.c_str(), "stream"))
+                if (!cpl::equals_ci(step->m_format, "stream"))
                 {
                     ReportError(CE_Failure, CPLE_AppDefined,
                                 "in streamed execution, --format "

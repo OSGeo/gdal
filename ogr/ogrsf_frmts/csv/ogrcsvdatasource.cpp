@@ -637,7 +637,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
     {
         char **papszFiles = VSIReadDir(osFilename);
         if (CSLCount(papszFiles) != 1 ||
-            !EQUAL(CPLGetExtensionSafe(papszFiles[0]).c_str(), "CSV"))
+            !cpl::equals_ci(CPLGetExtensionSafe(papszFiles[0]), "CSV"))
         {
             CSLDestroy(papszFiles);
             return FALSE;
@@ -661,7 +661,8 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
             continue;
 
         const std::string osThisExt = CPLGetExtensionSafe(aosFilenames[i]);
-        if (EQUAL(osThisExt.c_str(), "csvt") || EQUAL(osThisExt.c_str(), "prj"))
+        if (cpl::equals_ci(osThisExt, "csvt") ||
+            cpl::equals_ci(osThisExt, "prj"))
             continue;
 
         const CPLString oSubFilename =
@@ -673,7 +674,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
             continue;
         }
 
-        if (EQUAL(osThisExt.c_str(), "csv"))
+        if (cpl::equals_ci(osThisExt, "csv"))
         {
             if (!OpenTable(oSubFilename, papszOpenOptionsIn))
             {
@@ -685,7 +686,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
         // GNIS specific.
         else if (strlen(aosFilenames[i]) > 2 &&
                  STARTS_WITH_CI(aosFilenames[i] + 2, "_Features_") &&
-                 EQUAL(osThisExt.c_str(), "txt"))
+                 cpl::equals_ci(osThisExt, "txt"))
         {
             bool bRet =
                 OpenTable(oSubFilename, papszOpenOptionsIn, nullptr, "PRIM");
@@ -701,7 +702,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
         // GNIS specific.
         else if (strlen(aosFilenames[i]) > 2 &&
                  STARTS_WITH_CI(aosFilenames[i] + 2, "_FedCodes_") &&
-                 EQUAL(osThisExt.c_str(), "txt"))
+                 cpl::equals_ci(osThisExt, "txt"))
         {
             if (!OpenTable(oSubFilename, papszOpenOptionsIn, nullptr,
                            "PRIMARY"))

@@ -6688,7 +6688,7 @@ void GTiffDataset::LoadMetadata()
         return;
     m_bIMDRPCMetadataLoaded = true;
 
-    if (EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "ovr"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "ovr"))
     {
         // Do not attempt to retrieve metadata files on .tif.ovr files.
         // For example the Pleiades metadata reader might wrongly associate a

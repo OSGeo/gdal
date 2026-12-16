@@ -1951,7 +1951,7 @@ void GDALDriverManager::AutoLoadPythonDrivers()
         {
             if ((STARTS_WITH_CI(papszFiles[i], "gdal_") ||
                  STARTS_WITH_CI(papszFiles[i], "ogr_")) &&
-                EQUAL(CPLGetExtensionSafe(papszFiles[i]).c_str(), "py"))
+                cpl::equals_ci(CPLGetExtensionSafe(papszFiles[i]), "py"))
             {
                 aosPythonFiles.push_back(CPLFormFilenameSafe(
                     osABISpecificDir.c_str(), papszFiles[i], nullptr));

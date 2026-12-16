@@ -1029,14 +1029,14 @@ bool OGCAPIDataset::InitFromURL(GDALOpenInfo *poOpenInfo)
         // CPLDebug("OGCAPI", "%s: %s", osTitle.c_str(),
         // osLayerDataType.c_str());
         if (!osLayerDataType.empty() &&
-            (EQUAL(osLayerDataType.c_str(), "Raster") ||
-             EQUAL(osLayerDataType.c_str(), "Coverage")) &&
+            (cpl::equals_ci(osLayerDataType, "Raster") ||
+             cpl::equals_ci(osLayerDataType, "Coverage")) &&
             (poOpenInfo->nOpenFlags & GDAL_OF_RASTER) == 0)
         {
             continue;
         }
         if (!osLayerDataType.empty() &&
-            EQUAL(osLayerDataType.c_str(), "Vector") &&
+            cpl::equals_ci(osLayerDataType, "Vector") &&
             (poOpenInfo->nOpenFlags & GDAL_OF_VECTOR) == 0)
         {
             continue;

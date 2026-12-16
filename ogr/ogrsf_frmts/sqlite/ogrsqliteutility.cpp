@@ -462,7 +462,7 @@ std::set<std::string> SQLGetUniqueFieldUCConstraints(
                         GetNextToken(tableDefinition, pos, true);
                     if (osToken.empty() || osToken == ",")
                         break;
-                    if (EQUAL(osToken.c_str(), "UNIQUE"))
+                    if (cpl::equals_ci(osToken, "UNIQUE"))
                     {
                         uniqueFieldsUC.insert(CPLString(osColName).toupper());
                     }
@@ -494,7 +494,7 @@ std::set<std::string> SQLGetUniqueFieldUCConstraints(
                         break;
                     }
 
-                    if (EQUAL(osConstraintType.c_str(), "UNIQUE"))
+                    if (cpl::equals_ci(osConstraintType, "UNIQUE"))
                     {
                         std::string osToken =
                             GetNextToken(tableDefinition, pos, true);

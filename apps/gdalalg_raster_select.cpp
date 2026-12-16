@@ -226,7 +226,7 @@ GDALRasterSelectAlgorithm::GDALRasterSelectAlgorithm(bool standaloneStep)
             {
                 const auto &v = arg.Get<std::string>();
                 if (!STARTS_WITH(v.c_str(), "mask") &&
-                    !EQUAL(v.c_str(), "none") &&
+                    !cpl::equals_ci(v, "none") &&
                     !(CPLGetValueType(v.c_str()) == CPL_VALUE_INTEGER &&
                       atoi(v.c_str()) >= 1))
                 {

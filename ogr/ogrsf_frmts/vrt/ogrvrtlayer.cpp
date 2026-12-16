@@ -595,7 +595,7 @@ bool OGRVRTLayer::FullInitialize()
     // Try to access the datasource.
 try_again:
     CPLErrorReset();
-    if (EQUAL(osSrcDSName.c_str(), "@dummy@"))
+    if (cpl::equals_ci(osSrcDSName, "@dummy@"))
     {
         poSrcDS.reset(
             MEMDataset::Create("@dummy@", 0, 0, 0, GDT_Unknown, nullptr));

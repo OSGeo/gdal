@@ -264,7 +264,7 @@ GeoRasterDataset::OpenDataset(const char *pszFilenameIn, GDALAccess eAccessIn,
     //  Open for JPEG 2000 compression for reading
     //  -------------------------------------------------------------------
 
-    if (EQUAL(poGRW->sCompressionType.c_str(), "JP2-F") &&
+    if (cpl::equals_ci(poGRW->sCompressionType, "JP2-F") &&
         poGRD->eAccess == GA_ReadOnly)
     {
         poGRD->JP2_Open(eAccessIn);
@@ -324,17 +324,17 @@ GeoRasterDataset::OpenDataset(const char *pszFilenameIn, GDALAccess eAccessIn,
     }
     else
     {
-        if (EQUAL(poGRW->sInterleaving.c_str(), "BSQ"))
+        if (cpl::equals_ci(poGRW->sInterleaving, "BSQ"))
         {
             poGRD->SetMetadataItem(GDALMD_INTERLEAVE, "BSQ",
                                    GDAL_MDD_IMAGE_STRUCTURE);
         }
-        else if (EQUAL(poGRW->sInterleaving.c_str(), "BIP"))
+        else if (cpl::equals_ci(poGRW->sInterleaving, "BIP"))
         {
             poGRD->SetMetadataItem(GDALMD_INTERLEAVE, "PIB",
                                    GDAL_MDD_IMAGE_STRUCTURE);
         }
-        else if (EQUAL(poGRW->sInterleaving.c_str(), "BIL"))
+        else if (cpl::equals_ci(poGRW->sInterleaving, "BIL"))
         {
             poGRD->SetMetadataItem(GDALMD_INTERLEAVE, "BIL",
                                    GDAL_MDD_IMAGE_STRUCTURE);
@@ -356,17 +356,17 @@ GeoRasterDataset::OpenDataset(const char *pszFilenameIn, GDALAccess eAccessIn,
                                GDAL_MDD_IMAGE_STRUCTURE);
     }
 
-    if (EQUAL(poGRW->sCellDepth.c_str(), "1BIT"))
+    if (cpl::equals_ci(poGRW->sCellDepth, "1BIT"))
     {
         poGRD->SetMetadataItem(GDALMD_NBITS, "1", GDAL_MDD_IMAGE_STRUCTURE);
     }
 
-    if (EQUAL(poGRW->sCellDepth.c_str(), "2BIT"))
+    if (cpl::equals_ci(poGRW->sCellDepth, "2BIT"))
     {
         poGRD->SetMetadataItem(GDALMD_NBITS, "2", GDAL_MDD_IMAGE_STRUCTURE);
     }
 
-    if (EQUAL(poGRW->sCellDepth.c_str(), "4BIT"))
+    if (cpl::equals_ci(poGRW->sCellDepth, "4BIT"))
     {
         poGRD->SetMetadataItem(GDALMD_NBITS, "4", GDAL_MDD_IMAGE_STRUCTURE);
     }
@@ -830,7 +830,7 @@ char **GeoRasterDataset::GetFileList()
 {
     char **papszFileList = nullptr;
 
-    if (EQUAL(poGeoRaster->sCompressionType.c_str(), "JP2-F"))
+    if (cpl::equals_ci(poGeoRaster->sCompressionType, "JP2-F"))
     {
         CPLString osDSName;
 
@@ -1077,7 +1077,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
     }
     else
     {
-        if (EQUAL(poGRW->sCompressionType.c_str(), "NONE") == false)
+        if (cpl::equals_ci(poGRW->sCompressionType, "NONE") == false)
         {
             poGRW->sInterleaving = "BIP";
         }
@@ -1105,7 +1105,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
 
     if (STARTS_WITH_CI(poGRW->sCompressionType.c_str(), "JPEG"))
     {
-        if (!EQUAL(poGRW->sInterleaving.c_str(), "BIP"))
+        if (!cpl::equals_ci(poGRW->sInterleaving, "BIP"))
         {
             CPLError(CE_Warning, CPLE_IllegalArg,
                      "compress=JPEG assumes interleave=BIP");
@@ -1165,7 +1165,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
      * TODO: Remove that options on next release.
      */
 
-    if (EQUAL(poGRW->sCompressionType.c_str(), "JPEG-B"))
+    if (cpl::equals_ci(poGRW->sCompressionType, "JPEG-B"))
     {
         CPLError(CE_Failure, CPLE_IllegalArg,
                  "Option (COMPRESS=%s) is deprecated and cannot be used.",
@@ -1174,7 +1174,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
         return nullptr;
     }
 
-    if (EQUAL(poGRW->sCompressionType.c_str(), "JPEG-F"))
+    if (cpl::equals_ci(poGRW->sCompressionType, "JPEG-F"))
     {
         /* JPEG-F can only compress byte data type
          */
@@ -1221,7 +1221,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
         }
     }
 
-    if (EQUAL(poGRW->sCompressionType.c_str(), "DEFLATE"))
+    if (cpl::equals_ci(poGRW->sCompressionType, "DEFLATE"))
     {
         if ((static_cast<uint64_t>(poGRW->nColumnBlockSize) *
              poGRW->nRowBlockSize * poGRW->nBandBlockSize *
@@ -1238,7 +1238,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
 
     // When the compression is JP2-F it should be just one block
 
-    if (EQUAL(poGRW->sCompressionType.c_str(), "JP2-F"))
+    if (cpl::equals_ci(poGRW->sCompressionType, "JP2-F"))
     {
         poGRW->nRowBlockSize = poGRW->nRasterRows;
         poGRW->nColumnBlockSize = poGRW->nRasterColumns;
@@ -1719,7 +1719,7 @@ GDALDataset *GeoRasterDataset::CreateCopy(const char *pszFilename,
     const int nPixelSize = GDALGetDataTypeSizeBytes(
         poSrcDS->GetRasterBand(1)->GetRasterDataType());
 
-    if (EQUAL(poDstDS->poGeoRaster->sCompressionType.c_str(), "JPEG-F") &&
+    if (cpl::equals_ci(poDstDS->poGeoRaster->sCompressionType, "JPEG-F") &&
         nBlockXSize == nXSize && nBlockYSize == nYSize)
     {
         // --------------------------------------------------------------------
@@ -1739,7 +1739,7 @@ GDALDataset *GeoRasterDataset::CreateCopy(const char *pszFilename,
             }
         }
     }
-    else if (EQUAL(poDstDS->poGeoRaster->sCompressionType.c_str(), "JP2-F"))
+    else if (cpl::equals_ci(poDstDS->poGeoRaster->sCompressionType, "JP2-F"))
     {
         // --------------------------------------------------------------------
         // Load JP2K avoiding decompression/compression - direct copy
@@ -1924,7 +1924,7 @@ CPLErr GeoRasterDataset::IRasterIO(
     GSpacing nLineSpace, GSpacing nBandSpace, GDALRasterIOExtraArg *psExtraArg)
 
 {
-    if (EQUAL(poGeoRaster->sCompressionType.c_str(), "JP2-F"))
+    if (cpl::equals_ci(poGeoRaster->sCompressionType, "JP2-F"))
     {
         if (poJP2Dataset)
         {
@@ -2828,7 +2828,7 @@ CPLErr GeoRasterDataset::IBuildOverviews(
     (void)panBandList;
     (void)nListBands;
 
-    if (EQUAL(poGeoRaster->sCompressionType.c_str(), "JP2-F"))
+    if (cpl::equals_ci(poGeoRaster->sCompressionType, "JP2-F"))
     {
         return CE_None;  // Ignore it, JP2 automatically has overviews
     }

@@ -1111,7 +1111,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     }
     else
     {
-        if (!EQUAL(psOptions->osFormat.c_str(), "VRT"))
+        if (!cpl::equals_ci(psOptions->osFormat, "VRT"))
         {
             // Prevent GDALDriver::CreateCopy() from doing that again.
             psOptions->aosCreateOptions.SetNameValue(
@@ -1247,7 +1247,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
         /* --------------------------------------------------------------------
          */
 
-        if (psOptions->bStats && EQUAL(psOptions->osFormat.c_str(), "COG"))
+        if (psOptions->bStats && cpl::equals_ci(psOptions->osFormat, "COG"))
         {
             psOptions->aosCreateOptions.SetNameValue("STATISTICS", "YES");
         }
@@ -1794,7 +1794,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     }
 
     // PDS4 -> PDS4 special case
-    if (EQUAL(psOptions->osFormat.c_str(), "PDS4"))
+    if (cpl::equals_ci(psOptions->osFormat, "PDS4"))
     {
         CSLConstList papszMD_PDS4 = poSrcDS->GetMetadata("xml:PDS4");
         if (papszMD_PDS4 != nullptr)
@@ -1802,7 +1802,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     }
 
     // VICAR -> VICAR special case
-    if (EQUAL(psOptions->osFormat.c_str(), "VICAR"))
+    if (cpl::equals_ci(psOptions->osFormat, "VICAR"))
     {
         CSLConstList papszMD_VICAR = poSrcDS->GetMetadata("json:VICAR");
         if (papszMD_VICAR != nullptr)
@@ -2454,7 +2454,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
                          !psOptions->bNoRAT, psOptions.get());
             if (psOptions->asScaleParams.empty() &&
                 psOptions->adfExponent.empty() &&
-                EQUAL(psOptions->osFormat.c_str(), "GRIB"))
+                cpl::equals_ci(psOptions->osFormat, "GRIB"))
             {
                 CSLConstList papszMD_GRIB = poSrcBand->GetMetadata("GRIB");
                 if (papszMD_GRIB != nullptr)
@@ -2593,7 +2593,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     /* -------------------------------------------------------------------- */
     /*      Compute stats if required.                                      */
     /* -------------------------------------------------------------------- */
-    if (psOptions->bStats && EQUAL(psOptions->osFormat.c_str(), "COG"))
+    if (psOptions->bStats && cpl::equals_ci(psOptions->osFormat, "COG"))
     {
         psOptions->aosCreateOptions.SetNameValue("STATISTICS", "YES");
     }
@@ -2611,7 +2611,7 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     /* -------------------------------------------------------------------- */
     /*      Write to the output file using CopyCreate().                    */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(psOptions->osFormat.c_str(), "VRT") &&
+    if (cpl::equals_ci(psOptions->osFormat, "VRT") &&
         (psOptions->aosCreateOptions.empty() ||
          (psOptions->aosCreateOptions.size() == 1 &&
           psOptions->aosCreateOptions.FetchNameValue("BLOCKXSIZE")) ||
@@ -2920,11 +2920,11 @@ GDALTranslateOptionsGetParser(GDALTranslateOptions *psOptions,
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "gray"))
+                if (cpl::equals_ci(s, "gray"))
                     psOptions->nRGBExpand = 1;
-                else if (EQUAL(s.c_str(), "rgb"))
+                else if (cpl::equals_ci(s, "rgb"))
                     psOptions->nRGBExpand = 3;
-                else if (EQUAL(s.c_str(), "rgba"))
+                else if (cpl::equals_ci(s, "rgba"))
                     psOptions->nRGBExpand = 4;
                 else
                 {

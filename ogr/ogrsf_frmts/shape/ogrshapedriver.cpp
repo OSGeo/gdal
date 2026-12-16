@@ -49,13 +49,13 @@ static int OGRShapeDriverIdentify(GDALOpenInfo *poOpenInfo)
         return FALSE;
     }
     const std::string &osExt = poOpenInfo->osExtension;
-    if (EQUAL(osExt.c_str(), "SHP") || EQUAL(osExt.c_str(), "SHX"))
+    if (cpl::equals_ci(osExt, "SHP") || cpl::equals_ci(osExt, "SHX"))
     {
         return poOpenInfo->nHeaderBytes >= 4 &&
                (memcmp(poOpenInfo->pabyHeader, "\x00\x00\x27\x0A", 4) == 0 ||
                 memcmp(poOpenInfo->pabyHeader, "\x00\x00\x27\x0D", 4) == 0);
     }
-    if (EQUAL(osExt.c_str(), "DBF"))
+    if (cpl::equals_ci(osExt, "DBF"))
     {
         if (poOpenInfo->nHeaderBytes < 32)
             return FALSE;
@@ -75,8 +75,8 @@ static int OGRShapeDriverIdentify(GDALOpenInfo *poOpenInfo)
             return FALSE;
         return TRUE;
     }
-    if (EQUAL(osExt.c_str(), "shz") ||
-        (EQUAL(osExt.c_str(), "zip") &&
+    if (cpl::equals_ci(osExt, "shz") ||
+        (cpl::equals_ci(osExt, "zip") &&
          (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
           CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP"))))
     {

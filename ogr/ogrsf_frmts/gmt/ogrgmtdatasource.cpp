@@ -122,7 +122,7 @@ OGRGmtDataSource::ICreateLayer(const char *pszLayerName,
 
     if (STARTS_WITH(osFilename, "/vsistdout"))
         pszFlags = "wb";
-    else if (!EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "gmt"))
+    else if (!cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "gmt"))
         osFilename = CPLFormFilenameSafe(osPath, pszLayerName, "gmt");
 
     /* -------------------------------------------------------------------- */

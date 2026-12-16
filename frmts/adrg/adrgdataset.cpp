@@ -1108,7 +1108,7 @@ GDALDataset *ADRGDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
 
         CPLString osFileName(poOpenInfo->pszFilename);
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "THF"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "THF"))
         {
             char **papszFileNames = GetGENListFromTHF(osFileName.c_str());
             if (papszFileNames == nullptr)
@@ -1140,7 +1140,7 @@ GDALDataset *ADRGDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "GEN"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "GEN"))
         {
             osGENFileName = osFileName;
 

@@ -1436,7 +1436,7 @@ int OGRLIBKMLDataSource::OpenDir(const char *pszFilename, int bUpdateIn)
     for (int iFile = 0; iFile < nFiles; iFile++)
     {
         /***** make sure its a .kml file *****/
-        if (!EQUAL(CPLGetExtensionSafe(papszDirList[iFile]).c_str(), "kml"))
+        if (!cpl::equals_ci(CPLGetExtensionSafe(papszDirList[iFile]), "kml"))
             continue;
 
         /***** read the file *****/
@@ -1553,7 +1553,7 @@ static bool CheckIsKMZ(const char *pszFilename)
     bool bFoundKML = false;
     while (papszIter && *papszIter)
     {
-        if (EQUAL(CPLGetExtensionSafe(*papszIter).c_str(), "kml"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(*papszIter), "kml"))
         {
             bFoundKML = true;
             break;
@@ -1588,13 +1588,13 @@ int OGRLIBKMLDataSource::Open(const char *pszFilename, bool bUpdateIn)
     }
 
     /***** kml *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kml"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kml"))
     {
         return OpenKml(pszFilename, bUpdate);
     }
 
     /***** kmz *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kmz"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kmz"))
     {
         return OpenKmz(pszFilename, bUpdate);
     }
@@ -2010,11 +2010,11 @@ int OGRLIBKMLDataSource::Create(const char *pszFilename,
     /***** kml *****/
     if (strcmp(pszFilename, "/vsistdout/") == 0 ||
         STARTS_WITH(pszFilename, "/vsigzip/") ||
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kml"))
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kml"))
         return CreateKml(pszFilename, papszOptions);
 
     /***** kmz *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kmz"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kmz"))
         return CreateKmz(pszFilename, papszOptions);
 
     /***** dir *****/

@@ -254,8 +254,8 @@ bool GDALRasterPixelInfoAlgorithm::RunStep(GDALPipelineStepRunContext &)
         {
             m_format = "GeoJSON";
         }
-        else if (!EQUAL(m_format.c_str(), "CSV") &&
-                 !EQUAL(m_format.c_str(), "GeoJSON"))
+        else if (!cpl::equals_ci(m_format, "CSV") &&
+                 !cpl::equals_ci(m_format, "GeoJSON"))
         {
             ReportError(CE_Failure, CPLE_AppDefined,
                         "Only CSV or GeoJSON output format is allowed when "
@@ -267,14 +267,14 @@ bool GDALRasterPixelInfoAlgorithm::RunStep(GDALPipelineStepRunContext &)
     {
         const std::string osExt =
             CPLGetExtensionSafe(m_outputDataset.GetName().c_str());
-        if (EQUAL(osExt.c_str(), "csv"))
+        if (cpl::equals_ci(osExt, "csv"))
             m_format = "CSV";
-        else if (EQUAL(osExt.c_str(), "json"))
+        else if (cpl::equals_ci(osExt, "json"))
             m_format = "GeoJSON";
     }
 
-    const bool bIsCSV = EQUAL(m_format.c_str(), "CSV");
-    const bool bIsGeoJSON = EQUAL(m_format.c_str(), "GeoJSON");
+    const bool bIsCSV = cpl::equals_ci(m_format, "CSV");
+    const bool bIsGeoJSON = cpl::equals_ci(m_format, "GeoJSON");
 
     OGRLayer *poSrcLayer = nullptr;
     std::vector<int> anSrcFieldIndicesToInclude;
@@ -464,7 +464,7 @@ bool GDALRasterPixelInfoAlgorithm::RunStep(GDALPipelineStepRunContext &)
                 return false;
 
             std::string osOutLayerName;
-            if (EQUAL(m_format.c_str(), "ESRI Shapefile") || bIsCSV ||
+            if (cpl::equals_ci(m_format, "ESRI Shapefile") || bIsCSV ||
                 !poSrcLayer)
             {
                 osOutLayerName = CPLGetBasenameSafe(osOutFilename.c_str());

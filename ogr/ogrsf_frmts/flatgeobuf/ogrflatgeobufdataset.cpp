@@ -264,7 +264,7 @@ GDALDataset *OGRFlatGeobufDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             if (strcmp(aosFiles[i], ".") == 0 || strcmp(aosFiles[i], "..") == 0)
                 continue;
-            if (EQUAL(CPLGetExtensionSafe(aosFiles[i]).c_str(), "fgb"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(aosFiles[i]), "fgb"))
                 nCountFGB++;
             else
                 nCountNonFGB++;
@@ -277,7 +277,7 @@ GDALDataset *OGRFlatGeobufDataset::Open(GDALOpenInfo *poOpenInfo)
         }
         for (int i = 0; i < aosFiles.size(); i++)
         {
-            if (EQUAL(CPLGetExtensionSafe(aosFiles[i]).c_str(), "fgb"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(aosFiles[i]), "fgb"))
             {
                 const CPLString osFilename(CPLFormFilenameSafe(
                     poOpenInfo->pszFilename, aosFiles[i], nullptr));
@@ -354,7 +354,7 @@ GDALDataset *OGRFlatGeobufDataset::Create(const char *pszName, int /* nBands */,
     }
 
     bool bIsDir = false;
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "fgb"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "fgb"))
     {
         if (VSIMkdir(pszName, 0755) != 0)
         {

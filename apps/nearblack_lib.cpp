@@ -879,7 +879,7 @@ GDALNearblackOptionsGetParser(GDALNearblackOptions *psOptions,
         .choices("floodfill", "twopasses")
         .metavar("floodfill|twopasses")
         .action([psOptions](const std::string &s)
-                { psOptions->bFloodFill = EQUAL(s.c_str(), "floodfill"); })
+                { psOptions->bFloodFill = cpl::equals_ci(s, "floodfill"); })
         .help(_("Selects the algorithm to apply."));
 
     if (psOptionsForBinary)

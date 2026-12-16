@@ -1009,7 +1009,7 @@ bool GDALVectorPartitionAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
             int nIdx = poSrcFeatureDefn->GetFieldIndex(fieldName.c_str());
             if (nIdx < 0)
             {
-                if (EQUAL(fieldName.c_str(), "OGR_GEOMETRY") &&
+                if (cpl::equals_ci(fieldName, "OGR_GEOMETRY") &&
                     poSrcFeatureDefn->GetGeomFieldCount() > 0)
                 {
                     CPLError(CE_Warning, CPLE_AppDefined,

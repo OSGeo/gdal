@@ -665,7 +665,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
          iFile++)
     {
         const std::string osExt = CPLGetExtensionSafe(papszFiles[iFile]);
-        if (!EQUAL(osExt.c_str(), "clr") && !EQUAL(osExt.c_str(), "CLR"))
+        if (!cpl::equals_ci(osExt, "clr") && !cpl::equals_ci(osExt, "CLR"))
             continue;
 
         osClrFilename = CPLFormFilenameSafe(psInfo->pszCoverName,

@@ -296,7 +296,7 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         // Forward m_numThreads to GeoTIFF driver if --co NUM_THREADS not
         // specified
         if (!bFoundNumThreads && m_numThreads > 1 &&
-            (EQUAL(format.c_str(), "GTIFF") || EQUAL(format.c_str(), "COG") ||
+            (cpl::equals_ci(format, "GTIFF") || cpl::equals_ci(format, "COG") ||
              (format.empty() &&
               EQUAL(CPLGetExtensionSafe(outputFilename.c_str()).c_str(),
                     "tif"))))

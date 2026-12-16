@@ -500,7 +500,7 @@ bool GDALPipelineStepAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
 
         bool ret = false;
         if (!m_outputVRTCompatible &&
-            (EQUAL(m_format.c_str(), "VRT") ||
+            (cpl::equals_ci(m_format, "VRT") ||
              (m_format.empty() &&
               EQUAL(CPLGetExtensionSafe(m_outputDataset.GetName().c_str())
                         .c_str(),
@@ -760,7 +760,8 @@ bool GDALPipelineStepAlgorithm::CreateDatasetSingleOutputLayerIfNeeded(
     }
 
     if (poDstDriver && EQUAL(poDstDriver->GetDescription(), "ESRI Shapefile") &&
-        (EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(), "shp") ||
+        (cpl::equals_ci(CPLGetExtensionSafe(poDstDS->GetDescription()),
+                        "shp") ||
          EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(),
                "shz")) &&
         poDstDS->GetLayerCount() <= 1)
