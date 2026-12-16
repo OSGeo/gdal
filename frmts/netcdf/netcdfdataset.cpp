@@ -10461,13 +10461,6 @@ static void NCDFAddGDALHistory(int fpImage, const char *pszFilename,
 static void NCDFAddHistory(int fpImage, const char *pszAddHist,
                            const char *pszOldHist)
 {
-    // Check pszOldHist - as if there was no previous history, it will be
-    // a null pointer - if so set as empty.
-    if (nullptr == pszOldHist)
-    {
-        pszOldHist = "";
-    }
-
     char strtime[32];
     strtime[0] = '\0';
 
@@ -10480,31 +10473,17 @@ static void NCDFAddHistory(int fpImage, const char *pszAddHist,
                        "%a %b %d %H:%M:%S %Y: ", &ltime);
     }
 
-    // status = nc_get_att_text(fpImage, NC_GLOBAL,
-    //                           "history", pszOldHist);
-    // printf("status: %d pszOldHist: [%s]\n",status,pszOldHist);
-
-    size_t nNewHistSize =
-        strlen(pszOldHist) + strlen(strtime) + strlen(pszAddHist) + 1 + 1;
-    char *pszNewHist =
-        static_cast<char *>(CPLMalloc(nNewHistSize * sizeof(char)));
-
-    strcpy(pszNewHist, strtime);
-    strcat(pszNewHist, pszAddHist);
-
-    // int disableHistory = FALSE;
-    // if( !disableHistory )
+    std::string osHist(strtime);
+    osHist += pszAddHist;
+    if (pszOldHist && pszOldHist[0] != 0)
     {
-        if (!EQUAL(pszOldHist, ""))
-            strcat(pszNewHist, "\n");
-        strcat(pszNewHist, pszOldHist);
+        osHist += '\n';
+        osHist += pszOldHist;
     }
 
     const int status = nc_put_att_text(fpImage, NC_GLOBAL, "history",
-                                       strlen(pszNewHist), pszNewHist);
+                                       osHist.size(), osHist.c_str());
     NCDF_ERR(status);
-
-    CPLFree(pszNewHist);
 }
 
 static CPLErr NCDFSafeStrcat(char **ppszDest, const char *pszSrc,
