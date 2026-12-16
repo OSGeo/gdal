@@ -205,97 +205,97 @@ int ods_formulalex(YYSTYPE *ppNode, ods_formula_parse_context *context)
         context->pszNext = pszNext;
 
         /* Constants */
-        if (EQUAL(osToken, "TRUE"))
+        if (cpl::equals_ci(osToken, "TRUE"))
         {
             *ppNode = new ods_formula_node(1);
             return ODST_NUMBER;
         }
-        else if (EQUAL(osToken, "FALSE"))
+        else if (cpl::equals_ci(osToken, "FALSE"))
         {
             *ppNode = new ods_formula_node(0);
             return ODST_NUMBER;
         }
 
-        else if (EQUAL(osToken, "NOT"))
+        else if (cpl::equals_ci(osToken, "NOT"))
             nReturn = ODST_NOT;
-        else if (EQUAL(osToken, "AND"))
+        else if (cpl::equals_ci(osToken, "AND"))
             nReturn = ODST_AND;
-        else if (EQUAL(osToken, "OR"))
+        else if (cpl::equals_ci(osToken, "OR"))
             nReturn = ODST_OR;
-        else if (EQUAL(osToken, "IF"))
+        else if (cpl::equals_ci(osToken, "IF"))
             nReturn = ODST_IF;
 
         /* No-arg functions */
-        else if (EQUAL(osToken, "PI"))
+        else if (cpl::equals_ci(osToken, "PI"))
         {
             *ppNode = new ods_formula_node(ODS_PI);
             return ODST_FUNCTION_NO_ARG;
         }
 
         /* Single-arg functions */
-        else if (EQUAL(osToken, "LEN"))
+        else if (cpl::equals_ci(osToken, "LEN"))
         {
             *ppNode = new ods_formula_node(ODS_LEN);
             return ODST_FUNCTION_SINGLE_ARG;
         }
         /*
-        else if( EQUAL(osToken,"T") )
+        else if( cpl::equals_ci(osToken, "T") )
         {
             *ppNode = new ods_formula_node( ODS_T );
             return ODST_FUNCTION_SINGLE_ARG;
         }*/
 
         /* Tow-arg functions */
-        else if (EQUAL(osToken, "MOD"))
+        else if (cpl::equals_ci(osToken, "MOD"))
         {
             *ppNode = new ods_formula_node(ODS_MODULUS);
             return ODST_FUNCTION_TWO_ARG;
         }
-        else if (EQUAL(osToken, "LEFT"))
+        else if (cpl::equals_ci(osToken, "LEFT"))
         {
             *ppNode = new ods_formula_node(ODS_LEFT);
             return ODST_FUNCTION_TWO_ARG;
         }
-        else if (EQUAL(osToken, "RIGHT"))
+        else if (cpl::equals_ci(osToken, "RIGHT"))
         {
             *ppNode = new ods_formula_node(ODS_RIGHT);
             return ODST_FUNCTION_TWO_ARG;
         }
 
         /* Three-arg functions */
-        else if (EQUAL(osToken, "MID"))
+        else if (cpl::equals_ci(osToken, "MID"))
         {
             *ppNode = new ods_formula_node(ODS_MID);
             return ODST_FUNCTION_THREE_ARG;
         }
 
         /* Multiple-arg functions */
-        else if (EQUAL(osToken, "SUM"))
+        else if (cpl::equals_ci(osToken, "SUM"))
         {
             *ppNode = new ods_formula_node(ODS_SUM);
             nReturn = ODST_FUNCTION_ARG_LIST;
         }
-        else if (EQUAL(osToken, "AVERAGE"))
+        else if (cpl::equals_ci(osToken, "AVERAGE"))
         {
             *ppNode = new ods_formula_node(ODS_AVERAGE);
             nReturn = ODST_FUNCTION_ARG_LIST;
         }
-        else if (EQUAL(osToken, "MIN"))
+        else if (cpl::equals_ci(osToken, "MIN"))
         {
             *ppNode = new ods_formula_node(ODS_MIN);
             nReturn = ODST_FUNCTION_ARG_LIST;
         }
-        else if (EQUAL(osToken, "MAX"))
+        else if (cpl::equals_ci(osToken, "MAX"))
         {
             *ppNode = new ods_formula_node(ODS_MAX);
             nReturn = ODST_FUNCTION_ARG_LIST;
         }
-        else if (EQUAL(osToken, "COUNT"))
+        else if (cpl::equals_ci(osToken, "COUNT"))
         {
             *ppNode = new ods_formula_node(ODS_COUNT);
             nReturn = ODST_FUNCTION_ARG_LIST;
         }
-        else if (EQUAL(osToken, "COUNTA"))
+        else if (cpl::equals_ci(osToken, "COUNTA"))
         {
             *ppNode = new ods_formula_node(ODS_COUNTA);
             nReturn = ODST_FUNCTION_ARG_LIST;

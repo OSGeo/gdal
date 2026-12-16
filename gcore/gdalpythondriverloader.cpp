@@ -1131,41 +1131,41 @@ void PythonPluginLayer::GetFields() const
 
                         return;
                     }
-                    if (EQUAL(osValue, "String"))
+                    if (cpl::equals_ci(osValue, "String"))
                         eType = OFTString;
-                    else if (EQUAL(osValue, "Integer") ||
-                             EQUAL(osValue, "Integer32") ||
-                             EQUAL(osValue, "Int32"))
+                    else if (cpl::equals_ci(osValue, "Integer") ||
+                             cpl::equals_ci(osValue, "Integer32") ||
+                             cpl::equals_ci(osValue, "Int32"))
                         eType = OFTInteger;
-                    else if (EQUAL(osValue, "Boolean"))
+                    else if (cpl::equals_ci(osValue, "Boolean"))
                     {
                         eType = OFTInteger;
                         eSubType = OFSTBoolean;
                     }
-                    else if (EQUAL(osValue, "Integer16") ||
-                             EQUAL(osValue, "Int16"))
+                    else if (cpl::equals_ci(osValue, "Integer16") ||
+                             cpl::equals_ci(osValue, "Int16"))
                     {
                         eType = OFTInteger;
                         eSubType = OFSTInt16;
                     }
-                    else if (EQUAL(osValue, "Integer64") ||
-                             EQUAL(osValue, "Int64"))
+                    else if (cpl::equals_ci(osValue, "Integer64") ||
+                             cpl::equals_ci(osValue, "Int64"))
                         eType = OFTInteger64;
-                    else if (EQUAL(osValue, "Real"))
+                    else if (cpl::equals_ci(osValue, "Real"))
                         eType = OFTReal;
-                    else if (EQUAL(osValue, "Float") ||
-                             EQUAL(osValue, "Float32"))
+                    else if (cpl::equals_ci(osValue, "Float") ||
+                             cpl::equals_ci(osValue, "Float32"))
                     {
                         eType = OFTReal;
                         eSubType = OFSTFloat32;
                     }
-                    else if (EQUAL(osValue, "Binary"))
+                    else if (cpl::equals_ci(osValue, "Binary"))
                         eType = OFTBinary;
-                    else if (EQUAL(osValue, "DateTime"))
+                    else if (cpl::equals_ci(osValue, "DateTime"))
                         eType = OFTDateTime;
-                    else if (EQUAL(osValue, "Date"))
+                    else if (cpl::equals_ci(osValue, "Date"))
                         eType = OFTDate;
-                    else if (EQUAL(osValue, "Time"))
+                    else if (cpl::equals_ci(osValue, "Time"))
                         eType = OFTTime;
                     else
                     {
@@ -1288,7 +1288,8 @@ void PythonPluginLayer::GetGeomFields() const
                         return;
                     }
                     eType = OGRFromOGCGeomType(osValue);
-                    if (eType == wkbUnknown && !EQUAL(osValue, "Geometry"))
+                    if (eType == wkbUnknown &&
+                        !cpl::equals_ci(osValue, "Geometry"))
                     {
                         CPLError(CE_Failure, CPLE_AppDefined, "Wrong type: %s",
                                  osValue.c_str());
@@ -1850,11 +1851,11 @@ static void LoadPythonDriver(const char *pszFilename)
         }
         if (!osValue.empty() && osValue[osValue.size() - 1] == chQuote)
             osValue.resize(osValue.size() - 1);
-        if (EQUAL(osKey, "NAME"))
+        if (cpl::equals_ci(osKey, "NAME"))
         {
             osPluginName = std::move(osValue);
         }
-        else if (EQUAL(osKey, "SUPPORTED_API_VERSION"))
+        else if (cpl::equals_ci(osKey, "SUPPORTED_API_VERSION"))
         {
             const CPLStringList aosTokens(
                 CSLTokenizeString2(osValue, "[, ]", 0));

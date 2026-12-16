@@ -1095,7 +1095,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                 CPLString(osProjName).replaceAll(' ', '_').c_str());
             if (psProjParamNode == nullptr &&
                 // typo in https://pds.nasa.gov/pds4/cart/v1/PDS4_CART_1700.sch
-                EQUAL(osProjName, "Orothographic"))
+                cpl::equals_ci(osProjName, "Orothographic"))
             {
                 psProjParamNode =
                     CPLGetXMLNode(psMapProjection, "Orthographic");
@@ -1142,12 +1142,12 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
             CPLXMLNode *psObliquePoint =
                 CPLGetXMLNode(psProjParamNode, "Oblique_Line_Point");
 
-            if (EQUAL(osProjName, "Equirectangular"))
+            if (cpl::equals_ci(osProjName, "Equirectangular"))
             {
                 oSRS.SetEquirectangular2(dfCenterLat, dfCenterLon,
                                          dfStdParallel1, 0, 0);
             }
-            else if (EQUAL(osProjName, "Lambert Conformal Conic"))
+            else if (cpl::equals_ci(osProjName, "Lambert Conformal Conic"))
             {
                 if (bGotScale)
                 {
@@ -1167,7 +1167,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                                 dfCenterLon, 0, 0);
                 }
             }
-            else if (EQUAL(osProjName, "Mercator"))
+            else if (cpl::equals_ci(osProjName, "Mercator"))
             {
                 if (bGotScale)
                 {
@@ -1181,11 +1181,11 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                                         dfCenterLon, 0.0, 0.0);
                 }
             }
-            else if (EQUAL(osProjName, "Orthographic"))
+            else if (cpl::equals_ci(osProjName, "Orthographic"))
             {
                 oSRS.SetOrthographic(dfCenterLat, dfCenterLon, 0.0, 0.0);
             }
-            else if (EQUAL(osProjName, "Oblique Mercator") &&
+            else if (cpl::equals_ci(osProjName, "Oblique Mercator") &&
                      (psObliqueAzimuth != nullptr || psObliquePoint != nullptr))
             {
                 if (psObliqueAzimuth)
@@ -1239,19 +1239,19 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                                     dfLong2, dfScale, 0.0, 0.0);
                 }
             }
-            else if (EQUAL(osProjName, "Polar Stereographic"))
+            else if (cpl::equals_ci(osProjName, "Polar Stereographic"))
             {
                 oSRS.SetPS(dfCenterLat, dfCenterLon, dfScale, 0, 0);
             }
-            else if (EQUAL(osProjName, "Polyconic"))
+            else if (cpl::equals_ci(osProjName, "Polyconic"))
             {
                 oSRS.SetPolyconic(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Sinusoidal"))
+            else if (cpl::equals_ci(osProjName, "Sinusoidal"))
             {
                 oSRS.SetSinusoidal(dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Transverse Mercator"))
+            else if (cpl::equals_ci(osProjName, "Transverse Mercator"))
             {
                 oSRS.SetTM(dfCenterLat, dfCenterLon, dfScale, 0, 0);
             }
@@ -1260,53 +1260,53 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
             // the schematron but they don't have a dedicated element to
             // hold the projection parameter. Assumed the schema is extended
             // similarly to the existing for a few obvious ones
-            else if (EQUAL(osProjName, "Albers Conical Equal Area"))
+            else if (cpl::equals_ci(osProjName, "Albers Conical Equal Area"))
             {
                 oSRS.SetACEA(dfStdParallel1, dfStdParallel2, dfCenterLat,
                              dfCenterLon, 0.0, 0.0);
             }
-            else if (EQUAL(osProjName, "Azimuthal Equidistant"))
+            else if (cpl::equals_ci(osProjName, "Azimuthal Equidistant"))
             {
                 oSRS.SetAE(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Equidistant Conic"))
+            else if (cpl::equals_ci(osProjName, "Equidistant Conic"))
             {
                 oSRS.SetEC(dfStdParallel1, dfStdParallel2, dfCenterLat,
                            dfCenterLon, 0.0, 0.0);
             }
             // Unhandled: General Vertical Near-sided Projection
-            else if (EQUAL(osProjName, "Gnomonic"))
+            else if (cpl::equals_ci(osProjName, "Gnomonic"))
             {
                 oSRS.SetGnomonic(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Lambert Azimuthal Equal Area"))
+            else if (cpl::equals_ci(osProjName, "Lambert Azimuthal Equal Area"))
             {
                 oSRS.SetLAEA(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Miller Cylindrical"))
+            else if (cpl::equals_ci(osProjName, "Miller Cylindrical"))
             {
                 oSRS.SetMC(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Orothographic")  // typo
-                     || EQUAL(osProjName, "Orthographic"))
+            else if (cpl::equals_ci(osProjName, "Orothographic")  // typo
+                     || cpl::equals_ci(osProjName, "Orthographic"))
             {
                 osProjName = "Orthographic";
                 oSRS.SetOrthographic(dfCenterLat, dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Robinson"))
+            else if (cpl::equals_ci(osProjName, "Robinson"))
             {
                 oSRS.SetRobinson(dfCenterLon, 0, 0);
             }
             // Unhandled: Space Oblique Mercator
-            else if (EQUAL(osProjName, "Stereographic"))
+            else if (cpl::equals_ci(osProjName, "Stereographic"))
             {
                 oSRS.SetStereographic(dfCenterLat, dfCenterLon, dfScale, 0, 0);
             }
-            else if (EQUAL(osProjName, "van der Grinten"))
+            else if (cpl::equals_ci(osProjName, "van der Grinten"))
             {
                 oSRS.SetVDG(dfCenterLon, 0, 0);
             }
-            else if (EQUAL(osProjName, "Oblique Cylindrical"))
+            else if (cpl::equals_ci(osProjName, "Oblique Cylindrical"))
             {
                 const double poleLatitude = GetAngularValue(
                     psProjParamNode, "oblique_proj_pole_latitude");
@@ -1417,8 +1417,9 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
         }
 
         //(if stereographic with center lat ==90) or (polar stereographic )
-        if ((EQUAL(osProjName, "STEREOGRAPHIC") && fabs(dfCenterLat) == 90) ||
-            (EQUAL(osProjName, "POLAR STEREOGRAPHIC")))
+        if ((cpl::equals_ci(osProjName, "STEREOGRAPHIC") &&
+             fabs(dfCenterLat) == 90) ||
+            (cpl::equals_ci(osProjName, "POLAR STEREOGRAPHIC")))
         {
             if (bIsOgraphic)
             {
@@ -1433,10 +1434,10 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                                dfPolarRadius, 0.0, "Reference_Meridian", 0.0);
             }
         }
-        else if ((EQUAL(osProjName, "EQUIRECTANGULAR")) ||
-                 (EQUAL(osProjName, "ORTHOGRAPHIC")) ||
-                 (EQUAL(osProjName, "STEREOGRAPHIC")) ||
-                 (EQUAL(osProjName, "SINUSOIDAL")))
+        else if ((cpl::equals_ci(osProjName, "EQUIRECTANGULAR")) ||
+                 (cpl::equals_ci(osProjName, "ORTHOGRAPHIC")) ||
+                 (cpl::equals_ci(osProjName, "STEREOGRAPHIC")) ||
+                 (cpl::equals_ci(osProjName, "SINUSOIDAL")))
         {
             oSRS.SetGeogCS(osGeogName, osDatumName, osSphereName, dfSemiMajor,
                            0.0, "Reference_Meridian", 0.0);

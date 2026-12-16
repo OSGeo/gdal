@@ -2910,16 +2910,16 @@ OGRErr OGRShapeLayer::Repack()
         if (osCandidateBasename.compare(osBasename) == 0)
 #endif
         {
-            if (EQUAL(osCandidateExtension, "dbf"))
+            if (cpl::equals_ci(osCandidateExtension, "dbf"))
                 osDBFName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shp"))
+            else if (cpl::equals_ci(osCandidateExtension, "shp"))
                 osSHPName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shx"))
+            else if (cpl::equals_ci(osCandidateExtension, "shx"))
                 osSHXName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "cpg"))
+            else if (cpl::equals_ci(osCandidateExtension, "cpg"))
                 osCPGName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
         }

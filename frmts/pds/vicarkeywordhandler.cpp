@@ -226,14 +226,14 @@ bool VICARKeywordHandler::Parse()
         if (EQUAL(osName, SYNTHETIC_END_MARKER))
             break;
 
-        if (EQUAL(osName, "PROPERTY"))
+        if (cpl::equals_ci(osName, "PROPERTY"))
         {
             osGroupName = osValue;
             oCurObj = CPLJSONObject();
             bHasProperties = true;
             oProperties.Add(osValue, oCurObj);
         }
-        else if (EQUAL(osName, "TASK"))
+        else if (cpl::equals_ci(osName, "TASK"))
         {
             osGroupName = osValue;
             oCurObj = CPLJSONObject();
@@ -316,7 +316,8 @@ bool VICARKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
     {
         if (!ReadValue(osValue, false, bIsString))
             return false;
-        if (!EQUAL(osName, "PROPERTY") && !EQUAL(osName, "TASK"))
+        if (!cpl::equals_ci(osName, "PROPERTY") &&
+            !cpl::equals_ci(osName, "TASK"))
         {
             if (bIsString)
             {

@@ -2023,7 +2023,7 @@ void HDF5ImageDataset::CaptureCSKGeolocation(int iProductType)
             CPLString osProjectionID = GetMetadataItem("Projection_ID");
 
             // If the projection is UTM.
-            if (EQUAL(osProjectionID, "UTM"))
+            if (cpl::equals_ci(osProjectionID, "UTM"))
             {
                 // @TODO: use SetUTM
                 m_oSRS.SetProjCS(SRS_PT_TRANSVERSE_MERCATOR);
@@ -2035,7 +2035,7 @@ void HDF5ImageDataset::CaptureCSKGeolocation(int iProductType)
             {
                 // TODO: No UPS projected files to test!
                 // If the projection is UPS.
-                if (EQUAL(osProjectionID, "UPS"))
+                if (cpl::equals_ci(osProjectionID, "UPS"))
                 {
                     m_oSRS.SetProjCS(SRS_PT_POLAR_STEREOGRAPHIC);
                     m_oSRS.SetPS(dfCenterCoord[0], dfCenterCoord[1],

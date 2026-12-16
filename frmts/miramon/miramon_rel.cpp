@@ -458,7 +458,7 @@ CPLString MMRRel::MMRGetAReferenceToIMGFile(const CPLString &osLayerName,
     if (GetAndExcludeMetadataValueDirectly(osRELFile, SECTION_ATTRIBUTE_DATA,
                                            KEY_via, osVia))
     {
-        if (!osVia.empty() && !EQUAL(osVia, "SDE"))
+        if (!osVia.empty() && !cpl::equals_ci(osVia, "SDE"))
         {
             if (m_bIsAMiraMonFile)
             {

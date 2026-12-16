@@ -898,7 +898,8 @@ static int getEPSGObjectCodeValue(CPLXMLNode *psNode,
                         &osValue))
         return nDefault;
 
-    if (!EQUAL(osAuthority, "EPSG") || !EQUAL(osObjectType, pszEPSGObjectType))
+    if (!cpl::equals_ci(osAuthority, "EPSG") ||
+        !EQUAL(osObjectType, pszEPSGObjectType))
         return nDefault;
 
     if (!osValue.empty())

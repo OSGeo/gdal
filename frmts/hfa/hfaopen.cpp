@@ -1883,7 +1883,8 @@ HFAHandle HFACreateLL(const char *pszFilename)
     // If an .ige or .rrd file exists with the same base name,
     // delete them.  (#1784)
     CPLString osExtension = CPLGetExtensionSafe(pszFilename);
-    if (!EQUAL(osExtension, "rrd") && !EQUAL(osExtension, "aux"))
+    if (!cpl::equals_ci(osExtension, "rrd") &&
+        !cpl::equals_ci(osExtension, "aux"))
     {
         CPLString osPath = CPLGetPathSafe(pszFilename);
         CPLString osBasename = CPLGetBasenameSafe(pszFilename);

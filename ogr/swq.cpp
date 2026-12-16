@@ -233,72 +233,73 @@ int swqlex(YYSTYPE *ppNode, swq_parse_context *context)
 
         context->pszNext = pszNext;
 
-        if (EQUAL(osToken, "IN"))
+        if (cpl::equals_ci(osToken, "IN"))
             nReturn = SWQT_IN;
-        else if (EQUAL(osToken, "LIKE"))
+        else if (cpl::equals_ci(osToken, "LIKE"))
             nReturn = SWQT_LIKE;
-        else if (EQUAL(osToken, "ILIKE"))
+        else if (cpl::equals_ci(osToken, "ILIKE"))
             nReturn = SWQT_ILIKE;
-        else if (EQUAL(osToken, "ESCAPE"))
+        else if (cpl::equals_ci(osToken, "ESCAPE"))
             nReturn = SWQT_ESCAPE;
-        else if (EQUAL(osToken, "EXCEPT"))
+        else if (cpl::equals_ci(osToken, "EXCEPT"))
             nReturn = SWQT_EXCEPT;
-        else if (EQUAL(osToken, "EXCLUDE"))
+        else if (cpl::equals_ci(osToken, "EXCLUDE"))
             nReturn = SWQT_EXCLUDE;
-        else if (EQUAL(osToken, "NULL"))
+        else if (cpl::equals_ci(osToken, "NULL"))
             nReturn = SWQT_NULL;
-        else if (EQUAL(osToken, "IS"))
+        else if (cpl::equals_ci(osToken, "IS"))
             nReturn = SWQT_IS;
-        else if (EQUAL(osToken, "NOT"))
+        else if (cpl::equals_ci(osToken, "NOT"))
             nReturn = SWQT_NOT;
-        else if (EQUAL(osToken, "AND"))
+        else if (cpl::equals_ci(osToken, "AND"))
             nReturn = SWQT_AND;
-        else if (EQUAL(osToken, "OR"))
+        else if (cpl::equals_ci(osToken, "OR"))
             nReturn = SWQT_OR;
-        else if (EQUAL(osToken, "BETWEEN"))
+        else if (cpl::equals_ci(osToken, "BETWEEN"))
             nReturn = SWQT_BETWEEN;
-        else if (EQUAL(osToken, "SELECT"))
+        else if (cpl::equals_ci(osToken, "SELECT"))
             nReturn = SWQT_SELECT;
-        else if (EQUAL(osToken, "LEFT"))
+        else if (cpl::equals_ci(osToken, "LEFT"))
             nReturn = SWQT_LEFT;
-        else if (EQUAL(osToken, "JOIN"))
+        else if (cpl::equals_ci(osToken, "JOIN"))
             nReturn = SWQT_JOIN;
-        else if (EQUAL(osToken, "WHERE"))
+        else if (cpl::equals_ci(osToken, "WHERE"))
             nReturn = SWQT_WHERE;
-        else if (EQUAL(osToken, "ON"))
+        else if (cpl::equals_ci(osToken, "ON"))
             nReturn = SWQT_ON;
-        else if (EQUAL(osToken, "ORDER"))
+        else if (cpl::equals_ci(osToken, "ORDER"))
             nReturn = SWQT_ORDER;
-        else if (EQUAL(osToken, "BY"))
+        else if (cpl::equals_ci(osToken, "BY"))
             nReturn = SWQT_BY;
-        else if (EQUAL(osToken, "FROM"))
+        else if (cpl::equals_ci(osToken, "FROM"))
             nReturn = SWQT_FROM;
-        else if (EQUAL(osToken, "AS"))
+        else if (cpl::equals_ci(osToken, "AS"))
             nReturn = SWQT_AS;
-        else if (EQUAL(osToken, "ASC"))
+        else if (cpl::equals_ci(osToken, "ASC"))
             nReturn = SWQT_ASC;
-        else if (EQUAL(osToken, "DESC"))
+        else if (cpl::equals_ci(osToken, "DESC"))
             nReturn = SWQT_DESC;
-        else if (EQUAL(osToken, "DISTINCT"))
+        else if (cpl::equals_ci(osToken, "DISTINCT"))
             nReturn = SWQT_DISTINCT;
-        else if (EQUAL(osToken, "CAST"))
+        else if (cpl::equals_ci(osToken, "CAST"))
             nReturn = SWQT_CAST;
-        else if (EQUAL(osToken, "UNION"))
+        else if (cpl::equals_ci(osToken, "UNION"))
             nReturn = SWQT_UNION;
-        else if (EQUAL(osToken, "ALL"))
+        else if (cpl::equals_ci(osToken, "ALL"))
             nReturn = SWQT_ALL;
-        else if (EQUAL(osToken, "LIMIT"))
+        else if (cpl::equals_ci(osToken, "LIMIT"))
             nReturn = SWQT_LIMIT;
-        else if (EQUAL(osToken, "OFFSET"))
+        else if (cpl::equals_ci(osToken, "OFFSET"))
             nReturn = SWQT_OFFSET;
-        else if (EQUAL(osToken, "HIDDEN"))
+        else if (cpl::equals_ci(osToken, "HIDDEN"))
         {
             *ppNode = new swq_expr_node(osToken);
             nReturn = SWQT_HIDDEN;
         }
 
         // Unhandled by OGR SQL.
-        else if (EQUAL(osToken, "OUTER") || EQUAL(osToken, "INNER"))
+        else if (cpl::equals_ci(osToken, "OUTER") ||
+                 cpl::equals_ci(osToken, "INNER"))
             nReturn = SWQT_RESERVED_KEYWORD;
 
         else

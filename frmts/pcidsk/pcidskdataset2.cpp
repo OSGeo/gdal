@@ -187,7 +187,7 @@ char **PCIDSK2Band::GetCategoryNames()
             if (!STARTS_WITH_CI(osKey, "Class_"))
                 continue;
 
-            if (!EQUAL(osKey.c_str() + osKey.size() - 5, "_name"))
+            if (!cpl::equals_ci(osKey.c_str() + osKey.size() - 5, "_name"))
                 continue;
 
             // Ignore unreasonable class values.
@@ -312,7 +312,7 @@ bool PCIDSK2Band::CheckForColorTable()
             if (!STARTS_WITH_CI(osKey, "Class_"))
                 continue;
 
-            if (!EQUAL(osKey.c_str() + osKey.size() - 6, "_Color"))
+            if (!cpl::equals_ci(osKey.c_str() + osKey.size() - 6, "_Color"))
                 continue;
 
             // Ignore unreasonable class values.

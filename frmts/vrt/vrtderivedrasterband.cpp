@@ -565,7 +565,7 @@ bool VRTDerivedRasterBand::InitializePython()
     const CPLString osPythonEnabled(
         pszPythonEnabled ? pszPythonEnabled : GDAL_VRT_ENABLE_PYTHON_DEFAULT);
 
-    if (EQUAL(osPythonEnabled, "TRUSTED_MODULES"))
+    if (cpl::equals_ci(osPythonEnabled, "TRUSTED_MODULES"))
     {
         bool bIsTrustedModule = false;
         const CPLString osVRTTrustedModules(
@@ -659,7 +659,7 @@ bool VRTDerivedRasterBand::InitializePython()
 #ifdef disabled_because_this_is_probably_broken_by_design
     // See https://lwn.net/Articles/574215/
     // and http://nedbatchelder.com/blog/201206/eval_really_is_dangerous.html
-    else if (EQUAL(osPythonEnabled, "IF_SAFE"))
+    else if (cpl::equals_ci(osPythonEnabled, "IF_SAFE"))
     {
         bool bSafe = true;
         // If the function comes from another module, then we don't know
@@ -731,8 +731,9 @@ bool VRTDerivedRasterBand::InitializePython()
     }
 #endif  // disabled_because_this_is_probably_broken_by_design
 
-    else if (!EQUAL(osPythonEnabled, "YES") && !EQUAL(osPythonEnabled, "ON") &&
-             !EQUAL(osPythonEnabled, "TRUE"))
+    else if (!cpl::equals_ci(osPythonEnabled, "YES") &&
+             !cpl::equals_ci(osPythonEnabled, "ON") &&
+             !cpl::equals_ci(osPythonEnabled, "TRUE"))
     {
         if (pszPythonEnabled == nullptr)
         {

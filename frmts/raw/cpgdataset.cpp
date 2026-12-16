@@ -627,8 +627,8 @@ GDALDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
 
     const int nNameLen = static_cast<int>(osWorkName.size());
 
-    if (EQUAL(osWorkName.c_str() + nNameLen - 7, "IRC.hdr") ||
-        EQUAL(osWorkName.c_str() + nNameLen - 7, "IRC.img"))
+    if (cpl::equals_ci(osWorkName.c_str() + nNameLen - 7, "IRC.hdr") ||
+        cpl::equals_ci(osWorkName.c_str() + nNameLen - 7, "IRC.img"))
     {
         {
             char *pszWorkname = CPLStrdup(osWorkName.c_str());

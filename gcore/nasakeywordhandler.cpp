@@ -146,11 +146,11 @@ bool NASAKeywordHandler::ReadGroup(const std::string &osPathPrefix,
         if (!ReadPair(osName, osValue, oCur))
             return false;
 
-        if (EQUAL(osName, "OBJECT") || EQUAL(osName, "GROUP"))
+        if (cpl::equals_ci(osName, "OBJECT") || cpl::equals_ci(osName, "GROUP"))
         {
             CPLJSONObject oNewGroup;
-            oNewGroup.Add("_type",
-                          EQUAL(osName, "OBJECT") ? "object" : "group");
+            oNewGroup.Add("_type", cpl::equals_ci(osName, "OBJECT") ? "object"
+                                                                    : "group");
             if (!ReadGroup((osPathPrefix + osValue + ".").c_str(), oNewGroup,
                            nRecLevel + 1))
             {
@@ -179,8 +179,9 @@ bool NASAKeywordHandler::ReadGroup(const std::string &osPathPrefix,
                 oCur.AddNoSplitName(osValue, oNewGroup);
             }
         }
-        else if (EQUAL(osName, "END") || EQUAL(osName, "END_GROUP") ||
-                 EQUAL(osName, "END_OBJECT"))
+        else if (cpl::equals_ci(osName, "END") ||
+                 cpl::equals_ci(osName, "END_GROUP") ||
+                 cpl::equals_ci(osName, "END_OBJECT"))
         {
             return true;
         }
@@ -224,13 +225,14 @@ bool NASAKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
 
     SkipWhite();
 
-    if (EQUAL(osName, "END"))
+    if (cpl::equals_ci(osName, "END"))
         return true;
 
     if (*pszHeaderNext != '=')
     {
         // ISIS3 does not have anything after the end group/object keyword.
-        if (EQUAL(osName, "End_Group") || EQUAL(osName, "End_Object"))
+        if (cpl::equals_ci(osName, "End_Group") ||
+            cpl::equals_ci(osName, "End_Object"))
             return true;
 
         return false;
@@ -418,7 +420,8 @@ bool NASAKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
     // No units keyword?
     if (*pszHeaderNext != '<')
     {
-        if (!EQUAL(osName, "OBJECT") && !EQUAL(osName, "GROUP"))
+        if (!cpl::equals_ci(osName, "OBJECT") &&
+            !cpl::equals_ci(osName, "GROUP"))
         {
             if (oArray.Size() > 0)
             {

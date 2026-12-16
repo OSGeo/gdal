@@ -302,9 +302,9 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
     /***********   Grab samples lines band ************/
     char chByteOrder = 'M';  // default to MSB
     CPLString osCoreItemType = poDS->GetKeyword("QUBE.CORE_ITEM_TYPE");
-    if ((EQUAL(osCoreItemType, "PC_INTEGER")) ||
-        (EQUAL(osCoreItemType, "PC_UNSIGNED_INTEGER")) ||
-        (EQUAL(osCoreItemType, "PC_REAL")))
+    if ((cpl::equals_ci(osCoreItemType, "PC_INTEGER")) ||
+        (cpl::equals_ci(osCoreItemType, "PC_UNSIGNED_INTEGER")) ||
+        (cpl::equals_ci(osCoreItemType, "PC_REAL")))
     {
         chByteOrder = 'I';
     }

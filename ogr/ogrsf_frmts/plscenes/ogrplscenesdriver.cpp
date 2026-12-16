@@ -30,14 +30,14 @@ static GDALDataset *OGRPLScenesOpen(GDALOpenInfo *poOpenInfo)
         CSLFetchNameValueDef(poOpenInfo->papszOpenOptions, "VERSION", ""));
     CSLDestroy(papszOptions);
 
-    if (EQUAL(osVersion, "v0") || EQUAL(osVersion, "v1"))
+    if (cpl::equals_ci(osVersion, "v0") || cpl::equals_ci(osVersion, "v1"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "This API version has been removed or deprecated. "
                  "Please use DATA_V1 API instead");
         return nullptr;
     }
-    else if (EQUAL(osVersion, "data_v1") || EQUAL(osVersion, ""))
+    else if (cpl::equals_ci(osVersion, "data_v1") || EQUAL(osVersion, ""))
     {
         return OGRPLScenesDataV1Dataset::Open(poOpenInfo);
     }

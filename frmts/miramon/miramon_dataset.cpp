@@ -888,7 +888,7 @@ bool MMRDataset::IsCategoricalBand(GDALDataset &oSrcDS,
                 CSLFetchNameValueDef(aosMiraMonMetaData, osClue, "");
             if (!osTractamentVariable.empty())
             {
-                if (EQUAL(osTractamentVariable, "Categorical"))
+                if (cpl::equals_ci(osTractamentVariable, "Categorical"))
                     return true;
                 return false;
             }

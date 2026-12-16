@@ -2733,7 +2733,8 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
         static_cast<vsi_l_offset>(nImageOffsetWithoutNBB);
 
     CPLString osCompress = poDS->GetKeyword("COMPRESS", "NONE");
-    if (EQUAL(osCompress, "BASIC") || EQUAL(osCompress, "BASIC2"))
+    if (cpl::equals_ci(osCompress, "BASIC") ||
+        cpl::equals_ci(osCompress, "BASIC2"))
     {
         if (poOpenInfo->eAccess == GA_Update)
         {
@@ -2742,8 +2743,9 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         }
         poDS->SetMetadataItem("COMPRESS", osCompress, GDAL_MDD_IMAGE_STRUCTURE);
-        poDS->m_eCompress =
-            EQUAL(osCompress, "BASIC") ? COMPRESS_BASIC : COMPRESS_BASIC2;
+        poDS->m_eCompress = cpl::equals_ci(osCompress, "BASIC")
+                                ? COMPRESS_BASIC
+                                : COMPRESS_BASIC2;
         if (poDS->nRasterYSize > 100 * 1000 * 1000 / nBands)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
@@ -2785,7 +2787,7 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_nImageOffsetWithoutNBB + sizeof(GUInt32) * nRecords;
         }
     }
-    else if (!EQUAL(osCompress, "NONE"))
+    else if (!cpl::equals_ci(osCompress, "NONE"))
     {
         CPLError(CE_Failure, CPLE_NotSupported, "COMPRESS=%s not supported",
                  osCompress.c_str());

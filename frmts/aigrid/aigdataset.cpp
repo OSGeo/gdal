@@ -448,9 +448,9 @@ void AIGDataset::ReadRAT()
         CPLString osFName = psFDef->szName;
         osFName.Trim();
 
-        if (EQUAL(osFName, "VALUE"))
+        if (cpl::equals_ci(osFName, "VALUE"))
             eFUsage = GFU_MinMax;
-        else if (EQUAL(osFName, "COUNT"))
+        else if (cpl::equals_ci(osFName, "COUNT"))
             eFUsage = GFU_PixelCount;
 
         if (psFDef->nType1 * 10 == AVC_FT_BININT)
@@ -538,7 +538,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
 
     osCoverName = poOpenInfo->pszFilename;
     if (osCoverName.size() > 4 &&
-        EQUAL(osCoverName.c_str() + osCoverName.size() - 4, ".adf"))
+        cpl::equals_ci(osCoverName.c_str() + osCoverName.size() - 4, ".adf"))
     {
         osCoverName = CPLGetDirnameSafe(poOpenInfo->pszFilename);
         if (osCoverName == "")

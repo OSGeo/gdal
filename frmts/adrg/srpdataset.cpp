@@ -383,7 +383,7 @@ const OGRSpatialReference *SRPDataset::GetSpatialRef() const
 
 CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
 {
-    if (EQUAL(osProduct, "ASRP"))
+    if (cpl::equals_ci(osProduct, "ASRP"))
     {
         if (ARV == 0)
             return CE_Failure;
@@ -425,7 +425,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
 
         return CE_None;
     }
-    else if (EQUAL(osProduct, "USRP"))
+    else if (cpl::equals_ci(osProduct, "USRP"))
     {
         gt.xorig = LSO;
         gt.xscale = LOD;
@@ -785,7 +785,7 @@ bool SRPDataset::GetFromRecord(const char *pszFileName, DDFRecord *record)
     /* -------------------------------------------------------------------- */
     /*      Derive the coordinate system.                                   */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(osProduct, "ASRP"))
+    if (cpl::equals_ci(osProduct, "ASRP"))
     {
         m_oSRS.importFromWkt(SRS_WKT_WGS84_LAT_LONG);
 
@@ -1021,7 +1021,7 @@ SRPDataset *SRPDataset::OpenDataset(const char *pszGENFileName,
     CPLString osPRT = pszPRT;
     osPRT.resize(4);
     CPLDebug("SRP", "osPRT=%s", osPRT.c_str());
-    if (!EQUAL(osPRT, "ASRP") && !EQUAL(osPRT, "USRP"))
+    if (!cpl::equals_ci(osPRT, "ASRP") && !cpl::equals_ci(osPRT, "USRP"))
         return nullptr;
 
     const char *pszNAM = record->GetStringSubfield("DSI", 0, "NAM", 0);

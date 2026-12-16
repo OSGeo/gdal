@@ -1098,7 +1098,8 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                     m_iSrs = oResultGeomCols->GetValueAsInteger(3, iRow);
                     m_nZFlag = oResultGeomCols->GetValueAsInteger(4, iRow);
                     m_nMFlag = oResultGeomCols->GetValueAsInteger(5, iRow);
-                    if (!(EQUAL(osGeomColsType, "GEOMETRY") && m_nZFlag == 2))
+                    if (!(cpl::equals_ci(osGeomColsType, "GEOMETRY") &&
+                          m_nZFlag == 2))
                     {
                         bHasZ = CPL_TO_BOOL(m_nZFlag);
                         bHasM = CPL_TO_BOOL(m_nMFlag);
@@ -1661,7 +1662,7 @@ void OGRGeoPackageTableLayer::InitView()
                         sqlite3_column_table_name(hStmt, iCol);
                     const char *pszOriginName =
                         sqlite3_column_origin_name(hStmt, iCol);
-                    if (EQUAL(osColName, "OGC_FID") &&
+                    if (cpl::equals_ci(osColName, "OGC_FID") &&
                         (pszOriginName == nullptr ||
                          osColName != pszOriginName))
                     {

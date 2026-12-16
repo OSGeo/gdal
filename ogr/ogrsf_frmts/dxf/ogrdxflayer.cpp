@@ -464,7 +464,8 @@ void OGRDXFLayer::PrepareLineStyle(
     CPLString osLinetype = poFeature->GetFieldAsString("Linetype");
 
     // Use ByBlock line style?
-    if (!osLinetype.empty() && EQUAL(osLinetype, "ByBlock") && poBlockFeature)
+    if (!osLinetype.empty() && cpl::equals_ci(osLinetype, "ByBlock") &&
+        poBlockFeature)
     {
         osLinetype = poBlockFeature->GetFieldAsString("Linetype");
 

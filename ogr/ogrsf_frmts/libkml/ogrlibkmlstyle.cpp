@@ -1132,15 +1132,15 @@ void createkmlliststyle(KmlFactory *poKmlFactory, const char *pszBaseName,
         poKmlStyle->set_liststyle(poKmlListStyle);
         if (!osListStyleType.empty())
         {
-            if (EQUAL(osListStyleType, "check"))
+            if (cpl::equals_ci(osListStyleType, "check"))
                 poKmlListStyle->set_listitemtype(kmldom::LISTITEMTYPE_CHECK);
-            else if (EQUAL(osListStyleType, "radioFolder"))
+            else if (cpl::equals_ci(osListStyleType, "radioFolder"))
                 poKmlListStyle->set_listitemtype(
                     kmldom::LISTITEMTYPE_RADIOFOLDER);
-            else if (EQUAL(osListStyleType, "checkOffOnly"))
+            else if (cpl::equals_ci(osListStyleType, "checkOffOnly"))
                 poKmlListStyle->set_listitemtype(
                     kmldom::LISTITEMTYPE_CHECKOFFONLY);
-            else if (EQUAL(osListStyleType, "checkHideChildren"))
+            else if (cpl::equals_ci(osListStyleType, "checkHideChildren"))
                 poKmlListStyle->set_listitemtype(
                     kmldom::LISTITEMTYPE_CHECKHIDECHILDREN);
             else

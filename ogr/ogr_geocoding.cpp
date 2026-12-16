@@ -241,8 +241,8 @@ OGRGeocodingSessionH OGRGeocodeCreateSession(CSLConstList papszOptions)
     const char *pszCacheFilename = OGRGeocodeGetParameter(
         papszOptions, "CACHE_FILE", DEFAULT_CACHE_SQLITE);
     CPLString osExt = CPLGetExtensionSafe(pszCacheFilename);
-    if (!(STARTS_WITH_CI(pszCacheFilename, "PG:") || EQUAL(osExt, "csv") ||
-          EQUAL(osExt, "sqlite")))
+    if (!(STARTS_WITH_CI(pszCacheFilename, "PG:") ||
+          cpl::equals_ci(osExt, "csv") || cpl::equals_ci(osExt, "sqlite")))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Only .csv, .sqlite or PG: datasources are handled for now.");
@@ -442,7 +442,7 @@ static OGRLayer *OGRGeocodeGetCacheLayer(OGRGeocodingSessionH hSession,
             if (poDriver != nullptr)
             {
                 char **papszOptions = nullptr;
-                if (EQUAL(osExt, "SQLITE"))
+                if (cpl::equals_ci(osExt, "SQLITE"))
                 {
                     papszOptions =
                         CSLAddNameValue(papszOptions, "METADATA", "FALSE");
@@ -451,8 +451,8 @@ static OGRLayer *OGRGeocodeGetCacheLayer(OGRGeocodingSessionH hSession,
                 poDS = poDriver->Create(hSession->pszCacheFilename, 0, 0, 0,
                                         GDT_Unknown, papszOptions);
 
-                if (poDS == nullptr &&
-                    (EQUAL(osExt, "SQLITE") || EQUAL(osExt, "CSV")))
+                if (poDS == nullptr && (cpl::equals_ci(osExt, "SQLITE") ||
+                                        cpl::equals_ci(osExt, "CSV")))
                 {
                     CPLFree(hSession->pszCacheFilename);
                     hSession->pszCacheFilename =
@@ -484,7 +484,7 @@ static OGRLayer *OGRGeocodeGetCacheLayer(OGRGeocodingSessionH hSession,
     if (bCreateIfNecessary && poLayer == nullptr)
     {
         char **papszOptions = nullptr;
-        if (EQUAL(osExt, "SQLITE"))
+        if (cpl::equals_ci(osExt, "SQLITE"))
         {
             papszOptions =
                 CSLAddNameValue(papszOptions, "COMPRESS_COLUMNS", FIELD_BLOB);
@@ -502,7 +502,7 @@ static OGRLayer *OGRGeocodeGetCacheLayer(OGRGeocodingSessionH hSession,
             {
                 return nullptr;
             }
-            if (EQUAL(osExt, "SQLITE") ||
+            if (cpl::equals_ci(osExt, "SQLITE") ||
                 STARTS_WITH_CI(hSession->pszCacheFilename, "PG:"))
             {
                 const char *pszSQL = CPLSPrintf(

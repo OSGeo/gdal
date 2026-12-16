@@ -3981,7 +3981,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
             ? GDT_UInt8
             : GDT_Float32;
 
-    if (EQUAL(osFormat, "VRT"))
+    if (cpl::equals_ci(osFormat, "VRT"))
     {
         if (eUtilityMode == COLOR_RELIEF)
         {
@@ -4012,7 +4012,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
     GDALProgressFunc pfnProgress = psOptions->pfnProgress;
     void *pProgressData = psOptions->pProgressData;
 
-    if (EQUAL(osFormat, "GTiff"))
+    if (cpl::equals_ci(osFormat, "GTiff"))
     {
         if (!EQUAL(psOptions->aosCreationOptions.FetchNameValueDef("COMPRESS",
                                                                    "NONE"),

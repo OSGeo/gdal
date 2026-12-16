@@ -862,8 +862,8 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
 
     const CPLString osEncodingType =
         CleanString(GetKeyword(osPrefix + "IMAGE.ENCODING_TYPE", "N/A"));
-    if (!EQUAL(osEncodingType, "N/A") &&
-        !EQUAL(osEncodingType, "DCT_DECOMPRESSED"))
+    if (!cpl::equals_ci(osEncodingType, "N/A") &&
+        !cpl::equals_ci(osEncodingType, "DCT_DECOMPRESSED"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "*** PDS image file has an ENCODING_TYPE parameter:\n"
@@ -932,15 +932,15 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
 
     CPLString osBAND_STORAGE_TYPE =
         GetKeyword(osPrefix + "IMAGE.BAND_STORAGE_TYPE", "");
-    if (EQUAL(osBAND_STORAGE_TYPE, "BAND_SEQUENTIAL"))
+    if (cpl::equals_ci(osBAND_STORAGE_TYPE, "BAND_SEQUENTIAL"))
     {
         eLayout = PDS_BSQ;
     }
-    else if (EQUAL(osBAND_STORAGE_TYPE, "PIXEL_INTERLEAVED"))
+    else if (cpl::equals_ci(osBAND_STORAGE_TYPE, "PIXEL_INTERLEAVED"))
     {
         eLayout = PDS_BIP;
     }
-    else if (EQUAL(osBAND_STORAGE_TYPE, "LINE_INTERLEAVED"))
+    else if (cpl::equals_ci(osBAND_STORAGE_TYPE, "LINE_INTERLEAVED"))
     {
         eLayout = PDS_BIL;
     }
@@ -1002,13 +1002,15 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
         osST = osST.substr(1, osST.size() - 2);
 
     char chByteOrder = 'M';  // default to MSB
-    if ((EQUAL(osST, "LSB_INTEGER")) || (EQUAL(osST, "LSB")) ||  // just in case
-        (EQUAL(osST, "LSB_UNSIGNED_INTEGER")) ||
-        (EQUAL(osST, "LSB_SIGNED_INTEGER")) ||
-        (EQUAL(osST, "UNSIGNED_INTEGER")) || (EQUAL(osST, "VAX_REAL")) ||
-        (EQUAL(osST, "VAX_INTEGER")) ||
-        (EQUAL(osST, "PC_INTEGER")) ||  // just in case
-        (EQUAL(osST, "PC_REAL")))
+    if ((cpl::equals_ci(osST, "LSB_INTEGER")) ||
+        (cpl::equals_ci(osST, "LSB")) ||  // just in case
+        (cpl::equals_ci(osST, "LSB_UNSIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "LSB_SIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "UNSIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "VAX_REAL")) ||
+        (cpl::equals_ci(osST, "VAX_INTEGER")) ||
+        (cpl::equals_ci(osST, "PC_INTEGER")) ||  // just in case
+        (cpl::equals_ci(osST, "PC_REAL")))
     {
         chByteOrder = 'I';
     }
@@ -1475,8 +1477,8 @@ GDALDataset *PDSDataset::Open(GDALOpenInfo *poOpenInfo)
     VSIStatBufL sStat;
     CPLString osFilenamePrefix;
 
-    if (EQUAL(osEncodingType, "ZIP") && !osCompressedFilename.empty() &&
-        !osUncompressedFilename.empty())
+    if (cpl::equals_ci(osEncodingType, "ZIP") &&
+        !osCompressedFilename.empty() && !osUncompressedFilename.empty())
     {
         const CPLString osPath = CPLGetPathSafe(poDS->GetDescription());
         osCompressedFilename =

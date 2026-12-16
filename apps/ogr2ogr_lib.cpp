@@ -2754,9 +2754,10 @@ GDALDatasetH GDALVectorTranslate(const char *pszDest, GDALDatasetH hDstDS,
         // Other candidates could be VRT, SDTS and PDS, but they don't
         // have write capabilities. But do the substitution to get a sensible
         // error message
-        if (EQUAL(osOGRCompatFormat, "GMT") ||
-            EQUAL(osOGRCompatFormat, "VRT") ||
-            EQUAL(osOGRCompatFormat, "SDTS") || EQUAL(osOGRCompatFormat, "PDS"))
+        if (cpl::equals_ci(osOGRCompatFormat, "GMT") ||
+            cpl::equals_ci(osOGRCompatFormat, "VRT") ||
+            cpl::equals_ci(osOGRCompatFormat, "SDTS") ||
+            cpl::equals_ci(osOGRCompatFormat, "PDS"))
         {
             osOGRCompatFormat = "OGR_" + osOGRCompatFormat;
         }

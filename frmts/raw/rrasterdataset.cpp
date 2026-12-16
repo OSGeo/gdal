@@ -957,7 +957,7 @@ bool RRASTERDataset::ComputeSpacings(const CPLString &osBandOrder, int nCols,
     nLineOffset = 0;
     nBandOffset = 0;
     const int nPixelSize = GDALGetDataTypeSizeBytes(eDT);
-    if (l_nBands == 1 || EQUAL(osBandOrder, "BIL"))
+    if (l_nBands == 1 || cpl::equals_ci(osBandOrder, "BIL"))
     {
         nPixelOffset = nPixelSize;
         if (l_nBands != 0 && nPixelSize != 0 &&
@@ -969,7 +969,7 @@ bool RRASTERDataset::ComputeSpacings(const CPLString &osBandOrder, int nCols,
         nLineOffset = nPixelSize * nCols * l_nBands;
         nBandOffset = static_cast<vsi_l_offset>(nPixelSize) * nCols;
     }
-    else if (EQUAL(osBandOrder, "BIP"))
+    else if (cpl::equals_ci(osBandOrder, "BIP"))
     {
         if (l_nBands != 0 && nPixelSize != 0 &&
             nCols > INT_MAX / (l_nBands * nPixelSize))
@@ -981,7 +981,7 @@ bool RRASTERDataset::ComputeSpacings(const CPLString &osBandOrder, int nCols,
         nLineOffset = nPixelSize * nCols * l_nBands;
         nBandOffset = nPixelSize;
     }
-    else if (EQUAL(osBandOrder, "BSQ"))
+    else if (cpl::equals_ci(osBandOrder, "BSQ"))
     {
         if (nPixelSize != 0 && nCols > INT_MAX / nPixelSize)
         {
@@ -1115,25 +1115,25 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
 
     GDALDataType eDT = GDT_Unknown;
-    if (EQUAL(osDataType, "LOG1S"))
+    if (cpl::equals_ci(osDataType, "LOG1S"))
         eDT = GDT_UInt8;  // mapping TBC
-    else if (EQUAL(osDataType, "INT1S"))
+    else if (cpl::equals_ci(osDataType, "INT1S"))
         eDT = GDT_Int8;
-    else if (EQUAL(osDataType, "INT2S"))
+    else if (cpl::equals_ci(osDataType, "INT2S"))
         eDT = GDT_Int16;
-    else if (EQUAL(osDataType, "INT4S"))
+    else if (cpl::equals_ci(osDataType, "INT4S"))
         eDT = GDT_Int32;
-    // else if( EQUAL(osDataType, "INT8S") )
+    // else if( cpl::equals_ci(osDataType, "INT8S") )
     //     eDT = GDT_UInt64; // unhandled
-    else if (EQUAL(osDataType, "INT1U"))
+    else if (cpl::equals_ci(osDataType, "INT1U"))
         eDT = GDT_UInt8;
-    else if (EQUAL(osDataType, "INT2U"))
+    else if (cpl::equals_ci(osDataType, "INT2U"))
         eDT = GDT_UInt16;
-    else if (EQUAL(osDataType, "INT4U"))  // Not documented
+    else if (cpl::equals_ci(osDataType, "INT4U"))  // Not documented
         eDT = GDT_UInt32;
-    else if (EQUAL(osDataType, "FLT4S"))
+    else if (cpl::equals_ci(osDataType, "FLT4S"))
         eDT = GDT_Float32;
-    else if (EQUAL(osDataType, "FLT8S"))
+    else if (cpl::equals_ci(osDataType, "FLT8S"))
         eDT = GDT_Float64;
     else
     {
@@ -1148,11 +1148,11 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
     }
 
     bool bNativeOrder = true;
-    if (EQUAL(osByteOrder, "little"))
+    if (cpl::equals_ci(osByteOrder, "little"))
     {
         bNativeOrder = CPL_IS_LSB;
     }
-    else if (EQUAL(osByteOrder, "big"))
+    else if (cpl::equals_ci(osByteOrder, "big"))
     {
         bNativeOrder = !CPL_IS_LSB;
     }
@@ -1353,7 +1353,7 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             return nullptr;
         }
-        if (!osNoDataValue.empty() && !EQUAL(osNoDataValue, "NA"))
+        if (!osNoDataValue.empty() && !cpl::equals_ci(osNoDataValue, "NA"))
         {
             double dfNoDataValue = CPLAtof(osNoDataValue);
             if (eDT == GDT_Float32)
@@ -1371,13 +1371,13 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             const CPLString osName(aosLayerNames[i - 1]);
             poBand->GDALRasterBand::SetDescription(osName);
-            if (EQUAL(osName, "red"))
+            if (cpl::equals_ci(osName, "red"))
                 poBand->SetColorInterpretation(GCI_RedBand);
-            else if (EQUAL(osName, "green"))
+            else if (cpl::equals_ci(osName, "green"))
                 poBand->SetColorInterpretation(GCI_GreenBand);
-            else if (EQUAL(osName, "blue"))
+            else if (cpl::equals_ci(osName, "blue"))
                 poBand->SetColorInterpretation(GCI_BlueBand);
-            else if (EQUAL(osName, "alpha"))
+            else if (cpl::equals_ci(osName, "alpha"))
                 poBand->SetColorInterpretation(GCI_AlphaBand);
         }
         poBand->m_poRAT = poDS->m_poRAT;
@@ -1418,7 +1418,7 @@ GDALDataset *RRASTERDataset::Create(const char *pszFilename, int nXSize,
     }
 
     CPLString osGRDExtension(CPLGetExtensionSafe(pszFilename));
-    if (!EQUAL(osGRDExtension, "grd"))
+    if (!cpl::equals_ci(osGRDExtension, "grd"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "RRASTER driver only supports grd extension");

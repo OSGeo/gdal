@@ -1899,7 +1899,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                 json_object_get_type(poGCRTFPN) == json_type_string)
             {
                 CPLString osPredefinedName(json_object_get_string(poGCRTFPN));
-                if (EQUAL(osPredefinedName, "Color"))
+                if (cpl::equals_ci(osPredefinedName, "Color"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -1913,7 +1913,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         "</swe:field>"
                         "</swe:DataRecord>";
                 }
-                else if (EQUAL(osPredefinedName, "Elevation_meter"))
+                else if (cpl::equals_ci(osPredefinedName, "Elevation_meter"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -1930,7 +1930,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         "</swe:field>"
                         "</swe:DataRecord>";
                 }
-                else if (EQUAL(osPredefinedName, "Panchromatic"))
+                else if (cpl::equals_ci(osPredefinedName, "Panchromatic"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -2694,7 +2694,8 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
             {
                 const CPLString osExt =
                     CPLGetExtensionSafe(aoGMLFiles[i].osFile);
-                if (EQUAL(osExt, "gml") || EQUAL(osExt, "xml"))
+                if (cpl::equals_ci(osExt, "gml") ||
+                    cpl::equals_ci(osExt, "xml"))
                 {
                     psGMLFile =
                         CPLXMLTreeCloser(CPLParseXMLFile(aoGMLFiles[i].osFile));

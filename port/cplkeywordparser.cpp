@@ -108,7 +108,8 @@ bool CPLKeywordParser::ReadGroup(const char *pszPathPrefix, int nRecLevel)
         if (!ReadPair(osName, osValue))
             return false;
 
-        if (EQUAL(osName, "BEGIN_GROUP") || EQUAL(osName, "GROUP"))
+        if (cpl::equals_ci(osName, "BEGIN_GROUP") ||
+            cpl::equals_ci(osName, "GROUP"))
         {
             if (!ReadGroup((CPLString(pszPathPrefix) + osValue + ".").c_str(),
                            nRecLevel + 1))
@@ -145,13 +146,14 @@ bool CPLKeywordParser::ReadPair(CPLString &osName, CPLString &osValue)
 
     SkipWhite();
 
-    if (EQUAL(osName, "END"))
+    if (cpl::equals_ci(osName, "END"))
         return TRUE;
 
     if (*pszHeaderNext != '=')
     {
         // ISIS3 does not have anything after the end group/object keyword.
-        return EQUAL(osName, "End_Group") || EQUAL(osName, "End_Object");
+        return cpl::equals_ci(osName, "End_Group") ||
+               cpl::equals_ci(osName, "End_Object");
     }
 
     pszHeaderNext++;

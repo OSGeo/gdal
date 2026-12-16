@@ -484,16 +484,16 @@ const OGRLayer *OGRCSVDataSource::GetLayer(int iLayer) const
 CPLString OGRCSVDataSource::GetRealExtension(CPLString osFilename)
 {
     CPLString osExt = CPLGetExtensionSafe(osFilename);
-    if (STARTS_WITH(osFilename, "/vsigzip/") && EQUAL(osExt, "gz"))
+    if (STARTS_WITH(osFilename, "/vsigzip/") && cpl::equals_ci(osExt, "gz"))
     {
         if (osFilename.size() > 7 &&
-            EQUAL(osFilename + osFilename.size() - 7, ".csv.gz"))
+            cpl::equals_ci(osFilename + osFilename.size() - 7, ".csv.gz"))
             return "csv";
         else if (osFilename.size() > 7 &&
-                 EQUAL(osFilename + osFilename.size() - 7, ".tsv.gz"))
+                 cpl::equals_ci(osFilename + osFilename.size() - 7, ".tsv.gz"))
             return "tsv";
         else if (osFilename.size() > 7 &&
-                 EQUAL(osFilename + osFilename.size() - 7, ".psv.gz"))
+                 cpl::equals_ci(osFilename + osFilename.size() - 7, ".psv.gz"))
             return "psv";
     }
     return osExt;
@@ -531,10 +531,10 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
 
     // Those are *not* real .XLS files, but text file with tab as column
     // separator.
-    if (EQUAL(osBaseFilename, "NfdcFacilities.xls") ||
-        EQUAL(osBaseFilename, "NfdcRunways.xls") ||
-        EQUAL(osBaseFilename, "NfdcRemarks.xls") ||
-        EQUAL(osBaseFilename, "NfdcSchedules.xls"))
+    if (cpl::equals_ci(osBaseFilename, "NfdcFacilities.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcRunways.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcRemarks.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcSchedules.xls"))
     {
         if (bUpdate)
             return FALSE;
@@ -555,26 +555,28 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
                STARTS_WITH_CI(osBaseFilename + 2, "_Features_")) ||
               (osBaseFilename.size() > 2 &&
                STARTS_WITH_CI(osBaseFilename + 2, "_FedCodes_"))) &&
-             (EQUAL(osExt, "txt") || EQUAL(osExt, "zip")))
+             (cpl::equals_ci(osExt, "txt") || cpl::equals_ci(osExt, "zip")))
     {
         if (bUpdate)
             return FALSE;
         bSingleDriver = true;
         bUSGeonamesFile = true;
 
-        if (EQUAL(osExt, "zip") && strstr(osFilename, "/vsizip/") == nullptr)
+        if (cpl::equals_ci(osExt, "zip") &&
+            strstr(osFilename, "/vsizip/") == nullptr)
         {
             osFilename = "/vsizip/" + osFilename;
         }
     }
-    else if (EQUAL(osBaseFilename, "allCountries.txt") ||
-             EQUAL(osBaseFilename, "allCountries.zip"))
+    else if (cpl::equals_ci(osBaseFilename, "allCountries.txt") ||
+             cpl::equals_ci(osBaseFilename, "allCountries.zip"))
     {
         if (bUpdate)
             return FALSE;
         bSingleDriver = true;
 
-        if (EQUAL(osExt, "zip") && strstr(osFilename, "/vsizip/") == nullptr)
+        if (cpl::equals_ci(osExt, "zip") &&
+            strstr(osFilename, "/vsizip/") == nullptr)
         {
             osFilename = "/vsizip/" + osFilename;
         }
@@ -588,8 +590,8 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
 
     // Is this a single CSV file?
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (bSingleDriver || EQUAL(osExt, "csv") || EQUAL(osExt, "tsv") ||
-         EQUAL(osExt, "psv")))
+        (bSingleDriver || cpl::equals_ci(osExt, "csv") ||
+         cpl::equals_ci(osExt, "tsv") || cpl::equals_ci(osExt, "psv")))
     {
         if (EQUAL(CPLGetFilename(osFilename), "NfdcFacilities.xls"))
         {
@@ -632,7 +634,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
     }
 
     // Is this a single a ZIP file with only a CSV file inside?
-    if (STARTS_WITH(osFilename, "/vsizip/") && EQUAL(osExt, "zip") &&
+    if (STARTS_WITH(osFilename, "/vsizip/") && cpl::equals_ci(osExt, "zip") &&
         VSI_ISREG(sStatBuf.st_mode))
     {
         char **papszFiles = VSIReadDir(osFilename);
@@ -802,7 +804,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
 
     CPLString osLayerName = CPLGetBasenameSafe(pszFilename);
     CPLString osExt = CPLGetExtensionSafe(pszFilename);
-    if (STARTS_WITH(pszFilename, "/vsigzip/") && EQUAL(osExt, "gz"))
+    if (STARTS_WITH(pszFilename, "/vsigzip/") && cpl::equals_ci(osExt, "gz"))
     {
         if (strlen(pszFilename) > 7 &&
             EQUAL(pszFilename + strlen(pszFilename) - 7, ".csv.gz"))
@@ -858,7 +860,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
         {
             // Force the delimiter to be TAB for a .tsv file that has a tabulation
             // in its first line */
-            if (EQUAL(osExt, "tsv"))
+            if (cpl::equals_ci(osExt, "tsv"))
             {
                 chDelimiter = '\t';
             }

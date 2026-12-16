@@ -7473,7 +7473,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      DEBUG "SELECT nolock" command.                                  */
     /* -------------------------------------------------------------------- */
     if (pszDialect != nullptr && EQUAL(pszDialect, "DEBUG") &&
-        EQUAL(osSQLCommand, "SELECT nolock"))
+        cpl::equals_ci(osSQLCommand, "SELECT nolock"))
     {
         return new OGRSQLiteSingleFeatureLayer(osSQLCommand, m_bNoLock ? 1 : 0);
     }
@@ -7614,7 +7614,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
         return nullptr;
     }
 
-    if (EQUAL(osSQLCommand, "VACUUM"))
+    if (cpl::equals_ci(osSQLCommand, "VACUUM"))
     {
         ResetReadingAllLayers();
     }
@@ -7709,7 +7709,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             return nullptr;
         }
 
-        if (EQUAL(osSQLCommand, "VACUUM"))
+        if (cpl::equals_ci(osSQLCommand, "VACUUM"))
         {
             sqlite3_finalize(hSQLStmt);
             /* VACUUM rewrites the DB, so we need to reset the application id */

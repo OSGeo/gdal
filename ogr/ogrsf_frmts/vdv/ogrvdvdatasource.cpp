@@ -323,7 +323,7 @@ std::pair<GDALDataset *, bool> OGRIDFDataSource::Parse() const
                 else if (bGPKG && !bSpatialIndex)
                     apszOptions[0] = (char *)"SPATIAL_INDEX=NO";
 
-                if (EQUAL(osTablename, "Node") &&
+                if (cpl::equals_ci(osTablename, "Node") &&
                     (iX = CSLFindString(papszAtr, "X")) >= 0 &&
                     (iY = CSLFindString(papszAtr, "Y")) >= 0)
                 {
@@ -338,7 +338,7 @@ std::pair<GDALDataset *, bool> OGRIDFDataSource::Parse() const
                         apszOptions);
                     poSRS->Release();
                 }
-                else if (EQUAL(osTablename, "Link") &&
+                else if (cpl::equals_ci(osTablename, "Link") &&
                          (iLinkID = CSLFindString(papszAtr, "LINK_ID")) >= 0 &&
                          ((iFromNode = CSLFindString(papszAtr, "FROM_NODE")) >=
                           0) &&
@@ -353,7 +353,7 @@ std::pair<GDALDataset *, bool> OGRIDFDataSource::Parse() const
                         iZ < 0 ? wkbLineString : wkbLineString25D, apszOptions);
                     poSRS->Release();
                 }
-                else if (EQUAL(osTablename, "LinkCoordinate") &&
+                else if (cpl::equals_ci(osTablename, "LinkCoordinate") &&
                          (iLinkID = CSLFindString(papszAtr, "LINK_ID")) >= 0 &&
                          CSLFindString(papszAtr, "COUNT") >= 0 &&
                          (iX = CSLFindString(papszAtr, "X")) >= 0 &&
@@ -753,8 +753,8 @@ void OGRVDVDataSource::DetectLayers() const
                     if (*pszChs != ' ' && *pszChs != '"')
                         osChs += *pszChs;
                 }
-                bRecodeFromLatin1 =
-                    EQUAL(osChs, "ISO8859-1") || EQUAL(osChs, "ISO_LATIN_1");
+                bRecodeFromLatin1 = cpl::equals_ci(osChs, "ISO8859-1") ||
+                                    cpl::equals_ci(osChs, "ISO_LATIN_1");
             }
             bFirstBuffer = false;
         }
@@ -897,8 +897,8 @@ OGRVDVLayer::OGRVDVLayer(GDALDataset *poDS, const CPLString &osTableName,
             osChs.Trim();
             if (osChs.size() >= 2 && osChs[0] == '"' && osChs.back() == '"')
                 osChs = osChs.substr(1, osChs.size() - 2);
-            m_bRecodeFromLatin1 =
-                EQUAL(osChs, "ISO8859-1") || EQUAL(osChs, "ISO_LATIN_1");
+            m_bRecodeFromLatin1 = cpl::equals_ci(osChs, "ISO8859-1") ||
+                                  cpl::equals_ci(osChs, "ISO_LATIN_1");
         }
         else if (STARTS_WITH(pszLine, "tbl;"))
         {
@@ -941,12 +941,12 @@ OGRVDVLayer::OGRVDVLayer(GDALDataset *poDS, const CPLString &osTableName,
     }
 
     // Identify longitude, latitude columns of VDV-452 STOP table
-    if (EQUAL(osTableName, "STOP")) /* English */
+    if (cpl::equals_ci(osTableName, "STOP")) /* English */
     {
         m_iLongitudeVDV452 = m_poFeatureDefn->GetFieldIndex("POINT_LONGITUDE");
         m_iLatitudeVDV452 = m_poFeatureDefn->GetFieldIndex("POINT_LATITUDE");
     }
-    else if (EQUAL(osTableName, "REC_ORT")) /* German */
+    else if (cpl::equals_ci(osTableName, "REC_ORT")) /* German */
     {
         m_iLongitudeVDV452 = m_poFeatureDefn->GetFieldIndex("ORT_POS_LAENGE");
         m_iLatitudeVDV452 = m_poFeatureDefn->GetFieldIndex("ORT_POS_BREITE");
@@ -1066,7 +1066,8 @@ OGRFeature *OGRVDVLayer::GetNextFeature()
                     poFeature->SetField(i, pszRecoded);
                     CPLFree(pszRecoded);
                 }
-                else if (eFieldType == OFTString || !EQUAL(osToken, "NULL"))
+                else if (eFieldType == OFTString ||
+                         !cpl::equals_ci(osToken, "NULL"))
                 {
                     poFeature->SetField(i, osToken);
                 }

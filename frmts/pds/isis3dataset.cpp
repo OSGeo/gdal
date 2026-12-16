@@ -1866,7 +1866,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int tileSizeX = 0;
     int tileSizeY = 0;
 
-    if (EQUAL(osFormat, "Tile"))
+    if (cpl::equals_ci(osFormat, "Tile"))
     {
         poDS->m_bIsTiled = true;
         /******* Get Tile Sizes *********/
@@ -1879,7 +1879,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         }
     }
-    else if (!EQUAL(osFormat, "BandSequential") && !EQUAL(osFormat, "GeoTIFF"))
+    else if (!cpl::equals_ci(osFormat, "BandSequential") &&
+             !cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed, "%s format not supported.",
                  osFormat.c_str());
@@ -1993,7 +1994,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Open target binary file.                                        */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(osFormat, "GeoTIFF"))
+    if (cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         if (nSkipBytes != 0)
         {
@@ -2137,7 +2138,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int nPixelOffset = 0;
     vsi_l_offset nBandOffset = 0;
 
-    if (EQUAL(osFormat, "BandSequential"))
+    if (cpl::equals_ci(osFormat, "BandSequential"))
     {
         const int nItemSize = GDALGetDataTypeSizeBytes(eDataType);
         nPixelOffset = nItemSize;
@@ -3587,8 +3588,10 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
     for (const CPLJSONObject &oChild : aoChildren)
     {
         const CPLString osKey = oChild.GetName();
-        if (EQUAL(osKey, "_type") || EQUAL(osKey, "_container_name") ||
-            EQUAL(osKey, "_filename") || EQUAL(osKey, "_data"))
+        if (cpl::equals_ci(osKey, "_type") ||
+            cpl::equals_ci(osKey, "_container_name") ||
+            cpl::equals_ci(osKey, "_filename") ||
+            cpl::equals_ci(osKey, "_data"))
         {
             continue;
         }
@@ -3671,7 +3674,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
             if (oType.GetType() == CPLJSONObject::Type::String)
             {
                 const CPLString osType = oType.ToString();
-                if (EQUAL(osType, "Object"))
+                if (cpl::equals_ci(osType, "Object"))
                 {
                     if (nDepth == 0 && VSIFTellL(fp) != 0)
                         VSIFPrintfL(fp, "\n");
@@ -3680,7 +3683,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
                     SerializeAsPDL(fp, oChild, nDepth + 1);
                     VSIFPrintfL(fp, "%sEnd_Object\n", osIndentation.c_str());
                 }
-                else if (EQUAL(osType, "Group"))
+                else if (cpl::equals_ci(osType, "Group"))
                 {
                     VSIFPrintfL(fp, "\n");
                     VSIFPrintfL(fp, "%sGroup = %s\n", osIndentation.c_str(),

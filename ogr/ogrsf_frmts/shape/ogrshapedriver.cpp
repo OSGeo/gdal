@@ -120,8 +120,8 @@ static GDALDataset *OGRShapeDriverOpen(GDALOpenInfo *poOpenInfo)
 
     CPLString osExt(CPLGetExtensionSafe(poOpenInfo->pszFilename));
     if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
-        (EQUAL(osExt, "shz") ||
-         (EQUAL(osExt, "zip") &&
+        (cpl::equals_ci(osExt, "shz") ||
+         (cpl::equals_ci(osExt, "zip") &&
           (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
            CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP")))))
     {
@@ -182,14 +182,15 @@ static GDALDataset *OGRShapeDriverCreate(const char *pszName, int /* nBands */,
     /*      Does it end in the extension .shp indicating the user likely    */
     /*      wants to create a single file set?                              */
     /* -------------------------------------------------------------------- */
-    else if (EQUAL(osExt, "shp") || EQUAL(osExt, "dbf"))
+    else if (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "dbf"))
     {
         bSingleNewFile = true;
     }
 
-    else if (EQUAL(osExt, "shz") ||
-             (EQUAL(osExt, "zip") && (CPLString(pszName).endsWith(".shp.zip") ||
-                                      CPLString(pszName).endsWith(".SHP.ZIP"))))
+    else if (cpl::equals_ci(osExt, "shz") ||
+             (cpl::equals_ci(osExt, "zip") &&
+              (CPLString(pszName).endsWith(".shp.zip") ||
+               CPLString(pszName).endsWith(".SHP.ZIP"))))
     {
         auto poDS = std::make_unique<OGRShapeDataSource>();
 
@@ -251,8 +252,8 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
 
     const CPLString osExt(CPLGetExtensionSafe(pszDataSource));
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (EQUAL(osExt, "shz") ||
-         (EQUAL(osExt, "zip") &&
+        (cpl::equals_ci(osExt, "shz") ||
+         (cpl::equals_ci(osExt, "zip") &&
           (CPLString(pszDataSource).endsWith(".shp.zip") ||
            CPLString(pszDataSource).endsWith(".SHP.ZIP")))))
     {
@@ -268,7 +269,8 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
 
     CPLErr eErr = CE_None;
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (EQUAL(osExt, "shp") || EQUAL(osExt, "shx") || EQUAL(osExt, "dbf")))
+        (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "shx") ||
+         cpl::equals_ci(osExt, "dbf")))
     {
         for (int iExt = 0; papszExtensions[iExt] != nullptr; iExt++)
         {

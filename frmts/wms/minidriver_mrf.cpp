@@ -212,7 +212,7 @@ CPLErr WMSMiniDriver_MRF::Initialize(CPLXMLNode *config,
 
     CPLString osType(CPLGetXMLValue(config, "type", ""));
 
-    if (EQUAL(osType, "bundle"))
+    if (cpl::equals_ci(osType, "bundle"))
         m_type = tBundle;
 
     if (m_type == tBundle)

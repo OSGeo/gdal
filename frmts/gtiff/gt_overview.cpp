@@ -238,7 +238,7 @@ void GTIFFBuildOverviewMetadata(const char *pszResampling,
         osMetadata += osItem;
     }
 
-    if (!EQUAL(osMetadata, "<GDALMetadata>"))
+    if (!cpl::equals_ci(osMetadata, "<GDALMetadata>"))
         osMetadata += "</GDALMetadata>";
     else
         osMetadata = "";
