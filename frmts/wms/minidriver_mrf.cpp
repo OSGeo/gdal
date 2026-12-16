@@ -101,6 +101,14 @@ static size_t pread_curl(void *user_data, void *buff, size_t count,
                  request.URL.c_str());
         return 0;  // Error flag
     }
+    if (static_cast<size_t>(request.nDataLen) > count)
+    {
+        CPLError(CE_Failure, CPLE_HttpResponse,
+                 "GDALWMS: Received more data than requested while downloading "
+                 "from %s",
+                 request.URL.c_str());
+        return 0;  // Error
+    }
 
     // Might get less data than requested
     if (request.nDataLen < count)
