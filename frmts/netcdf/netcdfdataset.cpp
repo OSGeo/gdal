@@ -82,15 +82,12 @@ NCDFAddGDALHistory(int fpImage, const char *pszFilename, bool bWriteGDALVersion,
 static void NCDFAddHistory(int fpImage, const char *pszAddHist,
                            const char *pszOldHist);
 
-static CPLErr NCDFSafeStrcat(char **ppszDest, const char *pszSrc,
-                             size_t *nDestSize);
-
 // Var / attribute helper functions.
 static CPLErr NCDFPutAttr(int nCdfId, int nVarId, const char *pszAttrName,
                           const char *pszValue);
 
 // Replace this where used.
-static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue);
+static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, std::string &osValue);
 static CPLErr NCDFPut1DVar(int nCdfId, int nVarId, const char *pszValue);
 
 // Replace this where used.
@@ -528,20 +525,19 @@ netCDFRasterBand::netCDFRasterBand(const netCDFRasterBand::CONSTRUCTOR_OPEN &,
     bool bHasUnderscoreUnsignedAttr = false;
     bool bUnderscoreUnsignedAttrVal = false;
     {
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(cdfid, nZId, "_Unsigned", &pszTemp) == CE_None)
+        std::string osTmp;
+        if (NCDFGetAttr(cdfid, nZId, "_Unsigned", osTmp) == CE_None)
         {
-            if (EQUAL(pszTemp, "true"))
+            if (cpl::equals_ci(osTmp, "true"))
             {
                 bHasUnderscoreUnsignedAttr = true;
                 bUnderscoreUnsignedAttrVal = true;
             }
-            else if (EQUAL(pszTemp, "false"))
+            else if (cpl::equals_ci(osTmp, "false"))
             {
                 bHasUnderscoreUnsignedAttr = true;
                 bUnderscoreUnsignedAttrVal = false;
             }
-            CPLFree(pszTemp);
         }
     }
 
@@ -550,16 +546,15 @@ netCDFRasterBand::netCDFRasterBand(const netCDFRasterBand::CONSTRUCTOR_OPEN &,
     // First look for valid_range.
     if (CPLFetchBool(poNCDFDS->GetOpenOptions(), "HONOUR_VALID_RANGE", true))
     {
-        char *pszValidRange = nullptr;
-        if (NCDFGetAttr(cdfid, nZId, "valid_range", &pszValidRange) ==
-                CE_None &&
-            pszValidRange[0] == '{' &&
-            pszValidRange[strlen(pszValidRange) - 1] == '}')
+        std::string osValidRange;
+        if (NCDFGetAttr(cdfid, nZId, "valid_range", osValidRange) == CE_None &&
+            osValidRange.size() > 2 && osValidRange.front() == '{' &&
+            osValidRange.back() == '}')
         {
-            const std::string osValidRange =
-                std::string(pszValidRange).substr(1, strlen(pszValidRange) - 2);
             const CPLStringList aosValidRange(
-                CSLTokenizeString2(osValidRange.c_str(), ",", 0));
+                cpl::tokenize_string(std::string_view(osValidRange)
+                                         .substr(1, osValidRange.size() - 2),
+                                     ",", 0));
             if (aosValidRange.size() == 2 &&
                 CPLGetValueType(aosValidRange[0]) != CPL_VALUE_STRING &&
                 CPLGetValueType(aosValidRange[1]) != CPL_VALUE_STRING)
@@ -569,7 +564,6 @@ netCDFRasterBand::netCDFRasterBand(const netCDFRasterBand::CONSTRUCTOR_OPEN &,
                 adfValidRange[1] = CPLAtof(aosValidRange[1]);
             }
         }
-        CPLFree(pszValidRange);
 
         // If not found look for valid_min and valid_max.
         if (!bValidRangeValid)
@@ -1928,20 +1922,14 @@ void netCDFRasterBand::CreateMetadataFromAttributes()
             continue;
         }
 
-        char *pszMetaValue = nullptr;
-        if (NCDFGetAttr(cdfid, nZId, szMetaName, &pszMetaValue) == CE_None)
+        std::string osMetaValue;
+        if (NCDFGetAttr(cdfid, nZId, szMetaName, osMetaValue) == CE_None)
         {
-            GDALPamRasterBand::SetMetadataItem(szMetaName, pszMetaValue);
+            GDALPamRasterBand::SetMetadataItem(szMetaName, osMetaValue.c_str());
         }
         else
         {
             CPLDebug("GDAL_netCDF", "invalid Band metadata %s", szMetaName);
-        }
-
-        if (pszMetaValue)
-        {
-            CPLFree(pszMetaValue);
-            pszMetaValue = nullptr;
         }
     }
 }
@@ -4792,16 +4780,16 @@ int netCDFDataset::ProcessCFGeolocation(int nGroupId, int nVarId,
                                         std::string &osGeolocYNameOut)
 {
     bool bAddGeoloc = false;
-    char *pszCoordinates = nullptr;
+    std::string osCoordinates;
 
     // If there is no explicit "coordinates" attribute, check if there are
     // "lon" and "lat" 2D variables whose dimensions are the last
     // 2 ones of the variable of interest.
-    if (NCDFGetAttr(nGroupId, nVarId, "coordinates", &pszCoordinates) !=
-        CE_None)
+    if (NCDFGetAttr(nGroupId, nVarId, "coordinates", osCoordinates) != CE_None)
     {
-        CPLFree(pszCoordinates);
-        pszCoordinates = nullptr;
+        // We clear here as this is tested later, and may be overriden
+        // with "lon lat"
+        osCoordinates.clear();
 
         int nVarDims = 0;
         NCDF_ERR(nc_inq_varndims(nGroupId, nVarId, &nVarDims));
@@ -4835,18 +4823,18 @@ int netCDFDataset::ProcessCFGeolocation(int nGroupId, int nVarId,
                         anVarDimIds[anVarDimIds.size() - 1] ==
                             anDimLongitudeIds[1])
                     {
-                        pszCoordinates = CPLStrdup("lon lat");
+                        osCoordinates = "lon lat";
                     }
                 }
             }
         }
     }
 
-    if (pszCoordinates)
+    if (!osCoordinates.empty())
     {
         // Get X and Y geolocation names from coordinates attribute.
         const CPLStringList aosCoordinates(
-            NCDFTokenizeCoordinatesAttribute(pszCoordinates));
+            NCDFTokenizeCoordinatesAttribute(osCoordinates.c_str()));
         if (aosCoordinates.size() >= 2)
         {
             char szGeolocXName[NC_MAX_NAME + 1];
@@ -4949,14 +4937,14 @@ int netCDFDataset::ProcessCFGeolocation(int nGroupId, int nVarId,
                              "cannot resolve location of "
                              "lat/lon variables specified by the coordinates "
                              "attribute [%s]",
-                             pszCoordinates);
+                             osCoordinates.c_str());
                 }
             }
             else
             {
                 CPLDebug("GDAL_netCDF",
                          "coordinates attribute [%s] is unsupported",
-                         pszCoordinates);
+                         osCoordinates.c_str());
             }
         }
         else
@@ -4964,7 +4952,7 @@ int netCDFDataset::ProcessCFGeolocation(int nGroupId, int nVarId,
             CPLDebug("GDAL_netCDF",
                      "coordinates attribute [%s] with %d element(s) is "
                      "unsupported",
-                     pszCoordinates, aosCoordinates.size());
+                     osCoordinates.c_str(), aosCoordinates.size());
         }
     }
 
@@ -4976,8 +4964,6 @@ int netCDFDataset::ProcessCFGeolocation(int nGroupId, int nVarId,
             bAddGeoloc = ProcessNASAEMITGeoLocation(nGroupId, nVarId);
     }
 
-    CPLFree(pszCoordinates);
-
     return bAddGeoloc;
 }
 
@@ -4985,17 +4971,16 @@ CPLErr netCDFDataset::Set1DGeolocation(int nGroupId, int nVarId,
                                        const char *szDimName)
 {
     // Get values.
-    char *pszVarValues = nullptr;
-    CPLErr eErr = NCDFGet1DVar(nGroupId, nVarId, &pszVarValues);
+    std::string osVarValues;
+    CPLErr eErr = NCDFGet1DVar(nGroupId, nVarId, osVarValues);
     if (eErr != CE_None)
         return eErr;
 
     // Write metadata.
     char szTemp[NC_MAX_NAME + 1 + 32] = {};
     snprintf(szTemp, sizeof(szTemp), "%s_VALUES", szDimName);
-    GDALPamDataset::SetMetadataItem(szTemp, pszVarValues, "GEOLOCATION2");
-
-    CPLFree(pszVarValues);
+    GDALPamDataset::SetMetadataItem(szTemp, osVarValues.c_str(),
+                                    "GEOLOCATION2");
 
     return CE_None;
 }
@@ -6390,8 +6375,8 @@ static void NCDFReadMetadataAsJson(int cdfid, CPLJSONObject &obj)
         szAttrName[0] = 0;
         NCDF_ERR(nc_inq_attname(cdfid, NC_GLOBAL, l, szAttrName));
 
-        char *pszMetaValue = nullptr;
-        if (NCDFGetAttr(cdfid, NC_GLOBAL, szAttrName, &pszMetaValue) == CE_None)
+        std::string osMetaValue;
+        if (NCDFGetAttr(cdfid, NC_GLOBAL, szAttrName, osMetaValue) == CE_None)
         {
             nc_type nAttrType = NC_NAT;
             size_t nAttrLen = 0;
@@ -6404,9 +6389,9 @@ static void NCDFReadMetadataAsJson(int cdfid, CPLJSONObject &obj)
             if (sharpPos == std::string::npos)
             {
                 if (nAttrType == NC_DOUBLE || nAttrType == NC_FLOAT)
-                    obj.Add(osAttrName, CPLAtof(pszMetaValue));
+                    obj.Add(osAttrName, CPLAtof(osMetaValue.c_str()));
                 else
-                    obj.Add(osAttrName, pszMetaValue);
+                    obj.Add(osAttrName, osMetaValue);
             }
             else
             {
@@ -6417,15 +6402,13 @@ static void NCDFReadMetadataAsJson(int cdfid, CPLJSONObject &obj)
                     CPLJSONArray array;
                     obj.Add(osAttrName, array);
                     oMapNameToArray[osAttrName] = array;
-                    array.Add(pszMetaValue);
+                    array.Add(osMetaValue);
                 }
                 else
                 {
-                    iter->second.Add(pszMetaValue);
+                    iter->second.Add(osMetaValue);
                 }
             }
-            CPLFree(pszMetaValue);
-            pszMetaValue = nullptr;
         }
     }
 
@@ -6526,12 +6509,10 @@ CPLErr netCDFDataset::ReadAttributes(int cdfidIn, int var)
         snprintf(pszMetaName, nMetaNameSize, "%s#%s", osVarFullName.c_str(),
                  szAttrName);
 
-        char *pszMetaTemp = nullptr;
-        if (NCDFGetAttr(cdfidIn, var, szAttrName, &pszMetaTemp) == CE_None)
+        std::string osMetaTemp;
+        if (NCDFGetAttr(cdfidIn, var, szAttrName, osMetaTemp) == CE_None)
         {
-            aosMetadata.SetNameValue(pszMetaName, pszMetaTemp);
-            CPLFree(pszMetaTemp);
-            pszMetaTemp = nullptr;
+            aosMetadata.SetNameValue(pszMetaName, osMetaTemp.c_str());
         }
         else
         {
@@ -8632,13 +8613,12 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         // If there's a coordinates attributes, and the variable it points to
         // are 2D variables indexed by the same first and second dimension than
         // our variable of interest, then it is Y,X,Band order.
-        char *pszCoordinates = nullptr;
-        if (NCDFGetAttr(cdfid, var, "coordinates", &pszCoordinates) ==
-                CE_None &&
-            pszCoordinates)
+        std::string osCoordinates;
+        if (NCDFGetAttr(cdfid, var, "coordinates", osCoordinates) == CE_None &&
+            !osCoordinates.empty())
         {
             const CPLStringList aosCoordinates(
-                NCDFTokenizeCoordinatesAttribute(pszCoordinates));
+                NCDFTokenizeCoordinatesAttribute(osCoordinates.c_str()));
             if (aosCoordinates.size() == 2)
             {
                 // Test that each variable is longitude/latitude.
@@ -8672,7 +8652,6 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
                 }
             }
         }
-        CPLFree(pszCoordinates);
 
         if (!bYXBandOrder)
         {
@@ -9006,14 +8985,14 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
                         }
                         if (bListDimValues)
                         {
-                            char *pszTemp = nullptr;
-                            if (NCDFGet1DVar(nIdxGroupID, nIdxVarID,
-                                             &pszTemp) == CE_None)
+                            std::string osValue;
+                            if (NCDFGet1DVar(nIdxGroupID, nIdxVarID, osValue) ==
+                                CE_None)
                             {
                                 snprintf(szTemp, sizeof(szTemp),
                                          "NETCDF_DIM_%s_VALUES", szDimName);
-                                poDS->aosMetadata.SetNameValue(szTemp, pszTemp);
-                                CPLFree(pszTemp);
+                                poDS->aosMetadata.SetNameValue(szTemp,
+                                                               osValue.c_str());
                             }
                         }
                     }
@@ -10486,37 +10465,18 @@ static void NCDFAddHistory(int fpImage, const char *pszAddHist,
     NCDF_ERR(status);
 }
 
-static CPLErr NCDFSafeStrcat(char **ppszDest, const char *pszSrc,
-                             size_t *nDestSize)
-{
-    /* Reallocate the data string until the content fits */
-    while (*nDestSize < (strlen(*ppszDest) + strlen(pszSrc) + 1))
-    {
-        (*nDestSize) *= 2;
-        *ppszDest = static_cast<char *>(
-            CPLRealloc(reinterpret_cast<void *>(*ppszDest), *nDestSize));
-#ifdef NCDF_DEBUG
-        CPLDebug("GDAL_netCDF", "NCDFSafeStrcat() resized str from %ld to %ld",
-                 (*nDestSize) / 2, *nDestSize);
-#endif
-    }
-    strcat(*ppszDest, pszSrc);
-
-    return CE_None;
-}
-
 /* helper function for NCDFGetAttr() */
 /* if pdfValue != nullptr, sets *pdfValue to first value returned */
 /* if ppszValue != nullptr, sets *ppszValue with all attribute values */
 /* *ppszValue is the responsibility of the caller and must be freed */
 static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
-                           double *pdfValue, char **ppszValue)
+                           double *pdfValue, std::string *posValue)
 {
     nc_type nAttrType = NC_NAT;
     size_t nAttrLen = 0;
 
-    if (ppszValue)
-        *ppszValue = nullptr;
+    if (posValue)
+        posValue->clear();
 
     int status = nc_inq_att(nCdfId, nVarId, pszAttrName, &nAttrType, &nAttrLen);
     if (status != NC_NOERR)
@@ -10529,20 +10489,10 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
     if (nAttrLen == 0 && nAttrType != NC_CHAR)
         return CE_Failure;
 
-    /* Allocate guaranteed minimum size (use 10 or 20 if not a string) */
-    size_t nAttrValueSize = nAttrLen + 1;
-    if (nAttrType != NC_CHAR && nAttrValueSize < 10)
-        nAttrValueSize = 10;
-    if (nAttrType == NC_DOUBLE && nAttrValueSize < 20)
-        nAttrValueSize = 20;
-    if (nAttrType == NC_INT64 && nAttrValueSize < 20)
-        nAttrValueSize = 22;
-    char *pszAttrValue =
-        static_cast<char *>(CPLCalloc(nAttrValueSize, sizeof(char)));
-    *pszAttrValue = '\0';
+    std::string osAttrValue;
 
     if (nAttrLen > 1 && nAttrType != NC_CHAR)
-        NCDFSafeStrcat(&pszAttrValue, "{", &nAttrValueSize);
+        osAttrValue = "{";
 
     double dfValue = 0.0;
     size_t m = 0;
@@ -10552,9 +10502,9 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
     switch (nAttrType)
     {
         case NC_CHAR:
+            osAttrValue.resize(nAttrLen);
             CPL_IGNORE_RET_VAL(
-                nc_get_att_text(nCdfId, nVarId, pszAttrName, pszAttrValue));
-            pszAttrValue[nAttrLen] = '\0';
+                nc_get_att_text(nCdfId, nVarId, pszAttrName, &osAttrValue[0]));
             bSetDoubleFromStr = true;
             dfValue = 0.0;
             break;
@@ -10569,11 +10519,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     snprintf(szTemp, sizeof(szTemp), "%d,", pscTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             snprintf(szTemp, sizeof(szTemp), "%d", pscTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pscTemp);
             break;
         }
@@ -10588,11 +10538,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     snprintf(szTemp, sizeof(szTemp), "%d,", psTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             snprintf(szTemp, sizeof(szTemp), "%d", psTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(psTemp);
             break;
         }
@@ -10606,11 +10556,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     snprintf(szTemp, sizeof(szTemp), "%d,", pnTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             snprintf(szTemp, sizeof(szTemp), "%d", pnTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pnTemp);
             break;
         }
@@ -10625,11 +10575,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), "%.8g,", pfTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%.8g", pfTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pfTemp);
             break;
         }
@@ -10644,11 +10594,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), "%.16g,", pdfTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%.16g", pdfTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pdfTemp);
             break;
         }
@@ -10663,14 +10613,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
             {
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
-                    NCDFSafeStrcat(&pszAttrValue,
-                                   ppszTemp[m] ? ppszTemp[m] : "{NULL}",
-                                   &nAttrValueSize);
-                    NCDFSafeStrcat(&pszAttrValue, ",", &nAttrValueSize);
+                    osAttrValue += ppszTemp[m] ? ppszTemp[m] : "{NULL}";
+                    osAttrValue += ',';
                 }
             }
-            NCDFSafeStrcat(&pszAttrValue, ppszTemp[m] ? ppszTemp[m] : "{NULL}",
-                           &nAttrValueSize);
+            osAttrValue += ppszTemp[m] ? ppszTemp[m] : "{NULL}";
             nc_free_string(nAttrLen, ppszTemp);
             CPLFree(ppszTemp);
             break;
@@ -10686,11 +10633,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), "%u,", pucTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", pucTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pucTemp);
             break;
         }
@@ -10705,11 +10652,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), "%u,", pusTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", pusTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(pusTemp);
             break;
         }
@@ -10724,11 +10671,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 for (m = 0; m < nAttrLen - 1; m++)
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), "%u,", punTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", punTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(punTemp);
             break;
         }
@@ -10744,11 +10691,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), CPL_FRMT_GIB ",",
                                 panTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), CPL_FRMT_GIB, panTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(panTemp);
             break;
         }
@@ -10764,11 +10711,11 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
                 {
                     CPLsnprintf(szTemp, sizeof(szTemp), CPL_FRMT_GUIB ",",
                                 panTemp[m]);
-                    NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+                    osAttrValue += szTemp;
                 }
             }
             CPLsnprintf(szTemp, sizeof(szTemp), CPL_FRMT_GUIB, panTemp[m]);
-            NCDFSafeStrcat(&pszAttrValue, szTemp, &nAttrValueSize);
+            osAttrValue += szTemp;
             CPLFree(panTemp);
             break;
         }
@@ -10780,26 +10727,23 @@ static CPLErr NCDFGetAttr1(int nCdfId, int nVarId, const char *pszAttrName,
     }
 
     if (nAttrLen > 1 && nAttrType != NC_CHAR)
-        NCDFSafeStrcat(&pszAttrValue, "}", &nAttrValueSize);
+        osAttrValue += '}';
 
     if (bSetDoubleFromStr)
     {
-        if (CPLGetValueType(pszAttrValue) == CPL_VALUE_STRING)
+        if (CPLGetValueType(osAttrValue.c_str()) == CPL_VALUE_STRING)
         {
-            if (ppszValue == nullptr && pdfValue != nullptr)
+            if (posValue == nullptr && pdfValue != nullptr)
             {
-                CPLFree(pszAttrValue);
                 return CE_Failure;
             }
         }
-        dfValue = CPLAtof(pszAttrValue);
+        dfValue = CPLAtof(osAttrValue.c_str());
     }
 
     /* set return values */
-    if (ppszValue)
-        *ppszValue = pszAttrValue;
-    else
-        CPLFree(pszAttrValue);
+    if (posValue)
+        *posValue = std::move(osAttrValue);
 
     if (pdfValue)
         *pdfValue = dfValue;
@@ -10814,40 +10758,10 @@ CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
     return NCDFGetAttr1(nCdfId, nVarId, pszAttrName, pdfValue, nullptr);
 }
 
-/* pszValue is the responsibility of the caller and must be freed */
-CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
-                   char **pszValue)
-{
-    return NCDFGetAttr1(nCdfId, nVarId, pszAttrName, nullptr, pszValue);
-}
-
 CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
                    std::string &osValue)
 {
-    nc_type nAttrType = NC_NAT;
-    size_t nAttrLen = 0;
-
-    int status = nc_inq_att(nCdfId, nVarId, pszAttrName, &nAttrType, &nAttrLen);
-    if (status != NC_NOERR)
-        return CE_Failure;
-
-    if (nAttrType != NC_CHAR)
-        return CE_Failure;
-
-    try
-    {
-        osValue.resize(nAttrLen, 0);
-    }
-    catch (const std::exception &)
-    {
-        return CE_Failure;
-    }
-
-    const auto nErr = nc_get_att_text(nCdfId, nVarId, pszAttrName,
-                                      osValue.data()) != NC_NOERR;
-    NCDF_ERR_RET(nErr);
-
-    return CE_None;
+    return NCDFGetAttr1(nCdfId, nVarId, pszAttrName, nullptr, &osValue);
 }
 
 /* By default write NC_CHAR, but detect for int/float/double and */
@@ -11021,8 +10935,10 @@ static CPLErr NCDFPutAttr(int nCdfId, int nVarId, const char *pszAttrName,
     return CE_None;
 }
 
-static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
+static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, std::string &osValue)
 {
+    osValue.clear();
+
     /* get var information */
     int nVarDimId = -1;
     int status = nc_inq_varndims(nCdfId, nVarId, &nVarDimId);
@@ -11046,47 +10962,25 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
     size_t start[1] = {0};
     size_t count[1] = {nVarLen};
 
-    /* Allocate guaranteed minimum size */
-    size_t nVarValueSize = NCDF_MAX_STR_LEN;
-    char *pszVarValue =
-        static_cast<char *>(CPLCalloc(nVarValueSize, sizeof(char)));
-    *pszVarValue = '\0';
-
     if (nVarLen == 0)
     {
-        /* set return values */
-        *pszValue = pszVarValue;
-
         return CE_None;
     }
 
     if (nVarLen > 1 && nVarType != NC_CHAR)
-        NCDFSafeStrcat(&pszVarValue, "{", &nVarValueSize);
+        osValue = "{";
 
     switch (nVarType)
     {
         case NC_CHAR:
         {
-            if (nVarLen >= nVarValueSize)
-            {
-                nVarValueSize = nVarLen + 1;
-                char *pszVarValueNew = static_cast<char *>(
-                    VSI_REALLOC_VERBOSE(pszVarValue, nVarValueSize));
-                if (!pszVarValueNew)
-                {
-                    CPLFree(pszVarValue);
-                    return CE_Failure;
-                }
-                pszVarValue = pszVarValueNew;
-            }
+            osValue.resize(nVarLen);
             status =
-                nc_get_vara_text(nCdfId, nVarId, start, count, pszVarValue);
+                nc_get_vara_text(nCdfId, nVarId, start, count, osValue.data());
             if (status != NC_NOERR)
             {
-                CPLFree(pszVarValue);
                 return CE_Failure;
             }
-            pszVarValue[nVarLen] = '\0';
             break;
         }
 
@@ -11100,10 +10994,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 snprintf(szTemp, sizeof(szTemp), "%d,", pscTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             snprintf(szTemp, sizeof(szTemp), "%d", pscTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pscTemp);
             break;
         }
@@ -11117,10 +11011,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 snprintf(szTemp, sizeof(szTemp), "%d,", psTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             snprintf(szTemp, sizeof(szTemp), "%d", psTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(psTemp);
             break;
         }
@@ -11133,10 +11027,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 snprintf(szTemp, sizeof(szTemp), "%d,", pnTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             snprintf(szTemp, sizeof(szTemp), "%d", pnTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pnTemp);
             break;
         }
@@ -11150,10 +11044,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 CPLsnprintf(szTemp, sizeof(szTemp), "%.8g,", pfTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%.8g", pfTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pfTemp);
             break;
         }
@@ -11167,10 +11061,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 CPLsnprintf(szTemp, sizeof(szTemp), "%.16g,", pdfTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%.16g", pdfTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pdfTemp);
             break;
         }
@@ -11182,10 +11076,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             size_t m = 0;
             for (; m < nVarLen - 1; m++)
             {
-                NCDFSafeStrcat(&pszVarValue, ppszTemp[m], &nVarValueSize);
-                NCDFSafeStrcat(&pszVarValue, ",", &nVarValueSize);
+                osValue += ppszTemp[m];
+                osValue += ',';
             }
-            NCDFSafeStrcat(&pszVarValue, ppszTemp[m], &nVarValueSize);
+            osValue += ppszTemp[m];
             nc_free_string(nVarLen, ppszTemp);
             CPLFree(ppszTemp);
             break;
@@ -11200,10 +11094,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 CPLsnprintf(szTemp, sizeof(szTemp), "%u,", pucTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", pucTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pucTemp);
             break;
         }
@@ -11217,10 +11111,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 CPLsnprintf(szTemp, sizeof(szTemp), "%u,", pusTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", pusTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pusTemp);
             break;
         }
@@ -11234,10 +11128,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 CPLsnprintf(szTemp, sizeof(szTemp), "%u,", punTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             CPLsnprintf(szTemp, sizeof(szTemp), "%u", punTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(punTemp);
             break;
         }
@@ -11251,10 +11145,10 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 snprintf(szTemp, sizeof(szTemp), CPL_FRMT_GIB ",", pnTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             snprintf(szTemp, sizeof(szTemp), CPL_FRMT_GIB, pnTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pnTemp);
             break;
         }
@@ -11268,26 +11162,21 @@ static CPLErr NCDFGet1DVar(int nCdfId, int nVarId, char **pszValue)
             for (; m < nVarLen - 1; m++)
             {
                 snprintf(szTemp, sizeof(szTemp), CPL_FRMT_GUIB ",", pnTemp[m]);
-                NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+                osValue += szTemp;
             }
             snprintf(szTemp, sizeof(szTemp), CPL_FRMT_GUIB, pnTemp[m]);
-            NCDFSafeStrcat(&pszVarValue, szTemp, &nVarValueSize);
+            osValue += szTemp;
             CPLFree(pnTemp);
             break;
         }
         default:
             CPLDebug("GDAL_netCDF", "NCDFGetVar1D unsupported type %d",
                      nVarType);
-            CPLFree(pszVarValue);
-            pszVarValue = nullptr;
             break;
     }
 
-    if (pszVarValue != nullptr && nVarLen > 1 && nVarType != NC_CHAR)
-        NCDFSafeStrcat(&pszVarValue, "}", &nVarValueSize);
-
-    /* set return values */
-    *pszValue = pszVarValue;
+    if (nVarLen > 1 && nVarType != NC_CHAR)
+        osValue += '}';
 
     return CE_None;
 }
@@ -11679,23 +11568,21 @@ static int NCDFDoesVarContainAttribVal(int nCdfId,
                     papszAttribNames[i] != nullptr;
          i++)
     {
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, nVarId, papszAttribNames[i], &pszTemp) ==
+        std::string osTmp;
+        if (NCDFGetAttr(nCdfId, nVarId, papszAttribNames[i], osTmp) ==
                 CE_None &&
-            pszTemp != nullptr)
+            !osTmp.empty())
         {
             if (bStrict)
             {
-                if (EQUAL(pszTemp, papszAttribValues[i]))
+                if (cpl::equals_ci(osTmp, papszAttribValues[i]))
                     bFound = true;
             }
             else
             {
-                if (EQUALN(pszTemp, papszAttribValues[i],
-                           strlen(papszAttribValues[i])))
+                if (cpl::starts_with_ci(osTmp, papszAttribValues[i]))
                     bFound = true;
             }
-            CPLFree(pszTemp);
         }
     }
     return bFound;
@@ -11713,27 +11600,23 @@ static int NCDFDoesVarContainAttribVal2(int nCdfId, const char *papszAttribName,
         return -1;
 
     bool bFound = false;
-    char *pszTemp = nullptr;
-    if (NCDFGetAttr(nCdfId, nVarId, papszAttribName, &pszTemp) != CE_None ||
-        pszTemp == nullptr)
+    std::string osTmp;
+    if (NCDFGetAttr(nCdfId, nVarId, papszAttribName, osTmp) != CE_None)
         return FALSE;
 
     for (int i = 0; !bFound && i < CSLCount(papszAttribValues); i++)
     {
         if (bStrict)
         {
-            if (EQUAL(pszTemp, papszAttribValues[i]))
+            if (cpl::equals_ci(osTmp, papszAttribValues[i]))
                 bFound = true;
         }
         else
         {
-            if (EQUALN(pszTemp, papszAttribValues[i],
-                       strlen(papszAttribValues[i])))
+            if (cpl::starts_with_ci(osTmp, papszAttribValues[i]))
                 bFound = true;
         }
     }
-
-    CPLFree(pszTemp);
 
     return bFound;
 }
@@ -11773,13 +11656,11 @@ bool NCDFIsVarLongitude(int nCdfId, int nVarId, const char *pszVarName)
     else if (bVal)
     {
         // Check that the units is not 'm' or '1'. See #6759
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, nVarId, "units", &pszTemp) == CE_None &&
-            pszTemp != nullptr)
+        std::string osTmp;
+        if (NCDFGetAttr(nCdfId, nVarId, "units", osTmp) == CE_None)
         {
-            if (EQUAL(pszTemp, "m") || EQUAL(pszTemp, "1"))
+            if (osTmp == "m" || osTmp == "1")
                 bVal = false;
-            CPLFree(pszTemp);
         }
     }
 
@@ -11802,13 +11683,11 @@ bool NCDFIsVarLatitude(int nCdfId, int nVarId, const char *pszVarName)
     else if (bVal)
     {
         // Check that the units is not 'm' or '1'. See #6759
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, nVarId, "units", &pszTemp) == CE_None &&
-            pszTemp != nullptr)
+        std::string osTmp;
+        if (NCDFGetAttr(nCdfId, nVarId, "units", osTmp) == CE_None)
         {
-            if (EQUAL(pszTemp, "m") || EQUAL(pszTemp, "1"))
+            if (osTmp == "m" || osTmp == "1")
                 bVal = false;
-            CPLFree(pszTemp);
         }
     }
 
@@ -11831,13 +11710,11 @@ bool NCDFIsVarProjectionX(int nCdfId, int nVarId, const char *pszVarName)
     else if (bVal)
     {
         // Check that the units is not '1'
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, nVarId, "units", &pszTemp) == CE_None &&
-            pszTemp != nullptr)
+        std::string osTmp;
+        if (NCDFGetAttr(nCdfId, nVarId, "units", osTmp) == CE_None)
         {
-            if (EQUAL(pszTemp, "1"))
+            if (osTmp == "1")
                 bVal = false;
-            CPLFree(pszTemp);
         }
     }
 
@@ -11860,13 +11737,11 @@ bool NCDFIsVarProjectionY(int nCdfId, int nVarId, const char *pszVarName)
     else if (bVal)
     {
         // Check that the units is not '1'
-        char *pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, nVarId, "units", &pszTemp) == CE_None &&
-            pszTemp != nullptr)
+        std::string osTmp;
+        if (NCDFGetAttr(nCdfId, nVarId, "units", osTmp) == CE_None)
         {
-            if (EQUAL(pszTemp, "1"))
+            if (osTmp == "1")
                 bVal = false;
-            CPLFree(pszTemp);
         }
     }
 
@@ -12581,12 +12456,12 @@ CPLErr netCDFDataset::CreateGrpVectorLayers(
     // In case where coordinates are explicitly specified for one of the
     // field/variable, use them in priority over the ones that might have been
     // identified above.
-    char *pszCoordinates = nullptr;
-    if (NCDFGetAttr(nCdfId, nFirstVarId, "coordinates", &pszCoordinates) ==
+    std::string osCoordinates;
+    if (NCDFGetAttr(nCdfId, nFirstVarId, "coordinates", osCoordinates) ==
         CE_None)
     {
         const CPLStringList aosTokens(
-            NCDFTokenizeCoordinatesAttribute(pszCFCoordinates));
+            NCDFTokenizeCoordinatesAttribute(osCoordinates.c_str()));
         for (const auto &pszToken : aosTokens)
         {
             if (NCDFIsVarLongitude(nCdfId, -1, pszToken) ||
@@ -12608,7 +12483,6 @@ CPLErr netCDFDataset::CreateGrpVectorLayers(
             }
         }
     }
-    CPLFree(pszCoordinates);
 
     // Check that the X,Y,Z vars share 1D and share the same dimension as
     // attribute variables.
@@ -12736,16 +12610,15 @@ static CPLErr NCDFGetCoordAndBoundVarFullNames(int nCdfId,
 
     for (int v = 0; v < nVars; v++)
     {
-        char *pszTemp = nullptr;
+        std::string osTmp;
         CPLStringList aosTokens;
-        if (NCDFGetAttr(nCdfId, v, "coordinates", &pszTemp) == CE_None)
-            aosTokens.Assign(NCDFTokenizeCoordinatesAttribute(pszTemp));
-        CPLFree(pszTemp);
-        pszTemp = nullptr;
-        if (NCDFGetAttr(nCdfId, v, "bounds", &pszTemp) == CE_None &&
-            pszTemp != nullptr && !EQUAL(pszTemp, ""))
-            aosTokens.AddString(pszTemp);
-        CPLFree(pszTemp);
+        if (NCDFGetAttr(nCdfId, v, "coordinates", osTmp) == CE_None)
+            aosTokens.Assign(NCDFTokenizeCoordinatesAttribute(osTmp.c_str()));
+
+        if (NCDFGetAttr(nCdfId, v, "bounds", osTmp) == CE_None &&
+            !osTmp.empty())
+            aosTokens.AddString(osTmp);
+
         for (const auto &pszToken : aosTokens)
         {
             std::string osVarFullName;

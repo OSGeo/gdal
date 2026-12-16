@@ -696,7 +696,7 @@ class netCDFLayer final : public OGRLayer
     double Get1DVarAsDouble(int nVarId, nc_type nVarType, size_t nIndex,
                             const NCDFNoDataUnion &noDataVal,
                             bool *pbIsNoData) const;
-    CPLErr GetFillValue(int nVarID, char **ppszValue) const;
+    CPLErr GetFillValue(int nVarID, std::string &osValue) const;
     CPLErr GetFillValue(int nVarID, double *pdfValue) const;
     void GetNoDataValueForFloat(int nVarId, NCDFNoDataUnion *puNoData);
     void GetNoDataValueForDouble(int nVarId, NCDFNoDataUnion *puNoData);
@@ -792,8 +792,6 @@ uint64_t NCDFGetDefaultNoDataValueAsUInt64(int nCdfId, int nVarId,
 
 CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
                    double *pdfValue);
-CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
-                   char **pszValue);
 CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
                    std::string &osValue);
 bool NCDFIsUnlimitedDim(bool bIsNC4, int cdfid, int nDimId);

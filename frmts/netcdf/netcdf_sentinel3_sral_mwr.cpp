@@ -116,28 +116,27 @@ Sentinel3_SRAL_MWR_Layer::Sentinel3_SRAL_MWR_Layer(const std::string &name,
             char szAttrName[NC_MAX_NAME + 1];
             szAttrName[0] = 0;
             NCDF_ERR(nc_inq_attname(cdfid, iVar, iAttr, szAttrName));
-            char *pszMetaTemp = nullptr;
-            if (NCDFGetAttr(cdfid, iVar, szAttrName, &pszMetaTemp) == CE_None &&
-                pszMetaTemp)
+            std::string osMetaTemp;
+            if (NCDFGetAttr(cdfid, iVar, szAttrName, osMetaTemp) == CE_None &&
+                !osMetaTemp.empty())
             {
                 if (EQUAL(szAttrName, "scale_factor"))
                 {
-                    scaleFactor = pszMetaTemp;
+                    scaleFactor = std::move(osMetaTemp);
                 }
                 else if (EQUAL(szAttrName, "add_offset"))
                 {
-                    offset = pszMetaTemp;
+                    offset = std::move(osMetaTemp);
                 }
                 else if (EQUAL(szAttrName, "_FillValue"))
                 {
-                    fillValue = pszMetaTemp;
+                    fillValue = std::move(osMetaTemp);
                 }
                 else if (!EQUAL(szAttrName, "coordinates"))
                 {
-                    aosMetadata.SetNameValue(szAttrName, pszMetaTemp);
+                    aosMetadata.SetNameValue(szAttrName, osMetaTemp.c_str());
                 }
             }
-            CPLFree(pszMetaTemp);
         }
 
         const char *pszStandardName =
