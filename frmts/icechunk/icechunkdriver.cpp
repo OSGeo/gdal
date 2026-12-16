@@ -43,10 +43,12 @@ static GDALDataset *DatasetOpen(GDALOpenInfo *poOpenInfo)
     std::unique_ptr<GDALOpenInfo> poTmpOpenInfo;  // keep in that scope
     std::string osBranchName;
     std::string osTagName;
+    std::string osSnapshot;
     const std::string osFullFilename = poOpenInfo->pszFilename;
     bool ignoreTimestampEtag;
-    std::string osFilename = GetFilenameFromDatasetName(
-        poOpenInfo->pszFilename, osBranchName, osTagName, ignoreTimestampEtag);
+    std::string osFilename =
+        GetFilenameFromDatasetName(poOpenInfo->pszFilename, osBranchName,
+                                   osTagName, osSnapshot, ignoreTimestampEtag);
     if (osFilename.empty())
         return nullptr;  // Error emitted by GetFilenameFromDatasetName
     if (osFilename != poOpenInfo->pszFilename)
@@ -102,7 +104,21 @@ static GDALDataset *DatasetOpen(GDALOpenInfo *poOpenInfo)
     };
 
     std::unique_ptr<IcechunkSnapshot> snapshot;
-    if (osTagName.empty())
+    if (!osSnapshot.empty())
+    {
+        const auto nErrorCount = CPLGetErrorCounter();
+        snapshot = repo->OpenSnapshotOnId(osSnapshot);
+        if (!snapshot)
+        {
+            if (nErrorCount == CPLGetErrorCounter())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Invalid snapshot id \"%s\"", osSnapshot.c_str());
+            }
+            return nullptr;
+        }
+    }
+    else if (osTagName.empty())
     {
         if (osBranchName.empty())
         {
@@ -273,9 +289,11 @@ bool ListBranchesAlgorithm::RunImpl(GDALProgressFunc, void *)
 {
     std::string osBranchName;
     std::string osTagName;
+    std::string osSnapshot;
     bool ignoreTimestampEtag = false;
-    const std::string osFilename = GetFilenameFromDatasetName(
-        m_dataset.GetName(), osBranchName, osTagName, ignoreTimestampEtag);
+    const std::string osFilename =
+        GetFilenameFromDatasetName(m_dataset.GetName(), osBranchName, osTagName,
+                                   osSnapshot, ignoreTimestampEtag);
     auto repo = IcechunkRepo::Open(osFilename.c_str());
     if (!repo)
         return false;
@@ -327,9 +345,11 @@ bool ListTagsAlgorithm::RunImpl(GDALProgressFunc, void *)
 {
     std::string osBranchName;
     std::string osTagName;
+    std::string osSnapshot;
     bool ignoreTimestampEtag = false;
-    const std::string osFilename = GetFilenameFromDatasetName(
-        m_dataset.GetName(), osBranchName, osTagName, ignoreTimestampEtag);
+    const std::string osFilename =
+        GetFilenameFromDatasetName(m_dataset.GetName(), osBranchName, osTagName,
+                                   osSnapshot, ignoreTimestampEtag);
     auto repo = IcechunkRepo::Open(osFilename.c_str());
     if (!repo)
         return false;

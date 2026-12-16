@@ -297,6 +297,33 @@ def test_icechunk_open_tag():
         )
 
 
+def test_icechunk_open_snapshot_id():
+
+    with gdal.Open(
+        "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=4HY7Z2Z0STABHN4GKHZG",
+        gdal.OF_MULTIDIM_RASTER,
+    ) as ds:
+        assert ds.GetRootGroup().GetMDArrayNames() == ["my_array"]
+
+    with pytest.raises(
+        Exception,
+        match="Invalid snapshot id '/path/traversal'",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=/path/traversal",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot open data/icechunk/scalar_array_v1.*non_existing",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=non_existing",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+
 def test_icechunk_open_unknown_parameter():
 
     with pytest.raises(Exception, match="Invalid Icechunk connection string"):
@@ -2921,6 +2948,79 @@ def test_icechunk_remote_missing_virtual_ref():
     ar = rg.OpenMDArray("my_array")
     with pytest.raises(
         Exception, match="Cannot open /vsis3/icechunk-public-data/does-not-exist"
+    ):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_missing_virtual_ref_vcc():
+
+    dirname = "data/icechunk/missing_virtual_ref_vcc"
+    if FORCE_REGENERATE or not os.path.exists(dirname):
+
+        import icechunk as ic
+        import zarr
+
+        pfx = "s3://icechunk-public-data/"
+        cfg = ic.RepositoryConfig.default()
+        cfg.set_virtual_chunk_container(
+            ic.VirtualChunkContainer(
+                pfx, ic.s3_store(region="us-east-1", anonymous=True), name="my-data"
+            )
+        )
+        repo = ic.Repository.create(
+            ic.local_filesystem_storage(dirname),
+            config=cfg,
+            authorize_virtual_chunk_access={pfx: None},
+        )
+        s = repo.writable_session("main")
+        g = zarr.group(s.store)
+        g.create_array(
+            "my_array", shape=(4,), dtype="int32", chunks=(4,), dimension_names=["x"]
+        )
+        s.store.set_virtual_ref(
+            "my_array/c/0", "vcc://my-data/does-not-exist", offset=0, length=16
+        )
+        s.commit("c")
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    with pytest.raises(
+        Exception, match="Cannot open /vsis3/icechunk-public-data/does-not-exist"
+    ):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_invalid_vcc_val():
+
+    dirname = "data/icechunk/invalid_vcc_val"
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    with pytest.raises(
+        Exception,
+        match="'vcc://bad-vcc-does-not-exist' should be of the form vcc://vcc-name/path",
+    ):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_invalid_vcc_name():
+
+    dirname = "data/icechunk/invalid_vcc_name"
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    with pytest.raises(
+        Exception,
+        match="Virtual chunk container name 'bad-vcc' in 'vcc://bad-vcc/does-not-exist' is not registered",
     ):
         ar.Read()
 
