@@ -755,8 +755,9 @@ extern "C++"
     std::pair<std::string_view, std::string_view>
     parse_name_value(std::string &&) = delete;
 
-    CPLStringList tokenize_string(std::string_view str,
-                                  std::string_view delimiters, int nCSLTFlags);
+    CPLStringList CPL_DLL tokenize_string(std::string_view str,
+                                          std::string_view delimiters,
+                                          int nCSLTFlags);
 #endif
 
     /** Iterator for a CSLConstList */

@@ -1424,19 +1424,16 @@ netCDFGroup::GetMDArrayNames(CSLConstList papszOptions) const
             CPLStringList aosTokens;
             if (!bCoordinates)
             {
-                char *pszTemp = nullptr;
-                if (NCDFGetAttr(m_gid, varid, "coordinates", &pszTemp) ==
-                    CE_None)
-                    aosTokens = NCDFTokenizeCoordinatesAttribute(pszTemp);
-                CPLFree(pszTemp);
+                std::string osTmp;
+                if (NCDFGetAttr(m_gid, varid, "coordinates", osTmp) == CE_None)
+                    aosTokens = NCDFTokenizeCoordinatesAttribute(osTmp.c_str());
             }
             if (!bBounds)
             {
-                char *pszTemp = nullptr;
-                if (NCDFGetAttr(m_gid, varid, "bounds", &pszTemp) == CE_None &&
-                    pszTemp != nullptr && !EQUAL(pszTemp, ""))
-                    aosTokens.AddString(pszTemp);
-                CPLFree(pszTemp);
+                std::string osTmp;
+                if (NCDFGetAttr(m_gid, varid, "bounds", osTmp) == CE_None &&
+                    !osTmp.empty())
+                    aosTokens.AddString(osTmp);
             }
             for (const char *pszToken : aosTokens)
                 ignoreList.insert(pszToken);
@@ -1474,16 +1471,11 @@ netCDFGroup::GetMDArrayNames(CSLConstList papszOptions) const
 
         if (!bTime)
         {
-            char *pszTemp = nullptr;
-            bool bSkip = false;
-            if (NCDFGetAttr(m_gid, varid, "standard_name", &pszTemp) == CE_None)
+            std::string osTmp;
+            if (NCDFGetAttr(m_gid, varid, "standard_name", osTmp) == CE_None)
             {
-                bSkip = pszTemp && strcmp(pszTemp, "time") == 0;
-            }
-            CPLFree(pszTemp);
-            if (bSkip)
-            {
-                continue;
+                if (osTmp == "time")
+                    continue;
             }
         }
 
@@ -2501,16 +2493,15 @@ static bool BuildDataType(int gid, int varid, const int nVarTypeIn,
     {
         if (nVarType == NC_BYTE)
         {
-            char *pszTemp = nullptr;
+            std::string osTmp;
             bool bSignedData = true;
             if (varid >= 0 &&
-                NCDFGetAttr(gid, varid, "_Unsigned", &pszTemp) == CE_None)
+                NCDFGetAttr(gid, varid, "_Unsigned", osTmp) == CE_None)
             {
-                if (EQUAL(pszTemp, "true"))
+                if (cpl::equals_ci(osTmp, "true"))
                     bSignedData = false;
-                else if (EQUAL(pszTemp, "false"))
+                else if (cpl::equals_ci(osTmp, "false"))
                     bSignedData = true;
-                CPLFree(pszTemp);
             }
             if (!bSignedData)
             {
@@ -2532,16 +2523,15 @@ static bool BuildDataType(int gid, int varid, const int nVarTypeIn,
         else if (nVarType == NC_SHORT)
         {
             bPerfectDataTypeMatch = true;
-            char *pszTemp = nullptr;
+            std::string osTmp;
             bool bSignedData = true;
             if (varid >= 0 &&
-                NCDFGetAttr(gid, varid, "_Unsigned", &pszTemp) == CE_None)
+                NCDFGetAttr(gid, varid, "_Unsigned", osTmp) == CE_None)
             {
-                if (EQUAL(pszTemp, "true"))
+                if (cpl::equals_ci(osTmp, "true"))
                     bSignedData = false;
-                else if (EQUAL(pszTemp, "false"))
+                else if (cpl::equals_ci(osTmp, "false"))
                     bSignedData = true;
-                CPLFree(pszTemp);
             }
             if (!bSignedData)
             {
