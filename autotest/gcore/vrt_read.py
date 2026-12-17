@@ -2753,8 +2753,12 @@ def test_vrt_read_top_and_bottom_strips_average():
         (gdal.GDT_UInt8, "Byte", 254, 127, gdal.GDT_Int8),
         (gdal.GDT_UInt8, "UInt16", 254, 255, gdal.GDT_UInt8),
         (gdal.GDT_UInt8, "Byte", 254, 255, gdal.GDT_UInt16),
+        (gdal.GDT_Int8, "Int8", -128, 127, gdal.GDT_Int8),
+        (gdal.GDT_Int8, "Int8", -1, 127, gdal.GDT_Int8),
         (gdal.GDT_Int8, "Int8", 0, 127, gdal.GDT_Int8),
         (gdal.GDT_Int8, "Int16", 0, 127, gdal.GDT_Int8),
+        (gdal.GDT_Int8, "Int16", -128, 127, gdal.GDT_Int16),
+        (gdal.GDT_Int8, "Int8", -1, 127, gdal.GDT_Float32),
         (gdal.GDT_UInt16, "UInt16", 0, 65535, gdal.GDT_UInt16),
         (gdal.GDT_Int16, "Int16", 0, 32767, gdal.GDT_Int16),
         (gdal.GDT_UInt32, "UInt32", 0, (1 << 31) - 1, gdal.GDT_UInt32),
@@ -2892,11 +2896,15 @@ def test_vrt_read_complex_source_nodata(
 ###############################################################################
 
 
-@pytest.mark.parametrize("data_type", [gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16])
+@pytest.mark.parametrize(
+    "data_type", [gdal.GDT_Int8, gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16]
+)
 def test_vrt_read_complex_source_nodata_out_of_range(tmp_vsimem, data_type):
 
     if data_type == gdal.GDT_UInt8:
         array_type = "B"
+    elif data_type == gdal.GDT_Int8:
+        array_type = "b"
     elif data_type == gdal.GDT_UInt16:
         array_type = "H"
     elif data_type == gdal.GDT_Int16:
@@ -2916,6 +2924,46 @@ def test_vrt_read_complex_source_nodata_out_of_range(tmp_vsimem, data_type):
       <SourceFilename relativeToVRT="0">{input_filename}</SourceFilename>
       <SourceBand>1</SourceBand>
       <NODATA>-100000000</NODATA>
+    </ComplexSource>
+  </VRTRasterBand>
+</VRTDataset>
+"""
+    vrt_ds = gdal.Open(complex_xml)
+    got_data = vrt_ds.ReadRaster(buf_type=data_type)
+    got_data = struct.unpack(array_type, got_data)
+    assert got_data == (1,)
+
+
+###############################################################################
+
+
+# TODO: add gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16 once fixed
+@pytest.mark.parametrize("data_type", [gdal.GDT_Int8])
+def test_vrt_read_complex_source_nodata_non_integer(tmp_vsimem, data_type):
+
+    if data_type == gdal.GDT_UInt8:
+        array_type = "B"
+    elif data_type == gdal.GDT_Int8:
+        array_type = "b"
+    elif data_type == gdal.GDT_UInt16:
+        array_type = "H"
+    elif data_type == gdal.GDT_Int16:
+        array_type = "h"
+    else:
+        assert False
+    input_data = array.array(array_type, [1])
+    input_filename = str(tmp_vsimem / "source.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(input_filename, 1, 1, 1, data_type)
+    ds.WriteRaster(0, 0, 1, 1, input_data, buf_type=data_type)
+    ds.Close()
+    vrt_type = gdal.GetDataTypeName(data_type)
+    complex_xml = f"""<VRTDataset rasterXSize="1" rasterYSize="1">
+  <VRTRasterBand dataType="{vrt_type}" band="1">
+    <NoDataValue>127</NoDataValue>
+    <ComplexSource>
+      <SourceFilename relativeToVRT="0">{input_filename}</SourceFilename>
+      <SourceBand>1</SourceBand>
+      <NODATA>1.5</NODATA>
     </ComplexSource>
   </VRTRasterBand>
 </VRTDataset>
