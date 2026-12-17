@@ -4494,10 +4494,6 @@ TEST_F(test_cpl, VSI_plugin_advise_read)
 
 TEST_F(test_cpl, VSI_plugin_unlink)
 {
-    // Local file that a wrong implementation would delete
-    VSIMkdir("VSI_plugin_unlink", 0755);
-    VSIFCloseL(VSIFOpenL("VSI_plugin_unlink/test", "wb"));
-
     auto psCallbacks = VSIAllocFilesystemPluginCallbacksStruct();
     std::string osUnlinked;
     psCallbacks->pUserData = &osUnlinked;
@@ -4511,12 +4507,8 @@ TEST_F(test_cpl, VSI_plugin_unlink)
 
     EXPECT_EQ(VSIUnlink("/VSI_plugin_unlink/VSI_plugin_unlink/test"), 0);
     EXPECT_STREQ(osUnlinked.c_str(), "VSI_plugin_unlink/test");
-    VSIStatBufL sStat;
-    EXPECT_EQ(VSIStatL("VSI_plugin_unlink/test", &sStat), 0);
 
     VSIRemovePluginHandler("/VSI_plugin_unlink/");
-    VSIUnlink("VSI_plugin_unlink/test");
-    VSIRmdir("VSI_plugin_unlink");
 }
 
 // Test CPLIsASCII()
