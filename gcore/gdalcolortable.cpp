@@ -563,7 +563,7 @@ GDALColorTable::LoadFromFile(const char *pszFilename)
 {
     const std::string osExt = CPLGetExtensionSafe(pszFilename);
     auto poCT = std::make_unique<GDALColorTable>();
-    if (EQUAL(osExt.c_str(), "qlr") || EQUAL(osExt.c_str(), "qml"))
+    if (cpl::equals_ci(osExt, "qlr") || cpl::equals_ci(osExt, "qml"))
     {
         GByte *pabyData = nullptr;
         if (!VSIIngestFile(nullptr, pszFilename, &pabyData, nullptr,
@@ -777,7 +777,7 @@ std::vector<GDALColorAssociation> GDALLoadTextColorMap(const char *pszFilename,
     // https://docs.generic-mapping-tools.org/dev/reference/features.html#color-palette-tables
     // We also support an alternate (older) format not using slash to separate R/G/B
 
-    bool bIsGMT_CPT = EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "gmt");
+    bool bIsGMT_CPT = cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "gmt");
     GDALColorAssociation sColor;
     std::string osLine;
     while (const char *pszLine =

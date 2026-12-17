@@ -125,14 +125,14 @@ static CPLErr OGRLIBKMLDriverDelete(const char *pszName)
     }
 
     /***** kml *****/
-    else if (EQUAL(CPLGetExtensionSafe(pszName).c_str(), "kml"))
+    else if (cpl::equals_ci(CPLGetExtensionSafe(pszName), "kml"))
     {
         if (VSIUnlink(pszName) < 0)
             return CE_Failure;
     }
 
     /***** kmz *****/
-    else if (EQUAL(CPLGetExtensionSafe(pszName).c_str(), "kmz"))
+    else if (cpl::equals_ci(CPLGetExtensionSafe(pszName), "kmz"))
     {
         if (VSIUnlink(pszName) < 0)
             return CE_Failure;

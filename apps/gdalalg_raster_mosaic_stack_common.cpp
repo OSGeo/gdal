@@ -301,7 +301,7 @@ bool GDALRasterMosaicStackCommonAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
 
         // Already checked by GDALAlgorithm::Run()
         CPLAssert(!m_executionForStreamOutput ||
-                  EQUAL(m_format.c_str(), "stream"));
+                  cpl::equals_ci(m_format, "stream"));
 
         m_standaloneStep = false;
         m_alreadyRun = false;

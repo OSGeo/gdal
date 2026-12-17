@@ -770,7 +770,7 @@ int OGRPGTableLayer::ReadTableDefinition()
         if (pszIsUnique && EQUAL(pszIsUnique, "t"))
             oField.SetUnique(TRUE);
 
-        if (EQUAL(oField.GetNameRef(), osPrimaryKey))
+        if (cpl::equals_ci(oField.GetNameRef(), osPrimaryKey))
         {
             pszFIDColumn = CPLStrdup(oField.GetNameRef());
             CPLDebug("PG", "Using column '%s' as FID for table '%s'",
@@ -2638,7 +2638,7 @@ OGRErr OGRPGTableLayer::CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
     if (EQUAL(poGeomField->GetNameRef(), ""))
     {
         if (poFeatureDefn->GetGeomFieldCount() == 0)
-            poGeomField->SetName(EQUAL(m_osLCOGeomType.c_str(), "geography")
+            poGeomField->SetName(cpl::equals_ci(m_osLCOGeomType, "geography")
                                      ? "the_geog"
                                      : "wkb_geometry");
         else
@@ -2689,7 +2689,7 @@ OGRErr OGRPGTableLayer::CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
     poGeomField->SetNullable(poGeomFieldIn->IsNullable());
     poGeomField->nSRSId = nSRSId;
     poGeomField->GeometryTypeFlags = GeometryTypeFlags;
-    poGeomField->ePostgisType = EQUAL(m_osLCOGeomType.c_str(), "geography")
+    poGeomField->ePostgisType = cpl::equals_ci(m_osLCOGeomType, "geography")
                                     ? GEOM_TYPE_GEOGRAPHY
                                     : GEOM_TYPE_GEOMETRY;
 

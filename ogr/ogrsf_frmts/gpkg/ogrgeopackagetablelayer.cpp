@@ -1098,7 +1098,8 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                     m_iSrs = oResultGeomCols->GetValueAsInteger(3, iRow);
                     m_nZFlag = oResultGeomCols->GetValueAsInteger(4, iRow);
                     m_nMFlag = oResultGeomCols->GetValueAsInteger(5, iRow);
-                    if (!(EQUAL(osGeomColsType, "GEOMETRY") && m_nZFlag == 2))
+                    if (!(cpl::equals_ci(osGeomColsType, "GEOMETRY") &&
+                          m_nZFlag == 2))
                     {
                         bHasZ = CPL_TO_BOOL(m_nZFlag);
                         bHasM = CPL_TO_BOOL(m_nMFlag);
@@ -1216,7 +1217,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
         {
             // For a view, if the geometry column is computed, we don't
             // get a type, so trust the one from gpkg_geometry_columns
-            if (EQUAL(osGeomColumnName, pszName))
+            if (cpl::equals_ci(osGeomColumnName, pszName))
             {
                 osType = osGeomColsType;
             }
@@ -1225,7 +1226,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
         /* Not a standard field type... */
         if (!osType.empty() && !EQUAL(pszName, "OGC_FID") &&
             ((nType > OFTMaxType && !osGeomColsType.empty()) ||
-             EQUAL(osGeomColumnName, pszName)))
+             cpl::equals_ci(osGeomColumnName, pszName)))
         {
             /* Maybe it is a geometry type? */
             OGRwkbGeometryType oGeomType;
@@ -1371,8 +1372,9 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                         CPLString osDefault("(");
                         osDefault += pszDefault;
                         osDefault += ")";
-                        if (EQUAL(osDefault,
-                                  "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"))
+                        if (cpl::equals_ci(
+                                osDefault,
+                                "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"))
                             oField.SetDefault("CURRENT_TIMESTAMP");
                         else
                             oField.SetDefault(osDefault);
@@ -1661,7 +1663,7 @@ void OGRGeoPackageTableLayer::InitView()
                         sqlite3_column_table_name(hStmt, iCol);
                     const char *pszOriginName =
                         sqlite3_column_origin_name(hStmt, iCol);
-                    if (EQUAL(osColName, "OGC_FID") &&
+                    if (cpl::equals_ci(osColName, "OGC_FID") &&
                         (pszOriginName == nullptr ||
                          osColName != pszOriginName))
                     {

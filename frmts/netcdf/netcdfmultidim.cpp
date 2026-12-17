@@ -2804,14 +2804,14 @@ bool netCDFVariable::SetSpatialRef(const OGRSpatialReference *poSRS)
             const char *pszStandardName = nullptr;
             const char *pszLongName = nullptr;
             if (poDim->GetType() == GDAL_DIM_TYPE_HORIZONTAL_X ||
-                EQUAL(poDim->GetName().c_str(), CF_PROJ_X_VAR_NAME))
+                cpl::equals_ci(poDim->GetName(), CF_PROJ_X_VAR_NAME))
             {
                 pszStandardName = CF_PROJ_X_COORD;
                 pszLongName = CF_PROJ_X_COORD_LONG_NAME;
                 bWriteX = true;
             }
             else if (poDim->GetType() == GDAL_DIM_TYPE_HORIZONTAL_Y ||
-                     EQUAL(poDim->GetName().c_str(), CF_PROJ_Y_VAR_NAME))
+                     cpl::equals_ci(poDim->GetName(), CF_PROJ_Y_VAR_NAME))
             {
                 pszStandardName = CF_PROJ_Y_COORD;
                 pszLongName = CF_PROJ_Y_COORD_LONG_NAME;
@@ -2849,7 +2849,7 @@ bool netCDFVariable::SetSpatialRef(const OGRSpatialReference *poSRS)
             const char *pszLongName = nullptr;
             const char *pszUnits = "";
             if (poDim->GetType() == GDAL_DIM_TYPE_HORIZONTAL_X ||
-                EQUAL(poDim->GetName().c_str(), CF_LONGITUDE_VAR_NAME))
+                cpl::equals_ci(poDim->GetName(), CF_LONGITUDE_VAR_NAME))
             {
                 pszStandardName = CF_LONGITUDE_STD_NAME;
                 pszLongName = CF_LONGITUDE_LNG_NAME;
@@ -2857,7 +2857,7 @@ bool netCDFVariable::SetSpatialRef(const OGRSpatialReference *poSRS)
                 bWriteX = true;
             }
             else if (poDim->GetType() == GDAL_DIM_TYPE_HORIZONTAL_Y ||
-                     EQUAL(poDim->GetName().c_str(), CF_LATITUDE_VAR_NAME))
+                     cpl::equals_ci(poDim->GetName(), CF_LATITUDE_VAR_NAME))
             {
                 pszStandardName = CF_LATITUDE_STD_NAME;
                 pszLongName = CF_LATITUDE_LNG_NAME;

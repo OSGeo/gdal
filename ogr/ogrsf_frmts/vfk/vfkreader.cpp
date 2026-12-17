@@ -668,8 +668,11 @@ void VFKReader::AddInfo(const char *pszLine)
         {
             size_t iFound = i->first.find("_");
             if (iFound != std::string::npos &&
-                EQUALN(pszKey, i->first.c_str(), iFound))
+                cpl::starts_with_ci(
+                    pszKey, std::string_view(i->first).substr(0, iFound)))
+            {
                 nCount += 1;
+            }
         }
 
         snprintf(pszKeyUniq, nLen, "%s_%d", pszKey, nCount);

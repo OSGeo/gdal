@@ -48,10 +48,10 @@ static int OGRCSVDriverIdentify(GDALOpenInfo *poOpenInfo)
         const CPLString osExt =
             OGRCSVDataSource::GetRealExtension(poOpenInfo->pszFilename);
 
-        if (EQUAL(osBaseFilename, "NfdcFacilities.xls") ||
-            EQUAL(osBaseFilename, "NfdcRunways.xls") ||
-            EQUAL(osBaseFilename, "NfdcRemarks.xls") ||
-            EQUAL(osBaseFilename, "NfdcSchedules.xls"))
+        if (cpl::equals_ci(osBaseFilename, "NfdcFacilities.xls") ||
+            cpl::equals_ci(osBaseFilename, "NfdcRunways.xls") ||
+            cpl::equals_ci(osBaseFilename, "NfdcRemarks.xls") ||
+            cpl::equals_ci(osBaseFilename, "NfdcSchedules.xls"))
         {
             return TRUE;
         }
@@ -71,22 +71,22 @@ static int OGRCSVDriverIdentify(GDALOpenInfo *poOpenInfo)
                    STARTS_WITH_CI(osBaseFilename + 2, "_Features_")) ||
                   (osBaseFilename.size() > 2 &&
                    STARTS_WITH_CI(osBaseFilename + 2, "_FedCodes_"))) &&
-                 (EQUAL(osExt, "txt") || EQUAL(osExt, "zip")))
+                 (cpl::equals_ci(osExt, "txt") || cpl::equals_ci(osExt, "zip")))
         {
             return TRUE;
         }
-        else if (EQUAL(osBaseFilename, "allCountries.txt") ||
-                 EQUAL(osBaseFilename, "allCountries.zip"))
+        else if (cpl::equals_ci(osBaseFilename, "allCountries.txt") ||
+                 cpl::equals_ci(osBaseFilename, "allCountries.zip"))
         {
             return TRUE;
         }
-        else if (EQUAL(osExt, "csv") || EQUAL(osExt, "tsv") ||
-                 EQUAL(osExt, "psv"))
+        else if (cpl::equals_ci(osExt, "csv") || cpl::equals_ci(osExt, "tsv") ||
+                 cpl::equals_ci(osExt, "psv"))
         {
             return TRUE;
         }
         else if (STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
-                 EQUAL(osExt, "zip"))
+                 cpl::equals_ci(osExt, "zip"))
         {
             return -1;  // Unsure.
         }
@@ -203,7 +203,7 @@ OGRCSVDriverCreate(const char *pszName, CPL_UNUSED int nBands,
     // If the target is not a simple .csv then create it as a directory.
     CPLString osDirName;
 
-    if (EQUAL(CPLGetExtensionSafe(pszName).c_str(), "csv"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszName), "csv"))
     {
         osDirName = CPLGetPathSafe(pszName);
         if (osDirName == "")
@@ -233,7 +233,7 @@ OGRCSVDriverCreate(const char *pszName, CPL_UNUSED int nBands,
     // Force it to open as a datasource.
     auto poDS = std::make_unique<OGRCSVDataSource>();
 
-    if (EQUAL(CPLGetExtensionSafe(pszName).c_str(), "csv"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszName), "csv"))
     {
         poDS->CreateForSingleFile(osDirName, pszName);
     }

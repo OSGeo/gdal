@@ -978,7 +978,7 @@ CPLErr GDALDriverManager::LoadPlugin(const char *name)
                     continue;
 
                 CPLString osFuncName;
-                if (EQUAL(prefix, "gdal_"))
+                if (cpl::equals_ci(prefix, "gdal_"))
                 {
                     osFuncName.Printf("GDALRegister_%s", name);
                 }
@@ -1104,8 +1104,9 @@ void GDALDriverManager::AutoLoadDrivers()
             const CPLString osExtension =
                 CPLGetExtensionSafe(papszFiles[iFile]);
 
-            if (!EQUAL(osExtension, "dll") && !EQUAL(osExtension, "so") &&
-                !EQUAL(osExtension, "dylib"))
+            if (!cpl::equals_ci(osExtension, "dll") &&
+                !cpl::equals_ci(osExtension, "so") &&
+                !cpl::equals_ci(osExtension, "dylib"))
             {
                 if (strcmp(papszFiles[iFile], "drivers.ini") == 0)
                 {

@@ -963,9 +963,9 @@ int OGRCSWDataSource::Open(const char *pszFilename, char **papszOpenOptionsIn)
         papszOpenOptionsIn, "FULL_EXTENT_RECORDS_AS_NON_SPATIAL", false);
     osOutputSchema =
         CSLFetchNameValueDef(papszOpenOptionsIn, "OUTPUT_SCHEMA", "");
-    if (EQUAL(osOutputSchema, "gmd"))
+    if (cpl::equals_ci(osOutputSchema, "gmd"))
         osOutputSchema = "http://www.isotc211.org/2005/gmd";
-    else if (EQUAL(osOutputSchema, "csw"))
+    else if (cpl::equals_ci(osOutputSchema, "csw"))
         osOutputSchema = "http://www.opengis.net/cat/csw/2.0.2";
     nMaxRecords =
         atoi(CSLFetchNameValueDef(papszOpenOptionsIn, "MAX_RECORDS", "500"));

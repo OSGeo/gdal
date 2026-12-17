@@ -353,8 +353,7 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
         double e2 = 0.0;
         while (piwEllips->pszIlwisEllips)
         {
-            if (EQUALN(sEllips.c_str(), piwEllips->pszIlwisEllips,
-                       strlen(piwEllips->pszIlwisEllips)))
+            if (cpl::starts_with_ci(sEllips, piwEllips->pszIlwisEllips))
             {
                 double a = piwEllips->semiMajor;
                 double b = a * (1 - piwEllips->invFlattening);
@@ -622,8 +621,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         // Search for matching datum
         while (piwDatum->pszIlwisDatum)
         {
-            if (EQUALN(pszDatum.c_str(), piwDatum->pszIlwisDatum,
-                       strlen(piwDatum->pszIlwisDatum)))
+            if (cpl::starts_with_ci(pszDatum, piwDatum->pszIlwisDatum))
             {
                 OGRSpatialReference oOGR;
                 oOGR.importFromEPSG(piwDatum->nEPSGCode);
@@ -646,8 +644,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         {
             while (piwEllips->pszIlwisEllips)
             {
-                if (EQUALN(pszEllips.c_str(), piwEllips->pszIlwisEllips,
-                           strlen(piwEllips->pszIlwisEllips)))
+                if (cpl::starts_with_ci(pszEllips, piwEllips->pszIlwisEllips))
                 {
                     double dfSemiMajor = piwEllips->semiMajor;
                     if (STARTS_WITH_CI(pszEllips.c_str(), "Sphere") &&
@@ -1027,8 +1024,7 @@ CPLErr ILWISDataset::WriteProjection()
         /* WKT to ILWIS translation */
         while (piwDatum->pszWKTDatum)
         {
-            if (EQUALN(osDatum.c_str(), piwDatum->pszWKTDatum,
-                       strlen(piwDatum->pszWKTDatum)))
+            if (cpl::starts_with_ci(osDatum, piwDatum->pszWKTDatum))
             {
                 WriteElement("CoordSystem", "Datum", csFileName,
                              piwDatum->pszIlwisDatum);

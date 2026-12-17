@@ -383,7 +383,7 @@ const OGRSpatialReference *SRPDataset::GetSpatialRef() const
 
 CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
 {
-    if (EQUAL(osProduct, "ASRP"))
+    if (cpl::equals_ci(osProduct, "ASRP"))
     {
         if (ARV == 0)
             return CE_Failure;
@@ -425,7 +425,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
 
         return CE_None;
     }
-    else if (EQUAL(osProduct, "USRP"))
+    else if (cpl::equals_ci(osProduct, "USRP"))
     {
         gt.xorig = LSO;
         gt.xscale = LOD;
@@ -785,7 +785,7 @@ bool SRPDataset::GetFromRecord(const char *pszFileName, DDFRecord *record)
     /* -------------------------------------------------------------------- */
     /*      Derive the coordinate system.                                   */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(osProduct, "ASRP"))
+    if (cpl::equals_ci(osProduct, "ASRP"))
     {
         m_oSRS.importFromWkt(SRS_WKT_WGS84_LAT_LONG);
 
@@ -858,7 +858,7 @@ char **SRPDataset::GetFileList()
         {
             CPLString osShortMainFilename = CPLGetFilename(osMainFilename);
             CPLString osShortGENFileName = CPLGetFilename(osGENFileName);
-            if (!EQUAL(osShortMainFilename.c_str(), osShortGENFileName.c_str()))
+            if (!cpl::equals_ci(osShortMainFilename, osShortGENFileName))
                 papszFileList =
                     CSLAddString(papszFileList, osGENFileName.c_str());
         }
@@ -978,7 +978,7 @@ DDFRecord *SRPDataset::FindRecordInGENForIMG(DDFModule &module,
                     osBAD.resize(nSpacePos);
             }
 
-            if (EQUAL(osShortIMGFilename.c_str(), osBAD.c_str()))
+            if (cpl::equals_ci(osShortIMGFilename, osBAD))
             {
                 return record;
             }
@@ -1021,7 +1021,7 @@ SRPDataset *SRPDataset::OpenDataset(const char *pszGENFileName,
     CPLString osPRT = pszPRT;
     osPRT.resize(4);
     CPLDebug("SRP", "osPRT=%s", osPRT.c_str());
-    if (!EQUAL(osPRT, "ASRP") && !EQUAL(osPRT, "USRP"))
+    if (!cpl::equals_ci(osPRT, "ASRP") && !cpl::equals_ci(osPRT, "USRP"))
         return nullptr;
 
     const char *pszNAM = record->GetStringSubfield("DSI", 0, "NAM", 0);
@@ -1151,8 +1151,8 @@ char **SRPDataset::GetGENListFromTHF(const char *pszFileName)
                         {
                             while (*ptrDir)
                             {
-                                if (EQUAL(CPLGetExtensionSafe(*ptrDir).c_str(),
-                                          "GEN"))
+                                if (cpl::equals_ci(CPLGetExtensionSafe(*ptrDir),
+                                                   "GEN"))
                                 {
                                     bFound = 1;
                                     osGENFileName = CPLFormFilenameSafe(
@@ -1178,10 +1178,13 @@ char **SRPDataset::GetGENListFromTHF(const char *pszFileName)
                         {
                             while (*ptrDir)
                             {
-                                if (EQUAL(CPLGetExtensionSafe(*ptrDir).c_str(),
-                                          "GEN") &&
-                                    EQUALN(CPLGetBasenameSafe(*ptrDir).c_str(),
-                                           osName, 6))
+                                if (cpl::equals_ci(CPLGetExtensionSafe(*ptrDir),
+                                                   "GEN") &&
+                                    cpl::starts_with_ci(
+                                        CPLGetBasenameSafe(*ptrDir),
+                                        std::string_view(osName).substr(
+                                            0, std::min<size_t>(
+                                                   6, osName.size()))))
                                 {
                                     bFound = 1;
                                     osGENFileName = CPLFormFilenameSafe(
@@ -1499,7 +1502,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         CPLString osFileName(poOpenInfo->pszFilename);
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "THF"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "THF"))
         {
 
             CPLDebug("SRP", "Read THF");
@@ -1540,7 +1543,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (bTHFWithSingleGEN
 #ifdef OPEN_GEN
-            || EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "GEN")
+            || cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "GEN")
 #endif
         )
         {
@@ -1569,7 +1572,7 @@ GDALDataset *SRPDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "IMG"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "IMG"))
         {
 
             osIMGFileName = osFileName;

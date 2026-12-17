@@ -342,40 +342,40 @@ void OGRAmigoCloudLayer::EstablishLayerDefn(const char *pszLayerName,
             }
             if (!fieldName.empty() && !fieldType.empty())
             {
-                if (EQUAL(fieldType.c_str(), "string") ||
-                    EQUAL(fieldType.c_str(), "unknown(19)") /* name */)
+                if (cpl::equals_ci(fieldType, "string") ||
+                    cpl::equals_ci(fieldType, "unknown(19)") /* name */)
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTString);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "number") ||
-                         EQUAL(fieldType.c_str(), "float") ||
-                         EQUAL(fieldType.c_str(), "real"))
+                else if (cpl::equals_ci(fieldType, "number") ||
+                         cpl::equals_ci(fieldType, "float") ||
+                         cpl::equals_ci(fieldType, "real"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTReal);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "integer"))
+                else if (cpl::equals_ci(fieldType, "integer"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTInteger);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "bigint"))
+                else if (cpl::equals_ci(fieldType, "bigint"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTInteger64);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "date"))
+                else if (cpl::equals_ci(fieldType, "date"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTDate);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "datetime"))
+                else if (cpl::equals_ci(fieldType, "datetime"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTDateTime);
                     poFeatureDefn->AddFieldDefn(&oFieldDefn);
                 }
-                else if (EQUAL(fieldType.c_str(), "geometry"))
+                else if (cpl::equals_ci(fieldType, "geometry"))
                 {
                     auto poFieldDefn =
                         std::make_unique<OGRAmigoCloudGeomFieldDefn>(
@@ -389,7 +389,7 @@ void OGRAmigoCloudLayer::EstablishLayerDefn(const char *pszLayerName,
                     }
                     poFeatureDefn->AddGeomFieldDefn(std::move(poFieldDefn));
                 }
-                else if (EQUAL(fieldType.c_str(), "boolean"))
+                else if (cpl::equals_ci(fieldType, "boolean"))
                 {
                     OGRFieldDefn oFieldDefn(fieldName.c_str(), OFTInteger);
                     oFieldDefn.SetSubType(OFSTBoolean);

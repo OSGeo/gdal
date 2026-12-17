@@ -31,9 +31,6 @@ CPL_C_END
 namespace ESRIC
 {
 
-#define ENDS_WITH_CI(a, b)                                                     \
-    (strlen(a) >= strlen(b) && EQUAL(a + strlen(a) - strlen(b), b))
-
 // ESRI tpkx files use root.json
 static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
 {
@@ -43,7 +40,7 @@ static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
     // Recognize .tpkx file directly passed
     if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-        ENDS_WITH_CI(poOpenInfo->pszFilename, ".tpkx") &&
+        cpl::ends_with_ci(poOpenInfo->pszFilename, ".tpkx") &&
 #endif
         memcmp(poOpenInfo->pabyHeader, "PK\x03\x04", 4) == 0)
     {
@@ -51,7 +48,7 @@ static int IdentifyJSON(GDALOpenInfo *poOpenInfo)
     }
 
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-    if (!ENDS_WITH_CI(poOpenInfo->pszFilename, "root.json"))
+    if (!cpl::ends_with_ci(poOpenInfo->pszFilename, "root.json"))
         return false;
 #endif
     for (int i = 0; i < 2; ++i)
@@ -84,7 +81,7 @@ static int IdentifyXML(GDALOpenInfo *poOpenInfo)
 {
     if (poOpenInfo->eAccess != GA_ReadOnly
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-        || !ENDS_WITH_CI(poOpenInfo->pszFilename, "conf.xml")
+        || !cpl::ends_with_ci(poOpenInfo->pszFilename, "conf.xml")
 #endif
         || poOpenInfo->nHeaderBytes < 512)
         return false;
@@ -338,7 +335,7 @@ CPLErr ECDataset::Initialize(CPLXMLNode *CacheInfo, bool ignoreOversizedLods)
         SetMetadataItem("COMPRESS", compression.c_str(),
                         GDAL_MDD_IMAGE_STRUCTURE);
 
-        nBands = EQUAL(compression, "JPEG") ? 3 : 4;
+        nBands = cpl::equals_ci(compression, "JPEG") ? 3 : 4;
         for (int i = 1; i <= nBands; i++)
         {
             ECBand *band = new ECBand(this, i);
@@ -414,7 +411,7 @@ CPLErr ECDataset::InitializeFromJSON(const CPLJSONObject &oRoot,
     try
     {
         auto format = oRoot.GetString("storageInfo/storageFormat");
-        isV2 = EQUAL(format.c_str(), "esriMapCacheStorageModeCompactV2");
+        isV2 = cpl::equals_ci(format, "esriMapCacheStorageModeCompactV2");
         if (!isV2)
             throw CPLString("Not recognized as esri V2 bundled cache");
         if (BSZ != oRoot.GetInteger("storageInfo/packetSize"))
@@ -560,7 +557,7 @@ CPLErr ECDataset::InitializeFromJSON(const CPLJSONObject &oRoot,
             }
         }
 
-        nBands = EQUAL(compression, "JPEG") ? 3 : 4;
+        nBands = cpl::equals_ci(compression, "JPEG") ? 3 : 4;
         for (int i = 1; i <= nBands; i++)
         {
             ECBand *band = new ECBand(this, i);
@@ -686,7 +683,7 @@ GDALDataset *ECDataset::Open(GDALOpenInfo *poOpenInfo,
         // Recognize .tpkx file directly passed
         if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".tpkx") &&
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".tpkx") &&
 #endif
             memcmp(poOpenInfo->pabyHeader, "PK\x03\x04", 4) == 0)
         {
@@ -809,7 +806,7 @@ Bundle &ECDataset::GetBundle(const char *fname)
     for (auto &bundle : bundles)
     {
         // If a bundle is missing, it still occupies a slot, with fh == nullptr
-        if (EQUAL(bundle.name.c_str(), fname))
+        if (cpl::equals_ci(bundle.name, fname))
             return bundle;
     }
     // Not found, look for an empty // missing slot

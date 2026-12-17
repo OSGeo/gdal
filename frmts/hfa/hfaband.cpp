@@ -232,7 +232,7 @@ CPLErr HFABand::LoadOverviews()
     HFAInfo_t *psOvHFA = psInfo;
 
     if (nOverviews == 0 &&
-        EQUAL(CPLGetExtensionSafe(psInfo->pszFilename).c_str(), "aux"))
+        cpl::equals_ci(CPLGetExtensionSafe(psInfo->pszFilename), "aux"))
     {
         const CPLString osRRDFilename =
             CPLResetExtensionSafe(psInfo->pszFilename, "rrd");

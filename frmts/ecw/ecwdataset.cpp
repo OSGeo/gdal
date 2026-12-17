@@ -1341,7 +1341,7 @@ CPLErr ECWDataset::SetMetadataItem(const char *pszName, const char *pszValue,
 {
     if (!bIsJPEG2000 && eAccess == GA_Update &&
         (pszDomain == nullptr || EQUAL(pszDomain, "") ||
-         (pszDomain != nullptr && EQUAL(pszDomain, "ECW"))) &&
+         EQUAL(pszDomain, "ECW")) &&
         pszName != nullptr &&
         (strcmp(pszName, "PROJ") == 0 || strcmp(pszName, "DATUM") == 0 ||
          strcmp(pszName, "UNITS") == 0))
@@ -2768,7 +2768,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
     {
 #if ECWSDK_VERSION < 50
         /* Detect what is apparently the ECW v3 file format signature */
-        if (EQUAL(CPLGetExtensionSafe(osFilename).c_str(), "ECW") &&
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFilename), "ECW") &&
             poOpenInfo->nHeaderBytes > 0x30 &&
             STARTS_WITH_CI((const char *)(poOpenInfo->pabyHeader + 0x20),
                            "ecw ECW3"))

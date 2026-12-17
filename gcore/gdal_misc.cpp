@@ -4664,7 +4664,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
     const char *pszAuxSuffixLC = "aux";
     const char *pszAuxSuffixUC = "AUX";
 
-    if (EQUAL(CPLGetExtensionSafe(pszBasename).c_str(), pszAuxSuffixLC))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszBasename), pszAuxSuffixLC))
         return nullptr;
 
     /* -------------------------------------------------------------------- */
@@ -4730,7 +4730,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
             GDALClose(poODS);
             poODS = nullptr;
         }
-        else if (!EQUAL(pszDep, osJustFile))
+        else if (!cpl::equals_ci(pszDep, osJustFile))
         {
             VSIStatBufL sStatBuf;
 
@@ -4827,7 +4827,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
                 GDALClose(poODS);
                 poODS = nullptr;
             }
-            else if (!EQUAL(pszDep, osJustFile))
+            else if (!cpl::equals_ci(pszDep, osJustFile))
             {
                 VSIStatBufL sStatBuf;
 

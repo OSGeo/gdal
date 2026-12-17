@@ -1118,10 +1118,11 @@ bool OGRDXFWriterDS::WriteNewBlockDefinitions(VSILFILE *fpIn)
         /*      Write out following features if they are the same block. */
         /* --------------------------------------------------------------------
          */
-        while (iBlock < poBlocksLayer->apoBlocks.size() - 1 &&
-               EQUAL(poBlocksLayer->apoBlocks[iBlock + 1]->GetFieldAsString(
-                         "Block"),
-                     osBlockName))
+        while (
+            iBlock < poBlocksLayer->apoBlocks.size() - 1 &&
+            cpl::equals_ci(
+                poBlocksLayer->apoBlocks[iBlock + 1]->GetFieldAsString("Block"),
+                osBlockName))
         {
             iBlock++;
 

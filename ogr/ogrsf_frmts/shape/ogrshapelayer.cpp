@@ -2007,7 +2007,8 @@ OGRErr OGRShapeLayer::CreateField(const OGRFieldDefn *poFieldDefn,
     bool bFoundFieldName =
         m_oSetUCFieldName.find(osNewFieldNameUC) != m_oSetUCFieldName.end();
 
-    if (!bApproxOK && (bFoundFieldName || !EQUAL(osFieldName, szNewFieldName)))
+    if (!bApproxOK &&
+        (bFoundFieldName || !cpl::equals_ci(osFieldName, szNewFieldName)))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Failed to add field named '%s'", poFieldDefn->GetNameRef());
@@ -2054,7 +2055,7 @@ OGRErr OGRShapeLayer::CreateField(const OGRFieldDefn *poFieldDefn,
 
     OGRFieldDefn oModFieldDefn(poFieldDefn);
 
-    if (!EQUAL(osFieldName, szNewFieldName))
+    if (!cpl::equals_ci(osFieldName, szNewFieldName))
     {
         CPLError(CE_Warning, CPLE_NotSupported,
                  "Normalized/laundered field name: '%s' to '%s'",
@@ -2905,21 +2906,21 @@ OGRErr OGRShapeLayer::Repack()
 #ifdef _WIN32
         // On Windows, as filenames are case insensitive, a shapefile layer can
         // be made of foo.shp and FOO.DBF, so use case insensitive comparison.
-        if (EQUAL(osCandidateBasename, osBasename))
+        if (cpl::equals_ci(osCandidateBasename, osBasename))
 #else
-        if (osCandidateBasename.compare(osBasename) == 0)
+        if (osCandidateBasename == osBasename)
 #endif
         {
-            if (EQUAL(osCandidateExtension, "dbf"))
+            if (cpl::equals_ci(osCandidateExtension, "dbf"))
                 osDBFName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shp"))
+            else if (cpl::equals_ci(osCandidateExtension, "shp"))
                 osSHPName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shx"))
+            else if (cpl::equals_ci(osCandidateExtension, "shx"))
                 osSHXName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "cpg"))
+            else if (cpl::equals_ci(osCandidateExtension, "cpg"))
                 osCPGName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
         }

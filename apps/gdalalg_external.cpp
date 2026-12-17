@@ -166,7 +166,7 @@ bool GDALExternalAlgorithmBase::Run(
             ->Set(osDriverName.c_str());
         poMaterializeStep->GetArg(GDAL_ARG_NAME_OUTPUT)
             ->Set(m_osTempInputFilename);
-        if (EQUAL(osDriverName.c_str(), "GTIFF"))
+        if (cpl::equals_ci(osDriverName, "GTIFF"))
             poMaterializeStep->GetArg(GDAL_ARG_NAME_CREATION_OPTION)
                 ->Set("COPY_SRC_OVERVIEWS=NO");
         if (!poMaterializeStep->Run() || !poMaterializeStep->Finalize())

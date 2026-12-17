@@ -949,21 +949,21 @@ GDALDataset *ERSDataset::Open(GDALOpenInfo *poOpenInfo)
     CPLString osCellType =
         poHeader->Find("RasterInfo.CellType", "Unsigned8BitInteger");
     GDALDataType eType;
-    if (EQUAL(osCellType, "Unsigned8BitInteger"))
+    if (cpl::equals_ci(osCellType, "Unsigned8BitInteger"))
         eType = GDT_UInt8;
-    else if (EQUAL(osCellType, "Signed8BitInteger"))
+    else if (cpl::equals_ci(osCellType, "Signed8BitInteger"))
         eType = GDT_Int8;
-    else if (EQUAL(osCellType, "Unsigned16BitInteger"))
+    else if (cpl::equals_ci(osCellType, "Unsigned16BitInteger"))
         eType = GDT_UInt16;
-    else if (EQUAL(osCellType, "Signed16BitInteger"))
+    else if (cpl::equals_ci(osCellType, "Signed16BitInteger"))
         eType = GDT_Int16;
-    else if (EQUAL(osCellType, "Unsigned32BitInteger"))
+    else if (cpl::equals_ci(osCellType, "Unsigned32BitInteger"))
         eType = GDT_UInt32;
-    else if (EQUAL(osCellType, "Signed32BitInteger"))
+    else if (cpl::equals_ci(osCellType, "Signed32BitInteger"))
         eType = GDT_Int32;
-    else if (EQUAL(osCellType, "IEEE4ByteReal"))
+    else if (cpl::equals_ci(osCellType, "IEEE4ByteReal"))
         eType = GDT_Float32;
-    else if (EQUAL(osCellType, "IEEE8ByteReal"))
+    else if (cpl::equals_ci(osCellType, "IEEE8ByteReal"))
         eType = GDT_Float64;
     else
     {
@@ -1398,7 +1398,7 @@ GDALDataset *ERSDataset::Create(const char *pszFilename, int nXSize, int nYSize,
     /* -------------------------------------------------------------------- */
     CPLString osBinFile, osErsFile;
 
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ers"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ers"))
     {
         osErsFile = pszFilename;
         osBinFile = osErsFile.substr(0, osErsFile.length() - 4);

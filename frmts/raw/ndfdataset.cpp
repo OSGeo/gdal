@@ -346,8 +346,8 @@ GDALDataset *NDFDataset::Open(GDALOpenInfo *poOpenInfo)
     oSRS.importFromUSGS(nUSGSProjection, nZone, adfUSGSParams, 12);
 
     const CPLString osDatum = poDS->Get("HORIZONTAL_DATUM", "");
-    if (EQUAL(osDatum, "WGS84") || EQUAL(osDatum, "NAD83") ||
-        EQUAL(osDatum, "NAD27"))
+    if (cpl::equals_ci(osDatum, "WGS84") || cpl::equals_ci(osDatum, "NAD83") ||
+        cpl::equals_ci(osDatum, "NAD27"))
     {
         oSRS.SetWellKnownGeogCS(osDatum);
     }

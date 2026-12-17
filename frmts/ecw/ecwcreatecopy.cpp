@@ -623,7 +623,7 @@ CPLErr GDALECWCompressor::Initialize(
 
         pszOption = CSLFetchNameValue(papszOptions, "CODESTREAM_ONLY");
         if (pszOption == nullptr &&
-            EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k"))
+            cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k"))
             pszOption = "YES";
         if (pszOption != nullptr)
             SetParameter(CNCSJP2FileView::JP2_COMPRESS_CODESTREAM_ONLY,
@@ -1304,7 +1304,7 @@ GDALDataset *ECWCreateCopyECW(const char *pszFilename, GDALDataset *poSrcDS,
         return nullptr;
     }
 
-    if (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ecw"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ecw"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "ECW driver does not support creating ECW files\n"
@@ -1399,7 +1399,7 @@ GDALDataset *ECWCreateCopyJPEG2000(const char *pszFilename,
         return nullptr;
     }
 
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ecw"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ecw"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "JP2ECW driver does not support creating JPEG2000 files\n"

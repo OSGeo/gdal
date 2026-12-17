@@ -3988,15 +3988,15 @@ void netCDFDataset::SetProjectionFromVar(
                     if (NCDFGetAttr(nGroupId, nVarDimXID, "units", osUnits) ==
                         CE_None)
                     {
-                        if (EQUAL(osUnits.c_str(), "microradian"))
+                        if (cpl::equals_ci(osUnits, "microradian"))
                         {
                             xMinMax[0] =
                                 xMinMax[0] * satelliteHeight * 0.000001;
                             xMinMax[1] =
                                 xMinMax[1] * satelliteHeight * 0.000001;
                         }
-                        else if (EQUAL(osUnits.c_str(), "rad") ||
-                                 EQUAL(osUnits.c_str(), "radian"))
+                        else if (cpl::equals_ci(osUnits, "rad") ||
+                                 cpl::equals_ci(osUnits, "radian"))
                         {
                             xMinMax[0] = xMinMax[0] * satelliteHeight;
                             xMinMax[1] = xMinMax[1] * satelliteHeight;
@@ -4005,15 +4005,15 @@ void netCDFDataset::SetProjectionFromVar(
                     if (NCDFGetAttr(nGroupId, nVarDimYID, "units", osUnits) ==
                         CE_None)
                     {
-                        if (EQUAL(osUnits.c_str(), "microradian"))
+                        if (cpl::equals_ci(osUnits, "microradian"))
                         {
                             yMinMax[0] =
                                 yMinMax[0] * satelliteHeight * 0.000001;
                             yMinMax[1] =
                                 yMinMax[1] * satelliteHeight * 0.000001;
                         }
-                        else if (EQUAL(osUnits.c_str(), "rad") ||
-                                 EQUAL(osUnits.c_str(), "radian"))
+                        else if (cpl::equals_ci(osUnits, "rad") ||
+                                 cpl::equals_ci(osUnits, "radian"))
                         {
                             yMinMax[0] = yMinMax[0] * satelliteHeight;
                             yMinMax[1] = yMinMax[1] * satelliteHeight;
@@ -12343,8 +12343,8 @@ CPLErr netCDFDataset::FilterVars(
     if (bKeepRasters && !bKeepVectors && bIsVectorOnly && nRasterVars > 0 &&
         !anPotentialVectorVarID.empty() &&
         (oMapDimIdToCount.size() == 1 ||
-         (EQUAL(osFeatureType, "profile") && oMapDimIdToCount.size() == 2 &&
-          nProfileDimId >= 0)))
+         (cpl::equals_ci(osFeatureType, "profile") &&
+          oMapDimIdToCount.size() == 2 && nProfileDimId >= 0)))
     {
         anPotentialVectorVarID.resize(0);
     }
@@ -12357,7 +12357,7 @@ CPLErr netCDFDataset::FilterVars(
     {
         // Take the dimension that is referenced the most times.
         if (!(oMapDimIdToCount.size() == 1 ||
-              (EQUAL(osFeatureType, "profile") &&
+              (cpl::equals_ci(osFeatureType, "profile") &&
                oMapDimIdToCount.size() == 2 && nProfileDimId >= 0)))
         {
             CPLError(CE_Warning, CPLE_AppDefined,
@@ -12413,7 +12413,8 @@ CPLErr netCDFDataset::CreateGrpVectorLayers(
         "NC_GLOBAL#ogr_layer_name", osGroupName.c_str());
     aosMetadata.SetNameValue("NC_GLOBAL#ogr_layer_name", nullptr);
 
-    if (EQUAL(osFeatureType, "point") || EQUAL(osFeatureType, "profile"))
+    if (cpl::equals_ci(osFeatureType, "point") ||
+        cpl::equals_ci(osFeatureType, "profile"))
     {
         aosMetadata.SetNameValue("NC_GLOBAL#featureType", nullptr);
         eGType = wkbPoint;
@@ -12433,7 +12434,8 @@ CPLErr netCDFDataset::CreateGrpVectorLayers(
 
     int nFirstVarId = -1;
     int nVectorDim = oMapDimIdToCount.rbegin()->first;
-    if (EQUAL(osFeatureType, "profile") && oMapDimIdToCount.size() == 2)
+    if (cpl::equals_ci(osFeatureType, "profile") &&
+        oMapDimIdToCount.size() == 2)
     {
         if (nVectorDim == nProfileDimId)
             nVectorDim = oMapDimIdToCount.begin()->first;

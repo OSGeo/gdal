@@ -3308,7 +3308,7 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         double dfPixelYSizeZoomLevel = 0.0;
         int nTileMatrixWidth = 0;
         int nTileMatrixHeight = 0;
-        if (EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             dfPixelXSizeZoomLevel = m_gt[1] * (1 << (m_nZoomLevel - i));
             dfPixelYSizeZoomLevel = fabs(m_gt[5]) * (1 << (m_nZoomLevel - i));
@@ -5587,7 +5587,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
 
         m_osTilingScheme =
             CSLFetchNameValueDef(papszOptions, "TILING_SCHEME", "CUSTOM");
-        if (!EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (!cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             const auto poTS = GetTilingScheme(m_osTilingScheme);
             if (!poTS)
@@ -6670,7 +6670,7 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
     for (int iLayer = 0; iLayer < static_cast<int>(m_apoLayers.size());
          iLayer++)
     {
-        if (EQUAL(osTableName.c_str(), m_apoLayers[iLayer]->GetName()))
+        if (cpl::equals_ci(osTableName, m_apoLayers[iLayer]->GetName()))
         {
             const char *pszOverwrite =
                 CSLFetchNameValue(papszOptions, "OVERWRITE");
@@ -7473,7 +7473,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      DEBUG "SELECT nolock" command.                                  */
     /* -------------------------------------------------------------------- */
     if (pszDialect != nullptr && EQUAL(pszDialect, "DEBUG") &&
-        EQUAL(osSQLCommand, "SELECT nolock"))
+        cpl::equals_ci(osSQLCommand, "SELECT nolock"))
     {
         return new OGRSQLiteSingleFeatureLayer(osSQLCommand, m_bNoLock ? 1 : 0);
     }
@@ -7614,7 +7614,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
         return nullptr;
     }
 
-    if (EQUAL(osSQLCommand, "VACUUM"))
+    if (cpl::equals_ci(osSQLCommand, "VACUUM"))
     {
         ResetReadingAllLayers();
     }
@@ -7709,7 +7709,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             return nullptr;
         }
 
-        if (EQUAL(osSQLCommand, "VACUUM"))
+        if (cpl::equals_ci(osSQLCommand, "VACUUM"))
         {
             sqlite3_finalize(hSQLStmt);
             /* VACUUM rewrites the DB, so we need to reset the application id */
@@ -7737,8 +7737,8 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                          sizeof(apszFuncsWithSideEffects[0]);
              i++)
         {
-            if (EQUALN(apszFuncsWithSideEffects[i], osSQLCommand.c_str() + 7,
-                       strlen(apszFuncsWithSideEffects[i])))
+            if (cpl::starts_with_ci(std::string_view(osSQLCommand).substr(0, 7),
+                                    apszFuncsWithSideEffects[i]))
             {
                 if (sqlite3_column_count(hSQLStmt) == 1 &&
                     sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)

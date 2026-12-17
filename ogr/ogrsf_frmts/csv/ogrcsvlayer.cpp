@@ -215,7 +215,7 @@ void OGRCSVLayer::BuildFeatureDefn(const char *pszNfdcGeomField,
                     OGRCSVDataSource::GetRealExtension(pszFilename);
 
                 // Eurostat .tsv files.
-                if (EQUAL(osExt, "tsv") && nFieldCount > 1 &&
+                if (cpl::equals_ci(osExt, "tsv") && nFieldCount > 1 &&
                     strchr(papszTokens[0], ',') != nullptr &&
                     strchr(papszTokens[0], '\\') != nullptr)
                 {

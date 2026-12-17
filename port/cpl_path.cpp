@@ -1381,7 +1381,7 @@ char **CPLCorrespondingPaths(const char *pszOldFilename,
 
             if (!EQUALN(osFileName.c_str(), osOldBasename.c_str(),
                         osOldBasename.size()) ||
-                !EQUAL(osFilePath.c_str(), osOldPath.c_str()) ||
+                !cpl::equals_ci(osFilePath, osOldPath) ||
                 osFileName[osOldBasename.size()] != '.')
             {
                 CPLError(
@@ -1667,7 +1667,7 @@ std::string CPLLaunderForFilenameSafe(const std::string &osInput,
     };
     for (const char *pszReservedName : apszReservedNames)
     {
-        if (EQUAL(ret.c_str(), pszReservedName))
+        if (cpl::equals_ci(ret, pszReservedName))
         {
             ret += chReplacementChar ? chReplacementChar : '_';
             break;

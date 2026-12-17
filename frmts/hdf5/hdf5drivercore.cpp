@@ -46,8 +46,8 @@ int HDF5DatasetIdentify(GDALOpenInfo *poOpenInfo)
 
     const auto IsRecognizedByNetCDFDriver = [&osExt, poOpenInfo]()
     {
-        if ((EQUAL(osExt, "NC") || EQUAL(osExt, "CDF") || EQUAL(osExt, "NC4") ||
-             EQUAL(osExt, "gmac")) &&
+        if ((cpl::equals_ci(osExt, "NC") || cpl::equals_ci(osExt, "CDF") ||
+             cpl::equals_ci(osExt, "NC4") || cpl::equals_ci(osExt, "gmac")) &&
             GDALGetDriverByName("netCDF") != nullptr)
         {
             const char *const apszAllowedDriver[] = {"netCDF", nullptr};
@@ -76,13 +76,15 @@ int HDF5DatasetIdentify(GDALOpenInfo *poOpenInfo)
         // cannot do assumptions about the registration order.
 
         // Avoid opening kea files if the kea driver is available.
-        if (EQUAL(osExt, "KEA") && GDALGetDriverByName("KEA") != nullptr)
+        if (cpl::equals_ci(osExt, "KEA") &&
+            GDALGetDriverByName("KEA") != nullptr)
         {
             return FALSE;
         }
 
         // Avoid opening BAG files if the bag driver is available.
-        if (EQUAL(osExt, "BAG") && GDALGetDriverByName("BAG") != nullptr)
+        if (cpl::equals_ci(osExt, "BAG") &&
+            GDALGetDriverByName("BAG") != nullptr)
         {
             return FALSE;
         }
@@ -104,8 +106,9 @@ int HDF5DatasetIdentify(GDALOpenInfo *poOpenInfo)
 
     // The HDF5 signature can be at offsets 512, 1024, 2048, etc.
     if (poOpenInfo->fpL != nullptr &&
-        (EQUAL(osExt, "h5") || EQUAL(osExt, "hdf5") || EQUAL(osExt, "nc") ||
-         EQUAL(osExt, "cdf") || EQUAL(osExt, "nc4") ||
+        (cpl::equals_ci(osExt, "h5") || cpl::equals_ci(osExt, "hdf5") ||
+         cpl::equals_ci(osExt, "nc") || cpl::equals_ci(osExt, "cdf") ||
+         cpl::equals_ci(osExt, "nc4") ||
          poOpenInfo->IsSingleAllowedDriver("HDF5")))
     {
         vsi_l_offset nOffset = 512;

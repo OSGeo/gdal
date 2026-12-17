@@ -596,8 +596,8 @@ RPFToc *RPFTOCReadFromBuffer(const char *pszFilename, VSILFILE *fp,
         // has blanks (0x20) at the end -> check only the first 3 letters of the
         // extension.
         const std::string fileExt = CPLGetExtensionSafe(frameEntry->filename);
-        if (EQUALN(fileExt.c_str(), "ovr", 3) ||
-            EQUALN(fileExt.c_str(), "lgd", 3))
+        if (cpl::starts_with_ci(fileExt, "ovr") ||
+            cpl::starts_with_ci(fileExt, "lgd"))
         {
             entry->isOverviewOrLegend = TRUE;
         }

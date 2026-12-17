@@ -424,7 +424,7 @@ bool GDALRasterEditAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         {
             for (int i = 0; i < poDS->GetRasterCount(); ++i)
             {
-                if (EQUAL(m_nodata.c_str(), "none"))
+                if (cpl::equals_ci(m_nodata, "none"))
                     poDS->GetRasterBand(i + 1)->DeleteNoDataValue();
                 else
                     poDS->GetRasterBand(i + 1)->SetNoDataValue(

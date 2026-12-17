@@ -25,7 +25,7 @@ OGRSpatialReference ProjToSRS(const CPLString &proj)
     {
         sr.importFromEPSG(3857);
     }
-    else if (EQUAL(proj.c_str(), "EPSG:NONE"))
+    else if (cpl::equals_ci(proj, "EPSG:NONE"))
     {
         // do nothing
     }

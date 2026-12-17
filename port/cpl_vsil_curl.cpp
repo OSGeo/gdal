@@ -6229,7 +6229,7 @@ char **VSICurlFilesystemHandlerBase::SiblingFiles(const char *pszFilename)
 {
     /* Small optimization to avoid unnecessary stat'ing from PAux or ENVI */
     /* drivers. The MBTiles driver needs no companion file. */
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "mbtiles"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "mbtiles"))
     {
         return static_cast<char **>(CPLCalloc(1, sizeof(char *)));
     }
@@ -6894,7 +6894,7 @@ struct curl_slist *VSICurlSetContentTypeFromExt(struct curl_slist *poList,
     {
         for (const auto &pair : aosExtMimePairs)
         {
-            if (EQUAL(osExt.c_str(), pair.ext))
+            if (cpl::equals_ci(osExt, pair.ext))
             {
 
                 const std::string osContentType(

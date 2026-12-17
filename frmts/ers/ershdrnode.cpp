@@ -348,7 +348,7 @@ const char *ERSHdrNode::Find(const char *pszPath, const char *pszDefault)
 
     for (int i = 0; i < nItemCount; i++)
     {
-        if (EQUAL(osPathFirst, papszItemName[i]))
+        if (cpl::equals_ci(osPathFirst, papszItemName[i]))
         {
             if (papoItemChild[i] != nullptr)
                 return papoItemChild[i]->Find(osPathRest, pszDefault);
@@ -416,7 +416,7 @@ ERSHdrNode *ERSHdrNode::FindNode(const char *pszPath)
 
     for (int i = 0; i < nItemCount; i++)
     {
-        if (EQUAL(osPathFirst.c_str(), papszItemName[i]))
+        if (cpl::equals_ci(osPathFirst, papszItemName[i]))
         {
             if (papoItemChild[i] != nullptr)
             {
@@ -475,7 +475,8 @@ void ERSHdrNode::Set(const char *pszPath, const char *pszValue)
     /* -------------------------------------------------------------------- */
     for (int i = 0; i < nItemCount; i++)
     {
-        if (EQUAL(osPath, papszItemName[i]) && papszItemValue[i] != nullptr)
+        if (cpl::equals_ci(osPath, papszItemName[i]) &&
+            papszItemValue[i] != nullptr)
         {
             CPLFree(papszItemValue[i]);
             papszItemValue[i] = CPLStrdup(pszValue);

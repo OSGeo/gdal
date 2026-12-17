@@ -565,7 +565,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         CPLString osDSName(SQLUnescape(argv[3]));
         CPLString osUpdate(SQLUnescape((argc >= 5) ? argv[4] : "0"));
 
-        if (!EQUAL(osUpdate, "1") && !EQUAL(osUpdate, "0"))
+        if (!cpl::equals_ci(osUpdate, "1") && !cpl::equals_ci(osUpdate, "0"))
         {
             *pzErr = sqlite3_mprintf("update_mode parameter should be 0 or 1");
             return SQLITE_ERROR;

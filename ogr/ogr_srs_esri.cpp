@@ -298,16 +298,16 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
     bool bHasRadiusOfSphereOfReference = false;
     double dfRadiusOfSphereOfReference = 0.0;
 
-    if (EQUAL(osProj, ""))
+    if (osProj.empty())
     {
         CPLDebug("OGR_ESRI", "Can't find Projection");
         return OGRERR_CORRUPT_DATA;
     }
-    else if (EQUAL(osProj, "GEOGRAPHIC"))
+    else if (cpl::equals_ci(osProj, "GEOGRAPHIC"))
     {
         // Nothing to do.
     }
-    else if (EQUAL(osProj, "utm"))
+    else if (cpl::equals_ci(osProj, "utm"))
     {
         const double dfOsrGdv = OSR_GDV(papszPrj, "zone", 0.0);
         if (dfOsrGdv > 0 && dfOsrGdv < 61)
@@ -328,7 +328,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
             }
         }
     }
-    else if (EQUAL(osProj, "STATEPLANE"))
+    else if (cpl::equals_ci(osProj, "STATEPLANE"))
     {
         const double dfZone = OSR_GDV(papszPrj, "zone", 0.0);
 
@@ -363,14 +363,14 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
         if (nZone != 0)
         {
             bDatumApplied = true;
-            if (EQUAL(OSR_GDS(papszPrj, "Datum", "NAD83"), "NAD27"))
+            if (cpl::equals_ci(OSR_GDS(papszPrj, "Datum", "NAD83"), "NAD27"))
                 SetStatePlane(nZone, FALSE);
             else
                 SetStatePlane(nZone, TRUE);
         }
     }
-    else if (EQUAL(osProj, "GREATBRITIAN_GRID") ||
-             EQUAL(osProj, "GREATBRITAIN_GRID"))
+    else if (cpl::equals_ci(osProj, "GREATBRITIAN_GRID") ||
+             cpl::equals_ci(osProj, "GREATBRITAIN_GRID"))
     {
         const char *pszWkt =
             "PROJCS[\"OSGB 1936 / British National Grid\","
@@ -387,7 +387,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
         bDatumApplied = true;
         importFromWkt(pszWkt);
     }
-    else if (EQUAL(osProj, "ALBERS"))
+    else if (cpl::equals_ci(osProj, "ALBERS"))
     {
         SetACEA(OSR_GDV(papszPrj, "PARAM_1", 0.0),
                 OSR_GDV(papszPrj, "PARAM_2", 0.0),
@@ -396,7 +396,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                 OSR_GDV(papszPrj, "PARAM_5", 0.0),
                 OSR_GDV(papszPrj, "PARAM_6", 0.0));
     }
-    else if (EQUAL(osProj, "LAMBERT"))
+    else if (cpl::equals_ci(osProj, "LAMBERT"))
     {
         SetLCC(OSR_GDV(papszPrj, "PARAM_1", 0.0),
                OSR_GDV(papszPrj, "PARAM_2", 0.0),
@@ -405,7 +405,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                OSR_GDV(papszPrj, "PARAM_5", 0.0),
                OSR_GDV(papszPrj, "PARAM_6", 0.0));
     }
-    else if (EQUAL(osProj, "LAMBERT_AZIMUTHAL"))
+    else if (cpl::equals_ci(osProj, "LAMBERT_AZIMUTHAL"))
     {
         for (int iLine = 0; papszPrj[iLine] != nullptr; iLine++)
         {
@@ -447,7 +447,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                     OSR_GDV(papszPrj, "PARAM_4", 0.0));
         }
     }
-    else if (EQUAL(osProj, "EQUIDISTANT_CONIC"))
+    else if (cpl::equals_ci(osProj, "EQUIDISTANT_CONIC"))
     {
         const double dfStdPCount = OSR_GDV(papszPrj, "PARAM_1", 0.0);
         // TODO(schwehr): What is a reasonable range for StdPCount?
@@ -479,7 +479,7 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                   OSR_GDV(papszPrj, "PARAM_7", 0.0));
         }
     }
-    else if (EQUAL(osProj, "TRANSVERSE"))
+    else if (cpl::equals_ci(osProj, "TRANSVERSE"))
     {
         SetTM(OSR_GDV(papszPrj, "PARAM_3", 0.0),
               OSR_GDV(papszPrj, "PARAM_2", 0.0),
@@ -487,28 +487,28 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
               OSR_GDV(papszPrj, "PARAM_4", 0.0),
               OSR_GDV(papszPrj, "PARAM_5", 0.0));
     }
-    else if (EQUAL(osProj, "POLAR"))
+    else if (cpl::equals_ci(osProj, "POLAR"))
     {
         SetPS(OSR_GDV(papszPrj, "PARAM_2", 0.0),
               OSR_GDV(papszPrj, "PARAM_1", 0.0), 1.0,
               OSR_GDV(papszPrj, "PARAM_3", 0.0),
               OSR_GDV(papszPrj, "PARAM_4", 0.0));
     }
-    else if (EQUAL(osProj, "MERCATOR"))
+    else if (cpl::equals_ci(osProj, "MERCATOR"))
     {
         SetMercator2SP(OSR_GDV(papszPrj, "PARAM_2", 0.0), 0.0,
                        OSR_GDV(papszPrj, "PARAM_1", 0.0),
                        OSR_GDV(papszPrj, "PARAM_3", 0.0),
                        OSR_GDV(papszPrj, "PARAM_4", 0.0));
     }
-    else if (EQUAL(osProj, SRS_PT_MERCATOR_AUXILIARY_SPHERE))
+    else if (cpl::equals_ci(osProj, SRS_PT_MERCATOR_AUXILIARY_SPHERE))
     {
         // This is EPSG:3875 Pseudo Mercator. We might as well import it from
         // the EPSG spec.
         importFromEPSG(3857);
         bDatumApplied = true;
     }
-    else if (EQUAL(osProj, "POLYCONIC"))
+    else if (cpl::equals_ci(osProj, "POLYCONIC"))
     {
         SetPolyconic(OSR_GDV(papszPrj, "PARAM_2", 0.0),
                      OSR_GDV(papszPrj, "PARAM_1", 0.0),
@@ -528,16 +528,19 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
     {
         const CPLString osDatum = OSR_GDS(papszPrj, "Datum", "");
 
-        if (EQUAL(osDatum, "NAD27") || EQUAL(osDatum, "NAD83") ||
-            EQUAL(osDatum, "WGS84") || EQUAL(osDatum, "WGS72"))
+        if (cpl::equals_ci(osDatum, "NAD27") ||
+            cpl::equals_ci(osDatum, "NAD83") ||
+            cpl::equals_ci(osDatum, "WGS84") ||
+            cpl::equals_ci(osDatum, "WGS72"))
         {
             SetWellKnownGeogCS(osDatum);
         }
-        else if (EQUAL(osDatum, "EUR") || EQUAL(osDatum, "ED50"))
+        else if (cpl::equals_ci(osDatum, "EUR") ||
+                 cpl::equals_ci(osDatum, "ED50"))
         {
             SetWellKnownGeogCS("EPSG:4230");
         }
-        else if (EQUAL(osDatum, "GDA94"))
+        else if (cpl::equals_ci(osDatum, "GDA94"))
         {
             SetWellKnownGeogCS("EPSG:4283");
         }
@@ -545,40 +548,40 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
         {
             CPLString osSpheroid = OSR_GDS(papszPrj, "Spheroid", "");
 
-            if (EQUAL(osSpheroid, "INT1909") ||
-                EQUAL(osSpheroid, "INTERNATIONAL1909"))
+            if (cpl::equals_ci(osSpheroid, "INT1909") ||
+                cpl::equals_ci(osSpheroid, "INTERNATIONAL1909"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4022);
                 CopyGeogCSFrom(&oGCS);
             }
-            else if (EQUAL(osSpheroid, "AIRY"))
+            else if (cpl::equals_ci(osSpheroid, "AIRY"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4001);
                 CopyGeogCSFrom(&oGCS);
             }
-            else if (EQUAL(osSpheroid, "CLARKE1866"))
+            else if (cpl::equals_ci(osSpheroid, "CLARKE1866"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4008);
                 CopyGeogCSFrom(&oGCS);
             }
-            else if (EQUAL(osSpheroid, "GRS80"))
+            else if (cpl::equals_ci(osSpheroid, "GRS80"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4019);
                 CopyGeogCSFrom(&oGCS);
             }
-            else if (EQUAL(osSpheroid, "KRASOVSKY") ||
-                     EQUAL(osSpheroid, "KRASSOVSKY") ||
-                     EQUAL(osSpheroid, "KRASSOWSKY"))
+            else if (cpl::equals_ci(osSpheroid, "KRASOVSKY") ||
+                     cpl::equals_ci(osSpheroid, "KRASSOVSKY") ||
+                     cpl::equals_ci(osSpheroid, "KRASSOWSKY"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4024);
                 CopyGeogCSFrom(&oGCS);
             }
-            else if (EQUAL(osSpheroid, "Bessel"))
+            else if (cpl::equals_ci(osSpheroid, "Bessel"))
             {
                 OGRSpatialReference oGCS;
                 oGCS.importFromEPSG(4004);
@@ -642,9 +645,9 @@ OGRErr OGRSpatialReference::importFromESRI(char **papszPrj)
                 osOldAuth = pszOldAuth;
         }
 
-        if (EQUAL(osValue, ""))
+        if (osValue.empty())
             SetLinearUnitsAndUpdateParameters(SRS_UL_METER, 1.0);
-        else if (EQUAL(osValue, "FEET"))
+        else if (cpl::equals_ci(osValue, "FEET"))
             SetLinearUnitsAndUpdateParameters(SRS_UL_US_FOOT,
                                               CPLAtof(SRS_UL_US_FOOT_CONV));
         else if (CPLAtof(osValue) != 0.0)

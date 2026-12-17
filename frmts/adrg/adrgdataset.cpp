@@ -244,7 +244,7 @@ char **ADRGDataset::GetFileList()
         {
             CPLString osShortMainFilename = CPLGetFilename(osMainFilename);
             CPLString osShortGENFileName = CPLGetFilename(osGENFileName);
-            if (!EQUAL(osShortMainFilename.c_str(), osShortGENFileName.c_str()))
+            if (!cpl::equals_ci(osShortMainFilename, osShortGENFileName))
                 papszFileList =
                     CSLAddString(papszFileList, osGENFileName.c_str());
         }
@@ -429,7 +429,7 @@ DDFRecord *ADRGDataset::FindRecordInGENForIMG(DDFModule &module,
                     *c = 0;
             }
 
-            if (EQUAL(osShortIMGFilename.c_str(), osBAD.c_str()))
+            if (cpl::equals_ci(osShortIMGFilename, osBAD))
             {
                 return record;
             }
@@ -890,8 +890,8 @@ char **ADRGDataset::GetGENListFromTHF(const char *pszFileName)
                 char *c = (char *)strchr(osSubFileName.c_str(), ' ');
                 if (c)
                     *c = 0;
-                if (EQUAL(CPLGetExtensionSafe(osSubFileName.c_str()).c_str(),
-                          "GEN"))
+                if (cpl::equals_ci(CPLGetExtensionSafe(osSubFileName.c_str()),
+                                   "GEN"))
                 {
                     CPLDebug("ADRG", "Found GEN file in THF : %s",
                              osSubFileName.c_str());
@@ -1108,7 +1108,7 @@ GDALDataset *ADRGDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
 
         CPLString osFileName(poOpenInfo->pszFilename);
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "THF"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "THF"))
         {
             char **papszFileNames = GetGENListFromTHF(osFileName.c_str());
             if (papszFileNames == nullptr)
@@ -1140,7 +1140,7 @@ GDALDataset *ADRGDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
 
-        if (EQUAL(CPLGetExtensionSafe(osFileName.c_str()).c_str(), "GEN"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osFileName.c_str()), "GEN"))
         {
             osGENFileName = osFileName;
 

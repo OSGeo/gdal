@@ -1277,7 +1277,7 @@ bool OGROpenFileGDBDataSource::CreateGDBItemRelationshipTypes()
 bool OGROpenFileGDBDataSource::Create(const char *pszName)
 {
 
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "gdb"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "gdb"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Extension of the directory should be gdb");

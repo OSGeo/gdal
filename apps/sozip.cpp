@@ -153,7 +153,7 @@ MAIN_START(nArgc, papszArgv)
     }
 
     const char *pszZipFilename = osZipFilename.c_str();
-    if (!EQUAL(CPLGetExtensionSafe(pszZipFilename).c_str(), "zip"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszZipFilename), "zip"))
     {
         std::cerr << _("Extension of zip filename should be .zip") << std::endl
                   << std::endl;

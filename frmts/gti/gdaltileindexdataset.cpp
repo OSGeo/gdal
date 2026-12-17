@@ -147,15 +147,6 @@ constexpr const char *GTI_XML_COLORTABLE = "ColorTable";
 constexpr const char *GTI_XML_RAT = "GDALRasterAttributeTable";
 
 /************************************************************************/
-/*                            ENDS_WITH_CI()                            */
-/************************************************************************/
-
-static inline bool ENDS_WITH_CI(const char *a, const char *b)
-{
-    return strlen(a) >= strlen(b) && EQUAL(a + strlen(a) - strlen(b), b);
-}
-
-/************************************************************************/
 /*                          GTISharedSourceKey                          */
 /************************************************************************/
 
@@ -956,7 +947,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (ENDS_WITH_CI(osIndexDataset.c_str(), ".gti.gpkg") &&
+    if (cpl::ends_with_ci(osIndexDataset.c_str(), ".gti.gpkg") &&
         poOpenInfo->nHeaderBytes >= 100 &&
         STARTS_WITH(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                     "SQLite format 3"))
@@ -2877,7 +2868,7 @@ static int GDALTileIndexDatasetIdentify(GDALOpenInfo *poOpenInfo)
         STARTS_WITH(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                     "SQLite format 3"))
     {
-        if (ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.gpkg"))
+        if (cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.gpkg"))
         {
             // Most likely handled by GTI driver, but we can't be sure
             return GDAL_IDENTIFY_UNKNOWN;
@@ -2894,8 +2885,8 @@ static int GDALTileIndexDatasetIdentify(GDALOpenInfo *poOpenInfo)
     {
         if (strstr(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                    "<GDALTileIndexDataset") ||
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.fgb") ||
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.parquet"))
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.fgb") ||
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.parquet"))
         {
             return true;
         }

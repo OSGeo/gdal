@@ -409,7 +409,7 @@ MAIN_START(argc, argv)
     }
 
     if (!sOptions.osOutputSRS.empty() &&
-        !EQUAL(sOptions.osOutputSRS.c_str(), "NONE"))
+        !cpl::equals_ci(sOptions.osOutputSRS, "NONE"))
     {
         OGRSpatialReference oSRS;
         oSRS.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);

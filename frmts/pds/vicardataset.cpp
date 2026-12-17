@@ -2121,25 +2121,25 @@ void VICARDataset::ReadProjectionFromMapGroup()
 
     OGRSpatialReference oSRS;
 
-    if ((EQUAL(map_proj_name, "EQUIRECTANGULAR")) ||
-        (EQUAL(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
-        (EQUAL(map_proj_name, "EQUIDISTANT")))
+    if ((cpl::equals_ci(map_proj_name, "EQUIRECTANGULAR")) ||
+        (cpl::equals_ci(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
+        (cpl::equals_ci(map_proj_name, "EQUIDISTANT")))
     {
         oSRS.SetEquirectangular2(0.0, center_lon, center_lat, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "ORTHOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "ORTHOGRAPHIC"))
     {
         oSRS.SetOrthographic(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "SINUSOIDAL"))
+    else if (cpl::equals_ci(map_proj_name, "SINUSOIDAL"))
     {
         oSRS.SetSinusoidal(center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "MERCATOR"))
+    else if (cpl::equals_ci(map_proj_name, "MERCATOR"))
     {
         oSRS.SetMercator(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "STEREOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC"))
     {
         if ((fabs(center_lat) - 90) < 0.0000001)
         {
@@ -2150,46 +2150,46 @@ void VICARDataset::ReadProjectionFromMapGroup()
             oSRS.SetStereographic(center_lat, center_lon, 1, 0, 0);
         }
     }
-    else if (EQUAL(map_proj_name, "POLAR_STEREOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC"))
     {
         oSRS.SetPS(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "TRANSVERSE_MERCATOR"))
+    else if (cpl::equals_ci(map_proj_name, "TRANSVERSE_MERCATOR"))
     {
         oSRS.SetTM(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "LAMBERT_CONFORMAL_CONIC"))
+    else if (cpl::equals_ci(map_proj_name, "LAMBERT_CONFORMAL_CONIC"))
     {
         oSRS.SetLCC(first_std_parallel, second_std_parallel, center_lat,
                     center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "LAMBERT_AZIMUTHAL_EQUAL_AREA"))
+    else if (cpl::equals_ci(map_proj_name, "LAMBERT_AZIMUTHAL_EQUAL_AREA"))
     {
         oSRS.SetLAEA(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "CYLINDRICAL_EQUAL_AREA"))
+    else if (cpl::equals_ci(map_proj_name, "CYLINDRICAL_EQUAL_AREA"))
     {
         oSRS.SetCEA(first_std_parallel, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "MOLLWEIDE"))
+    else if (cpl::equals_ci(map_proj_name, "MOLLWEIDE"))
     {
         oSRS.SetMollweide(center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "ALBERS"))
+    else if (cpl::equals_ci(map_proj_name, "ALBERS"))
     {
         oSRS.SetACEA(first_std_parallel, second_std_parallel, center_lat,
                      center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "BONNE"))
+    else if (cpl::equals_ci(map_proj_name, "BONNE"))
     {
         oSRS.SetBonne(first_std_parallel, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "GNOMONIC"))
+    else if (cpl::equals_ci(map_proj_name, "GNOMONIC"))
     {
         oSRS.SetGnomonic(center_lat, center_lon, 0, 0);
 #ifdef FIXME
     }
-    else if (EQUAL(map_proj_name, "OBLIQUE_CYLINDRICAL"))
+    else if (cpl::equals_ci(map_proj_name, "OBLIQUE_CYLINDRICAL"))
     {
         // hope Swiss Oblique Cylindrical is the same
         oSRS.SetSOC(center_lat, center_lon, 0, 0);
@@ -2231,9 +2231,9 @@ void VICARDataset::ReadProjectionFromMapGroup()
         // size but take into consideration which proj is being used to help w/
         // proj4 compatibility The use of a Sphere, polar radius or ellipse here
         // is based on how ISIS does it internally
-        if (((EQUAL(map_proj_name, "STEREOGRAPHIC") &&
+        if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
               (fabs(center_lat) == 90))) ||
-            (EQUAL(map_proj_name, "POLAR_STEREOGRAPHIC")))
+            (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)
             {
@@ -2250,18 +2250,18 @@ void VICARDataset::ReadProjectionFromMapGroup()
                                0.0, "Reference_Meridian", 0.0);
             }
         }
-        else if ((EQUAL(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
-                 (EQUAL(map_proj_name, "EQUIDISTANT")) ||
-                 (EQUAL(map_proj_name, "ORTHOGRAPHIC")) ||
-                 (EQUAL(map_proj_name, "STEREOGRAPHIC")) ||
-                 (EQUAL(map_proj_name, "SINUSOIDAL")))
+        else if ((cpl::equals_ci(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
+                 (cpl::equals_ci(map_proj_name, "EQUIDISTANT")) ||
+                 (cpl::equals_ci(map_proj_name, "ORTHOGRAPHIC")) ||
+                 (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC")) ||
+                 (cpl::equals_ci(map_proj_name, "SINUSOIDAL")))
         {
             // isis uses the spherical equation for these projections so force a
             // sphere
             oSRS.SetGeogCS(geog_name, datum_name, sphere_name, semi_major, 0.0,
                            "Reference_Meridian", 0.0);
         }
-        else if (EQUAL(map_proj_name, "EQUIRECTANGULAR"))
+        else if (cpl::equals_ci(map_proj_name, "EQUIRECTANGULAR"))
         {
             // isis uses local radius as a sphere, which is pre-calculated in
             // the PDS label as the semi-major
@@ -2733,7 +2733,8 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
         static_cast<vsi_l_offset>(nImageOffsetWithoutNBB);
 
     CPLString osCompress = poDS->GetKeyword("COMPRESS", "NONE");
-    if (EQUAL(osCompress, "BASIC") || EQUAL(osCompress, "BASIC2"))
+    if (cpl::equals_ci(osCompress, "BASIC") ||
+        cpl::equals_ci(osCompress, "BASIC2"))
     {
         if (poOpenInfo->eAccess == GA_Update)
         {
@@ -2742,8 +2743,9 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         }
         poDS->SetMetadataItem("COMPRESS", osCompress, GDAL_MDD_IMAGE_STRUCTURE);
-        poDS->m_eCompress =
-            EQUAL(osCompress, "BASIC") ? COMPRESS_BASIC : COMPRESS_BASIC2;
+        poDS->m_eCompress = cpl::equals_ci(osCompress, "BASIC")
+                                ? COMPRESS_BASIC
+                                : COMPRESS_BASIC2;
         if (poDS->nRasterYSize > 100 * 1000 * 1000 / nBands)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
@@ -2785,7 +2787,7 @@ GDALDataset *VICARDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_nImageOffsetWithoutNBB + sizeof(GUInt32) * nRecords;
         }
     }
-    else if (!EQUAL(osCompress, "NONE"))
+    else if (!cpl::equals_ci(osCompress, "NONE"))
     {
         CPLError(CE_Failure, CPLE_NotSupported, "COMPRESS=%s not supported",
                  osCompress.c_str());

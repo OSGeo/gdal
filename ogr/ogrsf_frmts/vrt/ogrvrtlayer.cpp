@@ -549,7 +549,7 @@ bool OGRVRTLayer::FullInitialize()
              i++)
         {
             const char *pszPrefix = apszPrefixes[i];
-            if (EQUALN(osSrcDSName.c_str(), pszPrefix, strlen(pszPrefix)))
+            if (cpl::starts_with_ci(osSrcDSName, pszPrefix))
             {
                 auto nLastPart = osSrcDSName.find(':') + 1;
                 // CSV:z:/foo.xyz
@@ -595,7 +595,7 @@ bool OGRVRTLayer::FullInitialize()
     // Try to access the datasource.
 try_again:
     CPLErrorReset();
-    if (EQUAL(osSrcDSName.c_str(), "@dummy@"))
+    if (cpl::equals_ci(osSrcDSName, "@dummy@"))
     {
         poSrcDS.reset(
             MEMDataset::Create("@dummy@", 0, 0, 0, GDT_Unknown, nullptr));
@@ -828,7 +828,7 @@ try_again:
             // User facing FID column name.
             osFIDFieldName =
                 CPLGetXMLValue(psFIDNode, "name", pszSrcFIDFieldName);
-            if (!EQUAL(osFIDFieldName, poSrcLayer->GetFIDColumn()))
+            if (!cpl::equals_ci(osFIDFieldName, poSrcLayer->GetFIDColumn()))
             {
                 bAttrFilterPassThrough = false;
             }

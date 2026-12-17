@@ -118,8 +118,9 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
             ++pszIter;
 
         // Group/Object terminators carry no value.
-        if (EQUAL(osKey.c_str(), "End") || EQUAL(osKey.c_str(), "End_Group") ||
-            EQUAL(osKey.c_str(), "End_Object"))
+        if (cpl::equals_ci(osKey, "End") ||
+            cpl::equals_ci(osKey, "End_Group") ||
+            cpl::equals_ci(osKey, "End_Object"))
             continue;
 
         if (*pszIter != '=')
@@ -159,7 +160,7 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
         }
 
         // The "Group = Mapping" / "Object = ..." preamble is not a real key.
-        if (EQUAL(osKey.c_str(), "Group") || EQUAL(osKey.c_str(), "Object"))
+        if (cpl::equals_ci(osKey, "Group") || cpl::equals_ci(osKey, "Object"))
             continue;
 
         if (!osKey.empty())
@@ -269,7 +270,8 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
 
     // Frank - may need to talk this over
     bool bIsGeographic = true;
-    if (EQUAL(GetISISMappingString(oMapping, "LatitudeType"), "Planetocentric"))
+    if (cpl::equals_ci(GetISISMappingString(oMapping, "LatitudeType"),
+                       "Planetocentric"))
         bIsGeographic = false;
 
     // Set oSRS projection and parameters
@@ -333,37 +335,37 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
                  osProjStr.c_str());
         return OGRERR_CORRUPT_DATA;
     }
-    else if ((EQUAL(map_proj_name, "Equirectangular")) ||
-             (EQUAL(map_proj_name, "SimpleCylindrical")))
+    else if ((cpl::equals_ci(map_proj_name, "Equirectangular")) ||
+             (cpl::equals_ci(map_proj_name, "SimpleCylindrical")))
     {
         SetEquirectangular2(0.0, center_lon, center_lat, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "Orthographic"))
+    else if (cpl::equals_ci(map_proj_name, "Orthographic"))
     {
         SetOrthographic(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "Sinusoidal"))
+    else if (cpl::equals_ci(map_proj_name, "Sinusoidal"))
     {
         SetSinusoidal(center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "Mercator"))
+    else if (cpl::equals_ci(map_proj_name, "Mercator"))
     {
         SetMercator(center_lat, center_lon, scaleFactor, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "PolarStereographic"))
+    else if (cpl::equals_ci(map_proj_name, "PolarStereographic"))
     {
         SetPS(center_lat, center_lon, scaleFactor, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "TransverseMercator"))
+    else if (cpl::equals_ci(map_proj_name, "TransverseMercator"))
     {
         SetTM(center_lat, center_lon, scaleFactor, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "LambertConformal"))
+    else if (cpl::equals_ci(map_proj_name, "LambertConformal"))
     {
         SetLCC(first_std_parallel, second_std_parallel, center_lat, center_lon,
                0, 0);
     }
-    else if (EQUAL(map_proj_name, "PointPerspective"))
+    else if (cpl::equals_ci(map_proj_name, "PointPerspective"))
     {
         // Distance parameter is the distance to the center of the body, and is
         // given in km
@@ -373,7 +375,7 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
         SetVerticalPerspective(center_lat, center_lon, 0, height_above_ground,
                                0, 0);
     }
-    else if (EQUAL(map_proj_name, "ObliqueCylindrical"))
+    else if (cpl::equals_ci(map_proj_name, "ObliqueCylindrical"))
     {
         const double poleLatitude =
             GetISISMappingDouble(oMapping, "PoleLatitude");
@@ -439,8 +441,9 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
     // Set the body size but take into consideration which proj is being
     // used to help w/ proj4 compatibility The use of a Sphere, polar radius
     // or ellipse here is based on how ISIS does it internally
-    if (((EQUAL(map_proj_name, "Stereographic") && (fabs(center_lat) == 90))) ||
-        (EQUAL(map_proj_name, "PolarStereographic")))
+    if (((cpl::equals_ci(map_proj_name, "Stereographic") &&
+          (fabs(center_lat) == 90))) ||
+        (cpl::equals_ci(map_proj_name, "PolarStereographic")))
     {
         if (bIsGeographic)
         {
@@ -457,18 +460,18 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
                       "Reference_Meridian", 0.0);
         }
     }
-    else if ((EQUAL(map_proj_name, "SimpleCylindrical")) ||
-             (EQUAL(map_proj_name, "Orthographic")) ||
-             (EQUAL(map_proj_name, "Stereographic")) ||
-             (EQUAL(map_proj_name, "Sinusoidal")) ||
-             (EQUAL(map_proj_name, "PointPerspective")))
+    else if ((cpl::equals_ci(map_proj_name, "SimpleCylindrical")) ||
+             (cpl::equals_ci(map_proj_name, "Orthographic")) ||
+             (cpl::equals_ci(map_proj_name, "Stereographic")) ||
+             (cpl::equals_ci(map_proj_name, "Sinusoidal")) ||
+             (cpl::equals_ci(map_proj_name, "PointPerspective")))
     {
         // ISIS uses the spherical equation for these projections
         // so force a sphere.
         SetGeogCS(osGeogName, osDatumName, osSphereName, semi_major, 0.0,
                   "Reference_Meridian", 0.0);
     }
-    else if (EQUAL(map_proj_name, "Equirectangular"))
+    else if (cpl::equals_ci(map_proj_name, "Equirectangular"))
     {
         // Calculate localRadius using ISIS3 simple elliptical method
         //   not the more standard Radius of Curvature method

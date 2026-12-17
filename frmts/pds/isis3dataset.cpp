@@ -1866,7 +1866,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int tileSizeX = 0;
     int tileSizeY = 0;
 
-    if (EQUAL(osFormat, "Tile"))
+    if (cpl::equals_ci(osFormat, "Tile"))
     {
         poDS->m_bIsTiled = true;
         /******* Get Tile Sizes *********/
@@ -1879,7 +1879,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         }
     }
-    else if (!EQUAL(osFormat, "BandSequential") && !EQUAL(osFormat, "GeoTIFF"))
+    else if (!cpl::equals_ci(osFormat, "BandSequential") &&
+             !cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed, "%s format not supported.",
                  osFormat.c_str());
@@ -1993,7 +1994,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Open target binary file.                                        */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(osFormat, "GeoTIFF"))
+    if (cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         if (nSkipBytes != 0)
         {
@@ -2041,7 +2042,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
 
         // Sanity checks in case the external raw file appears to be a
         // TIFF file
-        if (EQUAL(CPLGetExtensionSafe(osQubeFile).c_str(), "tif"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osQubeFile), "tif"))
         {
             const char *const apszAllowedDrivers[] = {"GTiff", nullptr};
             auto poTIF_DS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
@@ -2137,7 +2138,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int nPixelOffset = 0;
     vsi_l_offset nBandOffset = 0;
 
-    if (EQUAL(osFormat, "BandSequential"))
+    if (cpl::equals_ci(osFormat, "BandSequential"))
     {
         const int nItemSize = GDALGetDataTypeSizeBytes(eDataType);
         nPixelOffset = nItemSize;
@@ -2188,7 +2189,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                         std::string::npos)
                     {
                         // Use "name" in priority
-                        if (EQUAL(child.GetName().c_str(), "name"))
+                        if (cpl::equals_ci(child.GetName(), "name"))
                         {
                             aosBandNames.clear();
                         }
@@ -2224,7 +2225,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandSuffixUnit") &&
+                    else if (cpl::equals_ci(child.GetName(),
+                                            "BandSuffixUnit") &&
                              child.GetType() == CPLJSONObject::Type::Array)
                     {
                         auto oArray = child.ToArray();
@@ -2246,25 +2248,25 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinCenter") ||
-                             EQUAL(child.GetName().c_str(), "Center"))
+                    else if (cpl::equals_ci(child.GetName(), "BandBinCenter") ||
+                             cpl::equals_ci(child.GetName(), "Center"))
                     {
                         GetValueAndUnits(child, adfWavelengths,
                                          aosWavelengthsUnit, nBands);
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinUnit") &&
+                    else if (cpl::equals_ci(child.GetName(), "BandBinUnit") &&
                              child.GetType() == CPLJSONObject::Type::String)
                     {
                         CPLString unit(child.ToString());
-                        if (STARTS_WITH_CI(unit, "micromet") ||
-                            EQUAL(unit, "um") ||
-                            STARTS_WITH_CI(unit, "nanomet") ||
-                            EQUAL(unit, "nm"))
+                        if (cpl::starts_with_ci(unit, "micromet") ||
+                            cpl::equals_ci(unit, "um") ||
+                            cpl::starts_with_ci(unit, "nanomet") ||
+                            cpl::equals_ci(unit, "nm"))
                         {
                             aosWavelengthsUnit.push_back(child.ToString());
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "Width"))
+                    else if (cpl::equals_ci(child.GetName(), "Width"))
                     {
                         GetValueAndUnits(child, adfBandwidth, aosBandwidthUnit,
                                          nBands);
@@ -3586,8 +3588,10 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
     for (const CPLJSONObject &oChild : aoChildren)
     {
         const CPLString osKey = oChild.GetName();
-        if (EQUAL(osKey, "_type") || EQUAL(osKey, "_container_name") ||
-            EQUAL(osKey, "_filename") || EQUAL(osKey, "_data"))
+        if (cpl::equals_ci(osKey, "_type") ||
+            cpl::equals_ci(osKey, "_container_name") ||
+            cpl::equals_ci(osKey, "_filename") ||
+            cpl::equals_ci(osKey, "_data"))
         {
             continue;
         }
@@ -3670,7 +3674,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
             if (oType.GetType() == CPLJSONObject::Type::String)
             {
                 const CPLString osType = oType.ToString();
-                if (EQUAL(osType, "Object"))
+                if (cpl::equals_ci(osType, "Object"))
                 {
                     if (nDepth == 0 && VSIFTellL(fp) != 0)
                         VSIFPrintfL(fp, "\n");
@@ -3679,7 +3683,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
                     SerializeAsPDL(fp, oChild, nDepth + 1);
                     VSIFPrintfL(fp, "%sEnd_Object\n", osIndentation.c_str());
                 }
-                else if (EQUAL(osType, "Group"))
+                else if (cpl::equals_ci(osType, "Group"))
                 {
                     VSIFPrintfL(fp, "\n");
                     VSIFPrintfL(fp, "%sGroup = %s\n", osIndentation.c_str(),
@@ -3977,7 +3981,7 @@ GDALDataset *ISIS3Dataset::Create(const char *pszFilename, int nXSize,
     const int nBlockYSize = std::max(
         1, atoi(CSLFetchNameValueDef(papszOptions, "BLOCKYSIZE", "256")));
     if (!EQUAL(pszDataLocation, "LABEL") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "LBL"))
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "LBL"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "For DATA_LOCATION=%s, "

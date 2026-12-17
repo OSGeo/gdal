@@ -918,7 +918,7 @@ bool OGRGeoJSONSeqDataSource::Create(const char *pszName,
 
     eAccess = GA_Update;
 
-    m_bIsRSSeparated = EQUAL(CPLGetExtensionSafe(pszName).c_str(), "GEOJSONS");
+    m_bIsRSSeparated = cpl::equals_ci(CPLGetExtensionSafe(pszName), "GEOJSONS");
 
     return true;
 }

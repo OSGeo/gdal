@@ -143,7 +143,7 @@ MAIN_START(argc, argv)
     /*      Attempt to open source file.                                    */
     /* -------------------------------------------------------------------- */
 
-    if (EQUAL(sOptionsForBinary.osFormat.c_str(), "ZARR") &&
+    if (cpl::equals_ci(sOptionsForBinary.osFormat, "ZARR") &&
         CPLTestBool(sOptionsForBinary.aosCreateOptions.FetchNameValueDef(
             "CONVERT_TO_KERCHUNK_PARQUET_REFERENCE", "FALSE")))
     {
@@ -170,8 +170,8 @@ MAIN_START(argc, argv)
         CSLCount(GDALGetMetadata(hDataset, GDAL_MDD_SUBDATASETS)) > 0 &&
         // S104 and S111 drivers know how to handle a source dataset with subdatasets
         // and no input bands.
-        !EQUAL(sOptionsForBinary.osFormat.c_str(), "S104") &&
-        !EQUAL(sOptionsForBinary.osFormat.c_str(), "S111"))
+        !cpl::equals_ci(sOptionsForBinary.osFormat, "S104") &&
+        !cpl::equals_ci(sOptionsForBinary.osFormat, "S111"))
     {
         fprintf(stderr, "Input file contains subdatasets. Please, select one "
                         "of them for reading.\n");

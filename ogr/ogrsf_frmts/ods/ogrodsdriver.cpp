@@ -170,7 +170,7 @@ static GDALDataset *OGRODSDriverCreate(const char *pszName, int /* nXSize */,
                                        CSLConstList papszOptions)
 
 {
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "ODS"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "ODS"))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "File extension should be ODS");
         return nullptr;

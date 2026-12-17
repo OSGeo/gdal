@@ -615,7 +615,7 @@ GDALDataset *OGRGTFSDataset::Open(GDALOpenInfo *poOpenInfo)
 
     std::string osBaseDir(
         (!STARTS_WITH(pszGTFSFilename, "/vsizip/") &&
-         EQUAL(CPLGetExtensionSafe(pszGTFSFilename).c_str(), "zip"))
+         cpl::equals_ci(CPLGetExtensionSafe(pszGTFSFilename), "zip"))
             ? std::string("/vsizip/{").append(pszGTFSFilename).append("}")
             : std::string(pszGTFSFilename));
 
@@ -626,7 +626,7 @@ GDALDataset *OGRGTFSDataset::Open(GDALOpenInfo *poOpenInfo)
     std::string osShapesFilename;
     for (const char *pszFilename : cpl::Iterate(aosFilenames))
     {
-        if (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "txt"))
+        if (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "txt"))
             continue;
         for (const char *pszFilenameInDir : apszRequiredFiles)
         {

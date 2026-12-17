@@ -82,18 +82,18 @@ void netCDFLayer::netCDFWriteAttributesFromConf(
                 else
                     status = NC_NOERR;
             }
-            else if (EQUAL(oAtt.m_osType, "string"))
+            else if (cpl::equals_ci(oAtt.m_osType, "string"))
             {
                 layerVID.nc_put_vatt_text(varid, oAtt.m_osName, oAtt.m_osValue);
             }
 
-            else if (EQUAL(oAtt.m_osType, "integer"))
+            else if (cpl::equals_ci(oAtt.m_osType, "integer"))
             {
                 int nVal = atoi(oAtt.m_osValue);
                 layerVID.nc_put_vatt_int(varid, oAtt.m_osName, &nVal);
             }
 
-            else if (EQUAL(oAtt.m_osType, "double"))
+            else if (cpl::equals_ci(oAtt.m_osType, "double"))
             {
                 double dfVal = CPLAtof(oAtt.m_osValue);
                 layerVID.nc_put_vatt_double(varid, oAtt.m_osName, &dfVal);
@@ -2382,7 +2382,7 @@ OGRErr netCDFLayer::CreateField(const OGRFieldDefn *poFieldDefn,
     }
 
     if (!m_osProfileDimName.empty() &&
-        EQUAL(poFieldDefn->GetNameRef(), m_osProfileDimName) &&
+        cpl::equals_ci(poFieldDefn->GetNameRef(), m_osProfileDimName) &&
         poFieldDefn->GetType() == OFTInteger)
     {
         FieldDesc fieldDesc;

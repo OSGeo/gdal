@@ -2825,8 +2825,10 @@ static void SetSWEValue(OGRFeature *poFeature, int iField, CPLString &osValue)
             osValue.Trim();
             if (eSubType == OFSTBoolean)
             {
-                osValue =
-                    EQUAL(osValue, "1") || EQUAL(osValue, "True") ? "1" : "0";
+                osValue = cpl::equals_ci(osValue, "1") ||
+                                  cpl::equals_ci(osValue, "True")
+                              ? "1"
+                              : "0";
             }
         }
         poFeature->SetField(iField, osValue.c_str());

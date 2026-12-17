@@ -64,11 +64,11 @@ static CPLErr option_to_index_type(const char *pszIndexingType,
 
     if (pszIndexingType)
     {
-        if EQUAL (pszIndexingType, "BAND")
+        if (EQUAL(pszIndexingType, "BAND"))
             eMode = BAND;
-        else if EQUAL (pszIndexingType, "ATTRIBUTES")
+        else if (EQUAL(pszIndexingType, "ATTRIBUTES"))
             eMode = ATTRIBUTES;
-        else if EQUAL (pszIndexingType, "PIXEL")
+        else if (EQUAL(pszIndexingType, "PIXEL"))
             eMode = PIXEL;
         else
         {
@@ -1008,8 +1008,8 @@ CPLErr TileDBRasterDataset::TrySaveXML()
                     !EQUAL(psSubTree->pszValue, "Subdataset"))
                     continue;
 
-                if (!EQUAL(CPLGetXMLValue(psSubTree, "name", ""),
-                           psPam->osSubdatasetName))
+                if (!cpl::equals_ci(CPLGetXMLValue(psSubTree, "name", ""),
+                                    psPam->osSubdatasetName))
                     continue;
 
                 break;
@@ -1226,8 +1226,8 @@ CPLErr TileDBRasterDataset::TryLoadCachedXML(CSLConstList /*papszSiblingFiles*/,
                     !EQUAL(psSubTree->pszValue, "Subdataset"))
                     continue;
 
-                if (!EQUAL(CPLGetXMLValue(psSubTree, "name", ""),
-                           psPam->osSubdatasetName))
+                if (!cpl::equals_ci(CPLGetXMLValue(psSubTree, "name", ""),
+                                    psPam->osSubdatasetName))
                     continue;
 
                 psSubTree = CPLGetXMLNode(psSubTree, "PAMDataset");
@@ -1820,7 +1820,7 @@ CPLErr TileDBRasterDataset::CreateAttribute(GDALDataType eType,
             // a few special cases
             // remove any leading slashes or
             // additional slashes as in the case of hdf5
-            if STARTS_WITH (osName, "//")
+            if (cpl::starts_with(osName, "//"))
             {
                 osName = osName.substr(2);
             }

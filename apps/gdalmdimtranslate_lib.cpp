@@ -1915,7 +1915,7 @@ GDALMultiDimTranslate(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
     {
         if (osFormat.empty())
         {
-            if (EQUAL(CPLGetExtensionSafe(pszDest).c_str(), "nc"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(pszDest), "nc"))
                 osFormat = "netCDF";
             else
                 osFormat = GetOutputDriverForRaster(pszDest);
@@ -1956,7 +1956,7 @@ GDALMultiDimTranslate(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
     GDALDataset *poSrcDS = GDALDataset::FromHandle(pahSrcDS[0]);
 
     auto poSrcDriver = poSrcDS->GetDriver();
-    if (EQUAL(osFormat.c_str(), "VRT") && pszDest[0] != 0 &&
+    if (cpl::equals_ci(osFormat, "VRT") && pszDest[0] != 0 &&
         strlen(poSrcDS->GetDescription()) == 0 &&
         (!poSrcDriver || !EQUAL(poSrcDriver->GetDescription(), "VRT")))
     {

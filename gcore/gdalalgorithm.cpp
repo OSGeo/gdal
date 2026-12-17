@@ -289,14 +289,15 @@ bool GDALAlgorithmArg::Set(const std::string &value)
     switch (m_decl.GetType())
     {
         case GAAT_BOOLEAN:
-            if (EQUAL(value.c_str(), "1") || EQUAL(value.c_str(), "TRUE") ||
-                EQUAL(value.c_str(), "YES") || EQUAL(value.c_str(), "ON"))
+            if (cpl::equals_ci(value, "1") || cpl::equals_ci(value, "TRUE") ||
+                cpl::equals_ci(value, "YES") || cpl::equals_ci(value, "ON"))
             {
                 return Set(true);
             }
-            else if (EQUAL(value.c_str(), "0") ||
-                     EQUAL(value.c_str(), "FALSE") ||
-                     EQUAL(value.c_str(), "NO") || EQUAL(value.c_str(), "OFF"))
+            else if (cpl::equals_ci(value, "0") ||
+                     cpl::equals_ci(value, "FALSE") ||
+                     cpl::equals_ci(value, "NO") ||
+                     cpl::equals_ci(value, "OFF"))
             {
                 return Set(false);
             }
@@ -825,7 +826,7 @@ std::string GDALAlgorithmArg::ValidateChoice(const std::string &value) const
 {
     for (const std::string &choice : GetChoices())
     {
-        if (EQUAL(value.c_str(), choice.c_str()))
+        if (cpl::equals_ci(value, choice))
         {
             return choice;
         }
@@ -833,7 +834,7 @@ std::string GDALAlgorithmArg::ValidateChoice(const std::string &value) const
 
     for (const std::string &choice : GetHiddenChoices())
     {
-        if (EQUAL(value.c_str(), choice.c_str()))
+        if (cpl::equals_ci(value, choice))
         {
             return choice;
         }
@@ -3060,11 +3061,11 @@ bool GDALAlgorithm::ProcessDatasetArg(GDALAlgorithmArg *arg,
                 algForOutput->GetArg(GDAL_ARG_NAME_OUTPUT_FORMAT);
             if (!(outputFormatArg &&
                   outputFormatArg->GetType() == GAAT_STRING &&
-                  (EQUAL(outputFormatArg->Get<std::string>().c_str(), "MEM") ||
-                   EQUAL(outputFormatArg->Get<std::string>().c_str(),
-                         "stream") ||
-                   EQUAL(outputFormatArg->Get<std::string>().c_str(),
-                         "Memory"))))
+                  (cpl::equals_ci(outputFormatArg->Get<std::string>(), "MEM") ||
+                   cpl::equals_ci(outputFormatArg->Get<std::string>(),
+                                  "stream") ||
+                   cpl::equals_ci(outputFormatArg->Get<std::string>(),
+                                  "Memory"))))
             {
                 const char *pszType = "";
                 GDALDriver *poDriver = nullptr;
@@ -3229,8 +3230,8 @@ bool GDALAlgorithm::ValidateArguments()
     if (outputArg && outputFormatArg && outputFormatArg->IsExplicitlySet() &&
         !outputArg->IsExplicitlySet() &&
         outputFormatArg->GetType() == GAAT_STRING &&
-        (EQUAL(outputFormatArg->Get<std::string>().c_str(), "MEM") ||
-         EQUAL(outputFormatArg->Get<std::string>().c_str(), "stream")) &&
+        (cpl::equals_ci(outputFormatArg->Get<std::string>(), "MEM") ||
+         cpl::equals_ci(outputFormatArg->Get<std::string>(), "stream")) &&
         outputArg->GetType() == GAAT_DATASET &&
         (outputArg->GetDatasetInputFlags() & GADV_NAME))
     {
@@ -4666,15 +4667,15 @@ bool GDALAlgorithm::ValidateFormat(const GDALAlgorithmArg &arg,
             {
                 for (const auto &extraFormat : *extraFormats)
                 {
-                    if (EQUAL(val.c_str(), extraFormat.c_str()))
+                    if (cpl::equals_ci(val, extraFormat))
                         return true;
                 }
             }
 
-            if (bStreamAllowed && EQUAL(val.c_str(), "stream"))
+            if (bStreamAllowed && cpl::equals_ci(val, "stream"))
                 return true;
 
-            if (EQUAL(val.c_str(), "GDALG") &&
+            if (cpl::equals_ci(val, "GDALG") &&
                 arg.GetName() == GDAL_ARG_NAME_OUTPUT_FORMAT)
             {
                 if (bGDALGAllowed)
@@ -4692,7 +4693,7 @@ bool GDALAlgorithm::ValidateFormat(const GDALAlgorithmArg &arg,
             const auto vrtCompatible =
                 arg.GetMetadataItem(GAAMDI_VRT_COMPATIBLE);
             if (vrtCompatible && !vrtCompatible->empty() &&
-                vrtCompatible->front() == "false" && EQUAL(val.c_str(), "VRT"))
+                vrtCompatible->front() == "false" && cpl::equals_ci(val, "VRT"))
             {
                 ReportError(CE_Failure, CPLE_NotSupported,
                             "VRT output is not supported.%s",
@@ -5430,7 +5431,7 @@ bool GDALAlgorithm::ParseFieldDefinition(const std::string &posStrDef,
         poFieldDefn->SetName(name.c_str());
 
         const auto typeEnum{OGRFieldDefn::GetFieldTypeByName(type.c_str())};
-        if (typeEnum == OFTString && !EQUAL(type.c_str(), "String"))
+        if (typeEnum == OFTString && !cpl::equals_ci(type, "String"))
         {
             if (posError)
                 *posError = "Unsupported field type: " + type;
@@ -5849,7 +5850,7 @@ bool GDALAlgorithm::IsGDALGOutput() const
         {
             const auto &val =
                 outputFormatArg->GDALAlgorithmArg::Get<std::string>();
-            isGDALGOutput = EQUAL(val.c_str(), "GDALG");
+            isGDALGOutput = cpl::equals_ci(val, "GDALG");
         }
         else
         {
@@ -6441,7 +6442,7 @@ bool GDALAlgorithm::CheckSafeForStreamOutput()
     if (outputFormatArg && outputFormatArg->GetType() == GAAT_STRING)
     {
         const auto &val = outputFormatArg->GDALAlgorithmArg::Get<std::string>();
-        if (!EQUAL(val.c_str(), "stream"))
+        if (!cpl::equals_ci(val, "stream"))
         {
             // For security reasons, to avoid that reading a .gdalg.json file
             // writes a file on the file system.

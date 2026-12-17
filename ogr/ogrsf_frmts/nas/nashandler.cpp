@@ -347,8 +347,9 @@ void NASHandler::startElement(const XMLCh *const /* uri */,
 
             const char *pszFilteredClassName =
                 m_poReader->GetFilteredClassName();
-            m_bIgnoreFeature = pszFilteredClassName &&
-                               !EQUAL(m_osElementName, pszFilteredClassName);
+            m_bIgnoreFeature =
+                pszFilteredClassName &&
+                !cpl::equals_ci(m_osElementName, pszFilteredClassName);
 
             if (!m_bIgnoreFeature)
                 m_poReader->PushFeature(m_osElementName, attrs);
@@ -633,8 +634,8 @@ void NASHandler::endElement(const XMLCh *const /* uri */,
 
     // Finished actual feature or ResourceId/FeatureId of Delete/Replace/Update operation
     if ((m_nDepth == m_nDepthFeature && poState->m_poFeature != nullptr &&
-         EQUAL(m_osElementName,
-               poState->m_poFeature->GetClass()->GetElementName())) ||
+         cpl::equals_ci(m_osElementName,
+                        poState->m_poFeature->GetClass()->GetElementName())) ||
         (m_osDeleteContext != "" &&
          (m_osElementName == "ResourceId" || m_osElementName == "FeatureId")))
     {

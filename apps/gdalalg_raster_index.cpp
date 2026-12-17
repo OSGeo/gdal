@@ -133,7 +133,7 @@ void GDALRasterIndexAlgorithm::AddCommonOptions()
             if (m_profile == PROFILE_STAC_GEOPARQUET)
             {
                 if (!m_outputFormat.empty() &&
-                    !EQUAL(m_outputFormat.c_str(), "Parquet"))
+                    !cpl::equals_ci(m_outputFormat, "Parquet"))
                 {
                     ReportError(CE_Failure, CPLE_NotSupported,
                                 "STAC-GeoParquet profile is only compatible "

@@ -541,7 +541,7 @@ GDALContourAppOptionsGetParser(GDALContourOptions *psOptions,
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "unlimited"))
+                if (cpl::equals_ci(s, "unlimited"))
                     psOptions->nGroupTransactions = -1;
                 else
                     psOptions->nGroupTransactions = atoi(s.c_str());

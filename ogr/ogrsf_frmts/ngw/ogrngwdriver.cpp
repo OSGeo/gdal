@@ -291,7 +291,7 @@ static GDALDataset *OGRNGWDriverCreateCopy(const char *pszFilename,
         {
             // Check extension tif
             const std::string osExt = CPLGetExtensionSafe(oaFiles[i]);
-            if (EQUALN(osExt.c_str(), "tif", 3))
+            if (cpl::starts_with_ci(osExt, "tif"))
             {
                 osFilename = oaFiles[i];
                 break;

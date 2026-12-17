@@ -52,9 +52,9 @@ bool OGRMiraMonDataSource::Open(const char *pszFilename, VSILFILE *fp,
     {
         const std::string osExtension =
             CPLGetExtensionSafe(m_osRootName.c_str());
-        if (!EQUAL(osExtension.c_str(), "pol") &&
-            !EQUAL(osExtension.c_str(), "arc") &&
-            !EQUAL(osExtension.c_str(), "pnt"))
+        if (!cpl::equals_ci(osExtension, "pol") &&
+            !cpl::equals_ci(osExtension, "arc") &&
+            !cpl::equals_ci(osExtension, "pnt"))
         {
             CPLStrlcpy(m_MMMap.pszMapName,
                        CPLFormFilenameSafe(
@@ -157,8 +157,9 @@ OGRMiraMonDataSource::ICreateLayer(const char *pszLayerName,
     /* -------------------------------------------------------------------- */
     const std::string osExtension = CPLGetExtensionSafe(m_osRootName.c_str());
     std::string osFullMMLayerName;
-    if (EQUAL(osExtension.c_str(), "pol") ||
-        EQUAL(osExtension.c_str(), "arc") || EQUAL(osExtension.c_str(), "pnt"))
+    if (cpl::equals_ci(osExtension, "pol") ||
+        cpl::equals_ci(osExtension, "arc") ||
+        cpl::equals_ci(osExtension, "pnt"))
     {
         osFullMMLayerName = CPLResetExtensionSafe(m_osRootName.c_str(), "");
         if (!osFullMMLayerName.empty())

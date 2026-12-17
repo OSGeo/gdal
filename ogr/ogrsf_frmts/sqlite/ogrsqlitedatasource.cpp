@@ -4206,15 +4206,15 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
 {
     bool retVal = true;
 
-    if (EQUAL(osSQLCommand.c_str(), "BEGIN"))
+    if (cpl::equals_ci(osSQLCommand, "BEGIN"))
     {
         SoftStartTransaction();
     }
-    else if (EQUAL(osSQLCommand.c_str(), "COMMIT"))
+    else if (cpl::equals_ci(osSQLCommand, "COMMIT"))
     {
         SoftCommitTransaction();
     }
-    else if (EQUAL(osSQLCommand.c_str(), "ROLLBACK"))
+    else if (cpl::equals_ci(osSQLCommand, "ROLLBACK"))
     {
         SoftRollbackTransaction();
     }

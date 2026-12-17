@@ -318,12 +318,12 @@ void PDSDataset::ParseSRS()
         CPLString osKey(osPrefix + "IMAGE_MAP_PROJECTION.MAP_SCALE");
         CPLString unit = GetKeywordUnit(osKey, 2);  // KM
         // value = GetKeywordUnit("IMAGE_MAP_PROJECTION.MAP_SCALE",3); //PIXEL
-        if ((EQUAL(unit, "M")) || (EQUAL(unit, "METER")) ||
-            (EQUAL(unit, "METERS")))
+        if ((cpl::equals_ci(unit, "M")) || (cpl::equals_ci(unit, "METER")) ||
+            (cpl::equals_ci(unit, "METERS")))
         {
             // do nothing
         }
-        else if (EQUAL(unit, "CM"))
+        else if (cpl::equals_ci(unit, "CM"))
         {
             // convert from cm to m
             dfXDim = dfXDim / 100.0;
@@ -477,21 +477,21 @@ void PDSDataset::ParseSRS()
     OGRSpatialReference oSRS;
     oSRS.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
-    if ((EQUAL(map_proj_name, "EQUIRECTANGULAR")) ||
-        (EQUAL(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
-        (EQUAL(map_proj_name, "EQUIDISTANT")))
+    if ((cpl::equals_ci(map_proj_name, "EQUIRECTANGULAR")) ||
+        (cpl::equals_ci(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
+        (cpl::equals_ci(map_proj_name, "EQUIDISTANT")))
     {
         oSRS.SetEquirectangular2(0.0, center_lon, center_lat, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "ORTHOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "ORTHOGRAPHIC"))
     {
         oSRS.SetOrthographic(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "SINUSOIDAL"))
+    else if (cpl::equals_ci(map_proj_name, "SINUSOIDAL"))
     {
         oSRS.SetSinusoidal(center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "MERCATOR"))
+    else if (cpl::equals_ci(map_proj_name, "MERCATOR"))
     {
         if (center_lat == 0.0 && first_std_parallel != 0.0)
         {
@@ -503,7 +503,7 @@ void PDSDataset::ParseSRS()
             oSRS.SetMercator(center_lat, center_lon, 1, 0, 0);
         }
     }
-    else if (EQUAL(map_proj_name, "STEREOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC"))
     {
         if ((fabs(center_lat) - 90) < 0.0000001)
         {
@@ -512,45 +512,45 @@ void PDSDataset::ParseSRS()
         else
             oSRS.SetStereographic(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "POLAR_STEREOGRAPHIC"))
+    else if (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC"))
     {
         oSRS.SetPS(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "TRANSVERSE_MERCATOR"))
+    else if (cpl::equals_ci(map_proj_name, "TRANSVERSE_MERCATOR"))
     {
         oSRS.SetTM(center_lat, center_lon, 1, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "LAMBERT_CONFORMAL_CONIC"))
+    else if (cpl::equals_ci(map_proj_name, "LAMBERT_CONFORMAL_CONIC"))
     {
         oSRS.SetLCC(first_std_parallel, second_std_parallel, center_lat,
                     center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "LAMBERT_AZIMUTHAL_EQUAL_AREA"))
+    else if (cpl::equals_ci(map_proj_name, "LAMBERT_AZIMUTHAL_EQUAL_AREA"))
     {
         oSRS.SetLAEA(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "CYLINDRICAL_EQUAL_AREA"))
+    else if (cpl::equals_ci(map_proj_name, "CYLINDRICAL_EQUAL_AREA"))
     {
         oSRS.SetCEA(first_std_parallel, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "MOLLWEIDE"))
+    else if (cpl::equals_ci(map_proj_name, "MOLLWEIDE"))
     {
         oSRS.SetMollweide(center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "ALBERS"))
+    else if (cpl::equals_ci(map_proj_name, "ALBERS"))
     {
         oSRS.SetACEA(first_std_parallel, second_std_parallel, center_lat,
                      center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "BONNE"))
+    else if (cpl::equals_ci(map_proj_name, "BONNE"))
     {
         oSRS.SetBonne(first_std_parallel, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "GNOMONIC"))
+    else if (cpl::equals_ci(map_proj_name, "GNOMONIC"))
     {
         oSRS.SetGnomonic(center_lat, center_lon, 0, 0);
     }
-    else if (EQUAL(map_proj_name, "OBLIQUE_CYLINDRICAL"))
+    else if (cpl::equals_ci(map_proj_name, "OBLIQUE_CYLINDRICAL"))
     {
         const double poleLatitude = CPLAtof(GetKeyword(
             osPrefix + "IMAGE_MAP_PROJECTION.OBLIQUE_PROJ_POLE_LATITUDE"));
@@ -613,9 +613,9 @@ void PDSDataset::ParseSRS()
         // size but take into consideration which proj is being used to help w/
         // proj4 compatibility The use of a Sphere, polar radius or ellipse here
         // is based on how ISIS does it internally
-        if (((EQUAL(map_proj_name, "STEREOGRAPHIC") &&
+        if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
               (fabs(center_lat) == 90))) ||
-            (EQUAL(map_proj_name, "POLAR_STEREOGRAPHIC")))
+            (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)
             {
@@ -632,18 +632,18 @@ void PDSDataset::ParseSRS()
                                0.0, "Reference_Meridian", 0.0);
             }
         }
-        else if ((EQUAL(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
-                 (EQUAL(map_proj_name, "EQUIDISTANT")) ||
-                 (EQUAL(map_proj_name, "ORTHOGRAPHIC")) ||
-                 (EQUAL(map_proj_name, "STEREOGRAPHIC")) ||
-                 (EQUAL(map_proj_name, "SINUSOIDAL")))
+        else if ((cpl::equals_ci(map_proj_name, "SIMPLE_CYLINDRICAL")) ||
+                 (cpl::equals_ci(map_proj_name, "EQUIDISTANT")) ||
+                 (cpl::equals_ci(map_proj_name, "ORTHOGRAPHIC")) ||
+                 (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC")) ||
+                 (cpl::equals_ci(map_proj_name, "SINUSOIDAL")))
         {
             // isis uses the spherical equation for these projections so force a
             // sphere
             oSRS.SetGeogCS(geog_name, datum_name, sphere_name, semi_major, 0.0,
                            "Reference_Meridian", 0.0);
         }
-        else if (EQUAL(map_proj_name, "EQUIRECTANGULAR"))
+        else if (cpl::equals_ci(map_proj_name, "EQUIRECTANGULAR"))
         {
             // isis uses local radius as a sphere, which is pre-calculated in
             // the PDS label as the semi-major
@@ -798,13 +798,13 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
     CPLString osQube = GetKeyword(osPrefix + "^" + osImageKeyword, "");
     m_osImageFilename = GetDescription();
 
-    if (EQUAL(osQube, ""))
+    if (osQube.empty())
     {
         osImageKeyword = "SPECTRAL_QUBE";
         osQube = GetKeyword(osPrefix + "^" + osImageKeyword);
     }
 
-    if (EQUAL(osQube, ""))
+    if (osQube.empty())
     {
         osImageKeyword = "QUBE";
         osQube = GetKeyword(osPrefix + "^" + osImageKeyword);
@@ -862,8 +862,8 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
 
     const CPLString osEncodingType =
         CleanString(GetKeyword(osPrefix + "IMAGE.ENCODING_TYPE", "N/A"));
-    if (!EQUAL(osEncodingType, "N/A") &&
-        !EQUAL(osEncodingType, "DCT_DECOMPRESSED"))
+    if (!cpl::equals_ci(osEncodingType, "N/A") &&
+        !cpl::equals_ci(osEncodingType, "DCT_DECOMPRESSED"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "*** PDS image file has an ENCODING_TYPE parameter:\n"
@@ -885,7 +885,7 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
     int nRows, nCols, l_nBands = 1;
 
     CPLString value = GetKeyword(osPrefix + osImageKeyword + ".AXIS_NAME", "");
-    if (EQUAL(value, "(SAMPLE,LINE,BAND)"))
+    if (cpl::equals_ci(value, "(SAMPLE,LINE,BAND)"))
     {
         eLayout = PDS_BSQ;
         nCols =
@@ -895,7 +895,7 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
         l_nBands =
             atoi(GetKeywordSub(osPrefix + osImageKeyword + ".CORE_ITEMS", 3));
     }
-    else if (EQUAL(value, "(BAND,LINE,SAMPLE)"))
+    else if (cpl::equals_ci(value, "(BAND,LINE,SAMPLE)"))
     {
         eLayout = PDS_BIP;
         l_nBands =
@@ -905,7 +905,7 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
         nCols =
             atoi(GetKeywordSub(osPrefix + osImageKeyword + ".CORE_ITEMS", 3));
     }
-    else if (EQUAL(value, "(SAMPLE,BAND,LINE)"))
+    else if (cpl::equals_ci(value, "(SAMPLE,BAND,LINE)"))
     {
         eLayout = PDS_BIL;
         nCols =
@@ -915,7 +915,7 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
         nRows =
             atoi(GetKeywordSub(osPrefix + osImageKeyword + ".CORE_ITEMS", 3));
     }
-    else if (EQUAL(value, ""))
+    else if (value.empty())
     {
         eLayout = PDS_BSQ;
         nCols =
@@ -932,15 +932,15 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
 
     CPLString osBAND_STORAGE_TYPE =
         GetKeyword(osPrefix + "IMAGE.BAND_STORAGE_TYPE", "");
-    if (EQUAL(osBAND_STORAGE_TYPE, "BAND_SEQUENTIAL"))
+    if (cpl::equals_ci(osBAND_STORAGE_TYPE, "BAND_SEQUENTIAL"))
     {
         eLayout = PDS_BSQ;
     }
-    else if (EQUAL(osBAND_STORAGE_TYPE, "PIXEL_INTERLEAVED"))
+    else if (cpl::equals_ci(osBAND_STORAGE_TYPE, "PIXEL_INTERLEAVED"))
     {
         eLayout = PDS_BIP;
     }
-    else if (EQUAL(osBAND_STORAGE_TYPE, "LINE_INTERLEAVED"))
+    else if (cpl::equals_ci(osBAND_STORAGE_TYPE, "LINE_INTERLEAVED"))
     {
         eLayout = PDS_BIL;
     }
@@ -1002,13 +1002,15 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
         osST = osST.substr(1, osST.size() - 2);
 
     char chByteOrder = 'M';  // default to MSB
-    if ((EQUAL(osST, "LSB_INTEGER")) || (EQUAL(osST, "LSB")) ||  // just in case
-        (EQUAL(osST, "LSB_UNSIGNED_INTEGER")) ||
-        (EQUAL(osST, "LSB_SIGNED_INTEGER")) ||
-        (EQUAL(osST, "UNSIGNED_INTEGER")) || (EQUAL(osST, "VAX_REAL")) ||
-        (EQUAL(osST, "VAX_INTEGER")) ||
-        (EQUAL(osST, "PC_INTEGER")) ||  // just in case
-        (EQUAL(osST, "PC_REAL")))
+    if ((cpl::equals_ci(osST, "LSB_INTEGER")) ||
+        (cpl::equals_ci(osST, "LSB")) ||  // just in case
+        (cpl::equals_ci(osST, "LSB_UNSIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "LSB_SIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "UNSIGNED_INTEGER")) ||
+        (cpl::equals_ci(osST, "VAX_REAL")) ||
+        (cpl::equals_ci(osST, "VAX_INTEGER")) ||
+        (cpl::equals_ci(osST, "PC_INTEGER")) ||  // just in case
+        (cpl::equals_ci(osST, "PC_REAL")))
     {
         chByteOrder = 'I';
     }
@@ -1475,8 +1477,8 @@ GDALDataset *PDSDataset::Open(GDALOpenInfo *poOpenInfo)
     VSIStatBufL sStat;
     CPLString osFilenamePrefix;
 
-    if (EQUAL(osEncodingType, "ZIP") && !osCompressedFilename.empty() &&
-        !osUncompressedFilename.empty())
+    if (cpl::equals_ci(osEncodingType, "ZIP") &&
+        !osCompressedFilename.empty() && !osUncompressedFilename.empty())
     {
         const CPLString osPath = CPLGetPathSafe(poDS->GetDescription());
         osCompressedFilename =

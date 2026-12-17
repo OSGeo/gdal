@@ -772,7 +772,7 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString osRequest = CPLURLGetValue(pszFilename, "REQUEST");
         if (!osLayers.empty())
             config = GDALWMSDatasetGetConfigFromURL(poOpenInfo);
-        else if (EQUAL(osRequest, "GetTileService"))
+        else if (cpl::equals_ci(osRequest, "GetTileService"))
             return GDALWMSMetaDataset::DownloadGetTileService(poOpenInfo);
         else
             return GDALWMSMetaDataset::DownloadGetCapabilities(poOpenInfo);

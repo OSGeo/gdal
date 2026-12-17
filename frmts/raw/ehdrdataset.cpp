@@ -848,8 +848,7 @@ CPLString EHdrDataset::GetImageRepFilename(const char *pszFilename)
                 CPLFree(cwd);
             }
         }
-        while (dirName[0] != 0 && EQUAL(dirName, ".") == FALSE &&
-               EQUAL(dirName, "/") == FALSE)
+        while (!dirName.empty() && dirName != "." && dirName != "/")
         {
             osImageRepFilename =
                 CPLFormCIFilenameSafe(dirName.c_str(), "image", "rep");
@@ -858,7 +857,7 @@ CPLString EHdrDataset::GetImageRepFilename(const char *pszFilename)
                 return osImageRepFilename;
 
             // Don't try to recurse above the 'image' subdirectory.
-            if (EQUAL(dirName, "image"))
+            if (cpl::equals_ci(dirName, "image"))
             {
                 break;
             }
@@ -963,7 +962,8 @@ GDALDataset *EHdrDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
         osHDRFilename = CPLFormCIFilenameSafe(osPath, osName, pszHeaderExt);
     }
 
-    const bool bSelectedHDR = EQUAL(osHDRFilename, poOpenInfo->pszFilename);
+    const bool bSelectedHDR =
+        cpl::equals_ci(osHDRFilename, poOpenInfo->pszFilename);
 
     // Do we have a .hdr file?
     VSILFILE *fp = VSIFOpenL(osHDRFilename, "r");

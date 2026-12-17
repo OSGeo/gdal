@@ -331,7 +331,7 @@ GDALDataset *PNMDataset::Create(const char *pszFilename, int nXSize, int nYSize,
     const CPLString osExt(CPLGetExtensionSafe(pszFilename));
     if (nBandsIn == 1)
     {
-        if (!EQUAL(osExt, "PGM"))
+        if (!cpl::equals_ci(osExt, "PGM"))
         {
             CPLError(CE_Warning, CPLE_AppDefined,
                      "Extension for a 1-band netpbm file should be .pgm");
@@ -339,7 +339,7 @@ GDALDataset *PNMDataset::Create(const char *pszFilename, int nXSize, int nYSize,
     }
     else /* if( nBands == 3 ) */
     {
-        if (!EQUAL(osExt, "PPM"))
+        if (!cpl::equals_ci(osExt, "PPM"))
         {
             CPLError(CE_Warning, CPLE_AppDefined,
                      "Extension for a 3-band netpbm file should be .ppm");

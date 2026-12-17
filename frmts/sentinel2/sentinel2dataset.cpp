@@ -394,7 +394,7 @@ int SENTINEL2Dataset::Identify(GDALOpenInfo *poOpenInfo)
          IsS2Prefixed(pszJustFilename, "_MSIL2A_") ||
          IsS2Prefixed(pszJustFilename, "_OPER_PRD_MSI") ||
          IsS2Prefixed(pszJustFilename, "_USER_PRD_MSI")) &&
-        EQUAL(CPLGetExtensionSafe(pszJustFilename).c_str(), "zip"))
+        cpl::equals_ci(CPLGetExtensionSafe(pszJustFilename), "zip"))
     {
         return TRUE;
     }
@@ -504,7 +504,7 @@ GDALDataset *SENTINEL2Dataset::Open(GDALOpenInfo *poOpenInfo)
     const char *pszJustFilename = CPLGetFilename(poOpenInfo->pszFilename);
     if ((IsS2Prefixed(pszJustFilename, "_OPER_PRD_MSI") ||
          IsS2Prefixed(pszJustFilename, "_USER_PRD_MSI")) &&
-        EQUAL(CPLGetExtensionSafe(pszJustFilename).c_str(), "zip"))
+        cpl::equals_ci(CPLGetExtensionSafe(pszJustFilename), "zip"))
     {
         const CPLString osBasename(CPLGetBasenameSafe(pszJustFilename));
         CPLString osFilename(poOpenInfo->pszFilename);
@@ -530,14 +530,14 @@ GDALDataset *SENTINEL2Dataset::Open(GDALOpenInfo *poOpenInfo)
         return Open(&oOpenInfo);
     }
     else if (IsS2Prefixed(pszJustFilename, "_MSIL1C_") &&
-             EQUAL(CPLGetExtensionSafe(pszJustFilename).c_str(), "zip"))
+             cpl::equals_ci(CPLGetExtensionSafe(pszJustFilename), "zip"))
     {
         CPLString osFilename(poOpenInfo->pszFilename);
         CPLString osSAFE(CPLGetBasenameSafe(pszJustFilename));
         // S2B_MSIL1C_20171004T233419_N0206_R001_T54DWM_20171005T001811.SAFE.zip
         // has .SAFE.zip extension, but other products have just a .zip
         // extension. So for the subdir in the zip only add .SAFE when needed
-        if (!EQUAL(CPLGetExtensionSafe(osSAFE).c_str(), "SAFE"))
+        if (!cpl::equals_ci(CPLGetExtensionSafe(osSAFE), "SAFE"))
             osSAFE += ".SAFE";
         osFilename = osFilename + "/" + osSAFE + "/MTD_MSIL1C.xml";
         if (strncmp(osFilename, "/vsizip/", strlen("/vsizip/")) != 0)
@@ -547,14 +547,14 @@ GDALDataset *SENTINEL2Dataset::Open(GDALOpenInfo *poOpenInfo)
         return Open(&oOpenInfo);
     }
     else if (IsS2Prefixed(pszJustFilename, "_MSIL2A_") &&
-             EQUAL(CPLGetExtensionSafe(pszJustFilename).c_str(), "zip"))
+             cpl::equals_ci(CPLGetExtensionSafe(pszJustFilename), "zip"))
     {
         CPLString osFilename(poOpenInfo->pszFilename);
         CPLString osSAFE(CPLGetBasenameSafe(pszJustFilename));
         // S2B_MSIL1C_20171004T233419_N0206_R001_T54DWM_20171005T001811.SAFE.zip
         // has .SAFE.zip extension, but other products have just a .zip
         // extension. So for the subdir in the zip only add .SAFE when needed
-        if (!EQUAL(CPLGetExtensionSafe(osSAFE).c_str(), "SAFE"))
+        if (!cpl::equals_ci(CPLGetExtensionSafe(osSAFE), "SAFE"))
             osSAFE += ".SAFE";
         osFilename = osFilename + "/" + osSAFE + "/MTD_MSIL2A.xml";
         if (strncmp(osFilename, "/vsizip/", strlen("/vsizip/")) != 0)
@@ -1506,7 +1506,7 @@ GDALDataset *SENTINEL2Dataset::OpenL1BUserProduct(GDALOpenInfo *poOpenInfo)
                 std::vector<std::string> aosVRTs;
                 for (const char *pszVRT : aosListVRT)
                 {
-                    if (EQUAL(CPLGetExtensionSafe(pszVRT).c_str(), "VRT"))
+                    if (cpl::equals_ci(CPLGetExtensionSafe(pszVRT), "VRT"))
                     {
                         aosVRTs.push_back(pszVRT);
                     }
@@ -3926,7 +3926,7 @@ void SENTINEL2Dataset::AddL1CL2ABandMetadata(
     int nSCLBand = 0;
     for (int nBand = 1; nBand <= static_cast<int>(aosBands.size()); nBand++)
     {
-        if (EQUAL(aosBands[nBand - 1], "SCL"))
+        if (cpl::equals_ci(aosBands[nBand - 1], "SCL"))
         {
             nSCLBand = nBand;
             break;

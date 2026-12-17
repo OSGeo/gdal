@@ -526,10 +526,30 @@ static inline char *CPL_afl_friendly_strstr(const char *haystack,
 /** Alias for strncasecmp() */
 #define STRNCASECMP(a, b, n) (strncasecmp(a, b, n))
 #endif
+
+#ifndef EQUALN
 /** Alias for strncasecmp() == 0 */
 #define EQUALN(a, b, n) (STRNCASECMP(a, b, n) == 0)
+#endif
+
+#if defined(__cplusplus) && defined(GDAL_COMPILATION)
+extern "C++"
+{
+#include <string_view>
+
+    // Use cpl::equals_ci() instead
+    bool EQUAL(std::string_view, std::string_view) = delete;
+
+    /** Alias for strcasecmp() == 0 */
+    inline bool EQUAL(const char *l, const char *r)
+    {
+        return STRCASECMP(l, r) == 0;
+    }
+}
+#else
 /** Alias for strcasecmp() == 0 */
 #define EQUAL(a, b) (STRCASECMP(a, b) == 0)
+#endif
 #endif
 
 /*---------------------------------------------------------------------
@@ -537,10 +557,37 @@ static inline char *CPL_afl_friendly_strstr(const char *haystack,
  * with CI, it is a case-insensitive comparison.
  *--------------------------------------------------------------------- */
 #ifndef STARTS_WITH_CI
+
+#if defined(__cplusplus) && defined(GDAL_COMPILATION)
+extern "C++"
+{
+    // Use cpl::starts_with() instead
+    bool STARTS_WITH(std::string_view, std::string_view) = delete;
+
+    /** Returns whether a starts with b */
+    inline bool STARTS_WITH(const char *l, const char *r)
+    {
+        return strncmp(l, r, strlen(r)) == 0;
+    }
+
+    // Use cpl::starts_with_ci() instead
+    bool STARTS_WITH_CI(std::string_view, std::string_view) = delete;
+
+    /** Returns whether a starts with b (case insensitive comparison) */
+    inline bool STARTS_WITH_CI(const char *l, const char *r)
+    {
+        return EQUALN(l, r, strlen(r));
+    }
+}
+#else
+
 /** Returns whether a starts with b */
 #define STARTS_WITH(a, b) (strncmp(a, b, strlen(b)) == 0)
 /** Returns whether a starts with b (case insensitive comparison) */
 #define STARTS_WITH_CI(a, b) EQUALN(a, b, strlen(b))
+
+#endif
+
 #endif
 
 /*! @cond Doxygen_Suppress */

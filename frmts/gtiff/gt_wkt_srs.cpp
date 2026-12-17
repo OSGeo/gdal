@@ -1156,7 +1156,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                     nGCS);
                 bHasWarnedInconsistentGeogCRSEPSG = true;
             }
-            if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+            if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
             {
                 oSRS.CopyGeogCSFrom(&oSRSGeog);
             }
@@ -1616,7 +1616,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             "IGNORE_DATA_AXIS_TO_SRS_AXIS_MAPPING=YES", nullptr};
         if (!bHasWarnedInconsistentGeogCRSEPSG &&
             !oSRSTmp.IsSame(&oSRS, apszOptions) &&
-            EQUAL(osGTiffSRSSource.c_str(), ""))
+            cpl::equals_ci(osGTiffSRSSource, ""))
         {
             // See https://github.com/OSGeo/gdal/issues/5399
             // where a file has inconsistent GeogSemiMinorAxisGeoKey /
@@ -1634,11 +1634,11 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                 "and drop the EPSG code.",
                 psDefn->PCS);
         }
-        if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+        if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
         {
             oSRS = std::move(oSRSTmp);
         }
-        else if (bPCSCodeValid && EQUAL(osGTiffSRSSource.c_str(), ""))
+        else if (bPCSCodeValid && cpl::equals_ci(osGTiffSRSSource, ""))
         {
             oSRS.SetAuthority(nullptr, "EPSG", psDefn->PCS);
         }
@@ -2210,10 +2210,10 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
         EQUAL(poSRS->GetAuthorityName("PROJCS|UNIT"), "EPSG") &&
         poSRS->GetAttrNode("PROJCS|UNIT") != poSRS->GetAttrNode("GEOGCS|UNIT"))
         nUOMLengthCode = atoi(poSRS->GetAuthorityCode("PROJCS|UNIT"));
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_FOOT) ||
              fabs(dfLinearUOM - GTIFAtof(SRS_UL_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9002;  // International foot.
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_US_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_US_FOOT) ||
              std::abs(dfLinearUOM - GTIFAtof(SRS_UL_US_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9003;  // US survey foot.
     else if (fabs(dfLinearUOM - 1.0) > 0.00000001)
@@ -3263,25 +3263,25 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
     if (bHasEllipsoid &&
         (nGCS == KvUserDefined || eVersion == GEOTIFF_VERSION_1_0))
     {
-        if (EQUAL(osAngUnitName.c_str(), "Degree"))
+        if (cpl::equals_ci(osAngUnitName, "Degree"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Degree);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-second"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-second"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Second);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-minute"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-minute"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Minute);
-        else if (EQUAL(osAngUnitName.c_str(), "grad"))
+        else if (cpl::equals_ci(osAngUnitName, "grad"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Grad);
-        else if (EQUAL(osAngUnitName.c_str(), "gon"))
+        else if (cpl::equals_ci(osAngUnitName, "gon"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Gon);
-        else if (EQUAL(osAngUnitName.c_str(), "radian"))
+        else if (cpl::equals_ci(osAngUnitName, "radian"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Radian);
-        // else if (EQUAL(osAngUnitName.c_str(), "microradian"))
+        // else if (cpl::equals_ci(osAngUnitName, "microradian"))
         //    GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
         //               9109);
         else

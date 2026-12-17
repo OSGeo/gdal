@@ -55,11 +55,11 @@ static int GNMFileDriverIdentify(GDALOpenInfo *poOpenInfo)
             continue;
 
         const CPLString osBasename = CPLGetBasenameSafe(papszFiles[i]);
-        if (EQUAL(osBasename, GNM_SYSLAYER_META))
+        if (cpl::equals_ci(osBasename, GNM_SYSLAYER_META))
             bHasMeta = true;
-        else if (EQUAL(osBasename, GNM_SYSLAYER_GRAPH))
+        else if (cpl::equals_ci(osBasename, GNM_SYSLAYER_GRAPH))
             bHasGraph = true;
-        else if (EQUAL(osBasename, GNM_SYSLAYER_FEATURES))
+        else if (cpl::equals_ci(osBasename, GNM_SYSLAYER_FEATURES))
             bHasFeatures = true;
 
         if (bHasMeta && bHasGraph && bHasFeatures)

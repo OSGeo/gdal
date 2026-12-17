@@ -296,10 +296,10 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         // Forward m_numThreads to GeoTIFF driver if --co NUM_THREADS not
         // specified
         if (!bFoundNumThreads && m_numThreads > 1 &&
-            (EQUAL(format.c_str(), "GTIFF") || EQUAL(format.c_str(), "COG") ||
+            (cpl::equals_ci(format, "GTIFF") || cpl::equals_ci(format, "COG") ||
              (format.empty() &&
-              EQUAL(CPLGetExtensionSafe(outputFilename.c_str()).c_str(),
-                    "tif"))))
+              cpl::equals_ci(CPLGetExtensionSafe(outputFilename.c_str()),
+                             "tif"))))
         {
             aosOptions.AddString("-co");
             aosOptions.AddString(CPLSPrintf("NUM_THREADS=%d", m_numThreads));

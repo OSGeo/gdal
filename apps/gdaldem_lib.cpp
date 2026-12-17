@@ -3076,12 +3076,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3204,12 +3204,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3273,12 +3273,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3373,12 +3373,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "Wilson"))
+                if (cpl::equals_ci(s, "Wilson"))
                 {
                     psOptions->bTRIAlgSpecified = true;
                     psOptions->eTRIAlg = TRIAlg::WILSON;
                 }
-                else if (EQUAL(s.c_str(), "Riley"))
+                else if (cpl::equals_ci(s, "Riley"))
                 {
                     psOptions->bTRIAlgSpecified = true;
                     psOptions->eTRIAlg = TRIAlg::RILEY;
@@ -3756,7 +3756,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
     }
 
     GDALDriverH hDriver = nullptr;
-    if (!EQUAL(osFormat.c_str(), "stream"))
+    if (!cpl::equals_ci(osFormat, "stream"))
     {
         hDriver = GDALGetDriverByName(osFormat);
         if (hDriver == nullptr ||
@@ -3981,7 +3981,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
             ? GDT_UInt8
             : GDT_Float32;
 
-    if (EQUAL(osFormat, "VRT"))
+    if (cpl::equals_ci(osFormat, "VRT"))
     {
         if (eUtilityMode == COLOR_RELIEF)
         {
@@ -4012,7 +4012,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
     GDALProgressFunc pfnProgress = psOptions->pfnProgress;
     void *pProgressData = psOptions->pProgressData;
 
-    if (EQUAL(osFormat, "GTiff"))
+    if (cpl::equals_ci(osFormat, "GTiff"))
     {
         if (!EQUAL(psOptions->aosCreationOptions.FetchNameValueDef("COMPRESS",
                                                                    "NONE"),

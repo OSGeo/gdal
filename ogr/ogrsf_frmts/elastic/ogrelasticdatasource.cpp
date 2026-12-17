@@ -266,7 +266,7 @@ OGRLayer *OGRElasticDataSource::GetLayerByName(const char *pszName)
             }
             for (auto &poLayer : m_apoLayers)
             {
-                if (EQUAL(poLayer->GetIndexName(), pszName))
+                if (cpl::equals_ci(poLayer->GetIndexName(), pszName))
                 {
                     return poLayer.get();
                 }

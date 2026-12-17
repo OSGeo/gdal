@@ -1024,8 +1024,10 @@ OGRFeature *PDS4FixedWidthTable::GetFeature(GIntBig nFID)
         }
         else if (osDT == "ASCII_Boolean")
         {
-            poRawFeature->SetField(
-                i, EQUAL(osVal, "t") || EQUAL(osVal, "1") ? 1 : 0);
+            poRawFeature->SetField(i, cpl::equals_ci(osVal, "t") ||
+                                              cpl::equals_ci(osVal, "1")
+                                          ? 1
+                                          : 0);
         }
         else
         {

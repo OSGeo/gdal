@@ -155,8 +155,8 @@ class GDALVectorEditAlgorithmLayer final : public GDALVectorPipelineOutputLayer
 
             if (!overrideCrs.empty())
             {
-                if (!EQUAL(overrideCrs.c_str(), "null") &&
-                    !EQUAL(overrideCrs.c_str(), "none"))
+                if (!cpl::equals_ci(overrideCrs, "null") &&
+                    !cpl::equals_ci(overrideCrs, "none"))
                 {
                     m_poSRS = OGRSpatialReferenceRefCountedPtr::makeInstance();
                     m_poSRS->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);

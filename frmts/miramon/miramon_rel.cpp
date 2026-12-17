@@ -35,7 +35,7 @@ MMRRel::MMRRel(const CPLString &osRELFilenameIn, bool bIMGMustExist)
 
     // Getting the name of the REL
     const CPLString osMMRPrefix = "MiraMonRaster:";
-    if (STARTS_WITH(osRelCandidate, osMMRPrefix))
+    if (cpl::starts_with(osRelCandidate, osMMRPrefix))
     {
         // SUBDATASET case: gets the names of the bands in the subdataset
         size_t nPos = osRelCandidate.ifind(osMMRPrefix);
@@ -247,7 +247,7 @@ CPLString MMRRel::GetValueFromSectionKey(VSILFILE *pf,
             osCurrentSection = rawLine.substr(1, rawLine.size() - 2);
             osCurrentSection.Trim();
 
-            if (!EQUAL(osCurrentSection, osSection))
+            if (!cpl::equals_ci(osCurrentSection, osSection))
                 bIAmInMySection = false;
             else
                 bIAmInMySection = true;
@@ -266,7 +266,7 @@ CPLString MMRRel::GetValueFromSectionKey(VSILFILE *pf,
             osCurrentKey.Trim();
             osCurrentValue.Trim();
 
-            if (EQUAL(osCurrentKey, osKey))
+            if (cpl::equals_ci(osCurrentKey, osKey))
                 return osCurrentValue;
         }
     }
@@ -363,7 +363,7 @@ bool MMRRel::GetMetadataValueDirectly(const CPLString &osRELFile,
 
 bool MMRRel::SameFile(const CPLString &osFile1, const CPLString &osFile2)
 {
-    if (EQUAL(osFile1, osFile2))
+    if (cpl::equals_ci(osFile1, osFile2))
         return true;
 
     // Just to be more sure:
@@ -372,7 +372,7 @@ bool MMRRel::SameFile(const CPLString &osFile1, const CPLString &osFile2)
     CPLString osLayerName2 = osFile2;
     osLayerName2.replaceAll("\\", "/");
 
-    if (EQUAL(osLayerName1, osLayerName2))
+    if (cpl::equals_ci(osLayerName1, osLayerName2))
         return true;
 
     return false;
@@ -458,7 +458,7 @@ CPLString MMRRel::MMRGetAReferenceToIMGFile(const CPLString &osLayerName,
     if (GetAndExcludeMetadataValueDirectly(osRELFile, SECTION_ATTRIBUTE_DATA,
                                            KEY_via, osVia))
     {
-        if (!osVia.empty() && !EQUAL(osVia, "SDE"))
+        if (!osVia.empty() && !cpl::equals_ci(osVia, "SDE"))
         {
             if (m_bIsAMiraMonFile)
             {
@@ -555,7 +555,7 @@ CPLString MMRRel::GetAssociatedMetadataFileName(const CPLString &osFileName)
     // If the file is not a REL file, let's try to find the associated REL
     // It must be a IMG file.
     CPLString osExtension = CPLString(CPLGetExtensionSafe(osFileName).c_str());
-    if (!EQUAL(osExtension, pszExtRaster + 1))
+    if (!cpl::equals_ci(osExtension, pszExtRaster + 1))
         return "";
 
     // Converting FileName.img to FileNameI.rel
@@ -657,7 +657,7 @@ CPLErr MMRRel::CheckBandInRel(const CPLString &osRELFileName,
         }
         else
         {
-            if (!EQUAL(osRawBandFileName, osIMGFile))
+            if (!cpl::equals_ci(osRawBandFileName, osIMGFile))
                 continue;
             break;  // Found
         }
@@ -669,7 +669,7 @@ CPLErr MMRRel::CheckBandInRel(const CPLString &osRELFileName,
 int MMRRel::IdentifySubdataSetFile(const CPLString &osFileName)
 {
     const CPLString osMMRPrefix = "MiraMonRaster:";
-    if (!STARTS_WITH(osFileName, osMMRPrefix))
+    if (!cpl::starts_with(osFileName, osMMRPrefix))
         return FALSE;
 
     // SUBDATASETS
@@ -710,7 +710,7 @@ int MMRRel::IdentifySubdataSetFile(const CPLString &osFileName)
         // If it's not an IMG file return FALSE
         CPLString osExtension =
             CPLString(CPLGetExtensionSafe(osBandName).c_str());
-        if (!EQUAL(osExtension, pszExtRaster + 1))
+        if (!cpl::equals_ci(osExtension, pszExtRaster + 1))
             return GDAL_IDENTIFY_FALSE;
 
         if (CE_None != CheckBandInRel(osRELName, osBandName))
@@ -1428,18 +1428,18 @@ void MMRRel::WriteBandSection(const MMRBand &osBand,
 
     AddSectionStart(osSection);
     CPLString osDataType = osBand.GetRELDataType();
-    if (!EQUAL(osDSDataType, osDataType))
+    if (!cpl::equals_ci(osDSDataType, osDataType))
         AddKeyValue("TipusCompressio", osDataType);
 
     // TractamentVariable of the band (only written if different from default)
     CPLString osTractVariable =
         osBand.IsCategorical() ? "Categoric" : "QuantitatiuContinu";
-    if (!EQUAL(m_osDefTractVariable, osTractVariable))
+    if (!cpl::equals_ci(m_osDefTractVariable, osTractVariable))
         AddKeyValue(KEY_TractamentVariable, osTractVariable);
 
     // Units of the band (only written if different from default)
     CPLString osUnits = osBand.GetUnits();
-    if (!EQUAL(m_osDefUnits, osUnits))
+    if (!cpl::equals_ci(m_osDefUnits, osUnits))
     {
         if (osUnits.empty())
             AddKeyValue(KEY_MostrarUnitats, "0");
@@ -1563,8 +1563,8 @@ void MMRRel::WriteCOLOR_TEXTSection()
 
         CPLString osColor_TractamentVariable =
             GetColor_TractamentVariable(nIBand);
-        if (!EQUAL(osDefaultColor_TractamentVariable,
-                   osColor_TractamentVariable))
+        if (!cpl::equals_ci(osDefaultColor_TractamentVariable,
+                            osColor_TractamentVariable))
         {
             AddSectionStart(osSection);
             bSectionStarted = true;
@@ -1572,7 +1572,7 @@ void MMRRel::WriteCOLOR_TEXTSection()
         }
 
         CPLString osColor_Paleta = GetColor_Paleta(nIBand);
-        if (!EQUAL(os_DefaultColor_Paleta, osColor_Paleta))
+        if (!cpl::equals_ci(os_DefaultColor_Paleta, osColor_Paleta))
         {
             if (!bSectionStarted)
                 AddSectionStart(osSection);

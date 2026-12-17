@@ -448,9 +448,9 @@ void AIGDataset::ReadRAT()
         CPLString osFName = psFDef->szName;
         osFName.Trim();
 
-        if (EQUAL(osFName, "VALUE"))
+        if (cpl::equals_ci(osFName, "VALUE"))
             eFUsage = GFU_MinMax;
-        else if (EQUAL(osFName, "COUNT"))
+        else if (cpl::equals_ci(osFName, "COUNT"))
             eFUsage = GFU_PixelCount;
 
         if (psFDef->nType1 * 10 == AVC_FT_BININT)
@@ -538,7 +538,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
 
     osCoverName = poOpenInfo->pszFilename;
     if (osCoverName.size() > 4 &&
-        EQUAL(osCoverName.c_str() + osCoverName.size() - 4, ".adf"))
+        cpl::equals_ci(osCoverName.c_str() + osCoverName.size() - 4, ".adf"))
     {
         osCoverName = CPLGetDirnameSafe(poOpenInfo->pszFilename);
         if (osCoverName == "")
@@ -665,7 +665,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
          iFile++)
     {
         const std::string osExt = CPLGetExtensionSafe(papszFiles[iFile]);
-        if (!EQUAL(osExt.c_str(), "clr") && !EQUAL(osExt.c_str(), "CLR"))
+        if (!cpl::equals_ci(osExt, "clr") && !cpl::equals_ci(osExt, "CLR"))
             continue;
 
         osClrFilename = CPLFormFilenameSafe(psInfo->pszCoverName,
@@ -726,7 +726,7 @@ GDALDataset *AIGDataset::Open(GDALOpenInfo *poOpenInfo)
             // If geographic values are in seconds, we must transform.
             // Is there a code for minutes too?
             if (oSRS.IsGeographic() &&
-                EQUAL(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
+                cpl::equals_ci(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
             {
                 psInfo->dfLLX /= 3600.0;
                 psInfo->dfURY /= 3600.0;

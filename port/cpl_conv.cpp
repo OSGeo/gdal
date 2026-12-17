@@ -3631,7 +3631,7 @@ int CPLCheckForFile(char *pszFilename, CSLConstList papszSiblingFiles)
 
     for (int i = 0; papszSiblingFiles[i] != nullptr; i++)
     {
-        if (EQUAL(papszSiblingFiles[i], osFileOnly))
+        if (cpl::equals_ci(papszSiblingFiles[i], osFileOnly))
         {
             strcpy(pszFilename + strlen(pszFilename) - osFileOnly.size(),
                    papszSiblingFiles[i]);

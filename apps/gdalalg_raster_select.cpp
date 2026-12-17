@@ -199,7 +199,7 @@ GDALRasterSelectAlgorithm::GDALRasterSelectAlgorithm(bool standaloneStep)
                 const auto &val = arg.Get<std::vector<std::string>>();
                 for (const auto &v : val)
                 {
-                    if (!STARTS_WITH(v.c_str(), "mask") &&
+                    if (!cpl::starts_with(v, "mask") &&
                         v.find(":") == std::string::npos &&
                         CPLGetValueType(v.c_str()) != CPL_VALUE_INTEGER &&
                         !cpl::contains(oSetValidColorInterp,
@@ -225,8 +225,8 @@ GDALRasterSelectAlgorithm::GDALRasterSelectAlgorithm(bool standaloneStep)
             [&arg]()
             {
                 const auto &v = arg.Get<std::string>();
-                if (!STARTS_WITH(v.c_str(), "mask") &&
-                    !EQUAL(v.c_str(), "none") &&
+                if (!cpl::starts_with(v, "mask") &&
+                    !cpl::equals_ci(v, "none") &&
                     !(CPLGetValueType(v.c_str()) == CPL_VALUE_INTEGER &&
                       atoi(v.c_str()) >= 1))
                 {

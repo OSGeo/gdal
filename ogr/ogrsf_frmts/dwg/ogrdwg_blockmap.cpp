@@ -41,7 +41,7 @@ void OGRDWGDataSource::ReadBlocksSection()
         poBlock = pBlkIter->getRecordId().safeOpenObject();
         CPLString osBlockName = (const char *)poBlock->getName();
 
-        if (EQUAL(osBlockName, "*Model_Space"))
+        if (cpl::equals_ci(osBlockName, "*Model_Space"))
         {
             poModelSpace = poBlock;
             continue;

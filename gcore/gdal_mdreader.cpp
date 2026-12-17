@@ -1173,11 +1173,13 @@ CPLErr GDALWriteIMDFile(const char *pszFilename, CSLConstList papszMD)
         /*      Close and/or start sections as needed. */
         /* --------------------------------------------------------------------
          */
-        if (!osCurSection.empty() && !EQUAL(osCurSection, osKeySection))
+        if (!osCurSection.empty() &&
+            !cpl::equals_ci(osCurSection, osKeySection))
             bOK &=
                 VSIFPrintfL(fp, "END_GROUP = %s\n", osCurSection.c_str()) > 0;
 
-        if (!osKeySection.empty() && !EQUAL(osCurSection, osKeySection))
+        if (!osKeySection.empty() &&
+            !cpl::equals_ci(osCurSection, osKeySection))
             bOK &=
                 VSIFPrintfL(fp, "BEGIN_GROUP = %s\n", osKeySection.c_str()) > 0;
 

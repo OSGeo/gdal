@@ -552,8 +552,8 @@ static bool LoadPythonAPI()
                                  STARTS_WITH_CI(pszFilename, "libpython3.")) &&
                                 // do not load minimum API dll
                                 !EQUAL(pszFilename, "python3.dll") &&
-                                EQUAL(CPLGetExtensionSafe(pszFilename).c_str(),
-                                      "dll"))
+                                cpl::equals_ci(CPLGetExtensionSafe(pszFilename),
+                                               "dll"))
                             {
                                 osDLLName = CPLFormFilenameSafe(
                                     pszPathPart, pszFilename, nullptr);
@@ -573,8 +573,8 @@ static bool LoadPythonAPI()
                         for (const char *pszFilename : aosFiles)
                         {
                             if (STARTS_WITH_CI(pszFilename, "python") &&
-                                EQUAL(CPLGetExtensionSafe(pszFilename).c_str(),
-                                      "dll"))
+                                cpl::equals_ci(CPLGetExtensionSafe(pszFilename),
+                                               "dll"))
                             {
                                 osDLLName = CPLFormFilenameSafe(
                                     osDLLsDir.c_str(), pszFilename, nullptr);

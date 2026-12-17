@@ -53,7 +53,7 @@ void WMSMiniDriverManager::erase()
 WMSMiniDriverFactory *WMSMiniDriverManager::Find(const CPLString &name)
 {
     for (size_t i = 0; i < m_mdfs.size(); i++)
-        if (EQUAL(name.c_str(), m_mdfs[i]->m_name))
+        if (cpl::equals_ci(name, m_mdfs[i]->m_name))
             return m_mdfs[i];
     return nullptr;
 }

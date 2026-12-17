@@ -241,33 +241,38 @@ bool OGRSchemaOverride::LoadFromJSON(const std::string &osJSON,
                                 oFieldOverride.SetFieldPrecision(nPrecision);
                             }
 
-                            if (!EQUAL(osAlias, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osAlias,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 oFieldOverride.SetAlias(osAlias);
                             }
 
-                            if (!EQUAL(osComment, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osComment,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 oFieldOverride.SetComment(osComment);
                             }
 
-                            if (!EQUAL(osDomain, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osDomain,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 oFieldOverride.SetDomainName(osDomain);
                             }
 
-                            if (!EQUAL(osTimeZone, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osTimeZone,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 oFieldOverride.SetTimezone(osTimeZone);
                             }
 
-                            if (!EQUAL(osDefaultValue,
-                                       OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osDefaultValue,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 oFieldOverride.SetDefaultValue(osDefaultValue);
                             }
 
-                            if (!EQUAL(osNullable, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osNullable,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 if (osNullable == "true")
                                 {
@@ -288,7 +293,8 @@ bool OGRSchemaOverride::LoadFromJSON(const std::string &osJSON,
                                 }
                             }
 
-                            if (!EQUAL(osUnique, OGR_SCHEMA_UNDEFINED_VALUE))
+                            if (!cpl::equals_ci(osUnique,
+                                                OGR_SCHEMA_UNDEFINED_VALUE))
                             {
                                 if (osUnique == "true")
                                 {

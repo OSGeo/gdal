@@ -4433,7 +4433,8 @@ retry:
             {
                 CPLString osVal(
                     CSLFetchNameValue(papszOpenOptions, "OVERVIEW_LEVEL"));
-                const int nOvrLevel = EQUAL(osVal, "NONE") ? -1 : atoi(osVal);
+                const int nOvrLevel =
+                    cpl::equals_ci(osVal, "NONE") ? -1 : atoi(osVal);
                 const bool bThisLevelOnly =
                     nOvrLevel == -1 || osVal.ifind("only") != std::string::npos;
                 GDALDataset *poOvrDS =

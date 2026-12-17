@@ -1392,7 +1392,7 @@ GDALGridOptionsNew(char **papszArgv,
                     return nullptr;
                 }
             }
-            else if (EQUAL(osVal.c_str(), "spat_extent"))
+            else if (cpl::equals_ci(osVal, "spat_extent"))
             {
                 // Nothing to do
             }
