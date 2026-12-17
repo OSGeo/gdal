@@ -39,8 +39,9 @@
 /*      pixels are valid to include in the interpolation (TMask).       */
 /************************************************************************/
 
-static void GDALFilterLine(const float *pafLastLine, const float *pafThisLine,
-                           const float *pafNextLine, float *pafOutLine,
+static void GDALFilterLine(const double *padfLastLine,
+                           const double *padfThisLine,
+                           const double *padfNextLine, double *padfOutLine,
                            const GByte *pabyLastTMask,
                            const GByte *pabyThisTMask,
                            const GByte *pabyNextTMask,
@@ -51,73 +52,73 @@ static void GDALFilterLine(const float *pafLastLine, const float *pafThisLine,
     {
         if (!pabyThisFMask[iX])
         {
-            pafOutLine[iX] = pafThisLine[iX];
+            padfOutLine[iX] = padfThisLine[iX];
             continue;
         }
 
         CPLAssert(pabyThisTMask[iX]);
 
-        float fValSum = 0.0f;
-        float fWeightSum = 0.0f;
+        double dfValSum = 0.0;
+        double dfWeightSum = 0.0;
 
         // Previous line.
-        if (pafLastLine != nullptr)
+        if (padfLastLine != nullptr)
         {
             if (iX > 0 && pabyLastTMask[iX - 1])
             {
-                fValSum += pafLastLine[iX - 1];
-                fWeightSum += 1.0f;
+                dfValSum += padfLastLine[iX - 1];
+                dfWeightSum += 1.0;
             }
             if (pabyLastTMask[iX])
             {
-                fValSum += pafLastLine[iX];
-                fWeightSum += 1.0f;
+                dfValSum += padfLastLine[iX];
+                dfWeightSum += 1.0;
             }
             if (iX < nXSize - 1 && pabyLastTMask[iX + 1])
             {
-                fValSum += pafLastLine[iX + 1];
-                fWeightSum += 1.0f;
+                dfValSum += padfLastLine[iX + 1];
+                dfWeightSum += 1.0;
             }
         }
 
         // Current Line.
         if (iX > 0 && pabyThisTMask[iX - 1])
         {
-            fValSum += pafThisLine[iX - 1];
-            fWeightSum += 1.0f;
+            dfValSum += padfThisLine[iX - 1];
+            dfWeightSum += 1.0;
         }
         if (pabyThisTMask[iX])
         {
-            fValSum += pafThisLine[iX];
-            fWeightSum += 1.0f;
+            dfValSum += padfThisLine[iX];
+            dfWeightSum += 1.0;
         }
         if (iX < nXSize - 1 && pabyThisTMask[iX + 1])
         {
-            fValSum += pafThisLine[iX + 1];
-            fWeightSum += 1.0f;
+            dfValSum += padfThisLine[iX + 1];
+            dfWeightSum += 1.0;
         }
 
         // Next line.
-        if (pafNextLine != nullptr)
+        if (padfNextLine != nullptr)
         {
             if (iX > 0 && pabyNextTMask[iX - 1])
             {
-                fValSum += pafNextLine[iX - 1];
-                fWeightSum += 1.0f;
+                dfValSum += padfNextLine[iX - 1];
+                dfWeightSum += 1.0;
             }
             if (pabyNextTMask[iX])
             {
-                fValSum += pafNextLine[iX];
-                fWeightSum += 1.0f;
+                dfValSum += padfNextLine[iX];
+                dfWeightSum += 1.0;
             }
             if (iX < nXSize - 1 && pabyNextTMask[iX + 1])
             {
-                fValSum += pafNextLine[iX + 1];
-                fWeightSum += 1.0f;
+                dfValSum += padfNextLine[iX + 1];
+                dfWeightSum += 1.0;
             }
         }
 
-        pafOutLine[iX] = fValSum / fWeightSum;
+        padfOutLine[iX] = dfValSum / dfWeightSum;
     }
 }
 
@@ -165,14 +166,14 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
     GByte *pabyFMaskBuf =
         static_cast<GByte *>(VSI_MALLOC2_VERBOSE(nXSize, nBufLines));
 
-    float *paf3PassLineBuf = static_cast<float *>(
-        VSI_MALLOC3_VERBOSE(nXSize, nBufLines, 3 * sizeof(float)));
+    double *padf3PassLineBuf = static_cast<double *>(
+        VSI_MALLOC3_VERBOSE(nXSize, nBufLines, 3 * sizeof(double)));
     if (pabyTMaskBuf == nullptr || pabyFMaskBuf == nullptr ||
-        paf3PassLineBuf == nullptr)
+        padf3PassLineBuf == nullptr)
     {
         CPLFree(pabyTMaskBuf);
         CPLFree(pabyFMaskBuf);
-        CPLFree(paf3PassLineBuf);
+        CPLFree(padf3PassLineBuf);
 
         return CE_Failure;
     }
@@ -195,12 +196,12 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
          */
         iPassCounter = (iPassCounter + 1) % 3;
 
-        float *const pafSLastPass =
-            paf3PassLineBuf + ((iPassCounter + 0) % 3) * nXSize * nBufLines;
-        float *const pafLastPass =
-            paf3PassLineBuf + ((iPassCounter + 1) % 3) * nXSize * nBufLines;
-        float *const pafThisPass =
-            paf3PassLineBuf + ((iPassCounter + 2) % 3) * nXSize * nBufLines;
+        double *const padfSLastPass =
+            padf3PassLineBuf + ((iPassCounter + 0) % 3) * nXSize * nBufLines;
+        double *const padfLastPass =
+            padf3PassLineBuf + ((iPassCounter + 1) % 3) * nXSize * nBufLines;
+        double *const padfThisPass =
+            padf3PassLineBuf + ((iPassCounter + 2) % 3) * nXSize * nBufLines;
 
         /* --------------------------------------------------------------------
          */
@@ -232,8 +233,8 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
                 break;
 
             eErr = GDALRasterIO(hTargetBand, GF_Read, 0, nNewLine, nXSize, 1,
-                                pafThisPass + nXSize * iBufOffset, nXSize, 1,
-                                GDT_Float32, 0, 0);
+                                padfThisPass + nXSize * iBufOffset, nXSize, 1,
+                                GDT_Float64, 0, 0);
 
             if (eErr != CE_None)
                 break;
@@ -254,9 +255,9 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
 
             // Default to preserving the old value.
             if (iFLine >= 0)
-                memcpy(pafThisPass + iThisOffset * nXSize,
-                       pafLastPass + iThisOffset * nXSize,
-                       sizeof(float) * nXSize);
+                memcpy(padfThisPass + iThisOffset * nXSize,
+                       padfLastPass + iThisOffset * nXSize,
+                       sizeof(double) * nXSize);
 
             // TODO: Enable first and last line.
             // Skip the first and last line.
@@ -265,10 +266,10 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
                 continue;
             }
 
-            GDALFilterLine(pafSLastPass + iLastOffset * nXSize,
-                           pafLastPass + iThisOffset * nXSize,
-                           pafThisPass + iNextOffset * nXSize,
-                           pafThisPass + iThisOffset * nXSize,
+            GDALFilterLine(padfSLastPass + iLastOffset * nXSize,
+                           padfLastPass + iThisOffset * nXSize,
+                           padfThisPass + iNextOffset * nXSize,
+                           padfThisPass + iThisOffset * nXSize,
                            pabyTMaskBuf + iLastOffset * nXSize,
                            pabyTMaskBuf + iThisOffset * nXSize,
                            pabyTMaskBuf + iNextOffset * nXSize,
@@ -288,8 +289,8 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
             const int iBufOffset2 = iLineToSave % nBufLines;
 
             eErr = GDALRasterIO(hTargetBand, GF_Write, 0, iLineToSave, nXSize,
-                                1, pafThisPass + nXSize * iBufOffset2, nXSize,
-                                1, GDT_Float32, 0, 0);
+                                1, padfThisPass + nXSize * iBufOffset2, nXSize,
+                                1, GDT_Float64, 0, 0);
         }
 
         /* --------------------------------------------------------------------
@@ -312,7 +313,7 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
     /* -------------------------------------------------------------------- */
     CPLFree(pabyTMaskBuf);
     CPLFree(pabyFMaskBuf);
-    CPLFree(paf3PassLineBuf);
+    CPLFree(padf3PassLineBuf);
 
     return eErr;
 }
@@ -324,9 +325,9 @@ static CPLErr GDALMultiFilter(GDALRasterBandH hTargetBand,
 /*      existing closest point.                                         */
 /************************************************************************/
 
-inline void QUAD_CHECK(double &dfQuadDist, float &fQuadValue, int target_x,
+inline void QUAD_CHECK(double &dfQuadDist, double &dfQuadValue, int target_x,
                        GUInt32 target_y, int origin_x, int origin_y,
-                       float fTargetValue, GUInt32 nNoDataVal)
+                       double dfTargetValue, GUInt32 nNoDataVal)
 {
     if (target_y != nNoDataVal)
     {
@@ -340,7 +341,7 @@ inline void QUAD_CHECK(double &dfQuadDist, float &fQuadValue, int target_x,
         {
             CPLAssert(dfDistSq > 0.0);
             dfQuadDist = sqrt(dfDistSq);
-            fQuadValue = fTargetValue;
+            dfQuadValue = dfTargetValue;
         }
     }
 }
@@ -503,11 +504,25 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
     const char *pszNoData = CSLFetchNameValue(papszOptions, "NODATA");
     bool bHasNoData = false;
-    float fNoData = 0.0f;
+    double dfNoData = 0.0;
     if (pszNoData)
     {
         bHasNoData = true;
-        fNoData = static_cast<float>(CPLAtof(pszNoData));
+        dfNoData = CPLAtof(pszNoData);
+
+        // Pixel values are compared against dfNoData after being read as
+        // double, so for floating-point bands round the option value to the
+        // band's precision; e.g. NODATA=0.1 on a Float32 band must match
+        // pixels that read back as 0.100000001. Integer bands are left alone
+        // so that an out-of-range value such as -9999 on a Byte band is not
+        // clamped onto a valid pixel value.
+        const GDALDataType eNonComplexType =
+            GDALGetNonComplexDataType(GDALGetRasterDataType(hTargetBand));
+        if (GDALDataTypeIsFloating(eNonComplexType))
+        {
+            dfNoData = GDALAdjustValueToDataType(eNonComplexType, dfNoData,
+                                                 nullptr, nullptr);
+        }
     }
 
     /* -------------------------------------------------------------------- */
@@ -597,22 +612,22 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         static_cast<GUInt32 *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(GUInt32)));
     GUInt32 *panTopDownY =
         static_cast<GUInt32 *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(GUInt32)));
-    float *pafLastValue =
-        static_cast<float *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(float)));
-    float *pafThisValue =
-        static_cast<float *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(float)));
-    float *pafTopDownValue =
-        static_cast<float *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(float)));
-    float *pafScanline =
-        static_cast<float *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(float)));
+    double *padfLastValue =
+        static_cast<double *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(double)));
+    double *padfThisValue =
+        static_cast<double *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(double)));
+    double *padfTopDownValue =
+        static_cast<double *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(double)));
+    double *padfScanline =
+        static_cast<double *>(VSI_CALLOC_VERBOSE(nXSize, sizeof(double)));
     GByte *pabyMask = static_cast<GByte *>(VSI_CALLOC_VERBOSE(nXSize, 1));
     GByte *pabyFiltMask = static_cast<GByte *>(VSI_CALLOC_VERBOSE(nXSize, 1));
 
     CPLErr eErr = CE_None;
 
     if (panLastY == nullptr || panThisY == nullptr || panTopDownY == nullptr ||
-        pafLastValue == nullptr || pafThisValue == nullptr ||
-        pafTopDownValue == nullptr || pafScanline == nullptr ||
+        padfLastValue == nullptr || padfThisValue == nullptr ||
+        padfTopDownValue == nullptr || padfScanline == nullptr ||
         pabyMask == nullptr || pabyFiltMask == nullptr)
     {
         eErr = CE_Failure;
@@ -643,8 +658,8 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         if (eErr != CE_None)
             break;
 
-        eErr = GDALRasterIO(hTargetBand, GF_Read, 0, iY, nXSize, 1, pafScanline,
-                            nXSize, 1, GDT_Float32, 0, 0);
+        eErr = GDALRasterIO(hTargetBand, GF_Read, 0, iY, nXSize, 1,
+                            padfScanline, nXSize, 1, GDT_Float64, 0, 0);
 
         if (eErr != CE_None)
             break;
@@ -659,12 +674,12 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         {
             if (pabyMask[iX])
             {
-                pafThisValue[iX] = pafScanline[iX];
+                padfThisValue[iX] = padfScanline[iX];
                 panThisY[iX] = iY;
             }
             else if (iY <= dfMaxSearchDist + panLastY[iX])
             {
-                pafThisValue[iX] = pafLastValue[iX];
+                padfThisValue[iX] = padfLastValue[iX];
                 panThisY[iX] = panLastY[iX];
             }
             else
@@ -683,8 +698,8 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         if (eErr != CE_None)
             break;
 
-        eErr = GDALRasterIO(hValBand, GF_Write, 0, iY, nXSize, 1, pafThisValue,
-                            nXSize, 1, GDT_Float32, 0, 0);
+        eErr = GDALRasterIO(hValBand, GF_Write, 0, iY, nXSize, 1, padfThisValue,
+                            nXSize, 1, GDT_Float64, 0, 0);
         if (eErr != CE_None)
             break;
 
@@ -693,7 +708,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         /*      Flip this/last buffers. */
         /* --------------------------------------------------------------------
          */
-        std::swap(pafThisValue, pafLastValue);
+        std::swap(padfThisValue, padfLastValue);
         std::swap(panThisY, panLastY);
 
         /* --------------------------------------------------------------------
@@ -728,8 +743,8 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         if (eErr != CE_None)
             break;
 
-        eErr = GDALRasterIO(hTargetBand, GF_Read, 0, iY, nXSize, 1, pafScanline,
-                            nXSize, 1, GDT_Float32, 0, 0);
+        eErr = GDALRasterIO(hTargetBand, GF_Read, 0, iY, nXSize, 1,
+                            padfScanline, nXSize, 1, GDT_Float64, 0, 0);
 
         if (eErr != CE_None)
             break;
@@ -744,12 +759,12 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         {
             if (pabyMask[iX])
             {
-                pafThisValue[iX] = pafScanline[iX];
+                padfThisValue[iX] = padfScanline[iX];
                 panThisY[iX] = iY;
             }
             else if (panLastY[iX] - iY <= dfMaxSearchDist)
             {
-                pafThisValue[iX] = pafLastValue[iX];
+                padfThisValue[iX] = padfLastValue[iX];
                 panThisY[iX] = panLastY[iX];
             }
             else
@@ -771,7 +786,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
             break;
 
         eErr = GDALRasterIO(hValBand, GF_Read, 0, iY, nXSize, 1,
-                            pafTopDownValue, nXSize, 1, GDT_Float32, 0, 0);
+                            padfTopDownValue, nXSize, 1, GDT_Float64, 0, 0);
 
         if (eErr != CE_None)
             break;
@@ -800,13 +815,13 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
             constexpr int QUAD_COUNT = 4;
             double adfQuadDist[QUAD_COUNT] = {};
-            float afQuadValue[QUAD_COUNT] = {};
+            double adfQuadValue[QUAD_COUNT] = {};
 
             for (int iQuad = 0; iQuad < QUAD_COUNT; iQuad++)
             {
                 adfQuadDist[iQuad] = std::nextafter(
                     dfMaxSearchDist, std::numeric_limits<double>::max());
-                afQuadValue[iQuad] = 0.0;
+                adfQuadValue[iQuad] = 0.0;
             }
 
             // Step left and right by one pixel searching for the closest
@@ -818,14 +833,14 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
                 // Top left includes current line.
                 QUAD_CHECK(adfQuadDist[QUAD_TOP_LEFT],
-                           afQuadValue[QUAD_TOP_LEFT], iLeftX,
-                           panTopDownY[iLeftX], iX, iY, pafTopDownValue[iLeftX],
-                           nNoDataVal);
+                           adfQuadValue[QUAD_TOP_LEFT], iLeftX,
+                           panTopDownY[iLeftX], iX, iY,
+                           padfTopDownValue[iLeftX], nNoDataVal);
 
                 // Bottom left.
                 QUAD_CHECK(adfQuadDist[QUAD_BOTTOM_LEFT],
-                           afQuadValue[QUAD_BOTTOM_LEFT], iLeftX,
-                           panLastY[iLeftX], iX, iY, pafLastValue[iLeftX],
+                           adfQuadValue[QUAD_BOTTOM_LEFT], iLeftX,
+                           panLastY[iLeftX], iX, iY, padfLastValue[iLeftX],
                            nNoDataVal);
 
                 // Top right and bottom right do no include center pixel.
@@ -834,14 +849,14 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
                 // Top right includes current line.
                 QUAD_CHECK(adfQuadDist[QUAD_TOP_RIGHT],
-                           afQuadValue[QUAD_TOP_RIGHT], iRightX,
+                           adfQuadValue[QUAD_TOP_RIGHT], iRightX,
                            panTopDownY[iRightX], iX, iY,
-                           pafTopDownValue[iRightX], nNoDataVal);
+                           padfTopDownValue[iRightX], nNoDataVal);
 
                 // Bottom right.
                 QUAD_CHECK(adfQuadDist[QUAD_BOTTOM_RIGHT],
-                           afQuadValue[QUAD_BOTTOM_RIGHT], iRightX,
-                           panLastY[iRightX], iX, iY, pafLastValue[iRightX],
+                           adfQuadValue[QUAD_BOTTOM_RIGHT], iRightX,
+                           panLastY[iRightX], iX, iY, padfLastValue[iRightX],
                            nNoDataVal);
 
                 // Every four steps, recompute maximum distance.
@@ -856,16 +871,16 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
             {
                 double dfNearestDist = std::nextafter(
                     dfMaxSearchDist, std::numeric_limits<double>::max());
-                float fNearestValue = 0.0f;
+                double dfNearestValue = 0.0;
 
                 for (int iQuad = 0; iQuad < QUAD_COUNT; iQuad++)
                 {
                     if (adfQuadDist[iQuad] < dfNearestDist)
                     {
                         bHasSrcValues = true;
-                        if (!bHasNoData || afQuadValue[iQuad] != fNoData)
+                        if (!bHasNoData || adfQuadValue[iQuad] != dfNoData)
                         {
-                            fNearestValue = afQuadValue[iQuad];
+                            dfNearestValue = adfQuadValue[iQuad];
                             dfNearestDist = adfQuadDist[iQuad];
                         }
                     }
@@ -877,10 +892,10 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
                     if (dfNearestDist <= dfMaxSearchDist)
                     {
                         pabyMask[iX] = 255;
-                        pafScanline[iX] = fNearestValue;
+                        padfScanline[iX] = dfNearestValue;
                     }
                     else
-                        pafScanline[iX] = fNoData;
+                        padfScanline[iX] = dfNoData;
                 }
             }
             else
@@ -893,11 +908,11 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
                     if (adfQuadDist[iQuad] <= dfMaxSearchDist)
                     {
                         bHasSrcValues = true;
-                        if (!bHasNoData || afQuadValue[iQuad] != fNoData)
+                        if (!bHasNoData || adfQuadValue[iQuad] != dfNoData)
                         {
                             const double dfWeight = 1.0 / adfQuadDist[iQuad];
                             dfWeightSum += dfWeight;
-                            dfValueSum += double(afQuadValue[iQuad]) * dfWeight;
+                            dfValueSum += adfQuadValue[iQuad] * dfWeight;
                         }
                     }
                 }
@@ -908,11 +923,10 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
                     if (dfWeightSum > 0.0)
                     {
                         pabyMask[iX] = 255;
-                        pafScanline[iX] =
-                            static_cast<float>(dfValueSum / dfWeightSum);
+                        padfScanline[iX] = dfValueSum / dfWeightSum;
                     }
                     else
-                        pafScanline[iX] = fNoData;
+                        padfScanline[iX] = dfNoData;
                 }
             }
         }
@@ -923,7 +937,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         /* --------------------------------------------------------------------
          */
         eErr = GDALRasterIO(hTargetBand, GF_Write, 0, iY, nXSize, 1,
-                            pafScanline, nXSize, 1, GDT_Float32, 0, 0);
+                            padfScanline, nXSize, 1, GDT_Float64, 0, 0);
 
         if (eErr != CE_None)
             break;
@@ -950,7 +964,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
         /*      Flip this/last buffers. */
         /* --------------------------------------------------------------------
          */
-        std::swap(pafThisValue, pafLastValue);
+        std::swap(padfThisValue, padfLastValue);
         std::swap(panThisY, panLastY);
 
         /* --------------------------------------------------------------------
@@ -1000,10 +1014,10 @@ end:
     CPLFree(panLastY);
     CPLFree(panThisY);
     CPLFree(panTopDownY);
-    CPLFree(pafLastValue);
-    CPLFree(pafThisValue);
-    CPLFree(pafTopDownValue);
-    CPLFree(pafScanline);
+    CPLFree(padfLastValue);
+    CPLFree(padfThisValue);
+    CPLFree(padfTopDownValue);
+    CPLFree(padfScanline);
     CPLFree(pabyMask);
     CPLFree(pabyFiltMask);
 
