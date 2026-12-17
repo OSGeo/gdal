@@ -4161,9 +4161,8 @@ void GTiffDataset::LookForProjectionFromGeoTIFF()
 
             // Some error messages might be duplicated in GTIFGetDefn()
             // and GTIFGetOGISDefnAsOSR(). Emit them just once.
-            if (oSetErrorMsg.find(oError.msg) == oSetErrorMsg.end())
+            if (oSetErrorMsg.insert(oError.msg).second)
             {
-                oSetErrorMsg.insert(oError.msg);
                 CPLError(oError.type == CE_Failure ? CE_Warning : oError.type,
                          oError.no, "%s", oError.msg.c_str());
             }

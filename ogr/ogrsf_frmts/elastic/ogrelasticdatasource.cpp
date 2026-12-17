@@ -199,9 +199,8 @@ void OGRElasticDataSource::FetchMapping(
                     {
                         CPLString osLayerName(pszIndexName + CPLString("_") +
                                               aosMappings[i]);
-                        if (oSetLayers.find(osLayerName) == oSetLayers.end())
+                        if (oSetLayers.insert(osLayerName).second)
                         {
-                            oSetLayers.insert(osLayerName);
                             OGRElasticLayer *poLayer = new OGRElasticLayer(
                                 osLayerName, pszIndexName, aosMappings[i], this,
                                 papszOpenOptions);

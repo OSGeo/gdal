@@ -172,10 +172,7 @@ void OGRDWGDataSource::ReadAttDefinitions()
                 {
                     const char *tagName = poAttributeDefinition->tag();
                     attName = new CPLString(tagName);
-                    if (attributeFields.count(*attName) == 0)
-                    {
-                        attributeFields.insert(*attName);
-                    }
+                    attributeFields.insert(*attName);
                 }
             }
         }

@@ -1310,9 +1310,8 @@ bool GMLReader::PrescanForSchema(bool bGetExtents, bool bOnlyDetectSRS)
     {
         GMLFeatureClass *poClass = poFeature->GetClass();
 
-        if (knownClasses.find(poClass) == knownClasses.end())
+        if (knownClasses.insert(poClass).second)
         {
-            knownClasses.insert(poClass);
             if (m_pszGlobalSRSName && GML_IsLegitSRSName(m_pszGlobalSRSName))
             {
                 poClass->SetSRSName(m_pszGlobalSRSName);

@@ -554,6 +554,10 @@ if grep "AssignmentAddressToInteger" ${LOG_FILE} ; then
     ret_code=1
 fi
 
+if grep "stlFindInsert" ${LOG_FILE} ; then
+    echo "stlFindInsert check failed"
+    ret_code=1
+fi
 
 # Check any remaining errors
 if grep "error," ${LOG_FILE} | grep -v "uninitvar" | \
