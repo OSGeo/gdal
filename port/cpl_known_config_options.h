@@ -749,6 +749,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "OGR_FORCE_ASCII", // from ogrgpxlayer.cpp, ogrlibkmlfield.cpp, ogrutils.cpp
    "OGR_GENSQL_STREAM_BASE_IMPL", // from ogr_gensql.cpp
    "OGR_GEOJSON_ARRAY_AS_STRING", // from ogrgeojsondatasource.cpp
+   "OGR_GEOJSON_CRS_URL_FETCH", // from ogrgeojsongeometry.cpp
    "OGR_GEOJSON_DATE_AS_STRING", // from ogrgeojsondatasource.cpp
    "OGR_GEOJSON_MAX_BYTES_FIRST_PASS", // from ogrgeojsondatasource.cpp, ogrgeojsonreader.cpp
    "OGR_GEOJSON_MAX_FEATURES_FIRST_PASS", // from ogrgeojsonreader.cpp

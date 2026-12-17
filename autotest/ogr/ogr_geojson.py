@@ -5911,3 +5911,33 @@ def test_ogr_geojson_export_to_json_geom_collection_with_curve():
             {"type": "Point", "coordinates": [0.0, 0.0]},
         ],
     }
+
+
+def test_ogr_geojson_crs_url_implicitly_disabled():
+
+    with gdaltest.error_raised(gdal.CE_Warning, match="disabled by default"):
+        ds = ogr.Open(
+            '{"type":"Point","coordinates":[1,2],"crs":{"type":"URL","properties":{"url":"https://spatialreference.org/ref/epsg/4258"}}}'
+        )
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"
+
+
+def test_ogr_geojson_crs_url_explicitly_disabled():
+
+    with gdaltest.config_option("OGR_GEOJSON_CRS_URL_FETCH", "NO"):
+        with gdaltest.error_raised(gdal.CE_Warning, match="explicitly disabled"):
+            ds = ogr.Open(
+                '{"type":"Point","coordinates":[1,2],"crs":{"type":"URL","properties":{"url":"https://spatialreference.org/ref/epsg/4258"}}}'
+            )
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_ogr_geojson_crs_url_explicitly_enabled():
+
+    with gdaltest.config_option("OGR_GEOJSON_CRS_URL_FETCH", "YES"):
+        ds = ogr.Open(
+            '{"type":"Point","coordinates":[1,2],"crs":{"type":"URL","properties":{"url":"https://spatialreference.org/ref/epsg/4258"}}}'
+        )
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4258"

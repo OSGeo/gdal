@@ -182,6 +182,13 @@ The following configuration options are available:
       size in MBytes of the maximum accepted single feature,
       or 0 to allow for a unlimited size (GDAL >= 3.5.2).
 
+-  .. config:: OGR_GEOJSON_CRS_URL_FETCH
+      :choices: YES, NO
+      :default: NO
+      :since: 3.14
+
+      Whether fetching of CRS defined by URL is allowed.
+
 Open options
 ------------
 

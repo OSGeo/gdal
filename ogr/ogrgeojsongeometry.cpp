@@ -1132,6 +1132,35 @@ OGRSpatialReference *OGRGeoJSONReadSpatialReference(json_object *poObj)
 
             const char *pszURL = json_object_get_string(poObjURL);
 
+            if (!cpl::starts_with(pszURL, "http://") &&
+                !cpl::starts_with(pszURL, "https://"))
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "Invalid URL: '%s'",
+                         pszURL);
+                return nullptr;
+            }
+
+            const char *pszURLFetchEnabled =
+                CPLGetConfigOption("OGR_GEOJSON_CRS_URL_FETCH", nullptr);
+            if (!pszURLFetchEnabled)
+            {
+                CPLError(CE_Warning, CPLE_AppDefined,
+                         "Fetching content of URL '%s' is disabled by default. "
+                         "Set the OGR_GEOJSON_CRS_URL_FETCH configuration "
+                         "option to YES to allow it",
+                         pszURL);
+                return nullptr;
+            }
+            else if (!CPLTestBool(pszURLFetchEnabled))
+            {
+                CPLError(CE_Warning, CPLE_AppDefined,
+                         "Fetching content of URL '%s' has been explicitly "
+                         "disabled with the OGR_GEOJSON_CRS_URL_FETCH=%s "
+                         "configuration option",
+                         pszURL, pszURLFetchEnabled);
+                return nullptr;
+            }
+
             poSRS = new OGRSpatialReference();
             poSRS->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
             if (OGRERR_NONE != poSRS->importFromUrl(pszURL))
