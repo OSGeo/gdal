@@ -497,3 +497,15 @@ def test_kmlsuperoverlay_8(tmp_path):
         )
     )
     assert set(os.listdir(str(tmp_path / "3/2"))) == set()
+
+
+###############################################################################
+# Test bugfix for https://github.com/OSGeo/gdal/issues/15764
+
+
+def test_kmlsuperoverlay_kml_level_zero():
+
+    with pytest.raises(
+        Exception, match="not recognized as being in a supported file format"
+    ):
+        gdal.Open("data/kml/kml-level-zero.kml", gdal.OF_RASTER)

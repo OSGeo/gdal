@@ -2322,7 +2322,8 @@ KmlSingleDocCollectTiles(CPLXMLNode *psNode,
             osURLBase = CPLGetPathSafe(pszHref);
         }
         if (sscanf(CPLGetFilename(pszHref), "kml_image_L%d_%d_%d.%3s", &level,
-                   &j, &i, szExt) == 4)
+                   &j, &i, szExt) == 4 &&
+            level > 0)
         {
             if (level > static_cast<int>(aosDescs.size()))
             {
