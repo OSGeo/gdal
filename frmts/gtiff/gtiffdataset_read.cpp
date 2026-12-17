@@ -4232,7 +4232,7 @@ GTiffDataset::GetSidecarFilenameWithReplacedExtension(const char *pszExt)
             CPLGetFilename(osSidecarFilenameLowerCaseExt.c_str()));
         if (iSibling >= 0)
         {
-            std::string osRet = m_osFilename.c_str();
+            std::string osRet = m_osFilename;
             osRet.resize(m_osFilename.size() -
                          strlen(CPLGetFilename(m_osFilename.c_str())));
             osRet += papszSiblingFiles[iSibling];

@@ -1743,7 +1743,7 @@ GDALDataset *TileDBRasterDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
                              attr_name.c_str());
 
                     GDALRasterBand *band =
-                        new TileDBRasterBand(poDS.get(), i, attr_name.c_str());
+                        new TileDBRasterBand(poDS.get(), i, attr_name);
 
                     poDS->SetBand(i, band);
                 }

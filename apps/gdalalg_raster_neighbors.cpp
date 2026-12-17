@@ -111,7 +111,7 @@ static bool CreateDerivedBandXML(VRTDataset *poVRTDS, GDALRasterBand *poSrcBand,
                         kernelDef.adfCoefficients);
     poSource->SetNormalized(method != "sum");
     if (method != "sum" && method != "mean")
-        poSource->SetFunction(method.c_str());
+        poSource->SetFunction(method);
 
     int bSrcHasNoData = false;
     const double dfNoDataValue = poSrcBand->GetNoDataValue(&bSrcHasNoData);

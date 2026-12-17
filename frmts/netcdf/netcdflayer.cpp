@@ -2326,7 +2326,7 @@ bool netCDFLayer::AddField(int nVarID)
     if (NCDFGetAttr(m_nLayerCDFId, nVarID, CF_LNG_NAME, osValue) == CE_None &&
         osValue != std::string("Field ") + szName)
     {
-        oFieldDefn.SetComment(osValue.c_str());
+        oFieldDefn.SetComment(osValue);
     }
 
     if (NCDFGetAttr(m_nLayerCDFId, nVarID, CF_STD_NAME, osValue) == CE_None &&

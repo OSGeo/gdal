@@ -1442,8 +1442,7 @@ bool VSIMultipartWriteHandle::DoSinglePartPUT()
                     oFileProp.bHasComputedFileSize = true;
                     oFileProp.ETag.assign(pzETag, pszEndOfETag - pzETag);
                     m_poFS->SetCachedFileProp(
-                        m_poFS->GetURLFromFilename(m_osFilename.c_str())
-                            .c_str(),
+                        m_poFS->GetURLFromFilename(m_osFilename).c_str(),
                         oFileProp);
                 }
             }
@@ -2951,7 +2950,7 @@ int IVSIS3LikeFSHandler::Rmdir(const char *pszDirname)
     int ret = DeleteObject(osDirname.c_str());
     if (ret == 0)
     {
-        InvalidateDirContent(osDirnameWithoutEndSlash.c_str());
+        InvalidateDirContent(osDirnameWithoutEndSlash);
     }
     return ret;
 }

@@ -2372,7 +2372,7 @@ void OGRMongoDBv3Dataset::CreateLayers(mongocxx::database &db)
         if (osCollection != "_ogr_metadata")
         {
             m_apoLayers.emplace_back(
-                new OGRMongoDBv3Layer(this, dbName.c_str(), osCollection));
+                new OGRMongoDBv3Layer(this, dbName, osCollection));
         }
     }
 }

@@ -559,6 +559,11 @@ if grep "stlFindInsert" ${LOG_FILE} ; then
     ret_code=1
 fi
 
+if grep "stlcstrParam" ${LOG_FILE} ; then
+    echo "stlcstrParam check failed"
+    ret_code=1
+fi
+
 # Check any remaining errors
 if grep "error," ${LOG_FILE} | grep -v "uninitvar" | \
     grep -v "memleak," | grep -v "memleakOnRealloc" | \

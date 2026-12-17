@@ -480,11 +480,10 @@ OGRErr OGRAmigoCloudTableLayer::ICreateFeature(OGRFeature *poFeature)
             if (eType == OFTString || eType == OFTDateTime ||
                 eType == OFTDate || eType == OFTTime)
             {
-                record << "\"" << OGRAMIGOCLOUDJsonEncode(value.c_str())
-                       << "\"";
+                record << "\"" << OGRAMIGOCLOUDJsonEncode(value) << "\"";
             }
             else
-                record << OGRAMIGOCLOUDJsonEncode(value.c_str());
+                record << OGRAMIGOCLOUDJsonEncode(value);
         }
         else
             record << "null";

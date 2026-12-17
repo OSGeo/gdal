@@ -803,12 +803,12 @@ int VSIAzureFSHandler::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
             pStatBuf->st_mode = S_IFDIR;
 
             FileProp cachedFileProp;
-            GetCachedFileProp(GetURLFromFilename(osFilename.c_str()).c_str(),
+            GetCachedFileProp(GetURLFromFilename(osFilename).c_str(),
                               cachedFileProp);
             cachedFileProp.eExists = EXIST_YES;
             cachedFileProp.bIsDirectory = true;
             cachedFileProp.bHasComputedFileSize = true;
-            SetCachedFileProp(GetURLFromFilename(osFilename.c_str()).c_str(),
+            SetCachedFileProp(GetURLFromFilename(osFilename).c_str(),
                               cachedFileProp);
         }
         CSLDestroy(papszRet);
@@ -1448,8 +1448,8 @@ void VSIAzureFSHandler::InvalidateRecursive(const std::string &osDirnameIn)
     std::string osDirname(osDirnameIn);
     while (osDirname.size() > GetFSPrefix().size())
     {
-        InvalidateDirContent(osDirname.c_str());
-        InvalidateCachedData(GetURLFromFilename(osDirname.c_str()).c_str());
+        InvalidateDirContent(osDirname);
+        InvalidateCachedData(GetURLFromFilename(osDirname).c_str());
         osDirname = CPLGetDirnameSafe(osDirname.c_str());
     }
 }
@@ -1726,9 +1726,8 @@ int VSIAzureFSHandler::MkdirInternal(const char *pszDirname, long /* nMode */,
         return CreateContainer(osDirnameWithoutEndSlash);
     }
 
-    InvalidateCachedData(GetURLFromFilename(osDirname.c_str()).c_str());
-    InvalidateCachedData(
-        GetURLFromFilename(osDirnameWithoutEndSlash.c_str()).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirname).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirnameWithoutEndSlash).c_str());
     InvalidateDirContent(CPLGetDirnameSafe(osDirnameWithoutEndSlash.c_str()));
 
     VSILFILE *fp = VSIFOpenL((osDirname + GDAL_MARKER_FOR_DIR).c_str(), "wb");
@@ -1824,7 +1823,7 @@ int VSIAzureFSHandler::CreateContainer(const std::string &osDirname)
         else
         {
             InvalidateCachedData(poS3HandleHelper->GetURLNoKVP().c_str());
-            InvalidateDirContent(GetFSPrefix().c_str());
+            InvalidateDirContent(GetFSPrefix());
         }
 
         curl_easy_cleanup(hCurlHandle);
@@ -1887,9 +1886,8 @@ int VSIAzureFSHandler::Rmdir(const char *pszDirname)
         return DeleteContainer(osDirnameWithoutEndSlash);
     }
 
-    InvalidateCachedData(GetURLFromFilename(osDirname.c_str()).c_str());
-    InvalidateCachedData(
-        GetURLFromFilename(osDirnameWithoutEndSlash.c_str()).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirname).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirnameWithoutEndSlash).c_str());
     InvalidateRecursive(CPLGetDirnameSafe(osDirnameWithoutEndSlash.c_str()));
     if (osDirnameWithoutEndSlash.find('/', GetFSPrefix().size()) ==
         std::string::npos)
@@ -1984,7 +1982,7 @@ int VSIAzureFSHandler::DeleteContainer(const std::string &osDirname)
         else
         {
             InvalidateCachedData(poS3HandleHelper->GetURLNoKVP().c_str());
-            InvalidateDirContent(GetFSPrefix().c_str());
+            InvalidateDirContent(GetFSPrefix());
         }
 
         curl_easy_cleanup(hCurlHandle);

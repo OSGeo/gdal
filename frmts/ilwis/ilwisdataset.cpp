@@ -425,7 +425,7 @@ static std::string GDALType2ILWIS(GDALDataType type)
 static CPLErr GetStoreType(const std::string &pszFileName,
                            ilwisStoreType &stStoreType)
 {
-    std::string st = ReadElement("MapStore", "Type", pszFileName.c_str());
+    std::string st = ReadElement("MapStore", "Type", pszFileName);
 
     if (cpl::equals_ci(st, "byte"))
     {
@@ -980,7 +980,7 @@ GDALDataset *ILWISDataset::Create(const char *pszFilename, int nXSize,
 
         ODFFile.SetKeyValue("BaseMap", "Domain", sDomain);
         std::string osDataName = osDataBaseName + ".mp#";
-        ODFFile.SetKeyValue("MapStore", "Data", osDataName.c_str());
+        ODFFile.SetKeyValue("MapStore", "Data", osDataName);
         ODFFile.SetKeyValue("MapStore", "Structure", "Line");
         // sStoreType is used by ILWISRasterBand constructor to determine
         // eDataType
@@ -1408,8 +1408,7 @@ void ILWISRasterBand::ILWISOpen(const std::string &pszFileName)
 // Unfortunately with side-effect (changes members psInfo and eDataType)
 void ILWISRasterBand::ReadValueDomainProperties(const std::string &pszFileName)
 {
-    std::string rangeString =
-        ReadElement("BaseMap", "Range", pszFileName.c_str());
+    std::string rangeString = ReadElement("BaseMap", "Range", pszFileName);
     psInfo.vr = ValueRange(rangeString);
     double rStep = psInfo.vr.get_rStep();
     if (rStep != 0)
@@ -1479,8 +1478,7 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
     // may not be installed, and even if it is, we don't know where (thus it is
     // useless to attempt to read a system-domain-file).
 
-    const std::string domName =
-        ReadElement("BaseMap", "Domain", pszFileName.c_str());
+    const std::string domName = ReadElement("BaseMap", "Domain", pszFileName);
     std::string osBaseName = CPLGetBasenameSafe(domName.c_str());
     const std::string osPath = CPLGetPathSafe(pszFileName.c_str());
 
@@ -1526,8 +1524,7 @@ CPLErr ILWISRasterBand::GetILWISInfo(const std::string &pszFileName)
         // decide the GDAL type.
         const std::string osDomainFileName =
             CPLFormFilenameSafe(osPath.c_str(), osBaseName.c_str(), "dom");
-        std::string domType =
-            ReadElement("Domain", "Type", osDomainFileName.c_str());
+        std::string domType = ReadElement("Domain", "Type", osDomainFileName);
         if (cpl::equals_ci(domType,
                            "domainvalue"))  // is it a self-created domain of
                                             // type=DomainValue?

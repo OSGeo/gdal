@@ -516,7 +516,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                                 "relative_paths_relative_to_this_file", true))
                         {
                             SetReferencePathForRelativePaths(
-                                CPLGetPathSafe(m_pipeline.c_str()).c_str());
+                                CPLGetPathSafe(m_pipeline.c_str()));
                         }
 
                         runExistingPipeline = true;

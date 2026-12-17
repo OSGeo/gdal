@@ -6146,7 +6146,7 @@ char **VSICurlFilesystemHandlerBase::ReadDirInternal(const char *pszDirname,
     // If we know the file exists and is not a directory,
     // then don't try to list its content.
     FileProp cachedFileProp;
-    if (GetCachedFileProp(GetURLFromFilename(osDirname.c_str()).c_str(),
+    if (GetCachedFileProp(GetURLFromFilename(osDirname).c_str(),
                           cachedFileProp) &&
         cachedFileProp.eExists == EXIST_YES && !cachedFileProp.bIsDirectory)
     {

@@ -464,7 +464,7 @@ void netCDFDataset::ProcessSentinel3_SRAL_MWR()
         name += '_';
         name += szDimName;
         std::shared_ptr<OGRLayer> poLayer(
-            new Sentinel3_SRAL_MWR_Layer(name.c_str(), cdfid, dimIds[i]));
+            new Sentinel3_SRAL_MWR_Layer(name, cdfid, dimIds[i]));
         auto poGeomField = poLayer->GetLayerDefn()->GetGeomFieldDefn(0);
         if (poGeomField)
             poGeomField->SetSpatialRef(poSRS);

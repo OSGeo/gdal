@@ -102,7 +102,8 @@ MAIN_START(argc, argv)
                     if (strcmp(line.c_str(), "--config\n") == 0 &&
                         fgets(line.data(), LINE_SIZE, stdin))
                     {
-                        std::string osLine(line.c_str());
+                        const size_t nLen = strlen(line.c_str());
+                        std::string osLine(line.substr(0, nLen));
                         if (!osLine.empty() && osLine.back() == '\n')
                         {
                             osLine.pop_back();
