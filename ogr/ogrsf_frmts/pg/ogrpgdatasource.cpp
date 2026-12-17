@@ -3512,7 +3512,7 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
         std::vector<OGRCodedValue> asValues;
         asValues.reserve(PQntuples(hResult));
         bool error = false;
-        const OGRFieldType nFieldType = OFTString;
+        const OGRFieldType eFieldType = OFTString;
         const OGRFieldSubType eSubType = OFSTNone;
 
         for (int i = 0; i < PQntuples(hResult); ++i)
@@ -3520,11 +3520,6 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
             const char *pszEnumLabel = PQgetvalue(hResult, i, 1);
             if (pszEnumLabel)
             {
-                if (pszEnumLabel == nullptr)
-                {
-                    error = true;
-                    break;
-                }
                 OGRCodedValue oValue;
                 oValue.pszCode = VSI_STRDUP_VERBOSE(std::to_string(i).c_str());
                 oValue.pszValue = VSI_STRDUP_VERBOSE(pszEnumLabel);
@@ -3546,7 +3541,7 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
         if (!error)
         {
             poDomain = std::make_unique<OGRCodedFieldDomain>(
-                name.c_str(), "", static_cast<OGRFieldType>(nFieldType),
+                name.c_str(), "", eFieldType,
                 eSubType, std::move(asValues));
             OGRPGClearResult(hResult);
             m_oMapFieldDomains[name] = std::move(poDomain);
@@ -3577,12 +3572,7 @@ bool OGRPGDataSource::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
         case OFDT_CODED:
         {
             const OGRCodedFieldDomain *codedDomain =
-                dynamic_cast<const OGRCodedFieldDomain *>(domain.get());
-            if (codedDomain == nullptr)
-            {
-                failureReason = "Failed to cast to OGRCodedFieldDomain";
-                return false;
-            }
+                cpl::down_cast<const OGRCodedFieldDomain *>(domain.get());
 
             SoftStartTransaction();
             std::string sql = "CREATE TYPE " +
