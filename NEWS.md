@@ -1,4 +1,4 @@
-# GDAL/OGR 3.14.0 "******* code name TBD ******" Release
+# GDAL/OGR 3.14.0 "Frombork" Release
 
 **FIXME**: up to 888ce3782e7b7e005a82e81f0456786e7b7e6e3e
 
