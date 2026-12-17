@@ -837,3 +837,128 @@ def test_ogr_esrijson_objectid_64bit():
     f = lyr.GetNextFeature()
     assert f.GetFID() == 2147483648
     assert f["OBJECTID"] == 2147483648
+
+
+###############################################################################
+# Test reading a top-level "layers" array: one OGR layer per object element
+
+
+def test_ogr_esrijson_read_layers_array():
+
+    data = """
+        {
+        "layers" : [
+            {
+            "id" : 7,
+            "objectIdFieldName" : "objectid",
+            "geometryType" : "esriGeometryPoint",
+            "spatialReference" : { "wkid" : 4326 },
+            "fields" : [
+                { "name" : "objectid", "type" : "esriFieldTypeOID" },
+                { "name" : "label", "type" : "esriFieldTypeString" }
+            ],
+            "features" : [
+                { "geometry" : { "x" : 2, "y" : 49 },
+                  "attributes" : { "objectid" : 10, "label" : "a" } },
+                { "geometry" : { "x" : 3, "y" : 50 },
+                  "attributes" : { "objectid" : 11, "label" : "b" } }
+            ]
+            },
+            "not an object",
+            {
+            "id" : 5,
+            "geometryType" : "esriGeometryPolyline",
+            "spatialReference" : { "wkid" : 3857 },
+            "fieldAliases" : { "code" : "Code" },
+            "features" : [
+                { "geometry" : { "paths" : [ [ [0, 0], [1, 1] ] ] },
+                  "attributes" : { "code" : "X" } }
+            ]
+            },
+            {
+            "geometryType" : "esriGeometryPoint",
+            "fields" : [],
+            "features" : []
+            }
+        ]
+        }
+        """
+
+    ds = ogr.Open(data)
+    assert ds is not None
+    assert ds.GetDriver().GetName() == "ESRIJSON"
+    assert ds.GetLayerCount() == 3
+
+    # First layer: named after its (non-sequential) id, with its own fields
+    # and OID column
+    lyr = ds.GetLayer(0)
+    assert lyr.GetName() == "ESRIJSON_7"
+    assert lyr.GetGeomType() == ogr.wkbPoint
+    assert lyr.GetSpatialRef().GetAuthorityCode() == "4326"
+    assert lyr.GetFIDColumn() == "objectid"
+    lyr_defn = lyr.GetLayerDefn()
+    assert lyr_defn.GetFieldCount() == 2
+    assert lyr_defn.GetFieldIndex("code") < 0
+    assert lyr.GetFeatureCount() == 2
+    f = lyr.GetNextFeature()
+    assert f.GetFID() == 10
+    assert f["label"] == "a"
+    ogrtest.check_feature_geometry(f, "POINT (2 49)")
+
+    # Second layer (the non-object element at index 1 is skipped): its schema
+    # comes from its own "fieldAliases", not from the first layer or the root
+    # object.
+    lyr = ds.GetLayer(1)
+    assert lyr.GetName() == "ESRIJSON_5"
+    assert lyr.GetGeomType() == ogr.wkbLineString
+    assert lyr.GetSpatialRef().GetAuthorityCode() == "3857"
+    assert lyr.GetFIDColumn() == ""
+    lyr_defn = lyr.GetLayerDefn()
+    assert lyr_defn.GetFieldCount() == 1
+    assert lyr_defn.GetFieldIndex("objectid") < 0
+    assert lyr.GetFeatureCount() == 1
+    f = lyr.GetNextFeature()
+    assert f["code"] == "X"
+    ogrtest.check_feature_geometry(f, "LINESTRING (0 0,1 1)")
+
+    # Third layer has no id, so it is named after its index in the array
+    lyr = ds.GetLayer(2)
+    assert lyr.GetName() == "ESRIJSON_3"
+    assert lyr.GetFeatureCount() == 0
+
+
+###############################################################################
+# Test reading a real ArcGIS multi-layer query response from a file
+
+
+def test_ogr_esrijson_read_layers_array_file():
+
+    ds = ogr.Open("data/esrijson/multilayer.json")
+    assert ds is not None
+    assert ds.GetDriver().GetName() == "ESRIJSON"
+    assert ds.GetLayerCount() == 2
+
+    for idx, count in ((0, 2), (1, 1)):
+        lyr = ds.GetLayer(idx)
+        assert lyr.GetName() == f"multilayer_{idx}"
+        assert lyr.GetGeomType() == ogr.wkbPolygon
+        assert lyr.GetSpatialRef().GetAuthorityCode() == "4326"
+        assert lyr.GetFIDColumn() == "OBJECTID"
+        assert lyr.GetLayerDefn().GetFieldCount() == 4
+        assert lyr.GetFeatureCount() == count
+
+    lyr = ds.GetLayer(0)
+    fld_defn = lyr.GetLayerDefn().GetFieldDefn(
+        lyr.GetLayerDefn().GetFieldIndex("web_name")
+    )
+    assert fld_defn.GetAlternativeName() == "Web Name"
+    assert fld_defn.GetWidth() == 742
+    f = lyr.GetFeature(2)
+    assert f["hcap_input"] == 355
+    assert f["pop"] == 179157
+    ogrtest.check_feature_geometry(
+        f, "POLYGON ((-82 28,-82 28.5,-81.5 28.5,-81.5 28,-82 28))"
+    )
+
+    lyr = ds.GetLayer(1)
+    assert lyr.GetExtent() == (-80, -79.5, 27, 27.5)

@@ -270,12 +270,14 @@ class OGRESRIJSONReader
     //
     // Translation utilities.
     //
-    bool GenerateLayerDefn();
+    bool GenerateLayerDefn(json_object *poObj);
     bool ParseField(json_object *poObj);
     bool AddFeature(std::unique_ptr<OGRFeature> poFeature);
 
     OGRFeature *ReadFeature(json_object *poObj);
     OGRGeoJSONLayer *ReadFeatureCollection(json_object *poObj);
+    void ReadLayer(OGRGeoJSONDataSource *poDS, json_object *poObj,
+                   const char *pszName);
 };
 
 /************************************************************************/

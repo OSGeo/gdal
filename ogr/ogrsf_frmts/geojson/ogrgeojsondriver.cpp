@@ -549,7 +549,7 @@ GDALDataset *OGRGeoJSONDriverOpenInternal(GDALOpenInfo *poOpenInfo,
         poDS.reset();
     }
 
-    if (poDS != nullptr && poDS->HasOtherPages())
+    if (poDS != nullptr && poDS->GetLayerCount() == 1 && poDS->HasOtherPages())
     {
         const char *pszFilename = poOpenInfo->pszFilename;
         if (STARTS_WITH_CI(pszFilename, "ESRIJSON:"))

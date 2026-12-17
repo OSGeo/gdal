@@ -52,6 +52,15 @@ accepting it, or ``ESRIJSON`` as the only value of the ``papszAllowedDrivers`` o
 :cpp:func:`GDALOpenEx`, also forces the driver to recognize the passed
 URL/filename/text.
 
+.. versionadded:: 3.14
+
+If the JSON object has a top-level ``layers`` array, as in ArcGIS ``query``
+responses on a map or feature service, each object entry is read as a separate
+layer named ``<basename>_<id>``, where ``<id>`` is the entry's ``id`` member (or
+its array position when absent) and ``<basename>`` is the file name without
+extension, or ``ESRIJSON`` for URLs and inline text. Automatic paging does not
+apply to such responses.
+
 
 Open options
 ------------
