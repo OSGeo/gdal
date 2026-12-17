@@ -184,10 +184,6 @@ mv ${LOG_FILE}.tmp ${LOG_FILE}
 grep -v -e "duplInheritedMember" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
 
-# Ignore stlIfStrFind warning "Inefficient usage of string::find() in condition; string::starts_with() could be faster" (requires C++20)
-grep -v -e "stlIfStrFind" ${LOG_FILE} > ${LOG_FILE}.tmp
-mv ${LOG_FILE}.tmp ${LOG_FILE}
-
 # False positive in swq_parser.cpp
 grep -v -e "The expression '0 <= yystate' is always true" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
@@ -561,6 +557,11 @@ fi
 
 if grep "stlcstrParam" ${LOG_FILE} ; then
     echo "stlcstrParam check failed"
+    ret_code=1
+fi
+
+if grep "stlIfStrFind" ${LOG_FILE} ; then
+    echo "stlIfStrFind check failed"
     ret_code=1
 fi
 
