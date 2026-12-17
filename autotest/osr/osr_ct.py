@@ -695,6 +695,10 @@ def test_osr_ct_take_into_account_srs_coordinate_epoch():
     t_2030.SetFromUserInput("EPSG:9000")  # ITRF2014
     t_2030.SetCoordinateEpoch(2030)
 
+    # Causes native OGRProjCT object to be put in cache, and test
+    # that the cache key takes into account the epocg
+    del ct
+
     ct = osr.CoordinateTransformation(s, t_2030)
     x, y, _ = ct.TransformPoint(-30, 150, 0)
     assert x == pytest.approx(-29.9999950478, abs=1e-10)
