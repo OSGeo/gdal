@@ -142,6 +142,11 @@ class GDALVectorRenameLayerAlgorithmLayer final
         return m_poFeatureDefn.get();
     }
 
+    const char *GetFIDColumn() const override
+    {
+        return m_srcLayer.GetFIDColumn();
+    }
+
     GIntBig GetFeatureCount(int bForce) override
     {
         return m_srcLayer.GetFeatureCount(bForce);
@@ -151,6 +156,12 @@ class GDALVectorRenameLayerAlgorithmLayer final
                       bool bForce) override
     {
         return m_srcLayer.GetExtent(iGeomField, psExtent, bForce);
+    }
+
+    OGRErr IGetExtent3D(int iGeomField, OGREnvelope3D *psExtent,
+                        bool bForce) override
+    {
+        return m_srcLayer.GetExtent3D(iGeomField, psExtent, bForce);
     }
 
     OGRErr SetIgnoredFields(CSLConstList papszFields) override

@@ -170,6 +170,11 @@ class GDALVectorMakePointAlgorithmLayer final
         return m_defn.get();
     }
 
+    const char *GetFIDColumn() const override
+    {
+        return m_srcLayer.GetFIDColumn();
+    }
+
     bool TestCapability(const char *pszCap) const override
     {
         return m_srcLayer.TestCapability(pszCap);
@@ -247,8 +252,8 @@ bool GDALVectorMakePointAlgorithmLayer::TranslateFeature(
     }
 
     auto poDstFeature = std::make_unique<OGRFeature>(m_defn.get());
-    poDstFeature->SetFID(poSrcFeature->GetFID());
     poDstFeature->SetFrom(poSrcFeature.get());
+    poDstFeature->SetFID(poSrcFeature->GetFID());
     poDstFeature->SetGeometry(std::move(poGeom));
 
     if (PassesFilters(poDstFeature.get()))

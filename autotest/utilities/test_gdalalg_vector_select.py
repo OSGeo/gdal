@@ -58,6 +58,14 @@ def test_gdalalg_vector_select_fields(use_deprecated_fields):
     assert lyr.TestCapability(ogr.OLCRandomWrite) == 0
     assert lyr.GetExtent() == (478315.53125, 481645.3125, 4762880.5, 4765610.5)
     assert lyr.GetExtent(0) == (478315.53125, 481645.3125, 4762880.5, 4765610.5)
+    assert lyr.GetExtent3D() == (
+        478315.53125,
+        481645.3125,
+        4762880.5,
+        4765610.5,
+        float("inf"),
+        float("-inf"),
+    )
 
     # Test attribute select on result layer
     lyr.SetAttributeFilter("EAS_ID = 170")
@@ -101,9 +109,10 @@ def test_gdalalg_vector_select_named_geom():
     alg = get_select_alg()
 
     src_ds = gdal.GetDriverByName("MEM").CreateVector("")
-    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone, options=["FID=my_fid"])
     src_lyr.CreateGeomField(ogr.GeomFieldDefn("custom_geom", ogr.wkbLineString))
     f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetFID(100)
     f.SetGeometry(ogr.CreateGeometryFromWkt("LINESTRING (0 0, 1 1)"))
     src_lyr.CreateFeature(f)
 
@@ -115,8 +124,10 @@ def test_gdalalg_vector_select_named_geom():
 
     dst_ds = alg.Output()
     dst_lyr = dst_ds.GetLayer(0)
+    assert dst_lyr.GetFIDColumn() == "my_fid"
 
     f = dst_lyr.GetNextFeature()
+    assert f.GetFID() == 100
     assert f.GetGeometryRef() is not None
     assert dst_lyr.GetLayerDefn().GetGeomFieldDefn(0).GetName() == "custom_geom"
 
