@@ -51,6 +51,9 @@ OGRSQLiteFeatureDefn::~OGRSQLiteFeatureDefn() = default;
 
 IOGRSQLiteGetSpatialWhere::~IOGRSQLiteGetSpatialWhere() = default;
 
+static bool QuickCheckForSpatialiteGeometryValidity(const GByte *pabyData,
+                                                    int nBytes);
+
 /************************************************************************/
 /*                           OGRSQLiteLayer()                           */
 /************************************************************************/
@@ -981,9 +984,9 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
         if (poFieldDefn->IsIgnored())
             continue;
 
-        int iRawField = m_panFieldOrdinals[iField];
+        const int iRawField = m_panFieldOrdinals[iField];
 
-        int nSQLite3Type = sqlite3_column_type(m_hStmt, iRawField);
+        const int nSQLite3Type = sqlite3_column_type(m_hStmt, iRawField);
         if (nSQLite3Type == SQLITE_NULL)
         {
             poFeature->SetFieldNull(iField);
@@ -1090,6 +1093,34 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                 }
                 else
                 {
+                    if (nSQLite3Type == SQLITE_BLOB)
+                    {
+                        const int nBytes =
+                            sqlite3_column_bytes(m_hStmt, iRawField);
+                        // coverity[tainted_data_return]
+                        const GByte *pabyBlob = reinterpret_cast<const GByte *>(
+                            sqlite3_column_blob(m_hStmt, iRawField));
+                        if (pabyBlob && QuickCheckForSpatialiteGeometryValidity(
+                                            pabyBlob, nBytes))
+                        {
+                            OGRGeometry *poGeometry = nullptr;
+                            CPL_IGNORE_RET_VAL(ImportSpatiaLiteGeometry(
+                                pabyBlob, nBytes, &poGeometry));
+                            if (poGeometry)
+                            {
+                                OGRWktOptions opts;
+                                opts.variant = wkbVariantIso;
+                                std::string osWKT =
+                                    poGeometry->exportToWkt(opts);
+                                delete poGeometry;
+                                if (!osWKT.empty())
+                                {
+                                    poFeature->SetField(iField, osWKT.c_str());
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     poFeature->SetField(
                         iField, reinterpret_cast<const char *>(
                                     sqlite3_column_text(m_hStmt, iRawField)));
@@ -1101,7 +1132,7 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
             case OFTTime:
             case OFTDateTime:
             {
-                if (sqlite3_column_type(m_hStmt, iRawField) == SQLITE_TEXT)
+                if (nSQLite3Type == SQLITE_TEXT)
                 {
                     const char *pszValue = reinterpret_cast<const char *>(
                         sqlite3_column_text(m_hStmt, iRawField));
@@ -1109,8 +1140,7 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                                       poFeature->GetRawFieldRef(iField), 0))
                         poFeature->UnsetField(iField);
                 }
-                else if (sqlite3_column_type(m_hStmt, iRawField) ==
-                         SQLITE_FLOAT)
+                else if (nSQLite3Type == SQLITE_FLOAT)
                 {
                     // Try converting from Julian day
                     char **papszResult = nullptr;
