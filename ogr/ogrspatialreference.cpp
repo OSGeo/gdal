@@ -4701,12 +4701,25 @@ OGRErr OGRSpatialReference::importFromURNPart(const char *pszAuthority,
 OGRErr OGRSpatialReference::importFromURN(const char *pszURN)
 
 {
-    constexpr const char *EPSG_URN_CRS_PREFIX = "urn:ogc:def:crs:EPSG::";
-    if (STARTS_WITH(pszURN, EPSG_URN_CRS_PREFIX) &&
-        CPLGetValueType(pszURN + strlen(EPSG_URN_CRS_PREFIX)) ==
+    if (!(STARTS_WITH_CI(pszURN, "urn:ogc:def:crs:") ||
+          STARTS_WITH_CI(pszURN, "urn:ogc:def:crs,crs:") ||
+          STARTS_WITH_CI(pszURN, "urn:x-ogc:def:crs:") ||
+          STARTS_WITH_CI(pszURN, "urn:opengis:crs:") ||
+          STARTS_WITH_CI(pszURN, "urn:opengis:def:crs:") ||
+          STARTS_WITH_CI(pszURN, "urn:ogc:def:coordinateMetadata:")) ||
+        // Workaround bug of PROJ < 9.10.0 that might attempt
+        // network access on "urn:ogc:def:crs:EPSG::4326 +proj=tinshift +file=http://127.0.0.1:8765/model.json"
+        strstr(pszURN, "http://") || strstr(pszURN, "https://"))
+    {
+        return OGRERR_CORRUPT_DATA;
+    }
+
+    constexpr const char *EPSG_URN_CRS_EPSG_PREFIX = "urn:ogc:def:crs:EPSG::";
+    if (STARTS_WITH(pszURN, EPSG_URN_CRS_EPSG_PREFIX) &&
+        CPLGetValueType(pszURN + strlen(EPSG_URN_CRS_EPSG_PREFIX)) ==
             CPL_VALUE_INTEGER)
     {
-        return importFromEPSG(atoi(pszURN + strlen(EPSG_URN_CRS_PREFIX)));
+        return importFromEPSG(atoi(pszURN + strlen(EPSG_URN_CRS_EPSG_PREFIX)));
     }
 
     TAKE_OPTIONAL_LOCK();
