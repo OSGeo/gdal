@@ -2937,8 +2937,9 @@ def test_vrt_read_complex_source_nodata_out_of_range(tmp_vsimem, data_type):
 ###############################################################################
 
 
-# TODO: add gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16 once fixed
-@pytest.mark.parametrize("data_type", [gdal.GDT_Int8])
+@pytest.mark.parametrize(
+    "data_type", [gdal.GDT_Int8, gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16]
+)
 def test_vrt_read_complex_source_nodata_non_integer(tmp_vsimem, data_type):
 
     if data_type == gdal.GDT_UInt8:

@@ -3512,7 +3512,7 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
         }
         else if (eSourceType == GDT_UInt8)
         {
-            if (!GDALIsValueInRange<GByte>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<GByte>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
@@ -3526,7 +3526,7 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
         }
         else if (eSourceType == GDT_Int16)
         {
-            if (!GDALIsValueInRange<int16_t>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<int16_t>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
@@ -3541,7 +3541,7 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
         }
         else if (eSourceType == GDT_UInt16)
         {
-            if (!GDALIsValueInRange<uint16_t>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<uint16_t>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
