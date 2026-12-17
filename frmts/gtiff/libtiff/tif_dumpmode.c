@@ -57,14 +57,19 @@ static int DumpFixupTags(TIFF *tif)
  * @ingroup libtiff_private_basic_codecs
  *
  * Requires positive usable raw capacity and coherent cursor/counts. Copies
- * input unless it already equals rawcp, advances cursors and flushes when
- * full. Flush can write/seek and diagnose; partial file/cache changes
- * survive failure. Nonidentical overlapping regions are not supported. No
- * input ownership transfer.
+ * input at the raw cursor unless it already equals rawcp, advances the
+ * cursor and flushes when the cursor reaches the end of the buffer.  The raw
+ * byte count is the extent of the data held, not the cursor offset:
+ * TIFFWriteScanline() can move the cursor back over rows already held to
+ * write them again, and the count then grows only by what is written past
+ * the old extent.  Flush can write/seek and diagnose; partial file/cache
+ * changes survive failure. Nonidentical overlapping regions are not
+ * supported. No input ownership transfer.
  *
- * @param[in,out] tif Non-NULL live handle with an allocated raw buffer; the
- * raw cursor and count advance and TIFFFlushData1() can be called; serialise
- * access.
+ * @param[in,out] tif Non-NULL live handle with an allocated raw buffer and
+ * the raw cursor within the data held or at its end; the raw cursor
+ * advances, the count can grow and TIFFFlushData1() can be called;
+ * serialise access.
  * @param[in] pp Borrowed readable input of cc bytes.
  * @param[in] cc Nonnegative number of input bytes to buffer.
  * @param[in] s Sample plane (ignored).
@@ -75,12 +80,13 @@ static int DumpModeEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
     (void)s;
     while (cc > 0)
     {
+        tmsize_t pos = tif->tif_rawcp - tif->tif_rawdata;
         tmsize_t n;
 
         n = cc;
-        if (tif->tif_rawcc + n > tif->tif_rawdatasize)
+        if (n > tif->tif_rawdatasize - pos)
         {
-            n = tif->tif_rawdatasize - tif->tif_rawcc;
+            n = tif->tif_rawdatasize - pos;
         }
 
         assert(n > 0);
@@ -94,10 +100,14 @@ static int DumpModeEncode(TIFF *tif, uint8_t *pp, tmsize_t cc, uint16_t s)
             _TIFFmemcpy(tif->tif_rawcp, pp, n);
         }
         tif->tif_rawcp += n;
-        tif->tif_rawcc += n;
+        pos += n;
+        if (pos > tif->tif_rawcc)
+        {
+            tif->tif_rawcc = pos;
+        }
         pp += n;
         cc -= n;
-        if (tif->tif_rawcc >= tif->tif_rawdatasize && !TIFFFlushData1(tif))
+        if (pos >= tif->tif_rawdatasize && !TIFFFlushData1(tif))
         {
             return (0);
         }

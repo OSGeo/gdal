@@ -957,6 +957,67 @@ extern "C"
     extern int _TIFFFillStriles(TIFF *tif);
 
     /**
+     * @brief Classify the outcome of a strile offset or byte-count lookup.
+     * @ingroup libtiff_private_strile_metadata
+     *
+     * Lets a caller that would otherwise remember a failure tell a client
+     * I/O failure, which a later lookup may get past, from an error in the
+     * file's own metadata, which every later lookup repeats.
+     */
+    typedef enum
+    {
+        /** @brief The value was found (it may still be zero). */
+        TIFF_STRILE_OK = 0,
+        /** @brief The metadata is invalid or out of range (including a lazy
+         * page known to extend past the end of the file, or starting beyond
+         * the seek range), an allocation failed, or the deferred arrays
+         * could not be loaded; a later lookup fails the same way. */
+        TIFF_STRILE_DATA_ERROR = 1,
+        /** @brief The seek or read of a lazy metadata page failed or was
+         * short, and the page is not known to lie outside the file (the
+         * file size may be unknown); the entry stays unloaded, so a later
+         * lookup reads it again. */
+        TIFF_STRILE_IO_ERROR = 2
+    } TIFFStrileStatus;
+
+    /**
+     * @brief Look up a strile offset, classifying any failure.
+     * @ingroup libtiff_private_strile_metadata
+     *
+     * As TIFFGetStrileOffsetWithErr(), which reports both kinds of failure
+     * alike, but tells a retryable I/O failure from a data error. May load
+     * deferred arrays or a lazy page, with the same allocation, I/O and
+     * diagnostic effects.
+     *
+     * @param[in,out] tif Non-NULL live handle with matching schema/state;
+     * serialise access externally.
+     * @param[in] strile Zero-based logical strile index.
+     * @param[out] status Non-NULL outcome of this lookup.
+     * @return The offset, or zero when unavailable.
+     */
+    extern uint64_t _TIFFGetStrileOffsetWithStatus(TIFF *tif, uint32_t strile,
+                                                   TIFFStrileStatus *status);
+
+    /**
+     * @brief Look up a strile byte count, classifying any failure.
+     * @ingroup libtiff_private_strile_metadata
+     *
+     * As TIFFGetStrileByteCountWithErr(), which reports both kinds of
+     * failure alike, but tells a retryable I/O failure from a data error.
+     * May load deferred arrays or a lazy page, with the same allocation, I/O
+     * and diagnostic effects.
+     *
+     * @param[in,out] tif Non-NULL live handle with matching schema/state;
+     * serialise access externally.
+     * @param[in] strile Zero-based logical strile index.
+     * @param[out] status Non-NULL outcome of this lookup.
+     * @return The byte count, or zero when unavailable.
+     */
+    extern uint64_t _TIFFGetStrileByteCountWithStatus(TIFF *tif,
+                                                      uint32_t strile,
+                                                      TIFFStrileStatus *status);
+
+    /**
      * @brief Identify the namespace described by a field array.
      * @ingroup libtiff_private_fields
      */
@@ -1076,10 +1137,19 @@ extern "C"
      *
      * Clears the lookup cache and grows/sorts the owned pointer table. Stores
      * descriptor pointers, not copies; names and records must remain live and
-     * stable while registered. Existing tag numbers win regardless of type.
+     * stable while registered. Existing tag numbers win regardless of type,
+     * and within @p info the first definition of a tag wins.
      * Allocation failure is diagnosed and leaves the existing table and
      * tif_nfields unchanged, so no fields are added. No directory values are
-     * created.
+     * created. A custom definition that would be installed is refused with
+     * an error, before anything is added, if its set/get type stores values
+     * of a different width from its field type (rationals may be stored as
+     * float or double, IFD offsets as 32 or 64 bits; UNDEFINED is stored at
+     * the field type's width), if its set/get type is OTHER, or if its set/get
+     * type is a numeric C0 array and it passes a count, has a write count
+     * below two, or has a read count different from its write count (#1157,
+     * #1158). Only custom (FIELD_CUSTOM) definitions are checked, and not
+     * those ignored as duplicates. TIFFMergeFieldInfo() uses the same merge.
      *
      * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
      * locking.
@@ -1087,9 +1157,27 @@ extern "C"
      * @param[in] n Positive descriptor count; allocation product and int result
      * must be representable.
      * @return Requested n cast to int on success, not the number actually
-     * added; zero on allocation failure (also the ambiguous zero-count result).
+     * added; zero on allocation failure or an inconsistent custom definition
+     * (also the ambiguous zero-count result).
      */
     extern int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n);
+    /**
+     * @brief Check the counts of a numeric array definition without a count.
+     * @ingroup libtiff_private_fields
+     *
+     * A value of a numeric C0 set/get type is passed without a count: the
+     * directory reader passes an array of exactly the read count, and
+     * TIFFSetField() copies the write count, or takes a single value for a
+     * write count of one. Such a definition needs the pass-count flag clear,
+     * a write count of at least two and an equal read count. The one rule
+     * for _TIFFMergeFields() (custom definitions) and the directory reader
+     * (all definitions; every built-in one meets it).
+     *
+     * @param[in] fip Definition to check.
+     * @return One if the definition is not a numeric C0 one or its counts are
+     * valid, zero otherwise.
+     */
+    extern int _TIFFFieldC0CountsAreValid(const TIFFField *fip);
 
     /**
      * @brief Allocate a counted anonymous field descriptor.

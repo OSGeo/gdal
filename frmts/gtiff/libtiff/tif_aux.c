@@ -476,8 +476,15 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
 {
     static const char module[] = "TIFFVGetFieldDefaulted";
     TIFFDirectory *td = &tif->tif_dir;
+    va_list ap_copy;
+    int status;
 
-    if (TIFFVGetField(tif, tag, ap))
+    /* A tag method may consume arguments before returning zero, so the
+     * defaults below must read from the caller's untouched list (#1161). */
+    va_copy(ap_copy, ap);
+    status = TIFFVGetField(tif, tag, ap_copy);
+    va_end(ap_copy);
+    if (status)
     {
         return (1);
     }
@@ -485,6 +492,9 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
     {
         case TIFFTAG_SUBFILETYPE:
             *va_arg(ap, uint32_t *) = td->td_subfiletype;
+            return (1);
+        case TIFFTAG_COMPRESSION:
+            *va_arg(ap, uint16_t *) = td->td_compression;
             return (1);
         case TIFFTAG_BITSPERSAMPLE:
             *va_arg(ap, uint16_t *) = td->td_bitspersample;
@@ -542,8 +552,10 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             return (1);
         case TIFFTAG_PREDICTOR:
         {
-            TIFFPredictorState *sp = (TIFFPredictorState *)tif->tif_data;
-            if (sp == NULL)
+            /* Only an active predictor codec's state is predictor state:
+             * with another codec, tif_data holds that codec's state (#1160). */
+            uint16_t predictor;
+            if (!_TIFFPredictorDefault(tif, &predictor))
             {
                 TIFFErrorExtR(tif, module,
                               "%s: Cannot get \"Predictor\" tag as plugin is "
@@ -552,7 +564,7 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
                 *va_arg(ap, uint16_t *) = 0;
                 return 0;
             }
-            *va_arg(ap, uint16_t *) = (uint16_t)sp->predictor;
+            *va_arg(ap, uint16_t *) = predictor;
             return 1;
         }
         case TIFFTAG_DOTRANGE:
@@ -586,8 +598,17 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             *va_arg(ap, uint32_t *) = td->td_tiledepth;
             return (1);
         case TIFFTAG_DATATYPE:
-            *va_arg(ap, uint16_t *) = (uint16_t)(td->td_sampleformat - 1);
+        {
+            /* As TIFFGetField(): the same mapping from SampleFormat, and no
+             * value for the complex formats (#1152). */
+            uint16_t datatype;
+            if (!_TIFFSampleFormatToDataType(td->td_sampleformat, &datatype))
+            {
+                return (0);
+            }
+            *va_arg(ap, uint16_t *) = datatype;
             return (1);
+        }
         case TIFFTAG_SAMPLEFORMAT:
             *va_arg(ap, uint16_t *) = td->td_sampleformat;
             return (1);
@@ -620,6 +641,27 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
             return 1;
         }
         case TIFFTAG_TRANSFERFUNCTION:
+        {
+            const int three = td->td_samplesperpixel - td->td_extrasamples > 1;
+            /* A default built earlier no longer fits when BitsPerSample or
+             * the number of colour samples changed since: discard it and
+             * build it again (#1156). Only a generated default: a curve the
+             * application set is kept, also when a tag method declined to
+             * return it. */
+            if (!TIFFFieldSet(tif, FIELD_TRANSFERFUNCTION) &&
+                td->td_transferfunction[0] &&
+                (td->td_bitspersample > 24 ||
+                 td->td_transferfunction_count != (uint32_t)1U
+                                                      << td->td_bitspersample ||
+                 (three && td->td_transferfunction[1] == NULL)))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    _TIFFfreeExt(tif, td->td_transferfunction[i]);
+                    td->td_transferfunction[i] = NULL;
+                }
+                td->td_transferfunction_count = 0;
+            }
             if (!td->td_transferfunction[0] &&
                 !TIFFDefaultTransferFunction(tif, td))
             {
@@ -628,13 +670,18 @@ int TIFFVGetFieldDefaulted(TIFF *tif, uint32_t tag, va_list ap)
                               tif->tif_name);
                 return (0);
             }
+            /* One output for one colour sample, three otherwise: unlike
+             * TIFFGetField(), the default does not touch the second and
+             * third outputs of a single curve, and callers may pass only one
+             * (see tag-arguments.md). */
             *va_arg(ap, const uint16_t **) = td->td_transferfunction[0];
-            if (td->td_samplesperpixel - td->td_extrasamples > 1)
+            if (three)
             {
                 *va_arg(ap, const uint16_t **) = td->td_transferfunction[1];
                 *va_arg(ap, const uint16_t **) = td->td_transferfunction[2];
             }
             return (1);
+        }
         case TIFFTAG_REFERENCEBLACKWHITE:
             if (!td->td_refblackwhite && !TIFFDefaultRefBlackWhite(tif, td))
             {

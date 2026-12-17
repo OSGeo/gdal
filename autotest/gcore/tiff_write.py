@@ -1121,10 +1121,11 @@ def test_tiff_write_25():
 
     src_ds = gdal.Open("data/cielab.tif")
     assert src_ds.RasterCount == 4
-    assert src_ds.GetRasterBand(1).Checksum() == 6
-    assert src_ds.GetRasterBand(2).Checksum() == 3
-    assert src_ds.GetRasterBand(3).Checksum() == 0
-    assert src_ds.GetRasterBand(4).Checksum() == 3
+    # [2, 3, 0, 3] is libtiff > 4.7.2
+    assert [src_ds.GetRasterBand(i + 1).Checksum() for i in range(4)] in [
+        [6, 3, 0, 3],
+        [2, 3, 0, 3],
+    ]
     assert src_ds.GetRasterBand(1).GetRasterColorInterpretation() == gdal.GCI_RedBand
     assert src_ds.GetRasterBand(2).GetRasterColorInterpretation() == gdal.GCI_GreenBand
     assert src_ds.GetRasterBand(3).GetRasterColorInterpretation() == gdal.GCI_BlueBand

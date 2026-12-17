@@ -169,6 +169,16 @@ int TIFFCIELabToRGBInit(TIFFCIELabToRGB *cielab, const TIFFDisplay *display,
     size_t i;
     double dfGamma;
 
+    if (!isfinite(refWhite[0]) || !isfinite(refWhite[1]) ||
+        !isfinite(refWhite[2]))
+    {
+        return -1;
+    }
+    if (refWhite[1] <= 0.0f)
+    {
+        return -1;
+    }
+
     cielab->range = CIELABTORGB_TABLE_RANGE;
 
     _TIFFmemcpy(&cielab->display, display, sizeof(TIFFDisplay));
@@ -359,6 +369,34 @@ int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma, float *refBlackWhite)
 {
     TIFFRGBValue *clamptab;
     int i;
+
+    if (!isfinite(luma[0]) || !isfinite(luma[1]) || !isfinite(luma[2]))
+    {
+        return -1;
+    }
+    if (luma[1] <= 0.0f)
+    {
+        return -1;
+    }
+    for (i = 0; i < 6; i++)
+    {
+        if (!isfinite(refBlackWhite[i]))
+        {
+            return -1;
+        }
+        /* Code2V() converts the black value of each pair, less 128 for Cb
+         * and Cr, to int32_t and subtracts it from a code value (-128 to 127
+         * for Cb and Cr, 0 to 255 for Y); the white value is used only in
+         * the floating-point denominator.  As floats these bounds are
+         * -2147483520 and 2^31, so the values accepted run from -2147483392
+         * to 2147483520, and both integer results fit.  The white values are
+         * held to the same range. */
+        if (!(refBlackWhite[i] > (float)(-0x7FFFFFFF + 128) &&
+              refBlackWhite[i] < (float)0x7FFFFFFF))
+        {
+            return -1;
+        }
+    }
 
 #define LumaRed luma[0]
 #define LumaGreen luma[1]

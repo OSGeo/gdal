@@ -514,10 +514,10 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      * that can optimize operations on data by using a particular
      * bit order.  By default the library returns data in MSB2LSB
      * bit order for compatibility with older versions of this
-     * library.  Returning data in the bit order of the native CPU
-     * makes the most sense but also requires applications to check
-     * the value of the FillOrder tag; something they probably do
-     * not do right now.
+     * library.  The order applies to the caller's image data only
+     * (with a compression codec, to samples packed more than one
+     * to the byte); the stored bytes follow the FillOrder tag
+     * (#1179).
      *
      * The 'M' and 'm' flags are provided because some virtual memory
      * systems exhibit poor behavior when large images are mapped.
@@ -830,15 +830,28 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                 /* Map through a void * rather than casting &tif_base, which
                  * is a uint8_t *, to void **. */
                 void *base = tif->tif_base;
-                const int mapped = TIFFMapFileContents(tif, &base, &n);
+                int mapped = TIFFMapFileContents(tif, &base, &n);
                 tif->tif_base = (uint8_t *)base;
+                if (mapped && (base == NULL || n > (toff_t)TIFF_TMSIZE_T_MAX))
+                {
+                    /* A mapping with no address, or too large to index
+                     * with tmsize_t, cannot be used: release it and read
+                     * through the I/O procedures instead. */
+                    if (base != NULL)
+                    {
+                        TIFFUnmapFileContents(tif, base, n);
+                    }
+                    tif->tif_base = NULL;
+                    mapped = 0;
+                }
                 if (mapped)
                 {
                     tif->tif_size = (tmsize_t)n;
-                    assert((toff_t)tif->tif_size == n);
                 }
                 else
                 {
+                    /* tif_base is non-NULL only while a mapping is held. */
+                    tif->tif_base = NULL;
                     tif->tif_flags &= ~TIFF_MAPPED;
                 }
             }

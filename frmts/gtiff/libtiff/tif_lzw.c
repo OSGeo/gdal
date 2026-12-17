@@ -595,7 +595,13 @@ static int LZWDecode(TIFF *tif, uint8_t *op0, tmsize_t occ0, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    assert(sp->dec_codetab != NULL);
+    if (sp->dec_codetab == NULL)
+    {
+        memset(op, 0, (size_t)occ);
+        TIFFErrorExtR(tif, module,
+                      "LZW codec state is not initialized for decoding");
+        return 0;
+    }
 
     if (sp->read_error)
     {
@@ -1471,7 +1477,12 @@ static int LZWEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         return (0);
     }
 
-    assert(sp->enc_hashtab != NULL);
+    if (sp->enc_hashtab == NULL)
+    {
+        TIFFErrorExtR(tif, "LZWEncode",
+                      "LZW codec state is not initialized for encoding");
+        return 0;
+    }
 
     /*
      * Load local state.
