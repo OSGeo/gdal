@@ -3355,6 +3355,38 @@ bool ends_with_ci(std::string_view str, std::string_view suffix)
                         suffix.end(), CaseInsensitiveCompare) != str.end());
 }
 
+/** Check whether a substring is found in a given string,
+ *  considering case.
+ *
+ * @param str string to be searched ("haystack")
+ * @param substr string to be searched for ("needle")
+ * @return true if the substring is found within the string
+ *
+ * @since GDAL 3.14
+ */
+bool contains(std::string_view str, std::string_view substr)
+{
+    return str.find(substr) != std::string_view::npos;
+}
+
+/** Check whether a substring is found in a given string,
+ *  not considering case.
+ *
+ * @param str string to be searched ("haystack")
+ * @param substr string to be searched for ("needle")
+ * @return true if the substring is found within the string
+ *
+ * @since GDAL 3.14
+ */
+bool contains_ci(std::string_view str, std::string_view substr)
+{
+    return substr.empty() ||
+           std::search(str.begin(), str.end(), substr.begin(), substr.end(),
+                       [](unsigned char a, unsigned char b)
+                       { return std::tolower(a) == std::tolower(b); }) !=
+               str.end();
+}
+
 /** Check whether two strings are equal, considering case.
  *
  * @param str1 first string to test
