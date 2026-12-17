@@ -1341,7 +1341,7 @@ CPLErr ECWDataset::SetMetadataItem(const char *pszName, const char *pszValue,
 {
     if (!bIsJPEG2000 && eAccess == GA_Update &&
         (pszDomain == nullptr || EQUAL(pszDomain, "") ||
-         (pszDomain != nullptr && EQUAL(pszDomain, "ECW"))) &&
+         EQUAL(pszDomain, "ECW")) &&
         pszName != nullptr &&
         (strcmp(pszName, "PROJ") == 0 || strcmp(pszName, "DATUM") == 0 ||
          strcmp(pszName, "UNITS") == 0))
