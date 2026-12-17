@@ -6579,3 +6579,33 @@ def test_ogr_pg_field_domains(pg_ds, default, expected_success):
             "3": "four",
             "4": "xxx",
         }
+
+
+###############################################################################
+# Test field domains when an enum exists but it's not used
+
+
+def test_ogr_pg_field_domain_unused_enum(pg_ds):
+    domain = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "one", "2": "two", 3: "three", 4: "xxx"},
+    )
+    assert domain
+    assert pg_ds.AddFieldDomain(domain)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {
+        "0": "one",
+        "1": "two",
+        "2": "three",
+        "3": "xxx",
+    }
+
+    domain_new = ogr.CreateCodedFieldDomain(
+        "enum_domain", "", ogr.OFTString, ogr.OFSTNone, {1: "one", "2": "two"}
+    )
+    assert pg_ds.UpdateFieldDomain(domain_new)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {"0": "one", "1": "two"}

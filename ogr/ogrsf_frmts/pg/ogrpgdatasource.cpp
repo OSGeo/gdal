@@ -3503,7 +3503,6 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
 
     if (!hResult || PQntuples(hResult) == 0)
     {
-        OGRPGClearResult(hResult);
         return nullptr;
     }
     else if (PQntuples(hResult) > 0)
@@ -3541,12 +3540,19 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
         if (!error)
         {
             poDomain = std::make_unique<OGRCodedFieldDomain>(
-                name.c_str(), "", eFieldType,
-                eSubType, std::move(asValues));
-            OGRPGClearResult(hResult);
+                name.c_str(), "", eFieldType, eSubType, std::move(asValues));
             m_oMapFieldDomains[name] = std::move(poDomain);
         }
+        else
+        {
+            for (auto &oValue : asValues)
+            {
+                CPLFree(oValue.pszCode);
+                CPLFree(oValue.pszValue);
+            }
+        }
     }
+    OGRPGClearResult(hResult);
 
     return GDALDataset::GetFieldDomain(name);
 }
