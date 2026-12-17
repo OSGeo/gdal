@@ -449,7 +449,7 @@ int VSIPluginFilesystemHandler::Unlink(const char *pszFilename)
 {
     if (m_cb->unlink == nullptr || !IsValidFilename(pszFilename))
         return -1;
-    return unlink(GetCallbackFilename(pszFilename));
+    return m_cb->unlink(m_cb->pUserData, GetCallbackFilename(pszFilename));
 }
 
 int VSIPluginFilesystemHandler::Rename(const char *oldpath, const char *newpath,

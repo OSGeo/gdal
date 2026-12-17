@@ -4492,6 +4492,25 @@ TEST_F(test_cpl, VSI_plugin_advise_read)
     VSIFCloseL(fp);
 }
 
+TEST_F(test_cpl, VSI_plugin_unlink)
+{
+    auto psCallbacks = VSIAllocFilesystemPluginCallbacksStruct();
+    std::string osUnlinked;
+    psCallbacks->pUserData = &osUnlinked;
+    psCallbacks->unlink = [](void *pUserData, const char *pszFilename)
+    {
+        *static_cast<std::string *>(pUserData) = pszFilename;
+        return 0;
+    };
+    EXPECT_EQ(VSIInstallPluginHandler("/VSI_plugin_unlink/", psCallbacks), 0);
+    VSIFreeFilesystemPluginCallbacksStruct(psCallbacks);
+
+    EXPECT_EQ(VSIUnlink("/VSI_plugin_unlink/VSI_plugin_unlink/test"), 0);
+    EXPECT_STREQ(osUnlinked.c_str(), "VSI_plugin_unlink/test");
+
+    VSIRemovePluginHandler("/VSI_plugin_unlink/");
+}
+
 // Test CPLIsASCII()
 TEST_F(test_cpl, CPLIsASCII)
 {
