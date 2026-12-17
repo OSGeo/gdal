@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<product xmlns="http://example.invalid/rs2">
+  <sourceAttributes><satellite>RADARSAT-2</satellite><sensor>SAR</sensor></sourceAttributes>
+  <imageGenerationParameters><generalProcessingInformation><productType>GRD</productType></generalProcessingInformation></imageGenerationParameters>
+  <imageAttributes>
+    <rasterAttributes><dataType>Mag</dataType><bitsPerSample>16</bitsPerSample><numberOfSamplesPerLine>8</numberOfSamplesPerLine><numberOfLines>2</numberOfLines></rasterAttributes>
+    <lookupTable incidenceAngleCorrection="Beta Nought">lut.xml</lookupTable>
+    <fullResolutionImageData pole="HH">image-hh.tif</fullResolutionImageData>
+  </imageAttributes>
+</product>

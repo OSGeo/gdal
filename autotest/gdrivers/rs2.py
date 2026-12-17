@@ -78,3 +78,11 @@ def test_rs2_open_real_dataset():
     ds = gdal.Open("/vsicurl/" + remote_file)
     assert ds.GetDriver().ShortName == "RS2"
     assert ds.GetRasterBand(1).DataType == gdal.GDT_CInt16
+
+
+def test_rs2_open_short_lut_repro_gh_15763():
+
+    with pytest.raises(
+        Exception, match="gains have only 1 values, whereas 8 are expected"
+    ):
+        gdal.Open("RADARSAT_2_CALIB:BETA0:data/rs2/short_lut_repro_gh_15763")

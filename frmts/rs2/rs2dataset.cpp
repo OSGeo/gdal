@@ -285,10 +285,10 @@ class RS2CalibRasterBand final : public GDALPamRasterBand
     // eCalibration m_eCalib;
     std::unique_ptr<GDALDataset> m_poBandDataset{};
     GDALDataType m_eType; /* data type of data being ingested */
-    float *m_nfTable;
-    int m_nTableSize;
+    std::vector<float> m_afLUT{};
     float m_nfOffset;
     char *m_pszLUTFile;
+    bool m_bValid = false;
 
     CPL_DISALLOW_COPY_ASSIGN(RS2CalibRasterBand)
 
@@ -302,12 +302,17 @@ class RS2CalibRasterBand final : public GDALPamRasterBand
     ~RS2CalibRasterBand() override;
 
     CPLErr IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage) override;
+
+    bool IsValid() const
+    {
+        return m_bValid;
+    }
 };
 
 /************************************************************************/
 /*                              ReadLUT()                               */
 /************************************************************************/
-/* Read the provided LUT in to m_ndTable                                */
+/* Read the provided LUT in to m_afLUT                                  */
 /************************************************************************/
 void RS2CalibRasterBand::ReadLUT()
 {
@@ -316,21 +321,25 @@ void RS2CalibRasterBand::ReadLUT()
     this->m_nfOffset = static_cast<float>(
         CPLAtof(CPLGetXMLValue(psLUT, "=lut.offset", "0.0")));
 
-    char **papszLUTList = CSLTokenizeString2(
-        CPLGetXMLValue(psLUT, "=lut.gains", ""), " ", CSLT_HONOURSTRINGS);
+    const CPLStringList aosLUTList(CSLTokenizeString2(
+        CPLGetXMLValue(psLUT, "=lut.gains", ""), " ", CSLT_HONOURSTRINGS));
 
-    m_nTableSize = CSLCount(papszLUTList);
+    m_afLUT.reserve(aosLUTList.size());
 
-    m_nfTable = static_cast<float *>(CPLMalloc(sizeof(float) * m_nTableSize));
-
-    for (int i = 0; i < m_nTableSize; i++)
+    for (const char *pszVal : cpl::Iterate(aosLUTList))
     {
-        m_nfTable[i] = static_cast<float>(CPLAtof(papszLUTList[i]));
+        m_afLUT.push_back(static_cast<float>(CPLAtof(pszVal)));
     }
 
     CPLDestroyXMLNode(psLUT);
 
-    CSLDestroy(papszLUTList);
+    m_bValid = aosLUTList.size() >= poDS->GetRasterXSize();
+    if (!m_bValid)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined,
+                 "lut.gains have only %d values, whereas %d are expected",
+                 aosLUTList.size(), poDS->GetRasterXSize());
+    }
 }
 
 /************************************************************************/
@@ -342,8 +351,7 @@ RS2CalibRasterBand::RS2CalibRasterBand(
     std::unique_ptr<GDALDataset> poBandDataset, eCalibration /* eCalib */,
     const char *pszLUT)
     :  // m_eCalib(eCalib),
-      m_poBandDataset(std::move(poBandDataset)), m_eType(eType),
-      m_nfTable(nullptr), m_nTableSize(0), m_nfOffset(0),
+      m_poBandDataset(std::move(poBandDataset)), m_eType(eType), m_nfOffset(0),
       m_pszLUTFile(VSIStrdup(pszLUT))
 {
     poDS = poDataset;
@@ -370,7 +378,6 @@ RS2CalibRasterBand::RS2CalibRasterBand(
 
 RS2CalibRasterBand::~RS2CalibRasterBand()
 {
-    CPLFree(m_nfTable);
     CPLFree(m_pszLUTFile);
 }
 
@@ -442,10 +449,10 @@ CPLErr RS2CalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
                 static_cast<float *>(pImage)[nPixOff] =
                     static_cast<float>(pnImageTmp[nPixOff]) /
-                    (m_nfTable[nBlockXOff + j]);
+                    (m_afLUT[nBlockXOff + j]);
                 static_cast<float *>(pImage)[nPixOff + 1] =
                     static_cast<float>(pnImageTmp[nPixOff + 1]) /
-                    (m_nfTable[nBlockXOff + j]);
+                    (m_afLUT[nBlockXOff + j]);
             }
         }
         CPLFree(pnImageTmp);
@@ -469,9 +476,9 @@ CPLErr RS2CalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 const int nPixOff = 2 * (i * nBlockXSize + j);
 
                 static_cast<float *>(pImage)[nPixOff] /=
-                    m_nfTable[nBlockXOff * nBlockXSize + j];
+                    m_afLUT[nBlockXOff * nBlockXSize + j];
                 static_cast<float *>(pImage)[nPixOff + 1] /=
-                    m_nfTable[nBlockXOff * nBlockXSize + j];
+                    m_afLUT[nBlockXOff * nBlockXSize + j];
             }
         }
     }
@@ -498,7 +505,7 @@ CPLErr RS2CalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                     ((static_cast<float>(pnImageTmp[nPixOff]) *
                       static_cast<float>(pnImageTmp[nPixOff])) +
                      m_nfOffset) /
-                    m_nfTable[nBlockXOff + j];
+                    m_afLUT[nBlockXOff + j];
             }
         }
         CPLFree(pnImageTmp);
@@ -523,7 +530,7 @@ CPLErr RS2CalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
                 static_cast<float *>(pImage)[nPixOff] =
                     ((pnImageTmp[nPixOff] * pnImageTmp[nPixOff]) + m_nfOffset) /
-                    m_nfTable[nBlockXOff + j];
+                    m_afLUT[nBlockXOff + j];
             }
         }
         CPLFree(pnImageTmp);
@@ -1019,6 +1026,11 @@ GDALDataset *RS2Dataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS.get(), CPLGetXMLValue(psNode, "pole", ""), eDataType,
                 std::move(poBandDS), eCalib,
                 CPLFormFilenameSafe(osPath.c_str(), pszLUT, nullptr).c_str());
+            if (!poBand->IsValid())
+            {
+                // error message already emitted.
+                return nullptr;
+            }
             poDS->SetBand(poDS->GetRasterCount() + 1, std::move(poBand));
         }
     }
