@@ -499,6 +499,9 @@ int TIFFInitPackBits(TIFF *tif, int scheme)
 #ifndef PACKBITS_READ_ONLY
     tif->tif_preencode = PackBitsPreEncode;
     tif->tif_postencode = PackBitsPostEncode;
+    /* The post-encode step only releases the strip size: rows can still
+     * be encoded after it. */
+    tif->tif_flags |= TIFF_RESUMABLEENCODE;
     tif->tif_encoderow = PackBitsEncode;
     tif->tif_encodestrip = PackBitsEncodeChunk;
     tif->tif_encodetile = PackBitsEncodeChunk;

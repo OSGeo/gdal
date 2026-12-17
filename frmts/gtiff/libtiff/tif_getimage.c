@@ -41,6 +41,33 @@ static int gtTileContig(TIFFRGBAImage *, uint32_t *, uint32_t, uint32_t);
 static int gtTileSeparate(TIFFRGBAImage *, uint32_t *, uint32_t, uint32_t);
 static int gtStripContig(TIFFRGBAImage *, uint32_t *, uint32_t, uint32_t);
 static int gtStripSeparate(TIFFRGBAImage *, uint32_t *, uint32_t, uint32_t);
+
+/**
+ * @brief Return strile bytes delivered in the open mode's bit order to the
+ * MSB-first order the RGBA converters consume.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * The strile readers deliver image data in the open mode's bit order:
+ * uncompressed data at any sample size, compressed data when packed more
+ * than one sample to the byte (#1179).  The converters consume MSB-first
+ * packed samples, so the built-in getters reverse their local copy back
+ * when the handle order is LSB-first.  Only this buffer is touched: the
+ * handle, and the strile cache a later read may reuse, keep the caller's
+ * order.
+ *
+ * @param[in] tif Non-NULL open TIFF handle with a current directory.
+ * @param[in,out] buf Non-NULL delivered strile bytes, converted in place.
+ * @param[in] size Non-negative byte count to convert.
+ */
+static void gtBitRev(TIFF *tif, unsigned char *buf, tmsize_t size)
+{
+    if (!isFillOrder(tif, FILLORDER_MSB2LSB) &&
+        (tif->tif_dir.td_compression == COMPRESSION_NONE ||
+         tif->tif_dir.td_bitspersample < 8))
+    {
+        TIFFReverseBits(buf, size);
+    }
+}
 static int PickContigCase(TIFFRGBAImage *);
 static int PickSeparateCase(TIFFRGBAImage *);
 
@@ -95,7 +122,10 @@ static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE]);
  * @brief Describe the fixed display transform used for Lab output.
  * @ingroup libtiff_private_rgba
  *
- * Immutable library-lifetime storage; no ownership transfer.
+ * The sRGB primaries and white point (D65), as an XYZ-to-RGB matrix, but
+ * with a pure 2.4 power curve and a residual black of 1 in 100 per channel,
+ * not the sRGB transfer function.  Immutable library-lifetime storage; no
+ * ownership transfer.
  */
 static const TIFFDisplay display_sRGB = {
     {/* XYZ -> luminance matrix */
@@ -168,6 +198,20 @@ int TIFFRGBAImageOK(TIFF *tif, char emsg[EMSG_BUF_SIZE])
     {
         snprintf(emsg, EMSG_BUF_SIZE,
                  "Sorry, requested compression method is not configured");
+        return 0;
+    }
+    /*
+     * A scheme with no codec in the library (or a codec that cannot decode
+     * tiles) has only the "not implemented" decoder.  Refuse it here, before
+     * a strip or tile buffer sized from the image geometry alone is
+     * allocated for a decode that cannot succeed (#1108, #954).
+     */
+    if (isTiled(tif) ? tif->tif_decodetile == _TIFFNoTileDecode
+                     : tif->tif_decodestrip == _TIFFNoStripDecode)
+    {
+        snprintf(emsg, EMSG_BUF_SIZE,
+                 "Sorry, requested compression method has no %s decoder",
+                 isTiled(tif) ? "tile" : "strip");
         return 0;
     }
     switch (td->td_bitspersample)
@@ -1077,6 +1121,22 @@ static int checkColOffsetByteAligned(TIFFRGBAImage *img, const char *module,
  * or
  *	SamplesPerPixel == 1
  */
+/* Documented in tiffiop.h. */
+int _TIFFAddRGBATileSkew(TIFF *tif, const char *module, const char *what,
+                         int32_t toskew, int32_t fromskew, int32_t *result)
+{
+    const int64_t skew = (int64_t)toskew + (int64_t)fromskew;
+
+    if (skew > INT32_MAX || skew < INT32_MIN)
+    {
+        TIFFErrorExtR(tif, module, "%s: %s %" PRId64, TIFFFileName(tif), what,
+                      skew);
+        return 0;
+    }
+    *result = (int32_t)skew;
+    return 1;
+}
+
 /**
  * @brief Read contiguous tiles into a clipped RGBA raster.
  * @ingroup libtiff_private_rgba
@@ -1163,14 +1223,11 @@ static int gtTileContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
      */
     leftmost_fromskew = (int32_t)((uint32_t)img->col_offset % tw);
     leftmost_tw = (uint32_t)((int32_t)tw - leftmost_fromskew);
-    int64_t skew_i64 = (int64_t)toskew + (int64_t)leftmost_fromskew;
-    if (skew_i64 > INT_MAX || skew_i64 < INT_MIN)
+    if (!_TIFFAddRGBATileSkew(tif, module, "Invalid skew", toskew,
+                              leftmost_fromskew, &leftmost_toskew))
     {
-        TIFFErrorExtR(tif, module, "%s: %s %" PRId64, TIFFFileName(tif),
-                      "Invalid skew", skew_i64);
         return 0;
     }
-    leftmost_toskew = (int32_t)skew_i64;
     if (!checkColOffsetByteAligned(img, "gtTileContig",
                                    (uint64_t)(uint32_t)leftmost_fromskew *
                                        img->samplesperpixel *
@@ -1234,6 +1291,7 @@ static int gtTileContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                 ret = 0;
                 break;
             }
+            gtBitRev(tif, buf, bufsize);
             /* Compute the tile-internal start offset in 64-bit so that it
              * cannot wrap on 32-bit builds, and reject a start offset that
              * lies outside the tile buffer. This only validates where the
@@ -1273,7 +1331,13 @@ static int gtTileContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                  */
                 fromskew = (int32_t)(tw - (wcpy - tocol));
                 this_tw = (uint32_t)((int32_t)tw - fromskew);
-                this_toskew = toskew + (int32_t)(uint32_t)fromskew;
+                if (!_TIFFAddRGBATileSkew(tif, module,
+                                          "Invalid right-edge skew", toskew,
+                                          fromskew, &this_toskew))
+                {
+                    ret = 0;
+                    break;
+                }
             }
             tmsize_t roffset = (tmsize_t)y * rwidth + tocol;
             (*put)(img, p_raster_start + roffset, tocol, y, this_tw, nrow,
@@ -1433,14 +1497,11 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
      */
     leftmost_fromskew = (int32_t)((uint32_t)img->col_offset % tw);
     leftmost_tw = (uint32_t)((int32_t)tw - leftmost_fromskew);
-    int64_t skew_i64 = (int64_t)toskew + (int64_t)leftmost_fromskew;
-    if (skew_i64 > INT_MAX || skew_i64 < INT_MIN)
+    if (!_TIFFAddRGBATileSkew(tif, module, "Invalid skew", toskew,
+                              leftmost_fromskew, &leftmost_toskew))
     {
-        TIFFErrorExtR(tif, module, "%s: %s %" PRId64, TIFFFileName(tif),
-                      "Invalid skew", skew_i64);
         return 0;
     }
-    leftmost_toskew = (int32_t)skew_i64;
     if (!checkColOffsetByteAligned(img, "gtTileSeparate",
                                    (uint64_t)(uint32_t)leftmost_fromskew *
                                        img->bitspersample))
@@ -1463,8 +1524,8 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
             {
                 void *vbuf = NULL;
                 const tmsize_t nread = _TIFFReadTileAndAllocBuffer(
-                    tif, &vbuf, bufsize, col,
-                    (uint32_t)((int32_t)row + img->row_offset), 0, 0);
+                    tif, &vbuf, bufsize, col, (row + (uint32_t)img->row_offset),
+                    0, 0);
                 buf = (unsigned char *)vbuf;
                 if (nread == (tmsize_t)(-1) && (buf == NULL || img->stoponerr))
                 {
@@ -1485,16 +1546,16 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                 }
             }
             else if (TIFFReadTile(tif, p0, col,
-                                  (uint32_t)((int32_t)row + img->row_offset), 0,
+                                  (row + (uint32_t)img->row_offset), 0,
                                   0) == (tmsize_t)(-1) &&
                      img->stoponerr)
             {
                 ret = 0;
                 break;
             }
+            gtBitRev(tif, p0, tilesize);
             if (colorchannels > 1 &&
-                TIFFReadTile(tif, p1, col,
-                             (uint32_t)((int32_t)row + img->row_offset), 0,
+                TIFFReadTile(tif, p1, col, (row + (uint32_t)img->row_offset), 0,
                              (uint16_t)1) == (tmsize_t)(-1) &&
                 img->stoponerr)
             {
@@ -1502,22 +1563,29 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                 break;
             }
             if (colorchannels > 1 &&
-                TIFFReadTile(tif, p2, col,
-                             (uint32_t)((int32_t)row + img->row_offset), 0,
+                TIFFReadTile(tif, p2, col, (row + (uint32_t)img->row_offset), 0,
                              (uint16_t)2) == (tmsize_t)(-1) &&
                 img->stoponerr)
             {
                 ret = 0;
                 break;
             }
+            if (colorchannels > 1)
+            {
+                gtBitRev(tif, p1, tilesize);
+                gtBitRev(tif, p2, tilesize);
+            }
             if (alpha &&
-                TIFFReadTile(tif, pa, col,
-                             (uint32_t)((int32_t)row + img->row_offset), 0,
+                TIFFReadTile(tif, pa, col, (row + (uint32_t)img->row_offset), 0,
                              colorchannels) == (tmsize_t)(-1) &&
                 img->stoponerr)
             {
                 ret = 0;
                 break;
+            }
+            if (alpha)
+            {
+                gtBitRev(tif, pa, tilesize);
             }
 
             /* For SEPARATE the pos-offset is per sample and should not be
@@ -1525,8 +1593,7 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
             /* Compute the tile-internal start offset in 64-bit as in
              * gtTileContig(). Each sample plane is tilesize bytes, so the
              * offset must lie within one plane. */
-            const uint32_t trow =
-                (uint32_t)((int32_t)row + img->row_offset) % th;
+            const uint32_t trow = (row + (uint32_t)img->row_offset) % th;
             const tmsize_t trowsize = TIFFTileRowSize(tif);
             if (trowsize <= 0)
             {
@@ -1551,7 +1618,13 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                  */
                 fromskew = (int32_t)(tw - (wcpy - tocol));
                 this_tw = (uint32_t)((int32_t)tw - fromskew);
-                this_toskew = toskew + (int32_t)(uint32_t)fromskew;
+                if (!_TIFFAddRGBATileSkew(tif, module,
+                                          "Invalid right-edge skew", toskew,
+                                          fromskew, &this_toskew))
+                {
+                    ret = 0;
+                    break;
+                }
             }
             tmsize_t roffset = (tmsize_t)y * rwidth + tocol;
             (*put)(img, p_raster_start + roffset, tocol, y, this_tw, nrow,
@@ -1738,8 +1811,8 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         /* rowstoread = number of rows within current strip from
          * current row till end of strip.
          * -> rowsFromRowToStripEnd */
-        rowstoread = rowsperstrip -
-                     (uint32_t)((int32_t)row + img->row_offset) % rowsperstrip;
+        rowstoread =
+            rowsperstrip - (row + (uint32_t)img->row_offset) % rowsperstrip;
         /* nrow, nrowsub = number of rows to read within current row-loop.
          * -> rowsToRead, rowsToReadSub */
         nrow = row + rowstoread > hcpy ? hcpy - row : rowstoread;
@@ -1751,8 +1824,7 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         /* temp = number of rows to read from beginning of current strip over
          * current row till last row to read within current strip.
          * -> rowsToReadFromStripStart */
-        temp =
-            (uint32_t)((int32_t)row + img->row_offset) % rowsperstrip + nrowsub;
+        temp = (row + (uint32_t)img->row_offset) % rowsperstrip + nrowsub;
         size_to_read = TIFFVStripSize(tif, temp);
         if (size_to_read <= 0)
         {
@@ -1762,9 +1834,7 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         }
         void *vbuf = buf;
         const tmsize_t nread = _TIFFReadEncodedStripAndAllocBuffer(
-            tif,
-            TIFFComputeStrip(tif, (uint32_t)((int32_t)row + img->row_offset),
-                             0),
+            tif, TIFFComputeStrip(tif, (row + (uint32_t)img->row_offset), 0),
             &vbuf, maxstripsize, size_to_read);
         buf = (unsigned char *)vbuf;
         if (nread == (tmsize_t)(-1) && (buf == NULL || img->stoponerr))
@@ -1772,12 +1842,13 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
             ret = 0;
             break;
         }
+        gtBitRev(tif, buf, size_to_read);
         /* pos = read offset into strip-buffer where to start reading.
          * Compute it in 64-bit so that it cannot wrap on 32-bit builds, and
          * reject a start offset that lies outside the strip buffer. This
          * only validates where the put routine starts reading. */
         const uint32_t row_in_strip =
-            (uint32_t)((int32_t)row + img->row_offset) % rowsperstrip;
+            (row + (uint32_t)img->row_offset) % rowsperstrip;
         uint64_t pos64;
         if (ycbcr_subsampled)
         {
@@ -1958,11 +2029,10 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
     {
         uint32_t temp;
         rowstoread =
-            rowsperstrip -
-            ((uint32_t)((int32_t)row + img->row_offset) % rowsperstrip);
+            rowsperstrip - ((row + (uint32_t)img->row_offset) % rowsperstrip);
         nrow = row + rowstoread > hcpy ? hcpy - row : rowstoread;
-        offset_row = (uint32_t)((int32_t)row + img->row_offset);
-        temp = (uint32_t)((int32_t)row + img->row_offset) % rowsperstrip + nrow;
+        offset_row = (row + (uint32_t)img->row_offset);
+        temp = (row + (uint32_t)img->row_offset) % rowsperstrip + nrow;
         if (scanline > 0 && temp > (size_t)(TIFF_TMSIZE_T_MAX / scanline))
         {
             TIFFErrorExtR(tif, module, "%s: Integer overflow",
@@ -2001,6 +2071,7 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
             ret = 0;
             break;
         }
+        gtBitRev(tif, p0, temp * scanline);
         if (colorchannels > 1 &&
             TIFFReadEncodedStrip(tif, TIFFComputeStrip(tif, offset_row, 1), p1,
                                  temp * scanline) == (tmsize_t)(-1) &&
@@ -2017,6 +2088,11 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
             ret = 0;
             break;
         }
+        if (colorchannels > 1)
+        {
+            gtBitRev(tif, p1, temp * scanline);
+            gtBitRev(tif, p2, temp * scanline);
+        }
         if (alpha &&
             TIFFReadEncodedStrip(
                 tif, TIFFComputeStrip(tif, offset_row, colorchannels), pa,
@@ -2026,14 +2102,17 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
             ret = 0;
             break;
         }
+        if (alpha)
+        {
+            gtBitRev(tif, pa, temp * scanline);
+        }
 
         /* For SEPARATE the pos-offset is per sample and should not be
          * multiplied by img->samplesperpixel. Compute it in 64-bit as in
          * gtStripContig(); each sample plane is stripsize bytes, so the
          * offset must lie within one plane. */
         const uint64_t pos64 =
-            (uint64_t)((uint32_t)((int32_t)row + img->row_offset) %
-                       rowsperstrip) *
+            (uint64_t)((row + (uint32_t)img->row_offset) % rowsperstrip) *
                 (uint64_t)scanline +
             ((uint64_t)(uint32_t)img->col_offset * img->bitspersample) / 8;
         if (pos64 >= (uint64_t)stripsize)
@@ -3735,6 +3814,58 @@ DECLARESepPutFunc(putRGBUAseparate16bittile)
  * 8-bit packed CIE L*a*b 1976 samples => RGB
  */
 /**
+ * @brief Convert 8-bit CIE L*a*b* pixels to RGBA words.
+ * @ingroup libtiff_private_rgba
+ *
+ * Shared by putcontig8bitCIELab8() and putcontig8bitCIELab8Neutral().  On
+ * the conversion adapted to the display white (cielabAdaptDisplay()), the
+ * three channels of a pixel with a* = b* = 0 are equal but for the rounding
+ * of the matrix, which can put them either side of a table step; with
+ * neutralEqual, all three take the green value.  No allocation, I/O,
+ * diagnostics or status result.
+ *
+ * @param[in] img Borrowed initialised conversion state with the Lab tables
+ * set up.
+ * @param[out] cp Borrowed writable output region covering w by h pixels and
+ * all signed row steps.
+ * @param[in] w Positive visible width.
+ * @param[in] h Positive visible row count.
+ * @param[in] fromskew Source row adjustment in pixels; scaled here by the
+ * three samples per pixel.
+ * @param[in] toskew Signed destination adjustment in uint32_t pixels after
+ * each visible row.
+ * @param[in] pp Borrowed contiguous decoded samples.
+ * @param[in] neutralEqual Nonzero to give pixels with a* = b* = 0 the green
+ * value in all three channels.
+ */
+static void putCIELab8(TIFFRGBAImage *img, uint32_t *cp, uint32_t w, uint32_t h,
+                       int32_t fromskew, int32_t toskew, unsigned char *pp,
+                       int neutralEqual)
+{
+    float X, Y, Z;
+    uint32_t r, g, b;
+    uint32_t x;
+    const tmsize_t fromskewLocal = (tmsize_t)fromskew * (tmsize_t)3;
+    for (; h > 0; --h)
+    {
+        for (x = w; x > 0; --x)
+        {
+            TIFFCIELabToXYZ(img->cielab, pp[0], (signed char)pp[1],
+                            (signed char)pp[2], &X, &Y, &Z);
+            TIFFXYZToRGB(img->cielab, X, Y, Z, &r, &g, &b);
+            if (neutralEqual && pp[1] == 0 && pp[2] == 0)
+            {
+                r = b = g;
+            }
+            *cp++ = PACK(r, g, b);
+            pp += 3;
+        }
+        cp += toskew;
+        pp += fromskewLocal;
+    }
+}
+
+/**
  * @brief Pack contig8bitCIELab8 samples into RGBA words.
  * @ingroup libtiff_private_rgba
  *
@@ -3764,28 +3895,94 @@ DECLARESepPutFunc(putRGBUAseparate16bittile)
  */
 DECLAREContigPutFunc(putcontig8bitCIELab8)
 {
-    float X, Y, Z;
-    uint32_t r, g, b;
+    (void)x;
     (void)y;
-    const tmsize_t fromskewLocal = (tmsize_t)fromskew * (tmsize_t)3;
-    for (; h > 0; --h)
-    {
-        for (x = w; x > 0; --x)
-        {
-            TIFFCIELabToXYZ(img->cielab, pp[0], (signed char)pp[1],
-                            (signed char)pp[2], &X, &Y, &Z);
-            TIFFXYZToRGB(img->cielab, X, Y, Z, &r, &g, &b);
-            *cp++ = PACK(r, g, b);
-            pp += 3;
-        }
-        cp += toskew;
-        pp += fromskewLocal;
-    }
+    putCIELab8(img, cp, w, h, fromskew, toskew, pp, 0);
+}
+
+/**
+ * @brief Pack 8-bit CIE L*a*b* samples converted with the adapted display.
+ * @ingroup libtiff_private_rgba
+ *
+ * As putcontig8bitCIELab8(), but pixels with a* = b* = 0 take the green
+ * value in all three channels (putCIELab8()).  Selected when the conversion
+ * is adapted to the display white.
+ *
+ * @param[in] img Borrowed initialised conversion state with the Lab tables
+ * set up.
+ * @param[out] cp Borrowed writable output region covering w by h pixels and
+ * all signed row steps.
+ * @param[in] x Unused.
+ * @param[in] y Unused.
+ * @param[in] w Positive visible width.
+ * @param[in] h Positive visible row count.
+ * @param[in] fromskew Source row adjustment in pixels.
+ * @param[in] toskew Signed destination adjustment in uint32_t pixels after
+ * each visible row.
+ * @param[in] pp Borrowed contiguous decoded samples.
+ */
+DECLAREContigPutFunc(putcontig8bitCIELab8Neutral)
+{
+    (void)x;
+    (void)y;
+    putCIELab8(img, cp, w, h, fromskew, toskew, pp, 1);
 }
 
 /*
  * 16-bit packed CIE L*a*b 1976 samples => RGB
  */
+/**
+ * @brief Convert 16-bit CIE L*a*b* pixels to RGBA words.
+ * @ingroup libtiff_private_rgba
+ *
+ * Shared by putcontig8bitCIELab16() and putcontig8bitCIELab16Neutral(), as
+ * putCIELab8() is by the 8-bit packers.  No allocation, I/O, diagnostics or
+ * status result.
+ *
+ * @param[in] img Borrowed initialised conversion state with the Lab tables
+ * set up.
+ * @param[out] cp Borrowed writable output region covering w by h pixels and
+ * all signed row steps.
+ * @param[in] w Positive visible width.
+ * @param[in] h Positive visible row count.
+ * @param[in] fromskew Source row adjustment in pixels; scaled here by the
+ * three samples per pixel.
+ * @param[in] toskew Signed destination adjustment in uint32_t pixels after
+ * each visible row.
+ * @param[in] pp Borrowed contiguous decoded samples, aligned for uint16_t.
+ * @param[in] neutralEqual Nonzero to give pixels with a* = b* = 0 the green
+ * value in all three channels.
+ */
+static void putCIELab16(TIFFRGBAImage *img, uint32_t *cp, uint32_t w,
+                        uint32_t h, int32_t fromskew, int32_t toskew,
+                        unsigned char *pp, int neutralEqual)
+{
+    float X, Y, Z;
+    uint32_t r, g, b;
+    uint32_t x;
+    /* The strip or tile buffer is allocated, and holds whole 16-bit
+     * samples, so the sample pointers are aligned. */
+    uint16_t *wp = TIFF_ALIGNED_CAST(uint16_t *, pp);
+    const tmsize_t fromskewLocal = (tmsize_t)fromskew * (tmsize_t)3;
+    for (; h > 0; --h)
+    {
+        for (x = w; x > 0; --x)
+        {
+            TIFFCIELab16ToXYZ(img->cielab, wp[0], (int16_t)wp[1],
+                              (int16_t)wp[2], &X, &Y, &Z);
+            TIFFXYZToRGB(img->cielab, X, Y, Z, &r, &g, &b);
+            if (neutralEqual && wp[1] == 0 && wp[2] == 0)
+            {
+                r = b = g;
+            }
+            *cp++ = PACK(r, g, b);
+            wp += 3;
+        }
+        cp += toskew;
+        wp += fromskewLocal;
+    }
+}
+
 /**
  * @brief Pack contig8bitCIELab16 samples into RGBA words.
  * @ingroup libtiff_private_rgba
@@ -3816,26 +4013,37 @@ DECLAREContigPutFunc(putcontig8bitCIELab8)
  */
 DECLAREContigPutFunc(putcontig8bitCIELab16)
 {
-    float X, Y, Z;
-    uint32_t r, g, b;
-    /* The strip or tile buffer is allocated, and holds whole 16-bit
-     * samples, so the sample pointers are aligned. */
-    uint16_t *wp = TIFF_ALIGNED_CAST(uint16_t *, pp);
+    (void)x;
     (void)y;
-    const tmsize_t fromskewLocal = (tmsize_t)fromskew * (tmsize_t)3;
-    for (; h > 0; --h)
-    {
-        for (x = w; x > 0; --x)
-        {
-            TIFFCIELab16ToXYZ(img->cielab, wp[0], (int16_t)wp[1],
-                              (int16_t)wp[2], &X, &Y, &Z);
-            TIFFXYZToRGB(img->cielab, X, Y, Z, &r, &g, &b);
-            *cp++ = PACK(r, g, b);
-            wp += 3;
-        }
-        cp += toskew;
-        wp += fromskewLocal;
-    }
+    putCIELab16(img, cp, w, h, fromskew, toskew, pp, 0);
+}
+
+/**
+ * @brief Pack 16-bit CIE L*a*b* samples converted with the adapted display.
+ * @ingroup libtiff_private_rgba
+ *
+ * As putcontig8bitCIELab16(), but pixels with a* = b* = 0 take the green
+ * value in all three channels (putCIELab16()).  Selected when the
+ * conversion is adapted to the display white.
+ *
+ * @param[in] img Borrowed initialised conversion state with the Lab tables
+ * set up.
+ * @param[out] cp Borrowed writable output region covering w by h pixels and
+ * all signed row steps.
+ * @param[in] x Unused.
+ * @param[in] y Unused.
+ * @param[in] w Positive visible width.
+ * @param[in] h Positive visible row count.
+ * @param[in] fromskew Source row adjustment in pixels.
+ * @param[in] toskew Signed destination adjustment in uint32_t pixels after
+ * each visible row.
+ * @param[in] pp Borrowed contiguous decoded samples, aligned for uint16_t.
+ */
+DECLAREContigPutFunc(putcontig8bitCIELab16Neutral)
+{
+    (void)x;
+    (void)y;
+    putCIELab16(img, cp, w, h, fromskew, toskew, pp, 1);
 }
 
 /*
@@ -4701,17 +4909,162 @@ static int initYCbCrConversion(TIFFRGBAImage *img)
 }
 
 /**
+ * @brief Invert a 3x3 matrix.
+ * @ingroup libtiff_private_rgba
+ *
+ * The matrices are nine-element arrays stored row by row, indexed
+ * [row * 3 + column].  Pure arithmetic; no allocation, I/O or diagnostics.
+ *
+ * @param[in] m Nine-element array holding the matrix to invert.
+ * @param[out] inv Nine-element array receiving the inverse when one is
+ * returned.
+ * @return One with inv set, zero if m is singular or not finite.
+ */
+static int invert3x3(const double *m, double *inv)
+{
+    const double c00 = m[4] * m[8] - m[5] * m[7];
+    const double c01 = m[5] * m[6] - m[3] * m[8];
+    const double c02 = m[3] * m[7] - m[4] * m[6];
+    const double det = m[0] * c00 + m[1] * c01 + m[2] * c02;
+
+    if (!isfinite(det) || !(fabs(det) > 1e-12))
+    {
+        return 0;
+    }
+    inv[0] = c00 / det;
+    inv[1] = (m[2] * m[7] - m[1] * m[8]) / det;
+    inv[2] = (m[1] * m[5] - m[2] * m[4]) / det;
+    inv[3] = c01 / det;
+    inv[4] = (m[0] * m[8] - m[2] * m[6]) / det;
+    inv[5] = (m[2] * m[3] - m[0] * m[5]) / det;
+    inv[6] = c02 / det;
+    inv[7] = (m[1] * m[6] - m[0] * m[7]) / det;
+    inv[8] = (m[0] * m[4] - m[1] * m[3]) / det;
+    return 1;
+}
+
+/**
+ * @brief Adapt a display description to a reference white (Bradford).
+ * @ingroup libtiff_private_rgba
+ *
+ * CIE L*a*b* values are relative to the reference white, but the display's
+ * XYZ-to-RGB matrix maps its own white, the XYZ that gives each channel its
+ * reference-white luminance (D65 for sRGB), to neutral.  Without
+ * adaptation, the reference white is shown as that colour on the display
+ * (#1031: a warm cast for the D50 default).  Copies display to adapted and
+ * replaces its matrix by the display matrix times the Bradford transform
+ * from refWhite to the display's white, so that the reference white, and
+ * every neutral L*a*b* value, comes out neutral: exactly but for the
+ * rounding of the matrix to float, which can put the three channels either
+ * side of a table step.  The neutral packers (putCIELab8()) take the green
+ * value for all three in that case.
+ *
+ * Pure arithmetic; no allocation, I/O or diagnostics.
+ *
+ * @param[in] display Display description to adapt.
+ * @param[in] refWhite Reference white XYZ.
+ * @param[out] adapted Receives the adapted copy of display when one is
+ * returned.
+ * @return One with adapted set, zero if the adaptation is not defined (a
+ * singular display matrix, or a reference white with a cone response that
+ * is not positive).
+ */
+static int cielabAdaptDisplay(const TIFFDisplay *display,
+                              const float refWhite[3], TIFFDisplay *adapted)
+{
+    /* Bradford cone response matrix.  All matrices here are stored row by
+     * row in nine-element arrays, indexed [row * 3 + column]. */
+    static const double bradford[9] = {0.8951, 0.2664, -0.1614, -0.7502, 1.7135,
+                                       0.0367, 0.0389, -0.0685, 1.0296};
+    double mat[9];
+    double matInv[9];
+    double bradfordInv[9];
+    double dstWhite[3];
+    double srcCone[3];
+    double dstCone[3];
+    double adapt[9];
+    int i;
+    int j;
+    int k;
+
+    for (i = 0; i < 3; i++)
+    {
+        for (j = 0; j < 3; j++)
+        {
+            mat[i * 3 + j] = (double)display->d_mat[i][j];
+        }
+    }
+    if (!invert3x3(mat, matInv) || !invert3x3(bradford, bradfordInv))
+    {
+        return 0;
+    }
+    /* The display's white: the XYZ giving each channel its reference-white
+     * luminance. */
+    for (i = 0; i < 3; i++)
+    {
+        dstWhite[i] = matInv[i * 3 + 0] * (double)display->d_YCR +
+                      matInv[i * 3 + 1] * (double)display->d_YCG +
+                      matInv[i * 3 + 2] * (double)display->d_YCB;
+    }
+    for (i = 0; i < 3; i++)
+    {
+        srcCone[i] = 0;
+        dstCone[i] = 0;
+        for (j = 0; j < 3; j++)
+        {
+            srcCone[i] += bradford[i * 3 + j] * (double)refWhite[j];
+            dstCone[i] += bradford[i * 3 + j] * dstWhite[j];
+        }
+        if (!(srcCone[i] > 0) || !(dstCone[i] > 0) || !isfinite(srcCone[i]))
+        {
+            return 0;
+        }
+    }
+    /* adapt = bradfordInv * diag(dstCone / srcCone) * bradford */
+    for (i = 0; i < 3; i++)
+    {
+        for (j = 0; j < 3; j++)
+        {
+            adapt[i * 3 + j] = 0;
+            for (k = 0; k < 3; k++)
+            {
+                adapt[i * 3 + j] += bradfordInv[i * 3 + k] *
+                                    (dstCone[k] / srcCone[k]) *
+                                    bradford[k * 3 + j];
+            }
+        }
+    }
+    *adapted = *display;
+    for (i = 0; i < 3; i++)
+    {
+        for (j = 0; j < 3; j++)
+        {
+            double v = 0;
+            for (k = 0; k < 3; k++)
+            {
+                v += mat[i * 3 + k] * adapt[k * 3 + j];
+            }
+            adapted->d_mat[i][j] = (float)v;
+        }
+    }
+    return 1;
+}
+
+/**
  * @brief Prepare Lab state and select an 8- or 16-bit packer.
  * @ingroup libtiff_private_rgba
  *
  * Fetches the white point and rejects it only when y compares exactly equal
  * to zero or is NaN (TIFF_FLOAT_EQ is an exact test; x is not checked).
  * Converts it to XYZ with Y=100, allocates/reuses reader-owned state and
- * initialises the sRGB display tables. Getters/diagnostics can invoke
- * callbacks; no pixel I/O. The current colour initialiser always returns
- * zero, so its negative-status cleanup branch is dormant; if reached, it
- * would free img->cielab without clearing it, and TIFFRGBAImageEnd() would
- * then free it again. State is otherwise released by End.
+ * initialises the sRGB display tables, with the display matrix adapted to
+ * the reference white (cielabAdaptDisplay()).  Selects the neutral packers,
+ * which make the channels of a* = b* = 0 pixels equal, for the adapted
+ * conversion, and the plain ones when the adaptation is not defined and
+ * the conversion is unadapted. Getters/diagnostics can invoke
+ * callbacks; no pixel I/O. If the colour initialiser refuses the reference
+ * white (not finite: a WhitePoint set on the handle with y near zero), frees
+ * and clears img->cielab. State is otherwise released by End.
  *
  * @param[in,out] img Non-NULL caller-owned RGBA state; its borrowed handle
  * must remain live.
@@ -4748,21 +5101,32 @@ static tileContigRoutine initCIELabConversion(TIFFRGBAImage *img)
     refWhite[0] = whitePoint[0] / whitePoint[1] * refWhite[1];
     refWhite[2] =
         (1.0f - whitePoint[0] - whitePoint[1]) / whitePoint[1] * refWhite[1];
-    if (TIFFCIELabToRGBInit(img->cielab, &display_sRGB, refWhite) < 0)
+    /* Convert for the sRGB display description, adapted to the reference
+     * white.  Without an adaptation (an implausible white point), convert
+     * unadapted, and do not make neutral pixels equal. */
+    TIFFDisplay display;
+    const int adapted = cielabAdaptDisplay(&display_sRGB, refWhite, &display);
+    if (!adapted)
+    {
+        display = display_sRGB;
+    }
+    if (TIFFCIELabToRGBInit(img->cielab, &display, refWhite) < 0)
     {
         TIFFErrorExtR(img->tif, module,
                       "Failed to initialize CIE L*a*b*->RGB conversion state.");
+        /* TIFFRGBAImageEnd() frees img->cielab too. */
         _TIFFfreeExt(img->tif, img->cielab);
+        img->cielab = NULL;
         return NULL;
     }
 
     if (img->bitspersample == 8)
     {
-        return putcontig8bitCIELab8;
+        return adapted ? putcontig8bitCIELab8Neutral : putcontig8bitCIELab8;
     }
     else if (img->bitspersample == 16)
     {
-        return putcontig8bitCIELab16;
+        return adapted ? putcontig8bitCIELab16Neutral : putcontig8bitCIELab16;
     }
     return NULL;
 }

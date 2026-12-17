@@ -622,6 +622,10 @@ typedef struct
     {
         /** @brief Nonzero when this scan snapshot is valid. */
         uint8_t log;
+        /** @brief Nonzero when the search for this scan failed; the
+         * search reads the same data each time, so it is not repeated.
+         * Not set when the search stopped on an I/O failure. */
+        uint8_t search_failed;
         /** @brief Current/snapshotted interchange or strile input source. */
         OJPEGStateInBufferSource in_buffer_source;
         /** @brief Next/snapshotted strile input index. */
@@ -701,6 +705,10 @@ typedef struct
     uint64_t in_buffer_file_pos;
     /** @brief Nonzero when client position matches refill offset. */
     uint8_t in_buffer_file_pos_log;
+    /** @brief Nonzero after a seek, client read or lazy strile metadata
+     * read failed while refilling the window: a failure a later attempt may
+     * get past. Cleared when a secondary scan search starts. */
+    uint8_t in_buffer_io_failed;
     /** @brief Current/snapshotted remaining bounded extent. */
     uint64_t in_buffer_file_togo;
     /** @brief Unread bytes in the embedded input window. */
@@ -1419,9 +1427,37 @@ static int OJPEGPreDecode(TIFF *tif, uint16_t s)
     {
         return (0);
     }
-    if (sp->sos_end[s].log == 0 && OJPEGReadSecondarySos(tif, s) == 0)
+    if (sp->sos_end[s].log == 0)
     {
-        return (0);
+        /*
+         * The search reads on from the previous plane's scan, through
+         * every strile of the data, so repeating a failed search for each
+         * strile of the plane would take time quadratic in the number of
+         * striles (#1104).
+         */
+        if (sp->sos_end[s].search_failed == 0 &&
+            OJPEGReadSecondarySos(tif, s) == 0)
+        {
+            /*
+             * A failed seek or read may succeed next time, so only a
+             * search that read all the data it needed is final.
+             */
+            if (sp->in_buffer_io_failed != 0)
+            {
+                TIFFErrorExtR(tif, "OJPEGPreDecode",
+                              "I/O error while searching for the scan of "
+                              "sample %" PRIu16,
+                              s);
+                return (0);
+            }
+            sp->sos_end[s].search_failed = 1;
+        }
+        if (sp->sos_end[s].search_failed != 0)
+        {
+            TIFFErrorExtR(tif, "OJPEGPreDecode",
+                          "Cannot find the scan of sample %" PRIu16, s);
+            return (0);
+        }
     }
     if (isTiled(tif))
     {
@@ -2329,7 +2365,10 @@ static int OJPEGReadHeaderInfo(TIFF *tif)
  * Requires sample s in 1..2 and valid preceding snapshots. Restores nearest
  * known scan, scans markers and caches each subsequent SOS stream position;
  * can seek/read and change plane offsets. Cached positions and partial
- * progress persist on failure; no caller ownership transfer.
+ * progress persist on failure; no caller ownership transfer. Clears
+ * in_buffer_io_failed first, so after a failure it tells an I/O failure
+ * from running out of data, malformed strile metadata or a malformed
+ * marker.
  *
  * @param[in,out] tif Non-NULL live handle with compatible old-style JPEG
  * state and directory; serialise access.
@@ -2345,6 +2384,7 @@ static int OJPEGReadSecondarySos(TIFF *tif, uint16_t s)
     assert(s < 3);
     assert(sp->sos_end[0].log != 0);
     assert(sp->sos_end[s].log == 0);
+    sp->in_buffer_io_failed = 0;
     sp->plane_sample_offset = (uint8_t)(s - 1);
     /* sos_end[0] is always set, which ends the search. */
     while (sp->plane_sample_offset > 0 &&
@@ -3673,14 +3713,16 @@ static int OJPEGReadHeaderInfoSecTablesAcTable(TIFF *tif)
  * Requires no unread bytes. Traverses normalized interchange data then
  * bounded strile offsets/counts, skipping empty offsets and clamping
  * lengths to file size. Zero bytecount uses remaining file extent. Can
- * fetch strile metadata, seek and read; seek status is not checked
- * separately and positive short reads are accepted. Maintains embedded
- * storage/cursors without transferring ownership.
+ * fetch strile metadata, seek and read; positive short reads are accepted.
+ * A failed seek, client read or lazy strile metadata read sets
+ * in_buffer_io_failed; other strile metadata errors do not, as every later
+ * attempt repeats them. Maintains embedded storage/cursors without
+ * transferring ownership.
  *
  * @param[in,out] sp Codec state whose input window, source and extent
  * cursors are updated.
- * @return One with nonempty input, zero at EOF or detected read/metadata
- * failure.
+ * @return One with nonempty input, zero at EOF or on a detected seek, read
+ * or metadata failure.
  */
 static int OJPEGReadBufferFill(OJPEGState *sp)
 {
@@ -3695,7 +3737,13 @@ static int OJPEGReadBufferFill(OJPEGState *sp)
         {
             if (sp->in_buffer_file_pos_log == 0)
             {
-                TIFFSeekFile(sp->tif, sp->in_buffer_file_pos, SEEK_SET);
+                if (TIFFSeekFile(sp->tif, sp->in_buffer_file_pos, SEEK_SET) !=
+                    sp->in_buffer_file_pos)
+                {
+                    /* Leave the position unset, so a retry seeks again. */
+                    sp->in_buffer_io_failed = 1;
+                    return (0);
+                }
                 sp->in_buffer_file_pos_log = 1;
             }
             m = OJPEG_BUFFER;
@@ -3706,6 +3754,7 @@ static int OJPEGReadBufferFill(OJPEGState *sp)
             n = TIFFReadFile(sp->tif, sp->in_buffer, (tmsize_t)m);
             if (n <= 0)
             {
+                sp->in_buffer_io_failed = 1;
                 return (0);
             }
             assert(n > 0);
@@ -3741,19 +3790,23 @@ static int OJPEGReadBufferFill(OJPEGState *sp)
                 }
                 else
                 {
-                    int err = 0;
-                    sp->in_buffer_file_pos = TIFFGetStrileOffsetWithErr(
-                        sp->tif, sp->in_buffer_next_strile, &err);
-                    if (err)
+                    TIFFStrileStatus status = TIFF_STRILE_OK;
+                    sp->in_buffer_file_pos = _TIFFGetStrileOffsetWithStatus(
+                        sp->tif, sp->in_buffer_next_strile, &status);
+                    if (status != TIFF_STRILE_OK)
                     {
+                        sp->in_buffer_io_failed =
+                            (status == TIFF_STRILE_IO_ERROR);
                         return 0;
                     }
                     if (sp->in_buffer_file_pos != 0)
                     {
-                        uint64_t bytecount = TIFFGetStrileByteCountWithErr(
-                            sp->tif, sp->in_buffer_next_strile, &err);
-                        if (err)
+                        uint64_t bytecount = _TIFFGetStrileByteCountWithStatus(
+                            sp->tif, sp->in_buffer_next_strile, &status);
+                        if (status != TIFF_STRILE_OK)
                         {
+                            sp->in_buffer_io_failed =
+                                (status == TIFF_STRILE_IO_ERROR);
                             return 0;
                         }
                         if (sp->in_buffer_file_pos >= sp->file_size)

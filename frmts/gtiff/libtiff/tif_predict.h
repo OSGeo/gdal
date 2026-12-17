@@ -158,6 +158,21 @@ extern "C"
      * @return One unconditionally.
      */
     extern int TIFFPredictorCleanup(TIFF *tif);
+    /**
+     * @brief Get the Predictor default from an active predictor codec.
+     * @ingroup libtiff_private_predictor
+     *
+     * Only a codec that called TIFFPredictorInit() has a TIFFPredictorState
+     * at the start of tif_data; another codec's state must not be read as
+     * one. Such a codec is recognised by TIFF_PREDICTORSTATE rather than by
+     * the tag getter, which an application can replace.
+     *
+     * @param[in] tif Non-NULL live handle.
+     * @param[out] value Receives the codec state's predictor on success;
+     * unchanged otherwise.
+     * @return One when a predictor codec is active, zero otherwise.
+     */
+    extern int _TIFFPredictorDefault(TIFF *tif, uint16_t *value);
 #ifdef __cplusplus
 }
 #endif

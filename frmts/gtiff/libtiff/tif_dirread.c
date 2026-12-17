@@ -7916,9 +7916,11 @@ int TIFFReadCustomDirectory(TIFF *tif, toff_t diroff,
              * assertion abort inside TIFFFetchNormalTag();
              * StripOffsets and StripByteCounts
              * (TIFF_SETGET_UNDEFINED) would report an error instead
-             * of being read; FIELD_IGNORE entries would be silently
-             * discarded; and Compression would call
-             * TIFFSetCompressionScheme() while reading a custom
+             * of being read; TIFF_SETGET_UINT16_PAIR (TIFFTAG_DOTRANGE)
+             * uses a two-pointer variadic TIFFGetField() signature that
+             * breaks generic custom-directory tag readers; FIELD_IGNORE
+             * entries would be silently discarded; and Compression would
+             * call TIFFSetCompressionScheme() while reading a custom
              * directory.  Such tags keep using the anonymous path,
              * as before.
              *
@@ -7943,7 +7945,8 @@ int TIFFReadCustomDirectory(TIFF *tif, toff_t diroff,
                     continue;
                 }
                 if (candidate->set_get_field_type == TIFF_SETGET_OTHER ||
-                    candidate->set_get_field_type == TIFF_SETGET_UNDEFINED)
+                    candidate->set_get_field_type == TIFF_SETGET_UNDEFINED ||
+                    candidate->set_get_field_type == TIFF_SETGET_UINT16_PAIR)
                 {
                     continue;
                 }
@@ -8912,7 +8915,10 @@ static uint16_t TIFFFetchDirectory(TIFF *tif, uint64_t diroff,
     {
         tmsize_t m;
         tmsize_t off;
-        if (tif->tif_diroff > (uint64_t)INT64_MAX)
+        /* The mapping size fits in tmsize_t, so this check also keeps the
+         * cast below from truncating a 64-bit offset where tmsize_t is
+         * 32 bits wide. */
+        if (tif->tif_diroff > (uint64_t)tif->tif_size)
         {
             TIFFErrorExtR(tif, module, "Can not read TIFF directory count");
             return (0);
@@ -9186,6 +9192,22 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
     assert(fip->set_get_field_type !=
            TIFF_SETGET_INT); /* if so, we shouldn't arrive here as this is only
                                 the case for pseudo-tags */
+    /* A numeric C0 value is read as exactly field_readcount elements and
+     * passed without a count to a setter that copies field_writecount
+     * elements, or takes a single value for a write count of one.
+     * _TIFFMergeFields() refuses other counts, with the same rule; should a
+     * definition be changed after registration, skip the tag rather than
+     * pass a short array (a heap over-read), an array for a single value,
+     * or reach the asserts below. */
+    if (!_TIFFFieldC0CountsAreValid(fip))
+    {
+        TIFFWarningExtR(tif, module,
+                        "Cannot read field \"%s\": its definition does not "
+                        "have equal fixed read and write counts of at least "
+                        "two for its array set/get type",
+                        fip->field_name);
+        return 0;
+    }
     err = TIFFReadDirEntryErrOk;
     switch (fip->set_get_field_type)
     {
@@ -11419,6 +11441,37 @@ static uint64_t _TIFFUnsanitizedAddUInt64AndInt(uint64_t a, int b)
  */
 
 /**
+ * @brief Decide whether a failed lazy strile page load may be retried.
+ * @ingroup libtiff_private_strile_metadata
+ *
+ * A page that starts beyond the range a seek can reach, or is known to
+ * extend past the end of the file, fails every time. Any other failed seek
+ * or short read may be a passing I/O failure. A file size of zero means the
+ * size is unknown, as an open TIFF file is never empty: native size
+ * callbacks return zero when the query fails. Queries the file size.
+ *
+ * @param[in,out] tif Non-NULL live handle; serialise access externally.
+ * @param[in] nOffsetStartPage File offset of the first byte of the page.
+ * @param[in] nOffsetEndPage File offset just past the last byte of the page.
+ * @return One for a failure a later call may get past, zero for one that
+ * recurs.
+ */
+static int _TIFFStripArrayPageFailureIsRetryable(TIFF *tif,
+                                                 uint64_t nOffsetStartPage,
+                                                 uint64_t nOffsetEndPage)
+{
+    uint64_t nFileSize;
+
+    /* The limit _TIFFSeekOK() applies without calling the client. */
+    if (nOffsetStartPage > (~(uint64_t)0) / 2)
+    {
+        return 0;
+    }
+    nFileSize = TIFFGetFileSize(tif);
+    return nFileSize == 0 || nOffsetEndPage <= nFileSize;
+}
+
+/**
  * @brief Load a strile value and neighbouring page entries into a cache.
  * @ingroup libtiff_private_strile_metadata
  *
@@ -11439,11 +11492,17 @@ static uint64_t _TIFFUnsanitizedAddUInt64AndInt(uint64_t a, int b)
  * by int.
  * @param[in,out] panVals Writable borrowed uint64_t cache with
  * td_stripoffsetbyteallocsize elements.
+ * @param[out] pbIoError Non-NULL; set to one when the seek or read of a page
+ * fails or is short and a later call may get past it, and left unchanged
+ * otherwise. A page known to extend past the end of the file, or starting
+ * beyond the range a seek can reach, fails every time; see
+ * _TIFFStripArrayPageFailureIsRetryable().
  * @return One after page conversion, zero on type/range/seek/read failure
  * (with the cache unchanged).
  */
 static int _TIFFPartialReadStripArray(TIFF *tif, TIFFDirEntry *dirent,
-                                      int strile, uint64_t *panVals)
+                                      int strile, uint64_t *panVals,
+                                      int *pbIoError)
 {
     static const char module[] = "_TIFFPartialReadStripArray";
 #define IO_CACHE_PAGE_SIZE 4096
@@ -11537,8 +11596,18 @@ static int _TIFFPartialReadStripArray(TIFF *tif, TIFFDirEntry *dirent,
                       strile);
         return 0;
     }
+    /*
+     * Whether a failure may be retried depends on where the page lies, not
+     * on the read result: a client may return zero or a short count on an
+     * I/O error.
+     */
     if (!SeekOK(tif, nOffsetStartPage))
     {
+        if (_TIFFStripArrayPageFailureIsRetryable(tif, nOffsetStartPage,
+                                                  nOffsetEndPage))
+        {
+            *pbIoError = 1;
+        }
         return 0;
     }
 
@@ -11546,6 +11615,11 @@ static int _TIFFPartialReadStripArray(TIFF *tif, TIFFDirEntry *dirent,
     nRead = TIFFReadFile(tif, buffer, nToRead);
     if (nRead < nToRead)
     {
+        if (_TIFFStripArrayPageFailureIsRetryable(tif, nOffsetStartPage,
+                                                  nOffsetEndPage))
+        {
+            *pbIoError = 1;
+        }
         TIFFErrorExtR(tif, module,
                       "Cannot read offset/size for strile around ~%d", strile);
         return 0;
@@ -11668,11 +11742,15 @@ static int _TIFFPartialReadStripArray(TIFF *tif, TIFFDirEntry *dirent,
  * elements.
  * @param[in,out] parray Pointer to the matching handle-owned offset or
  * byte-count array slot.
+ * @param[out] pbIoError Non-NULL; set to one when the seek or read of a page
+ * within the file fails, as for _TIFFPartialReadStripArray(), and left
+ * unchanged otherwise.
  * @return One when an array slot is available/cached, zero on detected
  * extent/allocation/read failure; a failure is not cached.
  */
 static int _TIFFFetchStrileValue(TIFF *tif, uint32_t strile,
-                                 TIFFDirEntry *dirent, uint64_t **parray)
+                                 TIFFDirEntry *dirent, uint64_t **parray,
+                                 int *pbIoError)
 {
     static const char module[] = "_TIFFFetchStrileValue";
     TIFFDirectory *td = &tif->tif_dir;
@@ -11720,15 +11798,13 @@ static int _TIFFFetchStrileValue(TIFF *tif, uint32_t strile,
         }
         assert(strile < nStripArrayAllocNew);
         nArraySize64 = (uint64_t)sizeof(uint64_t) * nStripArrayAllocNew;
-        nArraySize = (size_t)(nArraySize64);
-#if SIZEOF_SIZE_T == 4
-        if (nArraySize != nArraySize64)
+        if (nArraySize64 > (uint64_t)TIFF_TMSIZE_T_MAX)
         {
             TIFFErrorExtR(tif, module,
                           "Cannot allocate strip offset and bytecount arrays");
             return 0;
         }
-#endif
+        nArraySize = (size_t)(nArraySize64);
         offsetArray = (uint64_t *)(_TIFFreallocExt(tif, td->td_stripoffset_p,
                                                    (tmsize_t)nArraySize));
         bytecountArray = (uint64_t *)(_TIFFreallocExt(
@@ -11774,7 +11850,8 @@ static int _TIFFFetchStrileValue(TIFF *tif, uint32_t strile,
      * a later call retries the read rather than returning a cached 0
      * as if the file stored it. */
     if (~((*parray)[strile]) == 0 &&
-        !_TIFFPartialReadStripArray(tif, dirent, (int)strile, *parray))
+        !_TIFFPartialReadStripArray(tif, dirent, (int)strile, *parray,
+                                    pbIoError))
     {
         return 0;
     }
@@ -11802,18 +11879,26 @@ static int _TIFFFetchStrileValue(TIFF *tif, uint32_t strile,
  * @param[in,out] parray Matching handle-owned offset/count array slot; may
  * be replaced/cleared.
  * @param[out] pbErr Optional current-call error slot.
+ * @param[out] pbIoError Optional; set to one when the error is a seek or
+ * client read failure while loading a lazy page, which a later call may get
+ * past, and to zero otherwise.
  * @return Cached value, or zero on unavailable/out-of-range data; pbErr can
  * flag a fill failure even when a nonzero value is returned.
  */
 static uint64_t _TIFFGetStrileOffsetOrByteCountValue(TIFF *tif, uint32_t strile,
                                                      TIFFDirEntry *dirent,
                                                      uint64_t **parray,
-                                                     int *pbErr)
+                                                     int *pbErr, int *pbIoError)
 {
     TIFFDirectory *td = &tif->tif_dir;
+    int bIoError = 0;
     if (pbErr)
     {
         *pbErr = 0;
+    }
+    if (pbIoError)
+    {
+        *pbIoError = 0;
     }
 
     if (strile >= td->td_nstrips)
@@ -11860,11 +11945,15 @@ static uint64_t _TIFFGetStrileOffsetOrByteCountValue(TIFF *tif, uint32_t strile,
         }
         else
         {
-            if (!_TIFFFetchStrileValue(tif, strile, dirent, parray))
+            if (!_TIFFFetchStrileValue(tif, strile, dirent, parray, &bIoError))
             {
                 if (pbErr)
                 {
                     *pbErr = 1;
+                }
+                if (pbIoError)
+                {
+                    *pbIoError = bIoError;
                 }
                 return 0;
             }
@@ -11893,9 +11982,9 @@ uint64_t TIFFGetStrileOffset(TIFF *tif, uint32_t strile)
 uint64_t TIFFGetStrileOffsetWithErr(TIFF *tif, uint32_t strile, int *pbErr)
 {
     TIFFDirectory *td = &tif->tif_dir;
-    return _TIFFGetStrileOffsetOrByteCountValue(tif, strile,
-                                                &(td->td_stripoffset_entry),
-                                                &(td->td_stripoffset_p), pbErr);
+    return _TIFFGetStrileOffsetOrByteCountValue(
+        tif, strile, &(td->td_stripoffset_entry), &(td->td_stripoffset_p),
+        pbErr, NULL);
 }
 
 /* Return the value of the TileByteCounts/StripByteCounts array for the
@@ -11912,7 +12001,51 @@ uint64_t TIFFGetStrileByteCountWithErr(TIFF *tif, uint32_t strile, int *pbErr)
     TIFFDirectory *td = &tif->tif_dir;
     return _TIFFGetStrileOffsetOrByteCountValue(
         tif, strile, &(td->td_stripbytecount_entry), &(td->td_stripbytecount_p),
-        pbErr);
+        pbErr, NULL);
+}
+
+/**
+ * @brief Convert the error flags of a strile lookup to a status.
+ * @ingroup libtiff_private_strile_metadata
+ *
+ * @param[in] bErr Nonzero when the lookup failed.
+ * @param[in] bIoError Nonzero when the failure was a seek or client read
+ * error.
+ * @return The matching TIFFStrileStatus.
+ */
+static TIFFStrileStatus _TIFFStrileStatusFromErr(int bErr, int bIoError)
+{
+    if (!bErr)
+    {
+        return TIFF_STRILE_OK;
+    }
+    return bIoError ? TIFF_STRILE_IO_ERROR : TIFF_STRILE_DATA_ERROR;
+}
+
+uint64_t _TIFFGetStrileOffsetWithStatus(TIFF *tif, uint32_t strile,
+                                        TIFFStrileStatus *status)
+{
+    TIFFDirectory *td = &tif->tif_dir;
+    int bErr = 0;
+    int bIoError = 0;
+    uint64_t value = _TIFFGetStrileOffsetOrByteCountValue(
+        tif, strile, &(td->td_stripoffset_entry), &(td->td_stripoffset_p),
+        &bErr, &bIoError);
+    *status = _TIFFStrileStatusFromErr(bErr, bIoError);
+    return value;
+}
+
+uint64_t _TIFFGetStrileByteCountWithStatus(TIFF *tif, uint32_t strile,
+                                           TIFFStrileStatus *status)
+{
+    TIFFDirectory *td = &tif->tif_dir;
+    int bErr = 0;
+    int bIoError = 0;
+    uint64_t value = _TIFFGetStrileOffsetOrByteCountValue(
+        tif, strile, &(td->td_stripbytecount_entry), &(td->td_stripbytecount_p),
+        &bErr, &bIoError);
+    *status = _TIFFStrileStatusFromErr(bErr, bIoError);
+    return value;
 }
 
 int _TIFFFillStriles(TIFF *tif) { return _TIFFFillStrilesInternal(tif, 1); }

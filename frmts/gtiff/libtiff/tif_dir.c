@@ -528,14 +528,22 @@ static int setExtraSamples(TIFF *tif, va_list ap, uint32_t *v)
  * the diagnostic.
  * @param[in] slen Byte extent of s; zero is reported as invalid.
  * @param[in] s Readable borrowed sequence of null-terminated names spanning
- * slen bytes.
- * @return Number of names, or zero with a diagnostic for zero length or an
- * unterminated final name.
+ * slen bytes; NULL is reported as invalid.
+ * @return Number of names, or zero with a diagnostic for zero length, a NULL
+ * sequence or an unterminated final name.
  */
 static uint16_t countInkNamesString(TIFF *tif, uint32_t slen, const char *s)
 {
     uint16_t i = 0;
 
+    if (slen > 0 && s == NULL)
+    {
+        TIFFErrorExtR(tif, "TIFFSetField",
+                      "%s: Invalid InkNames value; NULL string of %" PRIu32
+                      " bytes",
+                      tif->tif_name, slen);
+        return (0);
+    }
     if (slen > 0)
     {
         const char *ep = s + slen;
@@ -586,16 +594,399 @@ static void removeCustomValue(TIFFDirectory *td, int i)
 }
 
 /**
+ * @brief Undo a custom tag set that failed.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Frees the value the failed set installed, if any. If the tag was set
+ * before the call, its previous value and count are put back, so that a
+ * rejected set leaves the tag as it was, as for the built-in tags (#1162);
+ * otherwise the entry the call added is removed. Whether the tag was set is
+ * passed separately, since a set tag can have a count of zero and no value.
+ * Does not change field bits.
+ *
+ * @param[in,out] tif Handle owning the allocations.
+ * @param[in,out] td Directory whose custom-value array holds entry i.
+ * @param[in] i Index of the entry being set.
+ * @param[in,out] old_value The detached previous value, possibly NULL; set
+ * to NULL when ownership returns to the entry.
+ * @param[in] old_count Count of the previous value.
+ * @param[in] existed Nonzero if the entry existed before the call.
+ */
+static void restoreCustomValue(TIFF *tif, TIFFDirectory *td, int i,
+                               void **old_value, int old_count, int existed)
+{
+    TIFFTagValue *tv = &td->td_customValues[i];
+    if (tv->value != NULL)
+    {
+        _TIFFfreeExt(tif, tv->value);
+        tv->value = NULL;
+    }
+    if (existed)
+    {
+        tv->value = *old_value;
+        tv->count = old_count;
+        *old_value = NULL;
+    }
+    else
+    {
+        removeCustomValue(td, i);
+    }
+}
+
+/**
+ * @brief Tell whether a custom tag's field type can be stored and written.
+ * @ingroup libtiff_private_tag_access
+ *
+ * The directory writer handles every TIFF data type except TIFF_NOTYPE and
+ * the numbers that are not assigned to a type, so a value of those types is
+ * refused when it is set rather than when the directory is written.
+ *
+ * @param[in] type Field type of the custom tag's definition.
+ * @return One for a supported type, zero otherwise.
+ */
+static int isSupportedCustomType(TIFFDataType type)
+{
+    switch (type)
+    {
+        case TIFF_BYTE:
+        case TIFF_ASCII:
+        case TIFF_SHORT:
+        case TIFF_LONG:
+        case TIFF_RATIONAL:
+        case TIFF_SBYTE:
+        case TIFF_UNDEFINED:
+        case TIFF_SSHORT:
+        case TIFF_SLONG:
+        case TIFF_SRATIONAL:
+        case TIFF_FLOAT:
+        case TIFF_DOUBLE:
+        case TIFF_IFD:
+        case TIFF_LONG8:
+        case TIFF_SLONG8:
+        case TIFF_IFD8:
+            return 1;
+        case TIFF_NOTYPE:
+        default:
+            return 0;
+    }
+}
+
+/**
+ * @brief Release the state of the current compression scheme.
+ * @ingroup libtiff_private_tag_access
+ *
+ * Calls the codec's cleanup method, which frees its private state and
+ * restores the tag methods it overrode, and clears TIFF_CODERSETUP so that
+ * the next codec is set up afresh. The previous codec's private tags went
+ * with its state, so their field bits are cleared too: the next codec may
+ * use the same bits for different tags. The current strip and tile are
+ * invalidated, so that the next read starts its strip or tile again with
+ * whichever codec is then installed, rather than decode on with one that
+ * was never set up for it. Leaves td_compression and the Compression field
+ * bit unchanged; the caller must install a new scheme with
+ * TIFFSetCompressionScheme() before the codec is used again.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle with a compression scheme
+ * set up; accessed without internal locking.
+ */
+static void ReleaseCompressionScheme(TIFF *tif)
+{
+    (*tif->tif_cleanup)(tif);
+    tif->tif_flags &= ~TIFF_CODERSETUP;
+    tif->tif_dir.td_curstrip = NOSTRIP;
+    tif->tif_dir.td_curtile = NOTILE;
+    for (int bit = FIELD_CODEC; bit <= FIELD_LAST; bit++)
+    {
+        TIFFClrFieldBit(tif, bit);
+    }
+}
+
+/** @brief The tif_flags bits that belong to the installed codec. */
+#define CODEC_FLAGS                                                            \
+    (TIFF_CODERSETUP | TIFF_NOBITREV | TIFF_NOREADRAW | TIFF_UPSAMPLED |       \
+     TIFF_RESUMABLEENCODE | TIFF_NULLDECODEOK | TIFF_PREDICTORSTATE)
+
+/**
+ * @brief The parts of a handle that make up its installed codec.
+ * @ingroup libtiff_private_tag_access
+ *
+ * A codec's init and cleanup change only these: its private state, its
+ * methods, the tag methods it chains, its flags and its field bits (from
+ * FIELD_CODEC). Moving them aside and back keeps a codec intact, with its
+ * tag and pseudo-tag values, what its fixup found in the file (such as
+ * JPEG's bit order) and its decoding position, while another codec is set
+ * up in their place.
+ */
+typedef struct
+{
+    /** @brief Private state (tif_data). */
+    void *data;
+    /** @brief tif_decodestatus. */
+    int decodestatus;
+    /** @brief tif_encodestatus. */
+    int encodestatus;
+    /** @brief tif_fixuptags. */
+    TIFFBoolMethod fixuptags;
+    /** @brief tif_setupdecode. */
+    TIFFBoolMethod setupdecode;
+    /** @brief tif_predecode. */
+    TIFFPreMethod predecode;
+    /** @brief tif_setupencode. */
+    TIFFBoolMethod setupencode;
+    /** @brief tif_preencode. */
+    TIFFPreMethod preencode;
+    /** @brief tif_postencode. */
+    TIFFBoolMethod postencode;
+    /** @brief tif_decoderow. */
+    TIFFCodeMethod decoderow;
+    /** @brief tif_encoderow. */
+    TIFFCodeMethod encoderow;
+    /** @brief tif_decodestrip. */
+    TIFFCodeMethod decodestrip;
+    /** @brief tif_encodestrip. */
+    TIFFCodeMethod encodestrip;
+    /** @brief tif_decodetile. */
+    TIFFCodeMethod decodetile;
+    /** @brief tif_encodetile. */
+    TIFFCodeMethod encodetile;
+    /** @brief tif_close. */
+    TIFFVoidMethod close;
+    /** @brief tif_seek. */
+    TIFFSeekMethod seek;
+    /** @brief tif_cleanup. */
+    TIFFVoidMethod cleanup;
+    /** @brief tif_defstripsize. */
+    TIFFStripMethod defstripsize;
+    /** @brief tif_deftilesize. */
+    TIFFTileMethod deftilesize;
+    /** @brief tif_getmaxcompressionratio. */
+    TIFFGetMaxCompressionRatioMethod getmaxcompressionratio;
+    /** @brief tif_postdecode. */
+    TIFFPostMethod postdecode;
+    /** @brief tif_tagmethods. */
+    TIFFTagMethods tagmethods;
+    /** @brief tif_basetagmethods. */
+    TIFFTagMethods basetagmethods;
+    /** @brief tif_codectagmethods. */
+    unsigned int codectagmethods;
+    /** @brief The CODEC_FLAGS bits of tif_flags. */
+    uint32_t flags;
+    /** @brief The field bits from FIELD_CODEC. */
+    uint32_t fieldsset[FIELDSET_ITEMS];
+} CodecSlot;
+
+/**
+ * @brief Copy a handle's installed codec into a slot.
+ * @ingroup libtiff_private_tag_access
+ *
+ * @param[in] tif Non-NULL live TIFF handle.
+ * @param[out] slot Receives the codec; the handle keeps it too.
+ */
+static void SaveCodecSlot(const TIFF *tif, CodecSlot *slot)
+{
+    slot->data = tif->tif_data;
+    slot->decodestatus = tif->tif_decodestatus;
+    slot->encodestatus = tif->tif_encodestatus;
+    slot->fixuptags = tif->tif_fixuptags;
+    slot->setupdecode = tif->tif_setupdecode;
+    slot->predecode = tif->tif_predecode;
+    slot->setupencode = tif->tif_setupencode;
+    slot->preencode = tif->tif_preencode;
+    slot->postencode = tif->tif_postencode;
+    slot->decoderow = tif->tif_decoderow;
+    slot->encoderow = tif->tif_encoderow;
+    slot->decodestrip = tif->tif_decodestrip;
+    slot->encodestrip = tif->tif_encodestrip;
+    slot->decodetile = tif->tif_decodetile;
+    slot->encodetile = tif->tif_encodetile;
+    slot->close = tif->tif_close;
+    slot->seek = tif->tif_seek;
+    slot->cleanup = tif->tif_cleanup;
+    slot->defstripsize = tif->tif_defstripsize;
+    slot->deftilesize = tif->tif_deftilesize;
+    slot->getmaxcompressionratio = tif->tif_getmaxcompressionratio;
+    slot->postdecode = tif->tif_postdecode;
+    slot->tagmethods = tif->tif_tagmethods;
+    slot->basetagmethods = tif->tif_basetagmethods;
+    slot->codectagmethods = tif->tif_codectagmethods;
+    slot->flags = tif->tif_flags & CODEC_FLAGS;
+    for (int i = 0; i < FIELDSET_ITEMS; i++)
+    {
+        slot->fieldsset[i] = 0;
+    }
+    for (int bit = FIELD_CODEC; bit <= FIELD_LAST; bit++)
+    {
+        if (TIFFFieldSet(tif, bit))
+        {
+            slot->fieldsset[bit / 32] |= BITn(bit);
+        }
+    }
+}
+
+/**
+ * @brief Install a codec from a slot, replacing the handle's.
+ * @ingroup libtiff_private_tag_access
+ *
+ * The handle's own codec is overwritten, not cleaned up: it must have been
+ * saved or released first.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle.
+ * @param[in] slot Codec from SaveCodecSlot().
+ */
+static void LoadCodecSlot(TIFF *tif, const CodecSlot *slot)
+{
+    tif->tif_data = slot->data;
+    tif->tif_decodestatus = slot->decodestatus;
+    tif->tif_encodestatus = slot->encodestatus;
+    tif->tif_fixuptags = slot->fixuptags;
+    tif->tif_setupdecode = slot->setupdecode;
+    tif->tif_predecode = slot->predecode;
+    tif->tif_setupencode = slot->setupencode;
+    tif->tif_preencode = slot->preencode;
+    tif->tif_postencode = slot->postencode;
+    tif->tif_decoderow = slot->decoderow;
+    tif->tif_encoderow = slot->encoderow;
+    tif->tif_decodestrip = slot->decodestrip;
+    tif->tif_encodestrip = slot->encodestrip;
+    tif->tif_decodetile = slot->decodetile;
+    tif->tif_encodetile = slot->encodetile;
+    tif->tif_close = slot->close;
+    tif->tif_seek = slot->seek;
+    tif->tif_cleanup = slot->cleanup;
+    tif->tif_defstripsize = slot->defstripsize;
+    tif->tif_deftilesize = slot->deftilesize;
+    tif->tif_getmaxcompressionratio = slot->getmaxcompressionratio;
+    tif->tif_postdecode = slot->postdecode;
+    tif->tif_tagmethods = slot->tagmethods;
+    tif->tif_basetagmethods = slot->basetagmethods;
+    tif->tif_codectagmethods = slot->codectagmethods;
+    tif->tif_flags = (tif->tif_flags & ~CODEC_FLAGS) | slot->flags;
+    for (int bit = FIELD_CODEC; bit <= FIELD_LAST; bit++)
+    {
+        if (slot->fieldsset[bit / 32] & BITn(bit))
+        {
+            TIFFSetFieldBit(tif, bit);
+        }
+        else
+        {
+            TIFFClrFieldBit(tif, bit);
+        }
+    }
+}
+
+/**
+ * @brief Change the compression scheme, keeping the previous codec if the
+ * new one cannot be set up.
+ * @ingroup libtiff_private_tag_access
+ *
+ * The previous codec is moved aside intact (SaveCodecSlot()) and the new
+ * one is set up in a clean slot: no private state, no field bits from
+ * FIELD_CODEC, and the tag methods as the previous codec's cleanup would
+ * leave them (those it replaced restored, as tif_codectagmethods records,
+ * and the others as they are). If
+ * that succeeds, the previous codec is put back just long enough to be
+ * released as before, and the new one is installed. If it fails, what the
+ * failed init left is released through its cleanup method, if it installed
+ * one, and the previous codec is put back as it was: with its tag and
+ * pseudo-tag values, what its fixup found in the file and its decoding
+ * position, so that Compression still describes the image data. The
+ * directory's dirty flag, the raw data buffer and the file mapping state
+ * are then as they were before the call; directory tags the failed init
+ * set, or an init it delegated to, are not restored.
+ *
+ * When the Compression field is not set, as after TIFFUnsetField(), the
+ * installed codec is the built-in no-compression codec, which owns no
+ * state; it is not released, as before.
+ *
+ * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
+ * locking.
+ * @param[in] scheme New compression scheme.
+ * @return One if the new codec was set up, zero otherwise.
+ */
+static int ChangeCompressionScheme(TIFF *tif, uint16_t scheme)
+{
+    const int release = TIFFFieldSet(tif, FIELD_COMPRESSION) != 0;
+    const uint32_t dirty = tif->tif_flags & TIFF_DIRTYDIRECT;
+    /* The raw data buffer and file mapping, which an init can also change,
+     * as JBIG's clears TIFF_MAPPED and drops a buffer that points into the
+     * mapping: restored if it fails. An init must not free the buffer. */
+    const uint32_t bufferflags =
+        tif->tif_flags & (TIFF_MAPPED | TIFF_BUFFERMMAP | TIFF_MYBUFFER);
+    uint8_t *const rawdata = tif->tif_rawdata;
+    const tmsize_t rawdatasize = tif->tif_rawdatasize;
+    const tmsize_t rawdataoff = tif->tif_rawdataoff;
+    const tmsize_t rawdataloaded = tif->tif_rawdataloaded;
+    uint8_t *const rawcp = tif->tif_rawcp;
+    const tmsize_t rawcc = tif->tif_rawcc;
+    CodecSlot previous;
+    CodecSlot next;
+
+    SaveCodecSlot(tif, &previous);
+    /* A clean slot: TIFFSetCompressionScheme() resets the methods, cleanup
+     * included, and the tag methods are as the previous codec's cleanup
+     * would leave them. */
+    tif->tif_data = NULL;
+    if (release)
+    {
+        /* As the previous codec's cleanup would leave them: the methods it
+         * replaced restored, and any the application has replaced since in
+         * the others kept. */
+        if (tif->tif_codectagmethods & TIFF_CODEC_VSETFIELD)
+        {
+            tif->tif_tagmethods.vsetfield = tif->tif_basetagmethods.vsetfield;
+        }
+        if (tif->tif_codectagmethods & TIFF_CODEC_VGETFIELD)
+        {
+            tif->tif_tagmethods.vgetfield = tif->tif_basetagmethods.vgetfield;
+        }
+        if (tif->tif_codectagmethods & TIFF_CODEC_PRINTDIR)
+        {
+            tif->tif_tagmethods.printdir = tif->tif_basetagmethods.printdir;
+        }
+    }
+    tif->tif_flags &= ~CODEC_FLAGS;
+    for (int bit = FIELD_CODEC; bit <= FIELD_LAST; bit++)
+    {
+        TIFFClrFieldBit(tif, bit);
+    }
+
+    if (!TIFFSetCompressionScheme(tif, (int)scheme))
+    {
+        (*tif->tif_cleanup)(tif);
+        LoadCodecSlot(tif, &previous);
+        tif->tif_flags = (tif->tif_flags & ~(TIFF_DIRTYDIRECT | TIFF_MAPPED |
+                                             TIFF_BUFFERMMAP | TIFF_MYBUFFER)) |
+                         dirty | bufferflags;
+        tif->tif_rawdata = rawdata;
+        tif->tif_rawdatasize = rawdatasize;
+        tif->tif_rawdataoff = rawdataoff;
+        tif->tif_rawdataloaded = rawdataloaded;
+        tif->tif_rawcp = rawcp;
+        tif->tif_rawcc = rawcc;
+        return 0;
+    }
+    if (release)
+    {
+        SaveCodecSlot(tif, &next);
+        LoadCodecSlot(tif, &previous);
+        ReleaseCompressionScheme(tif);
+        LoadCodecSlot(tif, &next);
+    }
+    return 1;
+}
+
+/**
  * @brief Implement core and generic custom-tag storage.
  * @ingroup libtiff_private_tag_access
  *
  * See @ref tag_arguments for exact promoted values, counts, array lengths,
  * and exceptions. Changes update memory and dirty/field bits; file-
  * directory persistence requires a later write/flush. An unregistered tag
- * returns zero silently (and without va_end); registration and mutability
+ * returns zero silently; registration and mutability
  * are diagnosed by OkToChangeTag() in TIFFVSetField(), not here. Codec
  * selection may clean up and
- * reinitialise codec state. Core setters copy arrays/strings without taking
+ * reinitialise codec state; if the new codec's init fails, the previous
+ * codec stays in effect. Core setters copy arrays/strings without taking
  * ownership, but ExtraSamples may repair a caller element in place.
  * Replacement copies the new value before releasing the old one, so input
  * may alias the stored value it replaces. Failure can discard old values or
@@ -605,11 +996,14 @@ static void removeCustomValue(TIFFDirectory *td, int i)
  * and otherwise cancels it with a warning; it always cancels a set
  * TransferFunction with a warning. ColorMap and TransferFunction reject a
  * NULL array before replacing anything, and report a copy failure after
- * discarding the whole table. A custom tag whose new
- * value cannot be stored is removed from the directory, together with any
- * previous value, rather than left as an entry without a value. Some void
- * array-copy helpers lose data on allocation failure of a core tag without
- * changing the setter's success result. Diagnostics and
+ * discarding the whole table. ReferenceBlackWhite, InkNames and per-sample
+ * SMinSampleValue and SMaxSampleValue also reject a NULL array, and on a copy
+ * failure, after the old value is freed, fail and clear the field bit. A
+ * custom tag whose new value is rejected or cannot be stored keeps the value
+ * it held before the call, or is removed again if it had none, rather than
+ * left as an entry without a value. Some void array-copy helpers lose data on
+ * allocation failure of a core tag without changing the setter's success
+ * result. Diagnostics and
  * errno alone do not establish success. The caller must already have passed
  * OkToChangeTag(); codec overrides normally delegate here.
  *
@@ -617,9 +1011,9 @@ static void removeCustomValue(TIFFDirectory *td, int i)
  * locking.
  * @param[in] tag Registered core/custom tag number.
  * @param[in,out] ap Borrowed promoted value list; see @ref tag_arguments.
- * The helper traverses the supplied list and calls va_end(ap) on its
- * normal and value-error exit paths, but not on the early unregistered-tag
- * return; pass a dedicated copy when retaining another traversal.
+ * The helper traverses the supplied list but never calls va_end(ap): the
+ * caller that started or copied the list ends it (#1161). Pass a dedicated
+ * copy when retaining another traversal.
  * @return One when accepted, zero on detected failure; unchecked copy
  * failures may still return one.
  */
@@ -633,6 +1027,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
     double dblval;
     char *s;
     void *old_custom_value = NULL;
+    int old_custom_count = 0;
+    int had_custom_entry = 0;
     const TIFFField *fip = TIFFFindField(tif, tag, TIFF_ANY);
     uint32_t standard_tag = tag;
     if (fip == NULL) /* cannot happen since OkToChangeTag() already checks it */
@@ -758,35 +1154,19 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
              * previous module so that it can cleanup any state it's
              * setup.
              */
-            if (TIFFFieldSet(tif, FIELD_COMPRESSION))
+            if (TIFFFieldSet(tif, FIELD_COMPRESSION) &&
+                (uint32_t)td->td_compression == v)
             {
-                if ((uint32_t)td->td_compression == v)
-                {
-                    break;
-                }
-                (*tif->tif_cleanup)(tif);
-                tif->tif_flags &= ~TIFF_CODERSETUP;
-                /*
-                 * The previous codec's private tags went with its state.
-                 * Forget their field bits, which the new codec may use for
-                 * different tags.
-                 */
-                for (int bit = FIELD_CODEC; bit <= FIELD_LAST; bit++)
-                {
-                    TIFFClrFieldBit(tif, bit);
-                }
+                break;
             }
             /*
-             * Setup new compression routine state.
+             * Set up the new codec, releasing the previous one, or keep the
+             * previous one if the new one cannot be set up.
              */
-            status = TIFFSetCompressionScheme(tif, (int)v);
+            status = ChangeCompressionScheme(tif, (uint16_t)v);
             if (status != 0)
             {
                 td->td_compression = (uint16_t)v;
-            }
-            else
-            {
-                status = 0;
             }
             break;
         case TIFFTAG_PHOTOMETRIC:
@@ -881,8 +1261,15 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
         case TIFFTAG_SMINSAMPLEVALUE:
             if (tif->tif_flags & TIFF_PERSAMPLE)
             {
-                _TIFFsetDoubleArrayExt(tif, &td->td_sminsamplevalue,
-                                       va_arg(ap, double *),
+                const double *values = va_arg(ap, double *);
+                if (values == NULL)
+                {
+                    TIFFErrorExtR(tif, module, "%s: NULL value for \"%s\" tag",
+                                  tif->tif_name, fip->field_name);
+                    status = 0;
+                    break;
+                }
+                _TIFFsetDoubleArrayExt(tif, &td->td_sminsamplevalue, values,
                                        td->td_samplesperpixel);
             }
             else
@@ -891,12 +1278,26 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                                        va_arg(ap, double),
                                        td->td_samplesperpixel);
             }
+            if (td->td_sminsamplevalue == NULL)
+            {
+                /* Allocation failure: the old value is already freed, and
+                 * the getter must not see the field as set (#895). */
+                TIFFClrFieldBit(tif, fip->field_bit);
+                status = 0;
+            }
             break;
         case TIFFTAG_SMAXSAMPLEVALUE:
             if (tif->tif_flags & TIFF_PERSAMPLE)
             {
-                _TIFFsetDoubleArrayExt(tif, &td->td_smaxsamplevalue,
-                                       va_arg(ap, double *),
+                const double *values = va_arg(ap, double *);
+                if (values == NULL)
+                {
+                    TIFFErrorExtR(tif, module, "%s: NULL value for \"%s\" tag",
+                                  tif->tif_name, fip->field_name);
+                    status = 0;
+                    break;
+                }
+                _TIFFsetDoubleArrayExt(tif, &td->td_smaxsamplevalue, values,
                                        td->td_samplesperpixel);
             }
             else
@@ -904,6 +1305,13 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 setDoubleArrayOneValue(tif, &td->td_smaxsamplevalue,
                                        va_arg(ap, double),
                                        td->td_samplesperpixel);
+            }
+            if (td->td_smaxsamplevalue == NULL)
+            {
+                /* Allocation failure: the old value is already freed, and
+                 * the getter must not see the field as set (#895). */
+                TIFFClrFieldBit(tif, fip->field_bit);
+                status = 0;
             }
             break;
         case TIFFTAG_XRESOLUTION:
@@ -1099,10 +1507,24 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
             }
             break;
         case TIFFTAG_REFERENCEBLACKWHITE:
-            /* XXX should check for null range */
-            _TIFFsetFloatArrayExt(tif, &td->td_refblackwhite,
-                                  va_arg(ap, float *), 6);
+        {
+            const float *rbw = va_arg(ap, float *);
+            if (rbw == NULL)
+            {
+                TIFFErrorExtR(tif, module, "%s: NULL value for \"%s\" tag",
+                              tif->tif_name, fip->field_name);
+                status = 0;
+                break;
+            }
+            _TIFFsetFloatArrayExt(tif, &td->td_refblackwhite, rbw, 6);
+            if (td->td_refblackwhite == NULL)
+            {
+                /* Allocation failure: the old value is already freed. */
+                TIFFClrFieldBit(tif, FIELD_REFBLACKWHITE);
+                status = 0;
+            }
             break;
+        }
         case TIFFTAG_INKNAMES:
         {
             v = (uint16_t)va_arg(ap, uint16_vap);
@@ -1113,6 +1535,14 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
             if (ninksinstring > 0)
             {
                 _TIFFsetNString(tif, &td->td_inknames, s, v);
+                if (td->td_inknames == NULL)
+                {
+                    /* Allocation failure: the old names are already freed. */
+                    td->td_inknameslen = 0;
+                    TIFFClrFieldBit(tif, FIELD_INKNAMES);
+                    status = 0;
+                    break;
+                }
                 td->td_inknameslen = (int)v;
                 /* Set NumberOfInks to the value ninksinstring */
                 if (TIFFFieldSet(tif, FIELD_NUMBEROFINKS))
@@ -1236,6 +1666,17 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 break;
             }
 
+            /* Refuse a type the directory writer cannot write before
+             * touching the stored value, for single values and arrays. */
+            if (!isSupportedCustomType(fip->field_type))
+            {
+                TIFFErrorExtR(tif, module,
+                              "%s: Unsupported field type %u for \"%s\"",
+                              tif->tif_name, fip->field_type, fip->field_name);
+                status = 0;
+                break;
+            }
+
             /*
              * Find the existing entry for this custom value.
              */
@@ -1246,6 +1687,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 {
                     tv = td->td_customValues + iCustom;
                     old_custom_value = tv->value;
+                    old_custom_count = tv->count;
+                    had_custom_entry = 1;
                     tv->value = NULL;
                     break;
                 }
@@ -1308,7 +1751,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 status = 0;
                 TIFFErrorExtR(tif, module, "%s: Bad field type %u for \"%s\"",
                               tif->tif_name, fip->field_type, fip->field_name);
-                removeCustomValue(td, iCustom);
+                restoreCustomValue(tif, td, iCustom, &old_custom_value,
+                                   old_custom_count, had_custom_entry);
                 goto end;
             }
 
@@ -1333,7 +1777,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                                       "%s: Too long string value for \"%s\". "
                                       "Maximum supported is 2147483647 bytes",
                                       tif->tif_name, fip->field_name);
-                        removeCustomValue(td, iCustom);
+                        restoreCustomValue(tif, td, iCustom, &old_custom_value,
+                                           old_custom_count, had_custom_entry);
                         goto end;
                     }
                     ma = (uint32_t)len;
@@ -1342,7 +1787,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                 tv->value = setByteArray(tif, tv->value, mb, ma, 1);
                 if (!tv->value && ma != 0)
                 {
-                    removeCustomValue(td, iCustom);
+                    restoreCustomValue(tif, td, iCustom, &old_custom_value,
+                                       old_custom_count, had_custom_entry);
                     status = 0;
                     goto end;
                 }
@@ -1389,7 +1835,8 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                                              "custom tag binary object");
                 if (!tv->value)
                 {
-                    removeCustomValue(td, iCustom);
+                    restoreCustomValue(tif, td, iCustom, &old_custom_value,
+                                       old_custom_count, had_custom_entry);
                     status = 0;
                     goto end;
                 }
@@ -1633,9 +2080,19 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
                         case TIFF_NOTYPE:
                         case TIFF_ASCII:
                         default:
-                            _TIFFmemset(val, 0, tv_size);
+                            /* No value of this type can be stored: undo the
+                             * set rather than keep an entry the directory
+                             * writer cannot write. */
+                            TIFFErrorExtR(tif, module,
+                                          "%s: Unsupported field type %u for "
+                                          "\"%s\"",
+                                          tif->tif_name, fip->field_type,
+                                          fip->field_name);
+                            restoreCustomValue(
+                                tif, td, iCustom, &old_custom_value,
+                                old_custom_count, had_custom_entry);
                             status = 0;
-                            break;
+                            goto end;
                     }
                 }
             }
@@ -1661,14 +2118,12 @@ end:
     {
         _TIFFfreeExt(tif, old_custom_value);
     }
-    va_end(ap);
     return (status);
 badvalue:
 {
     const TIFFField *fip2 = TIFFFieldWithTag(tif, tag);
     TIFFErrorExtR(tif, module, "%s: Bad value %" PRIu32 " for \"%s\" tag",
                   tif->tif_name, v, fip2 ? fip2->field_name : "Unknown");
-    va_end(ap);
 }
     return (0);
 badvalue32:
@@ -1676,7 +2131,6 @@ badvalue32:
     const TIFFField *fip2 = TIFFFieldWithTag(tif, tag);
     TIFFErrorExtR(tif, module, "%s: Bad value %" PRIu32 " for \"%s\" tag",
                   tif->tif_name, v32, fip2 ? fip2->field_name : "Unknown");
-    va_end(ap);
 }
     return (0);
 badvaluedouble:
@@ -1684,44 +2138,28 @@ badvaluedouble:
     const TIFFField *fip2 = TIFFFieldWithTag(tif, tag);
     TIFFErrorExtR(tif, module, "%s: Bad value %f for \"%s\" tag", tif->tif_name,
                   dblval, fip2 ? fip2->field_name : "Unknown");
-    va_end(ap);
 }
     return (0);
 badvalueifd8long8:
 {
     /* Error message issued already above. */
-    TIFFTagValue *tv2 = NULL;
     int iCustom2;
-    /* Find the existing entry for this custom value. */
+    /* Find the entry for this custom value. */
     for (iCustom2 = 0; iCustom2 < td->td_customValueCount; iCustom2++)
     {
         if (td->td_customValues[iCustom2].info->field_tag == tag)
         {
-            tv2 = td->td_customValues + (iCustom2);
+            /* Drop the rejected value and put back the one the tag held
+             * before the call, or remove the entry if it had none. */
+            restoreCustomValue(tif, td, iCustom2, &old_custom_value,
+                               old_custom_count, had_custom_entry);
             break;
         }
-    }
-    if (tv2 != NULL)
-    {
-        /* Remove custom field from custom list */
-        if (tv2->value != NULL)
-        {
-            _TIFFfreeExt(tif, tv2->value);
-            tv2->value = NULL;
-        }
-        /* Shorten list and close gap in customValues list.
-         * Re-allocation of td_customValues not necessary here. */
-        removeCustomValue(td, iCustom2);
-    }
-    else
-    {
-        assert(0);
     }
     if (old_custom_value)
     {
         _TIFFfreeExt(tif, old_custom_value);
     }
-    va_end(ap);
 }
     return (0);
 } /*-- _TIFFVSetField() --*/
@@ -1806,33 +2244,47 @@ int TIFFUnsetField(TIFF *tif, uint32_t tag)
         return 0;
     }
 
+    if (tag == TIFFTAG_COMPRESSION && TIFFFieldSet(tif, FIELD_COMPRESSION))
+    {
+        /*
+         * Release the codec, as changing Compression with TIFFSetField()
+         * does, and fall back to no compression, the TIFF default. Leaving
+         * the codec in place would let a later TIFFSetField() of
+         * Compression install a new codec on top of its tag methods.
+         *
+         * The fallback is the built-in codec, not whatever the registry
+         * holds for COMPRESSION_NONE: with the field bit cleared, a later
+         * TIFFSetField() does not release the installed codec, so it must
+         * own no state and leave the tag methods alone.
+         */
+        if (!OkToChangeTag(tif, tag))
+        {
+            return 0;
+        }
+        ReleaseCompressionScheme(tif);
+        _TIFFSetNoCompressionScheme(tif);
+        td->td_compression = COMPRESSION_NONE;
+    }
+
     if (fip->field_bit != FIELD_CUSTOM)
     {
         TIFFClrFieldBit(tif, fip->field_bit);
     }
     else
     {
-        TIFFTagValue *tv = NULL;
-        int i;
-
-        for (i = 0; i < td->td_customValueCount; i++)
+        for (int i = 0; i < td->td_customValueCount; i++)
         {
-
-            tv = td->td_customValues + i;
+            TIFFTagValue *tv = td->td_customValues + i;
             if (tv->info->field_tag == tag)
             {
+                _TIFFfreeExt(tif, tv->value);
+                for (; i < td->td_customValueCount - 1; i++)
+                {
+                    td->td_customValues[i] = td->td_customValues[i + 1];
+                }
+                td->td_customValueCount--;
                 break;
             }
-        }
-
-        if (i < td->td_customValueCount)
-        {
-            _TIFFfreeExt(tif, tv->value);
-            for (; i < td->td_customValueCount - 1; i++)
-            {
-                td->td_customValues[i] = td->td_customValues[i + 1];
-            }
-            td->td_customValueCount--;
         }
     }
 
@@ -1852,6 +2304,27 @@ int TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
     return OkToChangeTag(tif, tag)
                ? (*tif->tif_tagmethods.vsetfield)(tif, tag, ap)
                : 0;
+}
+
+int _TIFFSampleFormatToDataType(uint16_t sampleformat, uint16_t *datatype)
+{
+    switch (sampleformat)
+    {
+        case SAMPLEFORMAT_UINT:
+            *datatype = DATATYPE_UINT;
+            return 1;
+        case SAMPLEFORMAT_INT:
+            *datatype = DATATYPE_INT;
+            return 1;
+        case SAMPLEFORMAT_IEEEFP:
+            *datatype = DATATYPE_IEEEFP;
+            return 1;
+        case SAMPLEFORMAT_VOID:
+            *datatype = DATATYPE_VOID;
+            return 1;
+        default:
+            return 0;
+    }
 }
 
 /**
@@ -2052,24 +2525,18 @@ static int _TIFFVGetField(TIFF *tif, uint32_t tag, va_list ap)
             *va_arg(ap, uint32_t *) = td->td_tiledepth;
             break;
         case TIFFTAG_DATATYPE:
-            switch (td->td_sampleformat)
+        {
+            uint16_t datatype;
+            /* The complex sample formats have no DataType value: fail
+             * rather than succeed without writing the output (#1152). */
+            if (!_TIFFSampleFormatToDataType(td->td_sampleformat, &datatype))
             {
-                case SAMPLEFORMAT_UINT:
-                    *va_arg(ap, uint16_t *) = DATATYPE_UINT;
-                    break;
-                case SAMPLEFORMAT_INT:
-                    *va_arg(ap, uint16_t *) = DATATYPE_INT;
-                    break;
-                case SAMPLEFORMAT_IEEEFP:
-                    *va_arg(ap, uint16_t *) = DATATYPE_IEEEFP;
-                    break;
-                case SAMPLEFORMAT_VOID:
-                    *va_arg(ap, uint16_t *) = DATATYPE_VOID;
-                    break;
-                default:
-                    break;
+                ret_val = 0;
+                break;
             }
+            *va_arg(ap, uint16_t *) = datatype;
             break;
+        }
         case TIFFTAG_SAMPLEFORMAT:
             *va_arg(ap, uint16_t *) = td->td_sampleformat;
             break;
@@ -2399,6 +2866,8 @@ void TIFFFreeDirectory(TIFF *tif)
     int i;
 
     (*tif->tif_cleanup)(tif);
+    /* The codec's state is gone, so it must be set up again. */
+    tif->tif_flags &= ~TIFF_CODERSETUP;
     _TIFFmemset(td->td_fieldsset, 0, sizeof(td->td_fieldsset));
     CleanupField(td_sminsamplevalue);
     CleanupField(td_smaxsamplevalue);
@@ -2598,7 +3067,9 @@ int TIFFDefaultDirectory(TIFF *tif)
      *  but do some prior cleanup first.
      * (http://trac.osgeo.org/gdal/ticket/5054)
      */
-    if (tif->tif_nfieldscompat > 0)
+    /* Freed even without entries: TIFFMergeFieldInfo() can leave spare,
+     * reserved capacity. */
+    if (tif->tif_fieldscompat != NULL)
     {
         uint32_t i;
 
@@ -2689,8 +3160,10 @@ static int TIFFAdvanceDirectory(TIFF *tif, uint64_t *nextdiroff, uint64_t *off,
             tmsize_t poffa, poffb, poffc, poffd;
             uint16_t dircount;
             uint32_t nextdir32;
+            /* Compare sums, not tif_size - 2, which wraps for a mapping
+             * shorter than the count. */
             if (poff > (uint64_t)TIFF_TMSIZE_T_MAX - sizeof(uint16_t) ||
-                poff > (uint64_t)tif->tif_size - sizeof(uint16_t))
+                poff + sizeof(uint16_t) > (uint64_t)tif->tif_size)
             {
                 TIFFErrorExtR(tif, module,
                               "%s:%d: %s: Error fetching directory count",
@@ -3244,7 +3717,7 @@ int TIFFUnlinkDirectory(TIFF *tif, tdir_t dirn)
         tif->tif_rawdataloaded = 0;
     }
     tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP | TIFF_POSTENCODE |
-                        TIFF_BUF4WRITE);
+                        TIFF_BUF4WRITE | TIFF_SCANLINESTRIP);
     TIFFFreeDirectory(tif);
     TIFFDefaultDirectory(tif);
     tif->tif_diroff = 0;     /* force link on next write */

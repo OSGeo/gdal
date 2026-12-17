@@ -1749,6 +1749,16 @@ static int PredictorVGetField(TIFF *tif, uint32_t tag, va_list ap)
     return 1;
 }
 
+int _TIFFPredictorDefault(TIFF *tif, uint16_t *value)
+{
+    if ((tif->tif_flags & TIFF_PREDICTORSTATE) == 0)
+    {
+        return 0;
+    }
+    *value = (uint16_t)PredictorState(tif)->predictor;
+    return 1;
+}
+
 /**
  * @brief Print predictor information then chain the parent printer.
  * @ingroup libtiff_private_predictor
@@ -1830,6 +1840,7 @@ int TIFFPredictorInit(TIFF *tif)
     sp->predictor = 1;      /* default value */
     sp->encodepfunc = NULL; /* no predictor routine */
     sp->decodepfunc = NULL; /* no predictor routine */
+    tif->tif_flags |= TIFF_PREDICTORSTATE;
     return 1;
 }
 
@@ -1844,6 +1855,7 @@ int TIFFPredictorCleanup(TIFF *tif)
     tif->tif_tagmethods.printdir = sp->printdir;
     tif->tif_setupdecode = sp->setupdecode;
     tif->tif_setupencode = sp->setupencode;
+    tif->tif_flags &= ~TIFF_PREDICTORSTATE;
 
     return 1;
 }

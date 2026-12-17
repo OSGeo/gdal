@@ -976,7 +976,13 @@ static int LERCDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    assert(sp->state == LSTATE_INIT_DECODE);
+    if (sp->state != LSTATE_INIT_DECODE)
+    {
+        memset(op, 0, (size_t)occ);
+        TIFFErrorExtR(tif, module,
+                      "LERC codec state is not initialized for decoding");
+        return 0;
+    }
 
     if (sp->uncompressed_buffer == NULL)
     {
@@ -1997,12 +2003,23 @@ int TIFFInitLERC(TIFF *tif, int scheme)
     /* so we don't define tif->tif_getmaxcompressionratio */
 
     /* Default values for codec-specific fields */
-    TIFFSetField(tif, TIFFTAG_LERC_VERSION, LERC_VERSION_2_4);
-    TIFFSetField(tif, TIFFTAG_LERC_ADD_COMPRESSION, LERC_ADD_COMPRESSION_NONE);
     sp->maxzerror = 0.0;
     sp->zstd_compress_level = 9;            /* default comp. level */
     sp->zipquality = Z_DEFAULT_COMPRESSION; /* default comp. level */
     sp->state = 0;
+
+    /* Version and additional compression, as one LercParameters value: if
+     * it cannot be stored, the init fails with the previous value, if any,
+     * kept, and the caller releases this state through LERCCleanup(). */
+    {
+        int params[2] = {LERC_VERSION_2_4, LERC_ADD_COMPRESSION_NONE};
+        if (!TIFFSetField(tif, TIFFTAG_LERC_PARAMETERS, 2, params))
+        {
+            TIFFErrorExtR(tif, module,
+                          "Setting the default LercParameters failed");
+            return 0;
+        }
+    }
 
     return 1;
 bad:

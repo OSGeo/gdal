@@ -374,6 +374,13 @@ typedef union
     TIFFHeaderBig big;
 } TIFFHeaderUnion;
 
+/** @brief tif_codectagmethods bit: the codec replaced vsetfield. */
+#define TIFF_CODEC_VSETFIELD 0x1U
+/** @brief tif_codectagmethods bit: the codec replaced vgetfield. */
+#define TIFF_CODEC_VGETFIELD 0x2U
+/** @brief tif_codectagmethods bit: the codec replaced printdir. */
+#define TIFF_CODEC_PRINTDIR 0x4U
+
 /**
  * @brief Hold private state for one open TIFF library instance.
  * @ingroup libtiff_private_state
@@ -415,12 +422,10 @@ struct tiff
  */
 #define TIFF_FILLORDER 0x00003U
 /**
- * @brief Mark a file header that needs writing.
+ * @brief Unallocated tif_flags bit, available for a new flag.
  * @ingroup libtiff_private_state
- *
- * Currently unused; reserved bit value retained for compatibility.
  */
-#define TIFF_DIRTYHEADER 0x00004U
+#define TIFF_UNUSED 0x00004U
 /**
  * @brief Mark a current directory that needs writing.
  * @ingroup libtiff_private_state
@@ -468,7 +473,8 @@ struct tiff
  * Set during opening for read-only modes (unless 'm' is given) before mapping
  * is attempted, and cleared if mapping fails, so it can be set while tif_base
  * is still NULL. After a successful open it is set only while tif_base and
- * tif_size describe a view. TIFFInitJBIG() clears it without unmapping.
+ * tif_size describe a view. TIFFInitJBIG() clears it to stop using the view,
+ * which TIFFCleanup() still releases.
  */
 #define TIFF_MAPPED 0x00800U
 /**
@@ -502,12 +508,15 @@ struct tiff
  */
 #define TIFF_NOREADRAW 0x20000U
 /**
- * @brief Mark writing of a custom IFD.
+ * @brief Mark a current strip whose data a strip read has decoded.
  * @ingroup libtiff_private_state
  *
- * Currently unused; reserved bit value retained for compatibility.
+ * Set by TIFFReadEncodedStrip() and _TIFFReadEncodedStripAndAllocBuffer()
+ * after the decode, which uses up the strip's raw data; cleared by
+ * TIFFStartStrip().  TIFFSeek() then starts the strip again for a scanline
+ * read of one of its rows.
  */
-#define TIFF_INCUSTOMIFD 0x40000U
+#define TIFF_STRIPDECODED 0x40000U
 /**
  * @brief Mark the BigTIFF file format.
  * @ingroup libtiff_private_state
@@ -557,6 +566,54 @@ struct tiff
  * @ingroup libtiff_private_state
  */
 #define TIFF_LAZYSTRILELOAD_ASKED 0x8000000U
+/**
+ * @brief Record that TIFFWriteScanline() started encoding the current strip.
+ * @ingroup libtiff_private_state
+ *
+ * Set when TIFFWriteScanline() sets up the encoder and runs preencode for
+ * td_curstrip; cleared by every other function that selects a strip
+ * (TIFFWriteRawStrip(), TIFFWriteEncodedStrip(), TIFFStartStrip()) and when
+ * the directory is reset. Without it, a scanline write for the same strip
+ * starts the strip again rather than encoding into a codec that is not set
+ * up or has finished.
+ */
+#define TIFF_SCANLINESTRIP 0x10000000U
+/**
+ * @brief Mark a codec whose post-encode step does not end the strip's
+ * stream.
+ * @ingroup libtiff_private_state
+ *
+ * Rows can then still be encoded into a strip after TIFFFlushData() ran the
+ * post-encode step in the middle of it. Set by TIFFSetCompressionScheme()
+ * for codecs that keep the default post-encode step (which does nothing),
+ * and by PackBits and the CCITT Group 3 and RLE codecs, whose post-encode
+ * step only flushes; cleared by _TIFFSetDefaultCompressionState(), so a
+ * codec with its own post-encode step is assumed to end the stream unless
+ * it sets this flag.
+ */
+#define TIFF_RESUMABLEENCODE 0x20000000U
+/**
+ * @brief Mark a decoder that can run without a caller output buffer.
+ * @ingroup libtiff_private_state
+ *
+ * TIFFReadScanline(), TIFFReadEncodedStrip(), TIFFReadEncodedTile() and
+ * TIFFReadFromUserBuffer() refuse a NULL output buffer unless this flag is
+ * set. Set by the CCITT codecs while TIFFTAG_FAXFILLFUNC holds a fill
+ * function other than the default one, which can render the decoded rows
+ * elsewhere (as fax2ps does); cleared when that tag is set back to the
+ * default fill function and by _TIFFSetDefaultCompressionState().
+ */
+#define TIFF_NULLDECODEOK 0x40000000U
+/**
+ * @brief Mark a codec whose tif_data starts with a TIFFPredictorState.
+ * @ingroup libtiff_private_state
+ *
+ * Set by TIFFPredictorInit() and cleared by TIFFPredictorCleanup() and
+ * _TIFFSetDefaultCompressionState(). Lets _TIFFPredictorDefault() recognise
+ * a predictor codec without relying on the tag methods, which an application
+ * can replace through TIFFAccessTagMethods().
+ */
+#define TIFF_PREDICTORSTATE 0x80000000U
 
     /**
      * @brief Current directory byte offset, or zero for an unlinked in-memory
@@ -708,9 +765,10 @@ struct tiff
     tmsize_t tif_rawcc;
     /* memory-mapped file support */
     /**
-     * @brief Mapped-file base provided by tif_mapproc; released through
-     * tif_unmapproc by TIFFCleanup() only while TIFF_MAPPED is set, so clearing
-     * that flag (as TIFFInitJBIG() does) leaves the view unreleased.
+     * @brief Mapped-file base provided by tif_mapproc, or NULL when no view
+     * is held; released through tif_unmapproc by TIFFCleanup() whenever it
+     * is non-NULL, including after TIFF_MAPPED has been cleared (as
+     * TIFFInitJBIG() does) to stop using it.
      */
     uint8_t *tif_base TIFF_COUNTED_BY_OR_NULL(tif_size);
     /** @brief Mapped-file region length in bytes. */
@@ -752,6 +810,19 @@ struct tiff
     const TIFFField *tif_foundfield;
     /** @brief Inline table of directory field and print callbacks. */
     TIFFTagMethods tif_tagmethods;
+    /**
+     * @brief Tag methods in effect before the current codec's init chained
+     * its own, recorded by TIFFSetCompressionScheme(); the methods a codec
+     * is set up on when Compression changes.
+     */
+    TIFFTagMethods tif_basetagmethods;
+    /**
+     * @brief Which tag methods the current codec's init replaced:
+     * TIFF_CODEC_VSETFIELD, TIFF_CODEC_VGETFIELD and TIFF_CODEC_PRINTDIR.
+     * Its cleanup restores those to tif_basetagmethods; the others may have
+     * been replaced since by the application, through TIFFAccessTagMethods().
+     */
+    unsigned int tif_codectagmethods;
     /**
      * @brief Head of the owned named-association list; payloads remain
      * borrowed.
@@ -868,6 +939,58 @@ struct TIFFOpenOptions
  * @return Nonzero if any tested bits are set; zero otherwise.
  */
 #define isFillOrder(tif, o) (((tif)->tif_flags & (o)) != 0)
+/**
+ * @brief Test whether raw strile data needs bit reversal between the
+ * stored order and the order its consumer expects.
+ * @ingroup libtiff_private_state
+ *
+ * The stored bit order of raw strile data is the FillOrder tag's.  With a
+ * compression codec the consumer is the codec, and every codec consumes
+ * and produces MSB-first raw data, so the reversal depends on the tag
+ * alone; the open mode's bit order applies to the image data instead
+ * (#1179).  Uncompressed raw data is the image data itself, so there the
+ * consumer is the caller and the reversal converts between the tag's
+ * order and the open mode's.  A codec that handles the stored order
+ * itself suppresses the reversal with TIFF_NOBITREV.
+ *
+ * Reads handle state without modifying it. Use side-effect-free macro
+ * arguments.
+ *
+ * @param[in] tif Non-NULL TIFF handle with a current directory.
+ * @return Nonzero if raw strile data must be bit-reversed between the
+ * file and the codec or caller; zero otherwise.
+ */
+#define needRawBitRev(tif)                                                     \
+    (((tif)->tif_flags & TIFF_NOBITREV) == 0 &&                                \
+     ((tif)->tif_dir.td_compression == COMPRESSION_NONE                        \
+          ? !isFillOrder(tif, (tif)->tif_dir.td_fillorder)                     \
+          : (tif)->tif_dir.td_fillorder == FILLORDER_LSB2MSB))
+/**
+ * @brief Test whether decoded image data needs bit reversal between the
+ * codec and the caller.
+ * @ingroup libtiff_private_state
+ *
+ * Codecs consume and produce MSB-first image data; the 'L' open-mode flag
+ * asks for the caller's buffers to be LSB-first instead (#1179).  The
+ * conversion applies to data packed more than one pixel sample to the
+ * byte, where a bit fill order is defined; byte-aligned samples are not
+ * touched.  Uncompressed data is excluded: its single conversion, by
+ * needRawBitRev(), already spans the file and the caller, and reverses
+ * every data byte whatever the sample size, the library's behaviour
+ * since inception.
+ *
+ * Reads handle state without modifying it. Use side-effect-free macro
+ * arguments.  Call sites must skip the conversion when the destination
+ * buffer is NULL, as a decode through a custom fax fill function permits.
+ *
+ * @param[in] tif Non-NULL TIFF handle with a current directory.
+ * @return Nonzero if image data must be bit-reversed between the codec
+ * and the caller; zero otherwise.
+ */
+#define needImageBitRev(tif)                                                   \
+    (isFillOrder(tif, FILLORDER_LSB2MSB) &&                                    \
+     (tif)->tif_dir.td_compression != COMPRESSION_NONE &&                      \
+     (tif)->tif_dir.td_bitspersample < 8)
 /**
  * @brief Test whether the codec reports upsampled output.
  * @ingroup libtiff_private_state
@@ -1928,7 +2051,10 @@ extern "C"
      *
      * When rawcc is positive and BUF4WRITE set, may reverse raw-buffer bits in
      * place and append to current strip/tile. Resets rawcc/rawcp even after
-     * append failure, so failed flush loses pending-buffer retry state. Does
+     * append failure, so failed flush loses pending-buffer retry state. If
+     * the raw cursor of an uncompressed strip was behind the bytes held (an
+     * earlier scanline written again), advances td_row by the whole rows
+     * between them, to the first row not yet written. Does
      * not write the directory, close/free the handle, or finish codec
      * postencoding. No output ownership transfers; diagnostics/file effects
      * follow append. No rollback.
@@ -1963,7 +2089,10 @@ extern "C"
      * @ingroup libtiff_private_codecs
      *
      * Assigns no-op setup/close/cleanup, unsupported encode/decode/seek
-     * methods, default sizing, and unknown ratio. Sets tif_decodestatus and
+     * methods, default sizing, and unknown ratio. Restores the default
+     * post-decoding step, the byte swapping (if any) that BitsPerSample and
+     * SampleFormat select, which a codec may have replaced with its own. Sets
+     * tif_decodestatus and
      * tif_encodestatus to TRUE and clears NOBITREV/NOREADRAW/UPSAMPLED, so
      * a codec change does not inherit a previous codec's upsampling. Does not
      * free old state, flush data, allocate, read/write bytes, or report status.
@@ -1973,6 +2102,41 @@ extern "C"
      * are overwritten; serialise access externally.
      */
     extern void _TIFFSetDefaultCompressionState(TIFF *tif);
+    /**
+     * @brief Map a SampleFormat value to the obsolete DataType value.
+     * @ingroup libtiff_private_tag_access
+     *
+     * Shared by TIFFGetField() and TIFFGetFieldDefaulted() for
+     * TIFFTAG_DATATYPE, so that both give the same value. The complex sample
+     * formats, and values that are not sample formats, have no DataType
+     * value.
+     *
+     * @param[in] sampleformat SAMPLEFORMAT_* value.
+     * @param[out] datatype Receives the DATATYPE_* value on success;
+     * unchanged otherwise.
+     * @return One when there is a DataType value, zero otherwise.
+     */
+    extern int _TIFFSampleFormatToDataType(uint16_t sampleformat,
+                                           uint16_t *datatype);
+    /**
+     * @brief Install the built-in no-compression codec.
+     * @ingroup libtiff_private_codecs
+     *
+     * Resets the codec methods as _TIFFSetDefaultCompressionState() does,
+     * reports a maximum compression ratio of one, and installs the built-in
+     * dump-mode methods. Unlike TIFFSetCompressionScheme() with
+     * COMPRESSION_NONE, it does not consult the codec registry, so an
+     * application codec registered for COMPRESSION_NONE is never used: the
+     * installed codec owns no state and needs no cleanup. Used when
+     * Compression is unset, where the cleared field bit means nothing would
+     * release a stateful codec. Does not change td_compression or field
+     * bits, allocate, perform I/O or report diagnostics, and cannot fail.
+     * Caller must clean up the previous codec first.
+     *
+     * @param[in,out] tif Non-NULL live handle whose codec methods and flags
+     * are overwritten; serialise access externally.
+     */
+    extern void _TIFFSetNoCompressionScheme(TIFF *tif);
     /**
      * @brief Patch an existing field in the current on-file IFD.
      * @ingroup libtiff_private_ifd_writing
@@ -3076,6 +3240,27 @@ extern "C"
                                                         void **buf,
                                                         tmsize_t bufsizetoalloc,
                                                         tmsize_t size_to_read);
+    /**
+     * @brief Add the columns a clipped tile skips to a raster skew, checked.
+     * @ingroup libtiff_private_rgba
+     *
+     * The RGBA tile readers advance the raster by the skew after each row, as
+     * an int32_t.  For a raster near INT_MAX pixels wide the sum does not fit
+     * (#953), and it is refused instead of overflowing.  Reports through
+     * TIFFErrorExtR(); no other side effects.
+     *
+     * @param[in] tif Non-NULL handle for the diagnostic.
+     * @param[in] module Diagnostic context.
+     * @param[in] what Diagnostic text naming the skew.
+     * @param[in] toskew Raster skew for a whole tile row.
+     * @param[in] fromskew Columns of the tile that are not copied.
+     * @param[out] result Receives the sum when one is returned.
+     * @return One with *result set, zero after reporting a sum outside
+     * int32_t.
+     */
+    extern int _TIFFAddRGBATileSkew(TIFF *tif, const char *module,
+                                    const char *what, int32_t toskew,
+                                    int32_t fromskew, int32_t *result);
     /**
      * @brief Decode after deferred allocation of caller-owned output storage.
      * @ingroup libtiff_private_image_transfers

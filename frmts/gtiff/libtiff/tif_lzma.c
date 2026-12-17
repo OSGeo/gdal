@@ -204,11 +204,12 @@ static int LZMASetupDecode(TIFF *tif)
  * @brief Initialise the liblzma decoder for one strile.
  * @ingroup libtiff_private_lzma
  *
- * Ensures decode mode, attaches raw input and checks size_t round-trip
- * conversion, then calls lzma_stream_decoder with the memory limit
- * disabled. Clears read_error only after successful setup. Dependency
- * allocations remain codec-owned for cleanup; failures diagnose without
- * rollback. No direct client I/O.
+ * Ensures decode mode, attaches raw input and checks size_t
+ * round-trip conversion, then calls lzma_stream_decoder with a memory
+ * limit suitable for LZMA2 preset level 9. Clears read_error only
+ * after successful setup. Dependency allocations remain codec-owned
+ * for cleanup; failures diagnose without rollback. No direct client
+ * I/O.
  *
  * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
  * state and valid raw buffers; serialise operations.
@@ -221,6 +222,7 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
     static const char module[] = "LZMAPreDecode";
     LZMAState *sp = LZMADecoderState(tif);
     lzma_ret ret;
+    const uint64_t memlimit = 80 * 1024 * 1024UL;
 
     (void)s;
     assert(sp != NULL);
@@ -240,10 +242,24 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
     }
 
     /*
-     * Disable memory limit when decoding. UINT64_MAX is a flag to disable
-     * the limit, we are passing (uint64_t)-1 which should be the same.
+     * Apply a memory limit when decoding. We supply a limit which is
+     * sufficient for preset level 9. UINT64_MAX ((uint64_t)-1) would
+     * disable the limit.
+     *
+     * LZMA2 stream decoding may use a little over 4 GiB (if passed an
+     * appropriate file). Libtiff's LZMA2 encoder only allows setting
+     * the LZMA2 preset level. The highest preset level is 9, which
+     * maps to a LZMA2 dictionary size of 64 MiB. Decompressing such a
+     * stream needs a little less than 65 MiB of RAM (dictionary + a
+     * little extra). If there are no real-world files that use a
+     * larger LZMA2 dictionary, then setting the limit to 70-80 MiB
+     * leaves some margin in case something in the implementation
+     * changes.
+     *
+     * The amount of memory necessary to LZMA2 decode the file may be
+     * estimated via lzma_memusage(&sp->stream).
      */
-    ret = lzma_stream_decoder(&sp->stream, (uint64_t)-1, 0);
+    ret = lzma_stream_decoder(&sp->stream, memlimit, 0);
     if (ret != LZMA_OK)
     {
         TIFFErrorExtR(tif, module, "Error initializing the stream decoder, %s",
@@ -262,12 +278,14 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
  *
  * Requires successful predecode. A latched same-strile error clears
  * requested output and fails. Configures input/output and runs until
- * filled/end/error; memory-limit recovery can reinitialise the decoder at
- * reported usage and restore saved input. Short output clears its remaining
- * tail and latches failure. Other dependency errors can diagnose yet return
- * success if output is already full. Only successful completion commits
- * rawcp/rawcc; stream and output can change before failure. No caller
- * ownership transfer or direct client I/O.
+ * filled/end/error. If the memory-limit (set by an argument to
+ * lzma_stream_decoder()) is reached, a diagnostic is provided so the
+ * user can be aware of the excessive memory requirement. Short output
+ * clears its remaining tail and latches failure. Other dependency
+ * errors can diagnose yet return success if output is already
+ * full. Only successful completion commits rawcp/rawcc; stream and
+ * output can change before failure. No caller ownership transfer or
+ * direct client I/O.
  *
  * @param[in,out] tif Non-NULL live LZMA handle with predictor-prefixed
  * state and valid raw buffers; serialise operations.
@@ -285,7 +303,13 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    assert(sp->state == LSTATE_INIT_DECODE);
+    if (sp->state != LSTATE_INIT_DECODE)
+    {
+        memset(op, 0, (size_t)occ);
+        TIFFErrorExtR(tif, module,
+                      "LZMA codec state is not initialized for decoding");
+        return 0;
+    }
 
     if (sp->read_error)
     {
@@ -314,13 +338,6 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     do
     {
-        /*
-         * Save the current stream state to properly recover from the
-         * decoding errors later.
-         */
-        const uint8_t *next_in = sp->stream.next_in;
-        size_t avail_in = sp->stream.avail_in;
-
         lzma_ret ret = lzma_code(&sp->stream, LZMA_RUN);
         if (ret == LZMA_STREAM_END)
         {
@@ -328,20 +345,17 @@ static int LZMADecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         }
         if (ret == LZMA_MEMLIMIT_ERROR)
         {
-            lzma_ret r =
-                lzma_stream_decoder(&sp->stream, lzma_memusage(&sp->stream), 0);
-            if (r != LZMA_OK)
-            {
-                sp->read_error = 1;
-                memset(op, 0, (size_t)occ);
-                TIFFErrorExtR(tif, module,
-                              "Error initializing the stream decoder, %s",
-                              LZMAStrerror(r));
-                break;
-            }
-            sp->stream.next_in = next_in;
-            sp->stream.avail_in = avail_in;
-            continue;
+            /*
+             * Report a diagnostic which includes the estimated memory
+             * requirements.
+             */
+            const uint64_t memusage = lzma_memusage(&sp->stream);
+            TIFFErrorExtR(tif, module,
+                          "Decoding error at scanline %" PRIu32
+                          " (LZMA stream requires %" PRIu64
+                          " bytes of memory to decode), %s",
+                          tif->tif_dir.td_row, memusage, LZMAStrerror(ret));
+            break;
         }
         if (ret != LZMA_OK)
         {

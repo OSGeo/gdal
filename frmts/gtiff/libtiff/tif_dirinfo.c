@@ -740,55 +740,302 @@ static int tagNameCompare(const void *a, const void *b)
     }
 }
 
+/**
+ * @brief Tell whether a set/get type is a numeric array without a count.
+ * @ingroup libtiff_private_fields
+ *
+ * @param[in] sg Set/get type.
+ * @return One for a numeric C0 type, zero otherwise (C0_ASCII included).
+ */
+static int isNumericC0(TIFFSetGetFieldType sg)
+{
+    static const TIFFSetGetFieldType c0[] = {
+        TIFF_SETGET_C0_UINT8,  TIFF_SETGET_C0_SINT8,  TIFF_SETGET_C0_UINT16,
+        TIFF_SETGET_C0_SINT16, TIFF_SETGET_C0_UINT32, TIFF_SETGET_C0_SINT32,
+        TIFF_SETGET_C0_UINT64, TIFF_SETGET_C0_SINT64, TIFF_SETGET_C0_FLOAT,
+        TIFF_SETGET_C0_DOUBLE, TIFF_SETGET_C0_IFD8};
+    for (size_t k = 0; k < TIFFArrayCount(c0); k++)
+    {
+        if (sg == c0[k])
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int _TIFFFieldC0CountsAreValid(const TIFFField *fip)
+{
+    return !isNumericC0(fip->set_get_field_type) ||
+           (!fip->field_passcount && fip->field_writecount >= 2 &&
+            fip->field_readcount == fip->field_writecount);
+}
+
+/**
+ * @brief Check that a custom field definition's shapes agree.
+ * @ingroup libtiff_private_fields
+ *
+ * A custom value is stored at its set/get width, and the directory writer
+ * reads it at the width of its field type, so the two must agree (#1158).
+ * Rationals may be stored as float or double and IFD offsets as 32 or 64
+ * bits; a set/get type of UNDEFINED is stored at the field type's width.
+ * OTHER is refused: it names a value with dedicated handling, which neither
+ * the generic setter nor the directory reader provides for a custom field.
+ * A numeric C0 (array without count) set/get type passes no count: it
+ * needs the pass-count flag clear, a fixed write count above one and an
+ * equal read count. The directory reader passes such a value as an array
+ * of exactly the read count, while TIFFSetField() takes a single value for
+ * a write count of one (#1157).
+ * Built-in fields with their own storage are not checked, and neither is
+ * DotRange, stored as a pair. Reports the refusal. For a definition made
+ * by TIFFMergeFieldInfo(), whose set/get type is derived from the field type
+ * and write count, only the read count check can fail: it chooses a C0 type
+ * for a write count above one, whatever the read count. A different read
+ * count made the directory reader pass an array of the read count to a
+ * setter copying the write count: a truncated value, or a heap over-read.
+ *
+ * @param[in] tif Handle for the diagnostic.
+ * @param[in] fip Definition to check.
+ * @param[in] module Function name for the diagnostic.
+ * @return One when the definition can be used, zero otherwise.
+ */
+static int customFieldIsConsistent(TIFF *tif, const TIFFField *fip,
+                                   const char *module)
+{
+    const TIFFSetGetFieldType sg = fip->set_get_field_type;
+    int size;
+    int ok;
+
+    if (fip->field_bit != FIELD_CUSTOM || sg == TIFF_SETGET_UNDEFINED ||
+        (fip->field_tag == TIFFTAG_DOTRANGE && sg == TIFF_SETGET_UINT16_PAIR))
+    {
+        return 1;
+    }
+    if (sg == TIFF_SETGET_OTHER)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Definition of tag %" PRIu32 " (\"%s\") has set/get "
+                      "type OTHER, which a custom field cannot use",
+                      fip->field_tag, fip->field_name);
+        return 0;
+    }
+    size = TIFFFieldSetGetSize(fip);
+    if (fip->field_type == TIFF_RATIONAL || fip->field_type == TIFF_SRATIONAL ||
+        fip->field_type == TIFF_IFD)
+    {
+        ok = size == 4 || size == 8;
+    }
+    else if (fip->field_type == TIFF_NOTYPE)
+    {
+        /* Refused when a value is set (isSupportedCustomType()). */
+        ok = 1;
+    }
+    else
+    {
+        ok = size == TIFFDataWidth(fip->field_type);
+    }
+    if (!ok)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Definition of tag %" PRIu32 " (\"%s\") stores %d-byte "
+                      "values, but its field type %u has %d-byte values",
+                      fip->field_tag, fip->field_name, size,
+                      (unsigned)fip->field_type,
+                      TIFFDataWidth(fip->field_type));
+        return 0;
+    }
+    if (!_TIFFFieldC0CountsAreValid(fip))
+    {
+        /* The directory reader passes such a value as an array of exactly
+         * the read count, and TIFFSetField() takes it as an array of the
+         * write count, with no count argument. */
+        if (fip->field_passcount || fip->field_writecount < 2)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Definition of tag %" PRIu32 " (\"%s\") has an "
+                          "array set/get type but %s",
+                          fip->field_tag, fip->field_name,
+                          fip->field_passcount ? "passes a count"
+                          : fip->field_writecount == 1
+                              ? "a write count of one"
+                              : "a variable write count");
+            return 0;
+        }
+        if (fip->field_readcount != fip->field_writecount)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Definition of tag %" PRIu32 " (\"%s\") has an "
+                          "array set/get type but different read and write "
+                          "counts (%d and %d)",
+                          fip->field_tag, fip->field_name, fip->field_readcount,
+                          fip->field_writecount);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/**
+ * @brief Decide which definitions a merge installs.
+ * @ingroup libtiff_private_fields
+ *
+ * Existing tag numbers win, whatever their type, and within the merged
+ * array the first definition of a tag wins. Found once per merge, so that
+ * validation and installation agree, in O(n) expected time: earlier
+ * definitions are found with an open-addressing hash of their indices, kept
+ * on the stack for up to 512 definitions (the built-in tables), and the
+ * registered entries by a binary search of the sorted table.
+ *
+ * @param[in] tif Handle whose sorted table is searched.
+ * @param[in] info Definitions being merged.
+ * @param[in] n Number of definitions.
+ * @param[out] install n flags, set to one for each definition installed.
+ * @return One on success, zero on allocation failure (diagnosed).
+ */
+static int mergeInstallFlags(TIFF *tif, const TIFFField info[], uint32_t n,
+                             unsigned char *install)
+{
+    TIFFField key = {0, 0, 0, TIFF_ANY, 0,   TIFF_SETGET_UNDEFINED,
+                     0, 0, 0, NULL,     NULL};
+    const TIFFField *pkey = &key;
+    uint32_t local[1024];
+    uint32_t *slots = local;
+    size_t nslots = 16;
+    uint32_t i;
+
+    while (nslots < 2 * (size_t)n)
+    {
+        nslots *= 2;
+    }
+    if (nslots > TIFFArrayCount(local))
+    {
+        slots = (uint32_t *)_TIFFCheckMalloc(
+            tif, (tmsize_t)nslots, sizeof(uint32_t), "for merged field tags");
+        if (slots == NULL)
+        {
+            return 0;
+        }
+    }
+    /* Slots hold a definition's index plus one; zero is empty. */
+    memset(slots, 0, nslots * sizeof(uint32_t));
+    for (i = 0; i < n; i++)
+    {
+        const uint32_t tag = info[i].field_tag;
+        /* 64-bit product: no unsigned wrap for the sanitizers. */
+        size_t h = (size_t)(((uint64_t)tag * 2654435761U) >> 16) & (nslots - 1);
+        install[i] = 1;
+        while (slots[h] != 0)
+        {
+            if (info[slots[h] - 1].field_tag == tag)
+            {
+                install[i] = 0;
+                break;
+            }
+            h = (h + 1) & (nslots - 1);
+        }
+        if (install[i])
+        {
+            slots[h] = i + 1;
+        }
+    }
+    if (slots != local)
+    {
+        _TIFFfreeExt(tif, slots);
+    }
+    if (tif->tif_fields == NULL || tif->tif_nfields == 0)
+    {
+        return 1;
+    }
+    for (i = 0; i < n; i++)
+    {
+        key.field_tag = info[i].field_tag;
+        if (install[i] &&
+            bsearch((const void *)&pkey, (const void *)tif->tif_fields,
+                    tif->tif_nfields, sizeof(TIFFField *), tagCompare) != NULL)
+        {
+            install[i] = 0;
+        }
+    }
+    return 1;
+}
+
 int _TIFFMergeFields(TIFF *tif, const TIFFField info[], uint32_t n)
 {
     static const char module[] = "_TIFFMergeFields";
     static const char reason[] = "for fields array";
-    /* TIFFField** tp; */
+    unsigned char install_local[512];
+    unsigned char *install;
     uint32_t i;
+    int ok = 1;
 
     tif->tif_foundfield = NULL;
-
-    const TIFFField **tif_newfields = NULL;
-
-    if (tif->tif_fields && tif->tif_nfields > 0)
+    if (n == 0)
     {
-        tif_newfields = (const TIFFField **)_TIFFCheckRealloc(
-            tif, (void *)tif->tif_fields, (tmsize_t)tif->tif_nfields + n,
-            (tmsize_t)sizeof(TIFFField *), reason);
-    }
-    else
-    {
-        tif_newfields = (const TIFFField **)_TIFFCheckMalloc(
-            tif, n, sizeof(TIFFField *), reason);
-    }
-    if (!tif_newfields)
-    {
-        TIFFErrorExtR(tif, module, "Failed to allocate fields array");
+        /* Nothing to merge; zero, as the count merged. */
         return 0;
     }
-    tif->tif_fields = tif_newfields;
 
-    /* tp = tif->tif_fields + tif->tif_nfields; */
-    for (i = 0; i < n; i++)
+    install = n <= sizeof(install_local)
+                  ? install_local
+                  : (unsigned char *)_TIFFCheckMalloc(tif, n, 1, reason);
+    if (install == NULL || !mergeInstallFlags(tif, info, n, install))
     {
-        const TIFFField *fip = TIFFFindField(tif, info[i].field_tag, TIFF_ANY);
-
-        /* only add definitions that aren't already present */
-        if (!fip)
+        TIFFErrorExtR(tif, module, "Failed to allocate fields array");
+        if (install != install_local)
         {
-            /* Append through tif_newfields, which has room for n more
-             * entries: tif_fields is bounded by tif_nfields. */
-            tif_newfields[tif->tif_nfields] = info + i;
-            tif->tif_nfields++;
+            _TIFFfreeExt(tif, install);
+        }
+        return 0;
+    }
+
+    /* Refuse the whole set if a custom definition that would be installed
+     * is inconsistent, before changing the table. */
+    for (i = 0; i < n && ok; i++)
+    {
+        if (install[i] && !customFieldIsConsistent(tif, info + i, module))
+        {
+            ok = 0;
         }
     }
 
-    /* Sort the field info by tag number */
-    qsort((void *)tif->tif_fields, tif->tif_nfields, sizeof(TIFFField *),
-          tagCompare);
+    const TIFFField **tif_newfields = NULL;
 
-    return (int)n;
+    if (ok)
+    {
+        /* One realloc, which allocates when tif_fields is NULL: GCC's
+         * partial inlining can make an unreachable path with a zero n, and
+         * warns (-Walloc-zero) at a malloc of n alone. */
+        tif_newfields = (const TIFFField **)_TIFFCheckRealloc(
+            tif, (void *)tif->tif_fields, (tmsize_t)tif->tif_nfields + n,
+            (tmsize_t)sizeof(TIFFField *), reason);
+        if (!tif_newfields)
+        {
+            TIFFErrorExtR(tif, module, "Failed to allocate fields array");
+            ok = 0;
+        }
+    }
+    if (ok)
+    {
+        tif->tif_fields = tif_newfields;
+        for (i = 0; i < n; i++)
+        {
+            /* Append through tif_newfields, which has room for n more
+             * entries: tif_fields is bounded by tif_nfields. */
+            if (install[i])
+            {
+                tif_newfields[tif->tif_nfields] = info + i;
+                tif->tif_nfields++;
+            }
+        }
+        /* Sort the field info by tag number */
+        qsort((void *)tif->tif_fields, tif->tif_nfields, sizeof(TIFFField *),
+              tagCompare);
+    }
+    if (install != install_local)
+    {
+        _TIFFfreeExt(tif, install);
+    }
+    return ok ? (int)n : 0;
 }
 
 void _TIFFPrintFieldInfo(TIFF *tif, FILE *fd)
@@ -1408,42 +1655,26 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
 {
     static const char module[] = "TIFFMergeFieldInfo";
     static const char reason[] = "for fields array";
+    TIFFField *batch;
     TIFFField *tp;
+    TIFFFieldArray *tif_newfieldscompat = NULL;
     size_t nfields;
     uint32_t i;
 
-    TIFFFieldArray *tif_newfieldscompat = NULL;
-
-    if (tif->tif_nfieldscompat > 0)
-    {
-        tif_newfieldscompat = (TIFFFieldArray *)_TIFFCheckRealloc(
-            tif, tif->tif_fieldscompat, (tmsize_t)tif->tif_nfieldscompat + 1,
-            (tmsize_t)sizeof(TIFFFieldArray), reason);
-    }
-    else
-    {
-        tif_newfieldscompat = (TIFFFieldArray *)_TIFFCheckMalloc(
-            tif, 1, sizeof(TIFFFieldArray), reason);
-    }
-    if (!tif_newfieldscompat)
-    {
-        TIFFErrorExtR(tif, module, "Failed to allocate fields array");
-        return -1;
-    }
-    tif->tif_fieldscompat = tif_newfieldscompat;
-    nfields = tif->tif_nfieldscompat++;
-
-    tif->tif_fieldscompat[nfields].type = tfiatOther;
-    tif->tif_fieldscompat[nfields].allocated_size = n;
-    tif->tif_fieldscompat[nfields].count = n;
-    tp = (TIFFField *)_TIFFCheckMalloc(tif, n, sizeof(TIFFField), reason);
-    tif->tif_fieldscompat[nfields].fields = tp;
-    if (!tp)
+    /*
+     * The batch stays private to this call until it is merged: diagnostics
+     * call application handlers, which may use the handle, even reset its
+     * directory and so its compatibility table, so the handle refers to the
+     * batch only once nothing can fail before it is recorded.
+     */
+    batch = (TIFFField *)_TIFFCheckMalloc(tif, n, sizeof(TIFFField), reason);
+    if (!batch)
     {
         TIFFErrorExtR(tif, module, "Failed to allocate fields array");
         return -1;
     }
 
+    tp = batch;
     for (i = 0; i < n; i++)
     {
         tp->field_tag = info[i].field_tag;
@@ -1452,6 +1683,7 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
         {
             /* The fields (field_readcount) and (field_writecount) may use the
              * values TIFF_VARIABLE (-1), TIFF_SPP (-2), TIFF_VARIABLE2 (-3). */
+            _TIFFfreeExt(tif, batch);
             TIFFErrorExtR(
                 tif, module,
                 "The value of field_readcount %d and field_writecount %d "
@@ -1464,6 +1696,7 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
         {
             /* The fields (field_readcount) and (field_writecount) may only
             be zero for pseudo_tags or ignored tags. */
+            _TIFFfreeExt(tif, batch);
             TIFFErrorExtR(
                 tif, module,
                 "The value of field_readcount %d and field_writecount %d "
@@ -1497,11 +1730,38 @@ int TIFFMergeFieldInfo(TIFF *tif, const TIFFFieldInfo info[], uint32_t n)
         tp++;
     }
 
-    if (!_TIFFMergeFields(tif, tif->tif_fieldscompat[nfields].fields, n))
+    /* Reserve the batch's compatibility entry before publishing it: once
+     * merged, its definitions are visible to tag lookups, so nothing that can
+     * fail, and so report through an application handler, may come between
+     * the merge and recording the entry. The spare capacity is the handle's
+     * (freed with the table, even when it holds no entries). */
+    tif_newfieldscompat = (TIFFFieldArray *)_TIFFCheckRealloc(
+        tif, tif->tif_fieldscompat, (tmsize_t)tif->tif_nfieldscompat + 1,
+        (tmsize_t)sizeof(TIFFFieldArray), reason);
+    if (!tif_newfieldscompat)
     {
+        _TIFFfreeExt(tif, batch);
+        TIFFErrorExtR(tif, module, "Failed to allocate fields array");
+        return -1;
+    }
+    tif->tif_fieldscompat = tif_newfieldscompat;
+
+    /* A refused merge leaves the table without references to the batch. */
+    if (!_TIFFMergeFields(tif, batch, n))
+    {
+        _TIFFfreeExt(tif, batch);
         TIFFErrorExtR(tif, module, "Setting up field info failed");
         return -1;
     }
+
+    /* A successful merge reports nothing, so no handler has run since the
+     * reservation: record the batch, which the compatibility table then
+     * owns, in the reserved entry. */
+    nfields = tif->tif_nfieldscompat++;
+    tif->tif_fieldscompat[nfields].type = tfiatOther;
+    tif->tif_fieldscompat[nfields].allocated_size = n;
+    tif->tif_fieldscompat[nfields].count = n;
+    tif->tif_fieldscompat[nfields].fields = batch;
 
     return 0;
 }

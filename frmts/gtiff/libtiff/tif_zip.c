@@ -305,7 +305,13 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    assert(sp->state == ZSTATE_INIT_DECODE);
+    if (sp->state != ZSTATE_INIT_DECODE)
+    {
+        memset(op, 0, (size_t)occ);
+        TIFFErrorExtR(tif, module,
+                      "ZIP codec state is not initialized for decoding");
+        return 0;
+    }
 
     if (sp->read_error)
     {

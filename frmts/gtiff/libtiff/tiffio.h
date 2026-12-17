@@ -675,9 +675,15 @@ struct _TIFFRGBAImage
  * Invoked synchronously after default methods have been installed. The
  * initialiser may allocate handle-owned state and chain tag methods; keep
  * code live for the lifetime of all installed callbacks. Cleanup must
- * release that state and restore method chains. Failure can leave partial
- * state for the handle lifecycle; no caller-buffer ownership transfers. Do
- * not close or recursively reconfigure the active handle.
+ * release that state and restore method chains. On failure, TIFFSetField()
+ * calls the cleanup method if the initialiser installed one, so it must
+ * cope with partial state, and the previous codec, kept aside meanwhile,
+ * stays in effect, with the raw data buffer and file mapping state restored.
+ * An initialiser that can fail must not change directory tags before it
+ * does, also through another initialiser it calls (the OJPEG and LERC ones
+ * set tags), and must not free the raw data buffer. No caller-buffer
+ * ownership transfers. Do not close or recursively reconfigure the active
+ * handle.
  *
  * @param[in,out] tif Non-NULL live handle whose codec state can be changed;
  * caller serialises handle and registry access.
@@ -1060,14 +1066,17 @@ extern "C"
      * failure through this interface. It does not replace the client close
      * callback. A NULL unmapproc installs a no-op, so supply a real unmapper
      * whenever a successful mapping requires explicit release.
-     * The current early read-open failure cleanup can also invoke this callback
-     * with base = NULL and size = 0 before any mapping call. Tolerate that
-     * no-view case without assuming that a mapping was acquired.
+     * Called once for each successful mapping, with the view the mapping
+     * callback returned: when the handle is closed, or at open if the
+     * library cannot use the view. libtiff 4.7.2 and earlier could also call
+     * it with base = NULL and size = 0 when a read open failed before any
+     * mapping call, and released no view after reading a JBIG directory.
      *
      * @param[in,out] fd Matching client context, still valid for view
      * release.
-     * @param[in] base Mapped-view base, or NULL in early no-view cleanup.
-     * @param[in] size Mapped length in bytes, or zero in early no-view cleanup.
+     * @param[in] base Mapped-view base returned by the mapping callback.
+     * @param[in] size Mapped length in bytes returned by the mapping
+     * callback.
      */
     typedef void (*TIFFUnmapFileProc)(thandle_t fd, void *base, toff_t size);
     /**
@@ -1848,8 +1857,9 @@ extern "C"
      * selected core defaults are supplied. TransferFunction and
      * ReferenceBlackWhite may be allocated/cached without setting tag presence;
      * unsupported defaults still return zero. Static default arrays also remain
-     * borrowed. Failed custom getters must not consume ap before returning zero
-     * if this fallback is to reuse it safely.
+     * borrowed. The fallback reads the caller's own argument list, so a custom
+     * getter that consumed arguments before returning zero does not affect
+     * it.
      *
      * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
      * locking.
@@ -1877,8 +1887,9 @@ extern "C"
      * selected core defaults are supplied. TransferFunction and
      * ReferenceBlackWhite may be allocated/cached without setting tag presence;
      * unsupported defaults still return zero. Static default arrays also remain
-     * borrowed. Failed custom getters must not consume ap before returning zero
-     * if this fallback is to reuse it safely.
+     * borrowed. The fallback reads the caller's own argument list, so a custom
+     * getter that consumed arguments before returning zero does not affect
+     * it.
      *
      * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
      * locking.
@@ -2848,11 +2859,12 @@ extern "C"
      * NULL to allocate owned storage; not dereferenced here and must not alias
      * an allocation being released.
      * @param[in] size Positive buffer capacity in bytes; with bp NULL it is
-     * rounded up to a multiple of 1024, and a size that rounds to zero is
-     * rejected.
+     * rounded up to a multiple of 1024, and a size that is not positive or
+     * cannot be rounded up within tmsize_t is rejected before the old buffer
+     * is touched.
      * @return One on attachment/allocation success, zero on unsupported raw
-     * reading or detected size/allocation failure; old storage may already be
-     * gone.
+     * reading or detected size/allocation failure; after an allocation
+     * failure the old storage is already gone.
      */
     extern int TIFFReadBufferSetup(TIFF *tif, void *bp, tmsize_t size);
     /**
@@ -2869,7 +2881,10 @@ extern "C"
      * destructive, with no rollback on allocation failure. Minus one forces
      * owned allocation, ignoring bp, using a geometry estimate plus margin and
      * at least 8192 bytes. Initialises raw cursor/count and buffer-setup flag
-     * on success; does not flush pending encoded bytes before replacement.
+     * on success; does not flush pending encoded bytes before replacement,
+     * and refuses (returning zero, keeping the buffer) while the current
+     * strip has output pending: the codec has not finished it, or encoded
+     * bytes are buffered. After TIFFFlushData() replacement is allowed.
      * Allocation failure dispatches a diagnostic. No caller allocation
      * ownership transfers merely by attaching bp.
      *
@@ -2881,8 +2896,9 @@ extern "C"
      * @param[in] size Buffer capacity in bytes, or minus one to allocate owned
      * storage sized from the current geometry (bp is then ignored).
      * @return One when the buffer is attached or allocated; zero for an
-     * invalid size, with the old buffer kept, or if allocating owned storage
-     * fails, by which time any previously owned buffer has been freed.
+     * invalid size or while output is pending, with the old buffer kept, or
+     * if allocating owned storage fails, by which time any previously owned
+     * buffer has been freed.
      */
     extern int TIFFWriteBufferSetup(TIFF *tif, void *bp, tmsize_t size);
     /**
@@ -3181,18 +3197,25 @@ extern "C"
      *
      * A non-custom tag only has its field bit cleared: stored scalar/array
      * values and codec configuration are not reset, and a shared bit can hide
-     * multiple tags. A custom entry frees its owned value and compacts the
-     * value list without unregistering its descriptor. Marks the directory
-     * dirty even when a known custom value was absent. Does not enforce setter
-     * mutability rules or persist changes. Unknown-tag warnings follow
-     * TIFFFieldWithTag(). No rollback or general resource-reset operation is
-     * provided.
+     * multiple tags. The exception is a set Compression tag: the codec is
+     * released, as when TIFFSetField() changes Compression, together with
+     * its private tags, and no compression (COMPRESSION_NONE, the TIFF
+     * default) is used until Compression is set again. A custom entry frees
+     * its owned value and compacts the value list without unregistering its
+     * descriptor. Marks the directory dirty for every known tag, even when
+     * no value was present. Does not persist changes, or enforce setter
+     * mutability rules except for a set Compression tag, which cannot be
+     * removed once writing has started; unsetting Compression when it is
+     * already absent succeeds and leaves the codec in place. Unknown-tag
+     * warnings follow TIFFFieldWithTag(). No rollback or general
+     * resource-reset operation is provided.
      *
      * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
      * locking.
      * @param[in] tag Tag number whose descriptor is registered.
      * @return One for a known descriptor even if no value was present; zero for
-     * an unknown tag.
+     * an unknown tag, or for removing a set Compression tag once writing has
+     * started.
      */
     extern int TIFFUnsetField(TIFF *tif, uint32_t tag);
     /**
@@ -3434,7 +3457,8 @@ extern void TIFFPrintDirectory(TIFF *tif, FILE *fd, long flags);
  * @param[in,out] tif Non-NULL live handle with matching current geometry
  * and codec methods; serialise access externally.
  * @param[out] buf Caller-owned writable output of at least
- * TIFFScanlineSize() bytes.
+ * TIFFScanlineSize() bytes. NULL is refused with an error unless a custom
+ * TIFFTAG_FAXFILLFUNC renders the rows elsewhere.
  * @param[in] row Zero-based row below ImageLength.
  * @param[in] sample Separate sample plane; ordinary contiguous access uses
  * zero.
@@ -3654,7 +3678,9 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @brief Check preliminary RGBA compatibility of the current directory.
      * @ingroup libtiff_public_rgba
      *
-     * Examines compression availability, bit/sample formats, photometric
+     * Examines compression availability (a codec that is not configured, or
+     * a scheme with no strip or tile decoder for the image's layout, is
+     * rejected), bit/sample formats, photometric
      * interpretation, and selected channel/layout constraints, including
      * the YCbCr sample depth, subsampling and planar configuration and
      * whether the image is at least one subsampling block in size. A positive
@@ -4502,7 +4528,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @param[in,out] tif Non-NULL live handle with matching current geometry
      * and codec methods; serialise access externally.
      * @param[out] buf Caller-owned writable output of at least TIFFTileSize()
-     * bytes.
+     * bytes. NULL is refused with an error unless a custom
+     * TIFFTAG_FAXFILLFUNC renders the rows elsewhere.
      * @param[in] x Pixel column inside the image.
      * @param[in] y Pixel row inside the image.
      * @param[in] z Depth slice inside the image.
@@ -4610,7 +4637,9 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @param[in] strip Zero-based strile index including separate sample
      * planes.
      * @param[out] buf Caller-owned writable output with capacity for the
-     * effective byte count; do not alias mutable handle raw storage.
+     * effective byte count; do not alias mutable handle raw storage. NULL is
+     * refused with an error unless a custom TIFFTAG_FAXFILLFUNC renders the
+     * rows elsewhere.
      * @param[in] size Minus one for full extent, otherwise a nonnegative
      * decoded limit.
      * @return Effective requested byte count on success, minus one on detected
@@ -4676,7 +4705,9 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * and codec methods; serialise access externally.
      * @param[in] tile Zero-based strile index including separate sample planes.
      * @param[out] buf Caller-owned writable output with capacity for the
-     * effective byte count; do not alias mutable handle raw storage.
+     * effective byte count; do not alias mutable handle raw storage. NULL is
+     * refused with an error unless a custom TIFFTAG_FAXFILLFUNC renders the
+     * rows elsewhere.
      * @param[in] size Minus one for full extent, otherwise a nonnegative
      * decoded limit.
      * @return Effective requested byte count on success, minus one on detected
@@ -4745,10 +4776,12 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @param[in] strile Valid zero-based strip/tile index under current
      * organisation.
      * @param[in,out] inbuf Borrowed mutable stored-byte buffer of insize bytes;
-     * separate from output and handle-owned storage.
+     * separate from output and handle-owned storage. NULL is refused with an
+     * error.
      * @param[in] insize Positive valid raw input extent.
-     * @param[out] outbuf Writable decoded destination of outsize bytes; NULL
-     * only with an explicitly compatible callback codec.
+     * @param[out] outbuf Writable decoded destination of outsize bytes. NULL
+     * is refused with an error unless a custom TIFFTAG_FAXFILLFUNC renders the
+     * rows elsewhere.
      * @param[in] outsize Nonnegative valid decoded extent accepted by the
      * codec.
      * @return One when startup/decoder paths accepted input, zero on detected
@@ -5653,10 +5686,10 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @ingroup libtiff_public_logluv
      *
      * Maps NaN coordinates to neutral chromaticity, then selects a table bin.
-     * Out-of-gamut values map to a hue-indexed perimeter bin through a lazily
-     * initialised shared table. Require finite coordinates after NaN handling
-     * and representable quantisation arithmetic; infinities are not generally
-     * safe. Serialise first-use perimeter-table initialisation and dithering
+     * Out-of-gamut values, including huge or infinite ones, map to a
+     * hue-indexed perimeter bin through a lazily initialised shared table
+     * before any conversion to an integer. Serialise first-use perimeter-table
+     * initialisation and dithering
      * across threads. SGILOGENCODE_NODITHER truncates deterministically; other
      * method values use the shared pseudo-random dither state. Serialise
      * dithering across threads; state is seeded from time on first use and is
@@ -5665,8 +5698,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * pointers, or ownership transfer occurs. There is no separate error status
      * unless stated.
      *
-     * @param[in] u Finite CIE u-prime coordinate.
-     * @param[in] v Finite CIE v-prime coordinate.
+     * @param[in] u CIE u-prime coordinate; NaN means neutral.
+     * @param[in] v CIE v-prime coordinate; NaN means neutral.
      * @param[in] em Quantisation/dithering method; C++ default is no dither.
      * @return Quantised chromaticity code; no independent success/failure
      * channel.
@@ -5677,8 +5710,10 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @ingroup libtiff_public_logluv
      *
      * Encodes luminance and derives u-prime/v-prime from X+15Y+3Z. Zero encoded
-     * luminance or nonpositive sum uses neutral chromaticity. Uses the
-     * irregular chromaticity table and hue-preserving perimeter fallback;
+     * luminance or a sum that is not positive (or is NaN) uses neutral
+     * chromaticity. Uses the irregular chromaticity table and hue-preserving
+     * perimeter fallback, also for the huge u-prime or v-prime a tiny sum
+     * gives;
      * serialise its first-use initialisation. SGILOGENCODE_NODITHER truncates
      * deterministically; other method values use the shared pseudo-random
      * dither state. Serialise dithering across threads; state is seeded from
@@ -5687,8 +5722,7 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * diagnostics, retained pointers, or ownership transfer occurs. There is no
      * separate error status unless stated.
      *
-     * @param[in] XYZ Borrowed readable three-float finite XYZ triplet;
-     * arithmetic/quantisation must remain representable.
+     * @param[in] XYZ Borrowed readable three-float XYZ triplet.
      * @param[in] em Quantisation/dithering method; C++ defaults to no dither.
      * @return Quantised packed code; upper eight bits zero for LogLuv24, no
      * independent error status.
@@ -5699,8 +5733,10 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @ingroup libtiff_public_logluv
      *
      * Encodes luminance and derives u-prime/v-prime from X+15Y+3Z. Zero encoded
-     * luminance or nonpositive sum uses neutral chromaticity. Quantises scaled
-     * chromaticity components and clips codes to 0..255; signed luminance codes
+     * luminance or a sum that is not positive (or is NaN) uses neutral
+     * chromaticity. Quantises scaled chromaticity components and clips codes to
+     * 0..255 before converting them to integers, so a tiny sum giving huge
+     * u-prime or v-prime encodes as 255; signed luminance codes
      * are retained in the high word. SGILOGENCODE_NODITHER truncates
      * deterministically; other method values use the shared pseudo-random
      * dither state. Serialise dithering across threads; state is seeded from
@@ -5709,8 +5745,7 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * diagnostics, retained pointers, or ownership transfer occurs. There is no
      * separate error status unless stated.
      *
-     * @param[in] XYZ Borrowed readable three-float finite XYZ triplet;
-     * arithmetic/quantisation must remain representable.
+     * @param[in] XYZ Borrowed readable three-float XYZ triplet.
      * @param[in] em Quantisation/dithering method; C++ defaults to no dither.
      * @return Quantised packed code; upper eight bits zero for LogLuv24, no
      * independent error status.
@@ -5738,7 +5773,8 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * the call.
      * @param[in] refWhite Borrowed three-float XYZ reference-white array;
      * positive Y.
-     * @return Zero unconditionally; not a validation status.
+     * @return Zero on success, -1 if any refWhite component is non-finite or
+     * Y is non-positive.
      */
     extern int TIFFCIELabToRGBInit(TIFFCIELabToRGB *cielab,
                                    const TIFFDisplay *display, float *refWhite);
@@ -5810,8 +5846,14 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * @param[in] luma Borrowed three-float red/green/blue luma weights; green
      * must support finite division.
      * @param[in] refBlackWhite Borrowed six-float Y/Cb/Cr black-white endpoint
-     * pairs.
-     * @return Zero unconditionally; not a validation status.
+     * pairs; each value must be finite, greater than -2147483520.0 and less
+     * than 2147483648.0 (2^31).  The black value of each pair (less 128 for
+     * Cb and Cr) is converted to int32_t and subtracted from an 8-bit code
+     * value, which these bounds keep from overflowing; the white value is
+     * used only in floating point, but is held to the same range.
+     * @return Zero on success, -1 if any luma component is non-finite, green
+     * luma is non-positive, or any refBlackWhite value is non-finite or out of
+     * that range.
      */
     extern int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma,
                                   float *refBlackWhite);
@@ -5892,11 +5934,19 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * each non-NULL field_name until field-table/handle cleanup; keep names
      * live and unchanged. Input records may be released after the call.
      * Existing tag definitions win; this does not replace a definition or
-     * install tag values. Count validation/allocation/merge failures dispatch
-     * diagnostics and may leave partial compatibility storage or altered field-
-     * table state; there is no rollback. Zero-length input is not a successful
-     * no-op. Call during image-directory extension before values are read. This
-     * legacy interface cannot express every private set/get representation; see
+     * install tag values. A FIELD_CUSTOM definition of a numeric type (not
+     * TIFF_ASCII or TIFF_NOTYPE) with a fixed write count above one and no
+     * passed count must have an equal read count, or the call fails, unless
+     * it is ignored because its tag is already defined: such a tag could not
+     * be read back correctly. The count range checks (no value below
+     * TIFF_VARIABLE2, zero only for FIELD_IGNORE) apply to every record,
+     * duplicates included. Count validation, allocation and merge failures
+     * dispatch diagnostics; the definitions of a failed call are then
+     * discarded and none of them stays registered, although table capacity
+     * grown for them may be kept. Zero-length input is not a successful
+     * no-op. Call during
+     * image-directory extension before values are read. This legacy interface
+     * cannot express every private set/get representation; see
      * @ref tag_arguments.
      *
      * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal

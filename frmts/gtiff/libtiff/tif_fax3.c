@@ -960,9 +960,9 @@ static int Fax3FixupTags(TIFF *tif)
  * rounded counts and optionally replaces the reference line. Changes
  * decoder dispatch for Group3 2D options. Detected extent/allocation
  * failures diagnose and can leave earlier buffers freed, cached geometry
- * changed or partial new state retained for cleanup. Requires representable
- * rowpixels+1 and signed decoder coordinates in addition to the explicit
- * checks. No payload I/O or caller ownership transfer.
+ * changed or partial new state retained for cleanup. Rejects rows wider than
+ * INT_MAX - 64 pixels, so that the decoders' int row positions cannot
+ * overflow (see ADD_MAKEUP()). No payload I/O or caller ownership transfer.
  *
  * @param[in,out] tif Non-NULL live fax handle with matching geometry/state;
  * serialise operations.
@@ -1014,6 +1014,19 @@ static int Fax3SetupState(TIFF *tif)
                       "Inconsistent number of bytes per row : rowbytes=%" PRId64
                       " rowpixels=%" PRIu32,
                       (int64_t)rowbytes, rowpixels);
+        return (0);
+    }
+    /*
+     * The decoders keep the position in the row (a0) in an int.  A run
+     * may take it past the end of the row before CLEANUP_RUNS() drops the
+     * run: ADD_MAKEUP() stops makeup codes at lastx + 1, and a terminating
+     * code then adds at most 63 more.
+     */
+    if (rowpixels > (uint32_t)INT_MAX - 64)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Row of %" PRIu32 " pixels is too wide for fax coding",
+                      rowpixels);
         return (0);
     }
     sp->rowbytes = rowbytes;
@@ -1494,6 +1507,54 @@ static const unsigned char oneruns[256] = {
     4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, /* 0xf0 - 0xff */
 };
 
+/**
+ * @brief Align the bits of a first partial byte for a run table lookup.
+ * @ingroup libtiff_private_fax
+ *
+ * Shifts the bits of the byte at @p bp from bit offset @p n onwards to the
+ * top of the result, and clears any that lie past the end of the bit range.
+ * Bits past the end, such as the padding bits of a row's last byte, do not
+ * change the run length the caller computes, but leaving them in the table
+ * index would make which branch it takes depend on them, and they may be
+ * uninitialised (#49). The byte is passed by address and masked here, so
+ * that no uninitialised bit is passed or returned by value, which
+ * MemorySanitizer reports even when the function is not inlined.
+ *
+ * @param[in] bp Borrowed byte holding the start of the bit range,
+ * unchanged.
+ * @param[in] n Offset of the first bit in the range, 0 to 7.
+ * @param[in] bits Number of bits from that offset to the end of the range,
+ * positive.
+ * @return Byte value to look up in zeroruns or oneruns.
+ */
+static inline unsigned firstByteBits(const unsigned char *bp, int32_t n,
+                                     int32_t bits)
+{
+    unsigned v = ((unsigned)*bp << n) & 0xffu;
+
+    if (bits < 8)
+    {
+        v &= (0xffu << (8 - bits)) & 0xffu;
+    }
+    return v;
+}
+
+/**
+ * @brief Clear the bits of a last partial byte past the end of a bit range.
+ * @ingroup libtiff_private_fax
+ *
+ * As firstByteBits(), for the byte holding the end of the range, which
+ * starts at its most significant bit.
+ *
+ * @param[in] bp Borrowed byte holding the end of the bit range, unchanged.
+ * @param[in] bits Number of bits of the range in this byte, 1 to 7.
+ * @return Byte value to look up in zeroruns or oneruns.
+ */
+static inline unsigned lastByteBits(const unsigned char *bp, int32_t bits)
+{
+    return (unsigned)*bp & ((0xffu << (8 - bits)) & 0xffu);
+}
+
 /*
  * Find a span of ones or zeros using the supplied
  * table.  The ``base'' of the bit string is supplied
@@ -1525,7 +1586,7 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
     n = bs & 7;
     if (bits > 0 && n != 0)
     {
-        span = zeroruns[(*bp << n) & 0xff];
+        span = zeroruns[firstByteBits(bp, n, bits)];
         if (span > 8 - n) /* table value too generous */
         {
             span = 8 - n;
@@ -1588,7 +1649,7 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
      */
     if (bits > 0)
     {
-        n = zeroruns[*bp];
+        n = zeroruns[lastByteBits(bp, bits)];
         span += (n > bits ? bits : n);
     }
     return (span);
@@ -1620,7 +1681,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
     n = bs & 7;
     if (bits > 0 && n != 0)
     {
-        span = oneruns[(*bp << n) & 0xff];
+        span = oneruns[firstByteBits(bp, n, bits)];
         if (span > 8 - n) /* table value too generous */
         {
             span = 8 - n;
@@ -1684,7 +1745,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
      */
     if (bits > 0)
     {
-        n = oneruns[*bp];
+        n = oneruns[lastByteBits(bp, bits)];
         span += (n > bits ? bits : n);
     }
     return (span);
@@ -2160,9 +2221,9 @@ static const TIFFField fax4Fields[] = {
  * consumed only for matching compression. CLEANFAXDATA consumes uint16_vap.
  * Persistent tags mark field bits and directory dirty after assignment;
  * lookup failure can leave changed cached values. If the compression does
- * not match GROUP3OPTIONS/GROUP4OPTIONS, the value is not read and
- * groupoptions is unchanged, but FIELD_OPTIONS and TIFF_DIRTYDIRECT are
- * still set and 1 is returned. Other tags delegate to parent contracts. No
+ * not match GROUP3OPTIONS/GROUP4OPTIONS, the value is not read, an error is
+ * reported and 0 is returned, leaving groupoptions and the field bits
+ * unchanged. Other tags delegate to parent contracts. No
  * ownership transfer; callbacks/diagnostics can run.
  *
  * @param[in,out] tif Non-NULL live fax handle with matching geometry/state;
@@ -2170,8 +2231,8 @@ static const TIFFField fax4Fields[] = {
  * @param[in] tag Fax or delegated tag identifier.
  * @param[in,out] ap Live tag-specific va_list, consumed synchronously
  * without retention.
- * @return One after accepted assignment, zero on field lookup failure,
- * otherwise parent status.
+ * @return One after accepted assignment, zero on field lookup failure or an
+ * options tag of the other group, otherwise parent status.
  */
 static int Fax3VSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
@@ -2188,20 +2249,43 @@ static int Fax3VSetField(TIFF *tif, uint32_t tag, va_list ap)
             return 1; /* NB: pseudo tag */
         case TIFFTAG_FAXFILLFUNC:
             DecoderState(tif)->fill = va_arg(ap, TIFFFaxFillFunc);
+            /* The default fill function writes to the caller's buffer; a
+             * custom one may render the rows elsewhere, so the read
+             * functions then accept a NULL buffer. */
+            if (DecoderState(tif)->fill == _TIFFFax3fillruns)
+            {
+                tif->tif_flags &= ~TIFF_NULLDECODEOK;
+            }
+            else
+            {
+                tif->tif_flags |= TIFF_NULLDECODEOK;
+            }
             return 1; /* NB: pseudo tag */
         case TIFFTAG_GROUP3OPTIONS:
-            /* XXX: avoid reading options if compression mismatches. */
-            if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX3)
+            /* Both tags share FIELD_OPTIONS and groupoptions, so the other
+             * group's tag must not be accepted (#1153). */
+            if (tif->tif_dir.td_compression != COMPRESSION_CCITTFAX3)
             {
-                sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
+                TIFFErrorExtR(tif, "Fax3VSetField",
+                              "%s: Group3Options is not valid for "
+                              "Compression %" PRIu16,
+                              tif->tif_name, tif->tif_dir.td_compression);
+                return 0;
             }
+            sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
             break;
         case TIFFTAG_GROUP4OPTIONS:
-            /* XXX: avoid reading options if compression mismatches. */
-            if (tif->tif_dir.td_compression == COMPRESSION_CCITTFAX4)
+            /* Both tags share FIELD_OPTIONS and groupoptions, so the other
+             * group's tag must not be accepted (#1153). */
+            if (tif->tif_dir.td_compression != COMPRESSION_CCITTFAX4)
             {
-                sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
+                TIFFErrorExtR(tif, "Fax3VSetField",
+                              "%s: Group4Options is not valid for "
+                              "Compression %" PRIu16,
+                              tif->tif_name, tif->tif_dir.td_compression);
+                return 0;
             }
+            sp->groupoptions = (uint32_t)va_arg(ap, uint32_t);
             break;
         case TIFFTAG_BADFAXLINES:
             sp->badfaxlines = (uint32_t)va_arg(ap, uint32_t);
@@ -2470,6 +2554,9 @@ static int InitCCITTFax3(TIFF *tif)
     tif->tif_setupencode = Fax3SetupState;
     tif->tif_preencode = Fax3PreEncode;
     tif->tif_postencode = Fax3PostEncode;
+    /* Fax3PostEncode() only flushes the pending bits: rows can still be
+     * encoded after it. */
+    tif->tif_flags |= TIFF_RESUMABLEENCODE;
     tif->tif_encoderow = Fax3Encode;
     tif->tif_encodestrip = Fax3Encode;
     tif->tif_encodetile = Fax3Encode;
@@ -2533,8 +2620,8 @@ int TIFFInitCCITTFax3(TIFF *tif, int scheme)
  * custom callback that explicitly supports it. Can recover bad row lengths
  * with diagnostics and counter limits; an EOL/EOFB code ends decoding of the
  * strile. Updates run/reference arrays, line/bit state and raw cursors;
- * failure can leave a partially filled current row and earlier output. The
- * "Buffer overrun detected" failure returns without committing the cached
+ * failure can leave a partially filled current row and earlier output.
+ * Every failure, including "Buffer overrun detected", commits the cached
  * bit and raw cursor state. Decoding stops once every requested row is
  * decoded, without reading further, so a strile that lacks its EOFB code
  * still decodes successfully. Premature end of data or an early EOL/EOFB
@@ -2594,13 +2681,15 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         {
             goto EOFG4;
         }
-        if (((lastx + 7) >> 3) > (int)occ) /* check for buffer overrun */
+        /* check for buffer overrun; occ is positive in this loop */
+        if ((((uint64_t)(uint32_t)lastx + 7) >> 3) > (uint64_t)occ)
         {
             Fax3ClearUnwritten(has_buf, buf, occ);
             TIFFErrorExtR(tif, module,
                           "Buffer overrun detected : %" TIFF_SSIZE_FORMAT
                           " bytes available, %d bits needed",
                           occ, lastx);
+            UNCACHE_STATE(tif, sp);
             return -1;
         }
         (*sp->fill)(buf, thisrun, pa, (uint32_t)lastx);
@@ -2624,13 +2713,15 @@ static int Fax4Decode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 #endif
         ClrBits(13);
         NOTE_RUNS_USED(sp);
-        if (((lastx + 7) >> 3) > (int)occ) /* check for buffer overrun */
+        /* check for buffer overrun; occ is positive in this loop */
+        if ((((uint64_t)(uint32_t)lastx + 7) >> 3) > (uint64_t)occ)
         {
             Fax3ClearUnwritten(has_buf, buf, occ);
             TIFFErrorExtR(tif, module,
                           "Buffer overrun detected : %" TIFF_SSIZE_FORMAT
                           " bytes available, %d bits needed",
                           occ, lastx);
+            UNCACHE_STATE(tif, sp);
             return -1;
         }
         /*
@@ -2769,6 +2860,8 @@ int TIFFInitCCITTFax4(TIFF *tif, int scheme)
         tif->tif_encodestrip = Fax4Encode;
         tif->tif_encodetile = Fax4Encode;
         tif->tif_postencode = Fax4PostEncode;
+        /* Fax4PostEncode() ends the strip with EOFB. */
+        tif->tif_flags &= ~TIFF_RESUMABLEENCODE;
         tif->tif_getmaxcompressionratio = Fax4GetMaxCompressionRatio;
         /*
          * Suppress RTC at the end of each strip.

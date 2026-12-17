@@ -1680,7 +1680,7 @@ static
     {
         return (0x3ff);
     }
-    else if (Y <= .00024283)
+    else if (!(Y > .00024283))
     {
         return (0);
     }
@@ -1699,14 +1699,15 @@ static
  * @brief Map out-of-gamut chromaticity to a hue-matched boundary bin.
  * @ingroup libtiff_private_sgilog
  *
- * Requires finite coordinates with a representable hue index. Lazily fills
+ * Requires coordinates that are not NaN; infinite ones give a finite hue
+ * through atan2(). Lazily fills
  * a static perimeter lookup from immutable uv_row geometry and nearest
  * populated angles, then indexes it by atan2 hue. First-use initialisation
  * is unsynchronised and must be serialised across threads. No heap
  * allocation, I/O, diagnostics or ownership transfer.
  *
- * @param[in] u Finite u-prime chromaticity coordinate.
- * @param[in] v Finite v-prime chromaticity coordinate.
+ * @param[in] u u-prime chromaticity coordinate, not NaN.
+ * @param[in] v v-prime chromaticity coordinate, not NaN.
  * @return Selected chromaticity table index; no independent error status.
  */
 static int oog_encode(double u, double v) /* encode out-of-gamut chroma */
@@ -1802,8 +1803,17 @@ static
     {
         return oog_encode(u, v);
     }
-    vi = (unsigned int)tiff_itrunc(
-        (v - (double)UV_VSTART) * (1. / (double)UV_SQSIZ), em);
+    /* Check the row and column before converting them to int: a tiny
+     * chromaticity denominator makes u or v huge, or infinite.  Dithering
+     * in tiff_itrunc() moves a value by up to half a bin, so a value just
+     * past the table can still select its last bin: allow one more bin
+     * here, and let the checks after the conversion decide. */
+    const double vs = (v - (double)UV_VSTART) * (1. / (double)UV_SQSIZ);
+    if (!(vs < (double)UV_NVS + 1.))
+    {
+        return oog_encode(u, v);
+    }
+    vi = (unsigned int)tiff_itrunc(vs, em);
     if (vi >= UV_NVS)
     {
         return oog_encode(u, v);
@@ -1812,8 +1822,12 @@ static
     {
         return oog_encode(u, v);
     }
-    ui = tiff_itrunc((u - (double)uv_row[vi].ustart) * (1. / (double)UV_SQSIZ),
-                     em);
+    const double us = (u - (double)uv_row[vi].ustart) * (1. / (double)UV_SQSIZ);
+    if (!(us < (double)uv_row[vi].nus + 1.))
+    {
+        return oog_encode(u, v);
+    }
+    ui = tiff_itrunc(us, em);
     if (ui >= uv_row[vi].nus)
     {
         return oog_encode(u, v);
@@ -1903,7 +1917,7 @@ static
     Le = LogL10fromY((double)XYZ[1], em);
     /* encode color */
     s = (double)XYZ[0] + 15. * (double)XYZ[1] + 3. * (double)XYZ[2];
-    if (!Le || s <= 0.)
+    if (!Le || !(s > 0.))
     {
         u = U_NEU;
         v = V_NEU;
@@ -2170,11 +2184,12 @@ static
 {
     unsigned int Le, ue, ve;
     double u, v, s;
-    /* encode luminance */
-    Le = (unsigned int)LogL16fromY((double)XYZ[1], em);
+    /* encode luminance: the 16-bit code, whose top bit is the sign (a
+     * negative Y gives a negative int, with the sign bits set above it) */
+    Le = (unsigned int)LogL16fromY((double)XYZ[1], em) & 0xffffU;
     /* encode color */
     s = (double)XYZ[0] + 15. * (double)XYZ[1] + 3. * (double)XYZ[2];
-    if (!Le || s <= 0.)
+    if (!Le || !(s > 0.))
     {
         u = U_NEU;
         v = V_NEU;
@@ -2184,9 +2199,15 @@ static
         u = 4. * (double)XYZ[0] / s;
         v = 9. * (double)XYZ[1] / s;
     }
-    if (u <= 0.)
+    /* A tiny s makes u or v huge, or infinite: use the largest encoding
+     * before converting to int. */
+    if (!(u > 0.))
     {
         ue = 0;
+    }
+    else if (!(u < 256. / UVSCALE))
+    {
+        ue = 255;
     }
     else
     {
@@ -2196,9 +2217,13 @@ static
     {
         ue = 255;
     }
-    if (v <= 0.)
+    if (!(v > 0.))
     {
         ve = 0;
+    }
+    else if (!(v < 256. / UVSCALE))
+    {
+        ve = 255;
     }
     else
     {
@@ -3394,15 +3419,15 @@ bad:
 
 /**
  * @def uv2ang(u, v)
- * @brief Map finite chromaticity to a bounded hue lookup angle.
+ * @brief Map chromaticity that is not NaN to a bounded hue lookup angle.
  * @ingroup libtiff_private_sgilog
  *
  * Evaluates u and v once each and returns the atan2 hue around the neutral
  * point (U_NEU, V_NEU), scaled to a double in [0, NANGLES). Undefined
  * again after oog_encode.
  *
- * @param[in] u Finite u-prime chromaticity coordinate.
- * @param[in] v Finite v-prime chromaticity coordinate.
+ * @param[in] u u-prime chromaticity coordinate, not NaN.
+ * @param[in] v v-prime chromaticity coordinate, not NaN.
  */
 
 /**

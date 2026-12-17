@@ -259,8 +259,10 @@ TIFFWriteDirectoryTagCheckedRationalDoubleArray(TIFF *tif, uint32_t *ndir,
 static int TIFFWriteDirectoryTagCheckedSrationalDoubleArray(
     TIFF *tif, uint32_t *ndir, TIFFDirEntry *dir, uint16_t tag, uint32_t count,
     double *value);
-static void DoubleToRational(double value, uint32_t *num, uint32_t *denom);
-static void DoubleToSrational(double value, int32_t *num, int32_t *denom);
+static void DoubleToRational(TIFF *tif, double value, uint32_t *num,
+                             uint32_t *denom);
+static void DoubleToSrational(TIFF *tif, double value, int32_t *num,
+                              int32_t *denom);
 
 static int TIFFWriteDirectoryTagCheckedFloatArray(TIFF *tif, uint32_t *ndir,
                                                   TIFFDirEntry *dir,
@@ -2810,11 +2812,11 @@ static int TIFFWriteDirectoryTagRationalArray(TIFF *tif, uint32_t *ndir,
  * Forwards to TIFFWriteDirectoryTagCheckedSrationalArray(). Converts each
  * element with DoubleToSrational() into a temporary buffer of
  * numerator/denominator pairs (emission pass only) and writes them as
- * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are not checked
- * and are not valid input to DoubleToSrational(). Sizing pass (dir NULL): adds
- * any payload too large for the entry to td_dirdatasize_write and increments
- * *ndir. Emission pass: inserts the entry in tag order and writes any
- * out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
+ * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are reported by
+ * DoubleToSrational() and written as 0/0 without failing. Sizing pass (dir
+ * NULL): adds any payload too large for the entry to td_dirdatasize_write and
+ * increments *ndir. Emission pass: inserts the entry in tag order and writes
+ * any out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
  * failed emission can leave dir shifted and payload bytes written without
  * incrementing *ndir; nothing is rolled back.
  *
@@ -2881,11 +2883,11 @@ static int TIFFWriteDirectoryTagRationalDoubleArray(TIFF *tif, uint32_t *ndir,
  * Forwards to TIFFWriteDirectoryTagCheckedSrationalDoubleArray(). Converts each
  * element with DoubleToSrational() into a temporary buffer of
  * numerator/denominator pairs (emission pass only) and writes them as
- * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are not checked
- * and are not valid input to DoubleToSrational(). Sizing pass (dir NULL): adds
- * any payload too large for the entry to td_dirdatasize_write and increments
- * *ndir. Emission pass: inserts the entry in tag order and writes any
- * out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
+ * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are reported by
+ * DoubleToSrational() and written as 0/0 without failing. Sizing pass (dir
+ * NULL): adds any payload too large for the entry to td_dirdatasize_write and
+ * increments *ndir. Emission pass: inserts the entry in tag order and writes
+ * any out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
  * failed emission can leave dir shifted and payload bytes written without
  * incrementing *ndir; nothing is rolled back.
  *
@@ -4298,7 +4300,7 @@ static int TIFFWriteDirectoryTagCheckedRational(TIFF *tif, uint32_t *ndir,
         return 1;
     }
 
-    DoubleToRational(value, &m[0], &m[1]);
+    DoubleToRational(tif, value, &m[0], &m[1]);
 
     if (tif->tif_flags & TIFF_SWAB)
     {
@@ -4369,7 +4371,7 @@ static int TIFFWriteDirectoryTagCheckedRationalArray(TIFF *tif, uint32_t *ndir,
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToRational((double)*na, &nb[0], &nb[1]);
+        DoubleToRational(tif, (double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
@@ -4387,11 +4389,11 @@ static int TIFFWriteDirectoryTagCheckedRationalArray(TIFF *tif, uint32_t *ndir,
  *
  * Converts each element with DoubleToSrational() into a temporary buffer of
  * numerator/denominator pairs (emission pass only) and writes them as
- * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are not checked
- * and are not valid input to DoubleToSrational(). Sizing pass (dir NULL): adds
- * any payload too large for the entry to td_dirdatasize_write and increments
- * *ndir. Emission pass: inserts the entry in tag order and writes any
- * out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
+ * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are reported by
+ * DoubleToSrational() and written as 0/0 without failing. Sizing pass (dir
+ * NULL): adds any payload too large for the entry to td_dirdatasize_write and
+ * increments *ndir. Emission pass: inserts the entry in tag order and writes
+ * any out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
  * failed emission can leave dir shifted and payload bytes written without
  * incrementing *ndir; nothing is rolled back.
  *
@@ -4441,7 +4443,7 @@ static int TIFFWriteDirectoryTagCheckedSrationalArray(TIFF *tif, uint32_t *ndir,
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToSrational((double)*na, &nb[0], &nb[1]);
+        DoubleToSrational(tif, (double)*na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
@@ -4514,7 +4516,7 @@ TIFFWriteDirectoryTagCheckedRationalDoubleArray(TIFF *tif, uint32_t *ndir,
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToRational(*na, &nb[0], &nb[1]);
+        DoubleToRational(tif, *na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
@@ -4532,11 +4534,11 @@ TIFFWriteDirectoryTagCheckedRationalDoubleArray(TIFF *tif, uint32_t *ndir,
  *
  * Converts each element with DoubleToSrational() into a temporary buffer of
  * numerator/denominator pairs (emission pass only) and writes them as
- * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are not checked
- * and are not valid input to DoubleToSrational(). Sizing pass (dir NULL): adds
- * any payload too large for the entry to td_dirdatasize_write and increments
- * *ndir. Emission pass: inserts the entry in tag order and writes any
- * out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
+ * SRATIONAL, byte-swapped when TIFF_SWAB is set. NaN elements are reported by
+ * DoubleToSrational() and written as 0/0 without failing. Sizing pass (dir
+ * NULL): adds any payload too large for the entry to td_dirdatasize_write and
+ * increments *ndir. Emission pass: inserts the entry in tag order and writes
+ * any out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
  * failed emission can leave dir shifted and payload bytes written without
  * incrementing *ndir; nothing is rolled back.
  *
@@ -4585,7 +4587,7 @@ static int TIFFWriteDirectoryTagCheckedSrationalDoubleArray(
     }
     for (na = value, nb = m, nc = 0; nc < count; na++, nb += 2, nc++)
     {
-        DoubleToSrational(*na, &nb[0], &nb[1]);
+        DoubleToSrational(tif, *na, &nb[0], &nb[1]);
     }
     if (tif->tif_flags & TIFF_SWAB)
     {
@@ -4785,21 +4787,23 @@ static void ToRationalEuclideanGCD(double value, int blnUseSignedRange,
  * @brief Convert a double into unsigned 32-bit rational components.
  * @ingroup libtiff_private_ifd_writing
  *
- * Negative/NaN input reports a global TIFFErrorExt() diagnostic with zero
- * context and returns zero/zero. Above UINT32_MAX returns maximum/zero
- * without a diagnostic. Exact integers use denominator one; tiny positive
- * values use zero/UINT32_MAX. Otherwise compares two bounded GCD
- * approximations. No allocation/ownership transfer or handle state.
- * Internal range-invariant violations report globally and produce
+ * Negative/NaN input reports an error through the handle and returns
+ * zero/zero. Above UINT32_MAX returns maximum/zero without a diagnostic.
+ * Exact integers use denominator one; tiny positive values use
+ * zero/UINT32_MAX. Otherwise compares two bounded GCD approximations. No
+ * allocation/ownership transfer or handle state change. Internal
+ * range-invariant violations report an error through the handle and produce
  * maximum/zero; diagnostics are not a caller-visible status result.
  *
+ * @param[in] tif Handle whose error handler receives the diagnostics.
  * @param[in] value Scalar to encode, including documented
  * negative/NaN/overflow cases.
  * @param[out] num Non-NULL numerator slot, distinct from denom.
  * @param[out] denom Non-NULL denominator slot; zero is a sentinel rather
  * than guaranteed finite quotient.
  */
-static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
+static void DoubleToRational(TIFF *tif, double value, uint32_t *num,
+                             uint32_t *denom)
 {
     /*---- UN-SIGNED RATIONAL ---- */
     double dblDiff, dblDiff2;
@@ -4810,8 +4814,10 @@ static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
     if (!(value >= 0))
     {
         *num = *denom = 0;
-        TIFFErrorExt(0, "DoubleToRational",
-                     " Negative Value for Unsigned Rational given.");
+        TIFFErrorExtR(tif, "DoubleToRational",
+                      isnan(value)
+                          ? " NaN given for Unsigned Rational; written as 0/0."
+                          : " Negative Value for Unsigned Rational given.");
         return;
     }
 
@@ -4847,11 +4853,11 @@ static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
     if (ullNum > 0xFFFFFFFFUL || ullDenom > 0xFFFFFFFFUL ||
         ullNum2 > 0xFFFFFFFFUL || ullDenom2 > 0xFFFFFFFFUL)
     {
-        TIFFErrorExt(0, "DoubleToRational",
-                     " Num or Denom exceeds ULONG: val=%14.6f, num=%12" PRIu64
-                     ", denom=%12" PRIu64 " | num2=%12" PRIu64
-                     ", denom2=%12" PRIu64 "",
-                     value, ullNum, ullDenom, ullNum2, ullDenom2);
+        TIFFErrorExtR(tif, "DoubleToRational",
+                      " Num or Denom exceeds ULONG: val=%14.6f, num=%12" PRIu64
+                      ", denom=%12" PRIu64 " | num2=%12" PRIu64
+                      ", denom2=%12" PRIu64 "",
+                      value, ullNum, ullDenom, ullNum2, ullDenom2);
         *num = 0xFFFFFFFFU;
         *denom = 0;
         return;
@@ -4878,31 +4884,52 @@ static void DoubleToRational(double value, uint32_t *num, uint32_t *denom)
 * using the Euclidean algorithm to find the greatest common divisor (GCD)
 ------------------------------------------------------------------------*/
 /**
- * @brief Convert a non-NaN double into signed rational components.
+ * @brief Convert a double into signed 32-bit rational components.
  * @ingroup libtiff_private_ifd_writing
  *
- * Requires non-NaN input: NaN reaches unsupported floating-to-integer
- * conversion. Encodes sign in numerator for normal values, with a positive
- * denominator. Magnitudes above INT32_MAX, including either infinity,
- * produce positive INT32_MAX/zero (negative overflow loses its sign). Exact
- * integers use denominator one; tiny magnitudes use zero/INT32_MAX.
- * Otherwise selects the more accurate of two bounded GCD approximations. No
- * allocation/ownership transfer or handle state. Internal invariant
- * violations use global diagnostics and produce INT32_MAX/zero carrying the
- * value's sign; there is no status result.
+ * NaN reports an error through the handle and returns zero/zero. Encodes
+ * sign in numerator for normal values, with a positive denominator. INT32_MIN
+ * is exact and gives INT32_MIN/one. Other magnitudes above INT32_MAX,
+ * including either infinity, produce INT32_MAX/zero carrying the value's
+ * sign. Exact integers use denominator one; tiny magnitudes use
+ * zero/INT32_MAX. Otherwise selects the more accurate of two bounded GCD
+ * approximations. No allocation/ownership transfer or handle state change.
+ * Internal invariant violations report an error through the handle and
+ * produce INT32_MAX/zero carrying the value's sign; there is no status
+ * result.
  *
- * @param[in] value Non-NaN scalar; finite supported magnitudes or
- * documented infinity/overflow cases.
+ * @param[in] tif Handle whose error handler receives the diagnostics.
+ * @param[in] value Scalar to encode, including the documented NaN,
+ * infinity and overflow cases.
  * @param[out] num Non-NULL signed numerator slot, distinct from denom.
  * @param[out] denom Non-NULL signed denominator slot; zero may encode
  * overflow.
  */
-static void DoubleToSrational(double value, int32_t *num, int32_t *denom)
+static void DoubleToSrational(TIFF *tif, double value, int32_t *num,
+                              int32_t *denom)
 {
     /*---- SIGNED RATIONAL ----*/
     int neg = 1;
     double dblDiff, dblDiff2;
     uint64_t ullNum, ullDenom, ullNum2, ullDenom2;
+
+    /*-- NaN has no rational form, and converting it to an integer below
+     * would be undefined behaviour (#1159). */
+    if (isnan(value))
+    {
+        *num = *denom = 0;
+        TIFFErrorExtR(tif, "DoubleToSrational",
+                      " NaN given for Signed Rational; written as 0/0.");
+        return;
+    }
+
+    /*-- INT32_MIN is exact, but its magnitude is above INT32_MAX -- */
+    if (TIFF_DOUBLE_EQ(value, -2147483648.0))
+    {
+        *num = INT32_MIN;
+        *denom = 1;
+        return;
+    }
 
     /*-- Check for negative values and use then the positive one for internal
      * calculations, but take the sign into account before returning. */
@@ -4912,10 +4939,10 @@ static void DoubleToSrational(double value, int32_t *num, int32_t *denom)
         value = -value;
     }
 
-    /*-- Check for too big numbers (> LONG_MAX) -- */
+    /*-- Check for too big numbers (> LONG_MAX), keeping the sign -- */
     if (value > 0x7FFFFFFFL)
     {
-        *num = 0x7FFFFFFFL;
+        *num = (int32_t)(neg * 0x7FFFFFFFL);
         *denom = 0;
         return;
     }
@@ -4945,11 +4972,11 @@ static void DoubleToSrational(double value, int32_t *num, int32_t *denom)
     if (ullNum > 0x7FFFFFFFL || ullDenom > 0x7FFFFFFFL ||
         ullNum2 > 0x7FFFFFFFL || ullDenom2 > 0x7FFFFFFFL)
     {
-        TIFFErrorExt(0, "DoubleToSrational",
-                     " Num or Denom exceeds LONG: val=%14.6f, num=%12" PRIu64
-                     ", denom=%12" PRIu64 " | num2=%12" PRIu64
-                     ", denom2=%12" PRIu64 "",
-                     neg * value, ullNum, ullDenom, ullNum2, ullDenom2);
+        TIFFErrorExtR(tif, "DoubleToSrational",
+                      " Num or Denom exceeds LONG: val=%14.6f, num=%12" PRIu64
+                      ", denom=%12" PRIu64 " | num2=%12" PRIu64
+                      ", denom2=%12" PRIu64 "",
+                      neg * value, ullNum, ullDenom, ullNum2, ullDenom2);
         *num = (int32_t)(neg * 0x7FFFFFFFL);
         *denom = 0;
         return;

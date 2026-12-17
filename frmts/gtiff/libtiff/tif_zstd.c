@@ -221,7 +221,13 @@ static int ZSTDDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    assert(sp->state == LSTATE_INIT_DECODE);
+    if (sp->state != LSTATE_INIT_DECODE)
+    {
+        memset(op, 0, (size_t)occ);
+        TIFFErrorExtR(tif, module,
+                      "ZSTD codec state is not initialized for decoding");
+        return 0;
+    }
 
     in_buffer.src = tif->tif_rawcp;
     in_buffer.size = (size_t)tif->tif_rawcc;

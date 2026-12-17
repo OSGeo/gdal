@@ -105,7 +105,7 @@ extern "C"
 
     int LIBERTIFF_TIFFSetField_dummy(TIFF *, uint32_t, ...)
     {
-        return 0;
+        return 1;
     }
 
     int LIBERTIFF_TIFFMergeFields_dummy(TIFF *, const TIFFField[], uint32_t)

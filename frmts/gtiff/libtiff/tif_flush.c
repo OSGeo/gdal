@@ -168,6 +168,15 @@ int TIFFFlushData(TIFF *tif)
     if (tif->tif_flags & TIFF_POSTENCODE)
     {
         tif->tif_flags &= ~TIFF_POSTENCODE;
+        /*
+         * A codec whose post-encode step ends the stream cannot take more
+         * rows for this strip: TIFFWriteScanline() must not treat its
+         * encoder as ready.  Clear this first, in case the step fails.
+         */
+        if ((tif->tif_flags & TIFF_RESUMABLEENCODE) == 0)
+        {
+            tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+        }
         if (!(*tif->tif_postencode)(tif))
         {
             return (0);
