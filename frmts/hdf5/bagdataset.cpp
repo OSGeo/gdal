@@ -1742,7 +1742,13 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
     // Maximum distance of candidate source nodes to the point to be
     // interpolated
-    const double dfMaxDistance = 0.5 * std::max(dfLowResResX, dfLowResResY);
+    const double dfBaseRes = std::max(dfLowResResX, dfLowResResY);
+    // Default 0.5 * dfBaseRes covers diagonal gaps up to 0.35 * dfBaseRes
+    // sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
+    // expand to 1.2 * dfBaseRes to cover a (0.5, 1.0) spacing
+    // sqrt(0.5^2 + 1^2) ~= 1.118
+    const double dfDefaultMaxDistance = 0.5 * dfBaseRes;
+    const double dfExpandedMaxDistance = 1.2 * dfBaseRes;
 
     for (int y = 0; y < nReqCountY; ++y)
     {
@@ -1778,6 +1784,10 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
             {
                 continue;
             }
+            const double dfMaxDistance =
+                (static_cast<double>(gridRes) > 0.35 * dfBaseRes)
+                    ? dfExpandedMaxDistance
+                    : dfDefaultMaxDistance;
 
             // (dfMinRefinedX, dfMinRefinedY) is the georeferenced coordinate
             // of the bottom-left corner of the refinement grid
@@ -5043,7 +5053,7 @@ bool BAGCreator::Close()
     bool ret = true;
     if (m_bagRoot >= 0)
     {
-        ret = (H5_CHECK(H5Gclose(m_bagRoot)) >= 0);
+        ret = (H5_CHECK(H5Gclose(m_bagRoot)) >= 0) && ret;
         m_bagRoot = -1;
     }
     if (m_hdf5 >= 0)
@@ -5119,7 +5129,7 @@ bool BAGCreator::SubstituteVariables(CPLXMLNode *psNode, char **papszDict)
                     if (pszKey && pszValue)
                     {
                         const char *pszVarName = pszKey + strlen("VAR_");
-                        if (cpl::equals_ci(pszVarName, osKeyName))
+                        if (EQUAL(pszVarName, osKeyName))
                         {
                             bSubstFound = true;
                             osVal = osVal.substr(0, nPos) + pszValue +
