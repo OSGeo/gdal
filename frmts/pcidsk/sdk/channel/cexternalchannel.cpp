@@ -590,9 +590,9 @@ int CExternalChannel::WriteBlock( int block_index, void *buffer )
 /*      read external block for bottom left corner of target block.     */
 /* -------------------------------------------------------------------- */
     ttxoff = txoff + block1_xsize;
-    ttyoff = tyoff + block1_ysize;
+    // ttyoff = tyoff + block1_ysize;
     ttxsize = txsize - block1_xsize;
-    ttysize = tysize - block1_ysize;
+    // ttysize = tysize - block1_ysize;
 
     ablock_x = ttxoff / src_block_width;
     ablock_y = ttyoff / src_block_height;

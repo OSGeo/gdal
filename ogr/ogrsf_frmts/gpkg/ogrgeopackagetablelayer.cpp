@@ -5682,7 +5682,7 @@ CPLString OGRGeoPackageTableLayer::GetSpatialWhere(int m_iGeomColIn,
                 // If we do have a spatial index, and our filter contains the
                 // bounding box of the RTree, then just filter on non-null
                 // non-empty geometries.
-                double minx, miny, maxx, maxy;
+                double minx = 0, miny = 0, maxx = 0, maxy = 0;
                 if (GetExtentFromRTree(m_poDS->GetDB(), m_osRTreeName, minx,
                                        miny, maxx, maxy) &&
                     sEnvelope.MinX <= minx && sEnvelope.MinY <= miny &&

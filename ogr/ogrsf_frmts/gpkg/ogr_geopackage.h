@@ -402,7 +402,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
         return m_bNonSpatialTablesNonRegisteredInGpkgContentsFound;
     }
 
-    const char *GetGeometryTypeString(OGRwkbGeometryType eType);
+    static const char *GetGeometryTypeString(OGRwkbGeometryType eType);
 
     void ResetReadingAllLayers();
     OGRErr UpdateGpkgContentsLastChange(const char *pszTableName);

@@ -175,9 +175,9 @@ void GDALGeoLoc<Accessors>::LoadGeolocFinish(
     psTransform->dfMaxY = -std::numeric_limits<double>::max();
 
     constexpr int TILE_SIZE = GDALGeoLocDatasetAccessors::TILE_SIZE;
-    START_ITER_PER_BLOCK(psTransform->nGeoLocXSize, TILE_SIZE,
-                         psTransform->nGeoLocYSize, TILE_SIZE, (void)0, iXStart,
-                         iXEnd, iYStart, iYEnd)
+    START_ITER_PER_BLOCK(
+        psTransform->nGeoLocXSize, TILE_SIZE, psTransform->nGeoLocYSize,
+        TILE_SIZE, do {} while (false), iXStart, iXEnd, iYStart, iYEnd)
     {
         for (int iY = iYStart; iY < iYEnd; ++iY)
         {
@@ -1439,8 +1439,9 @@ bool GDALGeoLoc<Accessors>::GenerateBackMap(
 
     // Each pixel in the backmap may have multiple entries.
     // We now go in average it out using the weights
-    START_ITER_PER_BLOCK(nBMXSize, TILE_SIZE, nBMYSize, TILE_SIZE, (void)0,
-                         iXStart, iXEnd, iYStart, iYEnd)
+    START_ITER_PER_BLOCK(
+        nBMXSize, TILE_SIZE, nBMYSize, TILE_SIZE, do {} while (false), iXStart,
+        iXEnd, iYStart, iYEnd)
     {
         for (int iY = iYStart; iY < iYEnd; ++iY)
         {

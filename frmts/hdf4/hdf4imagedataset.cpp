@@ -1519,7 +1519,8 @@ void HDF4ImageDataset::GetImageDimensions(char *pszDimList)
         else if (iXDim != 2 && iYDim != 2)
             iBandDim = 2;
 
-        nBandCount = aiDimSizes[iBandDim];
+        if (iBandDim >= 0)
+            nBandCount = aiDimSizes[iBandDim];
     }
 
     CSLDestroy(papszDimList);

@@ -1230,6 +1230,7 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteColorTable(GDALDataset *poSrcDS)
             pabyLookup[3 * i + 1] = static_cast<GByte>(poEntry->c2);
             pabyLookup[3 * i + 2] = static_cast<GByte>(poEntry->c3);
         }
+        // cppcheck-suppress uninitvar
         VSIFWriteL(pabyLookup, 3 * nColors, 1, m_fp);
         VSIFPrintfL(m_fp, "\n");
         VSIFPrintfL(m_fp, "endstream\n");

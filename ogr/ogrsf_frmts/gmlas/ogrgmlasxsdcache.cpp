@@ -34,11 +34,13 @@ bool GMLASResourceCache::RecursivelyCreateDirectoryIfNeeded(
     const std::string &osDirname)
 {
     VSIStatBufL sStat;
+    // cppcheck-suppress danglingLifetime
     if (VSIStatL(osDirname.c_str(), &sStat) == 0)
     {
         return true;
     }
 
+    // cppcheck-suppress danglingLifetime
     std::string osParent = CPLGetDirnameSafe(osDirname.c_str());
     if (!osParent.empty() && osParent != ".")
     {

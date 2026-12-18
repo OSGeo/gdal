@@ -9802,6 +9802,7 @@ OGRErr GDALGeoPackageDataset::RollbackTransaction()
 /*                       GetGeometryTypeString()                        */
 /************************************************************************/
 
+/* static */
 const char *
 GDALGeoPackageDataset::GetGeometryTypeString(OGRwkbGeometryType eType)
 {

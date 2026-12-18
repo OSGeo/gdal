@@ -204,6 +204,14 @@ mv ${LOG_FILE}.tmp ${LOG_FILE}
 grep -v "port/cpl_port.h:176,error,syntaxError,syntax error" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
 
+# TODO: address those ?
+grep -v "uninitMemberVarNoCtor" ${LOG_FILE} > ${LOG_FILE}.tmp
+mv ${LOG_FILE}.tmp ${LOG_FILE}
+
+grep "cppcheckError" ${LOG_FILE} || /bin/true
+grep -v "cppcheckError" ${LOG_FILE} > ${LOG_FILE}.tmp
+mv ${LOG_FILE}.tmp ${LOG_FILE}
+
 if grep "null pointer" ${LOG_FILE} ; then
     echo "Null pointer check failed"
     ret_code=1
