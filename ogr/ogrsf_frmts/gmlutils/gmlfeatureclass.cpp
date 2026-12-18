@@ -184,11 +184,7 @@ int GMLFeatureClass::AddProperty(GMLPropertyDefn *poDefn, int iPos)
 
     m_papoProperty[iPos] = poDefn;
     m_oMapPropertyNameToIndex[CPLString(poDefn->GetName()).toupper()] = iPos;
-    if (m_oMapPropertySrcElementToIndex.find(poDefn->GetSrcElement()) ==
-        m_oMapPropertySrcElementToIndex.end())
-    {
-        m_oMapPropertySrcElementToIndex[poDefn->GetSrcElement()] = iPos;
-    }
+    m_oMapPropertySrcElementToIndex.try_emplace(poDefn->GetSrcElement(), iPos);
 
     return iPos;
 }

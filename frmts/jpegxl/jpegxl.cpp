@@ -2017,6 +2017,7 @@ GDALDataset *JPEGXLDataset::CreateCopy(const char *pszFilename,
             }
             VSIFree(pJPEGXLContent);
 
+            // cppcheck-suppress knownConditionTrueFalse
             if (!bFallbackToGeneral && !abyData.empty())
             {
                 VSILFILE *fpImage = VSIFOpenL(pszFilename, "wb");

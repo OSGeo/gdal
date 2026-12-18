@@ -961,12 +961,8 @@ void OGRGMLASLayer::CreateCompoundFoldedMappings()
                 {
                     osSubXPath += "/";
                     osSubXPath += papszTokens[k];
-                    if (m_oMapFieldXPathToOGRFieldIdx.find(osSubXPath) ==
-                        m_oMapFieldXPathToOGRFieldIdx.end())
-                    {
-                        m_oMapFieldXPathToOGRFieldIdx[osSubXPath] =
-                            IDX_COMPOUND_FOLDED;
-                    }
+                    m_oMapFieldXPathToOGRFieldIdx.try_emplace(
+                        osSubXPath, IDX_COMPOUND_FOLDED);
                 }
                 CSLDestroy(papszTokens);
             }

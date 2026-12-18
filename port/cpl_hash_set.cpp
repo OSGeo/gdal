@@ -558,14 +558,6 @@ int CPLHashSetEqualStr(const void *elt1, const void *elt2)
     const char *pszStr1 = static_cast<const char *>(elt1);
     const char *pszStr2 = static_cast<const char *>(elt2);
 
-    if (pszStr1 == nullptr && pszStr2 != nullptr)
-        return FALSE;
-
-    if (pszStr1 != nullptr && pszStr2 == nullptr)
-        return FALSE;
-
-    if (pszStr1 == nullptr && pszStr2 == nullptr)
-        return TRUE;
-
-    return strcmp(pszStr1, pszStr2) == 0;
+    return (pszStr1 && pszStr2) ? strcmp(pszStr1, pszStr2) == 0
+                                : (pszStr1 == pszStr2);
 }

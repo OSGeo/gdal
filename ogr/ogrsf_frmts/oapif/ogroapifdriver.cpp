@@ -709,9 +709,8 @@ bool OGROAPIFDataset::LoadJSONCollection(const CPLJSONObject &oCollection,
                     for (const auto &oGlobalCRS : oGlobalCRSList)
                     {
                         std::string osCRS = oGlobalCRS.ToString();
-                        if (oSetCRS.find(osCRS) == oSetCRS.end())
+                        if (oSetCRS.insert(osCRS).second)
                         {
-                            oSetCRS.insert(osCRS);
                             oCRSList.push_back(std::move(osCRS));
                         }
                     }
@@ -720,9 +719,8 @@ bool OGROAPIFDataset::LoadJSONCollection(const CPLJSONObject &oCollection,
             else
             {
                 std::string osCRS = oCRS.ToString();
-                if (oSetCRS.find(osCRS) == oSetCRS.end())
+                if (oSetCRS.insert(osCRS).second)
                 {
-                    oSetCRS.insert(osCRS);
                     oCRSList.push_back(std::move(osCRS));
                 }
             }

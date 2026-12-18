@@ -3621,8 +3621,7 @@ GDALDataset *L1BDataset::Open(GDALOpenInfo *poOpenInfo)
             }
             if (!(i & 0x04) && poDS->iChannelsMask & 0x04)
             {
-                if (poDS->eSpacecraftID >= NOAA15 &&
-                    poDS->eSpacecraftID <= METOP3)
+                if (poDS->eSpacecraftID >= NOAA15)
                     if (poDS->iInstrumentStatus & 0x0400)
                         poDS->GetRasterBand(iBand)->SetDescription(
                             apszBandDesc[7]);

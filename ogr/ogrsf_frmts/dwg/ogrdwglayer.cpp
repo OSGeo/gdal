@@ -1450,9 +1450,8 @@ OGRFeature *OGRDWGLayer::GetNextUnfilteredFeature()
         }
         else
         {
-            if (oIgnoredEntities.count(pszEntityClassName) == 0)
+            if (oIgnoredEntities.insert(pszEntityClassName).second)
             {
-                oIgnoredEntities.insert(pszEntityClassName);
                 CPLDebug("DWG", "Ignoring one or more of entity '%s'.",
                          pszEntityClassName);
             }

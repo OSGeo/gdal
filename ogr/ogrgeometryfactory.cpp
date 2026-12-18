@@ -3515,6 +3515,7 @@ static void CutGeometryOnDateLineAndAddToMulti(OGRGeometryCollection *poMulti,
                 }
             }
 
+            // cppcheck-suppress knownConditionTrueFalse
             if (bSplitLineStringAtDateline)
             {
                 SplitLineStringAtDateline(poMulti, poGeom->toLineString(),
@@ -3525,6 +3526,7 @@ static void CutGeometryOnDateLineAndAddToMulti(OGRGeometryCollection *poMulti,
             else if (bWrapDateline)
             {
                 const OGRGeometry *poWorkGeom =
+                    // cppcheck-suppress knownConditionTrueFalse
                     poDupGeom ? poDupGeom.get() : poGeom;
                 assert(poWorkGeom);
                 OGRGeometry *poRectangle1 = nullptr;

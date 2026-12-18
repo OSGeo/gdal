@@ -516,7 +516,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                                 "relative_paths_relative_to_this_file", true))
                         {
                             SetReferencePathForRelativePaths(
-                                CPLGetPathSafe(m_pipeline.c_str()).c_str());
+                                CPLGetPathSafe(m_pipeline.c_str()));
                         }
 
                         runExistingPipeline = true;
@@ -718,7 +718,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                 steps.resize(steps.size() + 1);
             }
         }
-        else if (arg.find("+gdal=") == 0)
+        else if (cpl::starts_with(arg, "+gdal="))
         {
             const std::string algName = arg.substr(strlen("+gdal="));
             if (!SetCurStepAlg(curStep, algName, steps.size() == 1))

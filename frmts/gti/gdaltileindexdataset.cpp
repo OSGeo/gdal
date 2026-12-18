@@ -947,7 +947,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (cpl::ends_with_ci(osIndexDataset.c_str(), ".gti.gpkg") &&
+    if (cpl::ends_with_ci(osIndexDataset, ".gti.gpkg") &&
         poOpenInfo->nHeaderBytes >= 100 &&
         STARTS_WITH(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                     "SQLite format 3"))

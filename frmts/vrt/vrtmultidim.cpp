@@ -460,7 +460,7 @@ VRTGroup::CreateVRTGroup(const std::string &osName,
         return nullptr;
     }
     SetDirty();
-    auto newGroup(VRTGroup::Create(GetFullName(), osName.c_str()));
+    auto newGroup(VRTGroup::Create(GetFullName(), osName));
     newGroup->SetRootGroupRef(GetRootGroupRef());
     m_aosGroupNames.push_back(osName);
     m_oMapGroups[osName] = newGroup;

@@ -1548,7 +1548,7 @@ OGRParquetLayer::BuildDomain(const std::string &osDomainName,
     CPLAssert(m_poSchema->fields()[iArrowCol]->type()->id() ==
               arrow::Type::DICTIONARY);
     const auto anParquetColsForField =
-        GetParquetColumnIndicesForArrowField(osArrowColName.c_str());
+        GetParquetColumnIndicesForArrowField(osArrowColName);
     CPLAssert(!anParquetColsForField.empty());
     const auto oldBatchSize = m_poArrowReader->properties().batch_size();
     m_poArrowReader->set_batch_size(1);
@@ -2543,7 +2543,7 @@ OGRErr OGRParquetLayer::SetIgnoredFields(CSLConstList papszFields)
                                 m_poSchema->fields()[iArrowCol]->name();
                             const auto anParquetColsForField =
                                 GetParquetColumnIndicesForArrowField(
-                                    osArrowColName.c_str());
+                                    osArrowColName);
                             m_anRequestedParquetColumns.insert(
                                 m_anRequestedParquetColumns.end(),
                                 anParquetColsForField.begin(),

@@ -2046,7 +2046,7 @@ bool OGCAPIDataset::InitWithTilesAPI(GDALOpenInfo *poOpenInfo,
             }
 
             CPLString osURL(osRasterURL);
-            osURL.replaceAll("{tileMatrix}", tileMatrix.mId.c_str());
+            osURL.replaceAll("{tileMatrix}", tileMatrix.mId);
             osURL.replaceAll("{tileRow}", "${y}");
             osURL.replaceAll("{tileCol}", "${x}");
 
@@ -2413,7 +2413,7 @@ OGCAPITiledLayer::OGCAPITiledLayer(
         poClonedSRS->Dereference();
     }
     m_poFeatureDefn->Reference();
-    m_osTileURL.replaceAll("{tileMatrix}", tileMatrix.mId.c_str());
+    m_osTileURL.replaceAll("{tileMatrix}", tileMatrix.mId);
 }
 
 /************************************************************************/

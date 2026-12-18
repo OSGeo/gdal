@@ -1814,7 +1814,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
         }
         else
         {
-            osFileNameToWrite = osSrcFilename.c_str();
+            osFileNameToWrite = osSrcFilename;
         }
 
         // Checks that file is not already in tileindex.

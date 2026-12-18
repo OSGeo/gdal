@@ -151,7 +151,7 @@ GDALComputedDataset::GDALComputedDataset(
     if (firstBand)
     {
         const auto [bIsExprBand, name] = AddSourceBand(firstBand);
-        bCanUseBuiltin = bCanUseBuiltin && !bIsExprBand;
+        bCanUseBuiltin = !bIsExprBand;
         if (bIsExprBand)
             osFirstBand = "(";
         osFirstBand += name;

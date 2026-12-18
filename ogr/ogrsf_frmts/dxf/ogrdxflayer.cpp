@@ -3775,18 +3775,16 @@ OGRDXFFeature *OGRDXFLayer::GetNextUnfilteredFeature()
             {
                 poFeature = TranslateASMEntity();
             }
-            else if (oIgnoredEntities.count(szLineBuf) == 0)
+            else if (oIgnoredEntities.insert(szLineBuf).second)
             {
-                oIgnoredEntities.insert(szLineBuf);
                 CPLDebug("DXF", "3D mode is off; ignoring all '%s' entities.",
                          szLineBuf);
             }
         }
         else
         {
-            if (oIgnoredEntities.count(szLineBuf) == 0)
+            if (oIgnoredEntities.insert(szLineBuf).second)
             {
-                oIgnoredEntities.insert(szLineBuf);
                 CPLDebug("DXF", "Ignoring one or more of entity '%s'.",
                          szLineBuf);
             }

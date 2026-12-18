@@ -778,7 +778,7 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
         for (; i < aosDirFiles.size(); i++)
         {
             if (!cpl::equals_ci(CPLGetBasenameSafe(aosDirFiles[i]),
-                                osTargetBase.c_str()))
+                                osTargetBase))
                 continue;
 
             const std::string osExtension = CPLGetExtensionSafe(aosDirFiles[i]);

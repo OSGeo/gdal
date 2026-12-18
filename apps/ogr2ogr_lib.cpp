@@ -5455,14 +5455,7 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                 poDstFDefn->GetFieldDefn(iField)->GetNameRef();
             CPLString osUpperFieldName(formatName(pszFieldName));
             oSetDstFieldNames.insert(osUpperFieldName);
-            if (oMapPreExistingFields.find(osUpperFieldName) ==
-                oMapPreExistingFields.end())
-                oMapPreExistingFields[osUpperFieldName] = iField;
-            /*else
-                CPLError(CE_Warning, CPLE_AppDefined,
-                         "The target layer has already a duplicated field name
-               '%s' before " "adding the fields of the source layer",
-               pszFieldName); */
+            oMapPreExistingFields.try_emplace(osUpperFieldName, iField);
         }
 
         const char *pszFIDColumn = poDstLayer->GetFIDColumn();

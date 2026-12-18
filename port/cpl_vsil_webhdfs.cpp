@@ -813,8 +813,7 @@ int VSIWebHDFSFSHandler::Mkdir(const char *pszDirname, long nMode)
     NetworkStatisticsFileSystem oContextFS(GetFSPrefix().c_str());
     NetworkStatisticsAction oContextAction("Mkdir");
 
-    std::string osBaseURL =
-        GetURLFromFilename(osDirnameWithoutEndSlash.c_str());
+    std::string osBaseURL = GetURLFromFilename(osDirnameWithoutEndSlash);
 
     // RAII for CURL perform thread.
     RunThreadUser threadUser(*this);
@@ -882,9 +881,8 @@ int VSIWebHDFSFSHandler::Mkdir(const char *pszDirname, long nMode)
         cachedFileProp.eExists = EXIST_YES;
         cachedFileProp.bIsDirectory = true;
         cachedFileProp.bHasComputedFileSize = true;
-        SetCachedFileProp(
-            GetURLFromFilename(osDirnameWithoutEndSlash.c_str()).c_str(),
-            cachedFileProp);
+        SetCachedFileProp(GetURLFromFilename(osDirnameWithoutEndSlash).c_str(),
+                          cachedFileProp);
 
         RegisterEmptyDir(osDirnameWithoutEndSlash);
     }
