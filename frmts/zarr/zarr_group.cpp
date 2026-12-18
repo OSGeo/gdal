@@ -451,7 +451,7 @@ bool ZarrGroupBase::IsValidObjectName(const std::string &osName)
 {
     return !(osName.empty() || osName == "." || osName == ".." ||
              cpl::contains(osName, '/') || cpl::contains(osName, '\\') ||
-             cpl::contains(osName, ':') || STARTS_WITH(osName.c_str(), ".z"));
+             cpl::contains(osName, ':') || cpl::starts_with(osName, ".z"));
 }
 
 /************************************************************************/

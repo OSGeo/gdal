@@ -42,7 +42,7 @@ static void EmitCompletion(std::unique_ptr<GDALAlgorithm> rootAlg,
     std::string ret;
     if (!args.empty() &&
         (args.back() == "--config" ||
-         STARTS_WITH(args.back().c_str(), "--config=") ||
+         cpl::starts_with(args.back(), "--config=") ||
          (args.size() >= 2 && args[args.size() - 2] == "--config")))
     {
         if (args.back() == "--config=" || args.back().back() != '=')

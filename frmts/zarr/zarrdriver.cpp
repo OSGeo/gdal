@@ -423,8 +423,8 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
             osErrorMsg = "There is likely a quoting error of the whole "
                          "connection string.";
         }
-        else if (STARTS_WITH(osFilename.c_str(), "http://") ||
-                 STARTS_WITH(osFilename.c_str(), "https://"))
+        else if (cpl::starts_with(osFilename, "http://") ||
+                 cpl::starts_with(osFilename, "https://"))
         {
             osErrorMsg =
                 "The filename should likely be prefixed with /vsicurl/";

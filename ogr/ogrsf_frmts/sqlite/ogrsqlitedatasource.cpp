@@ -1406,7 +1406,7 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     // This code enables support for named memory databases in SQLite.
     // SQLITE_USE_URI is checked only to enable backward compatibility, in
     // case we accidentally hijacked some other format.
-    if (STARTS_WITH(m_osFilenameForSQLiteOpen.c_str(), "file:") &&
+    if (cpl::starts_with(m_osFilenameForSQLiteOpen, "file:") &&
         CPLTestBool(CPLGetConfigOption("SQLITE_USE_URI", "YES")))
     {
         flags |= SQLITE_OPEN_URI;

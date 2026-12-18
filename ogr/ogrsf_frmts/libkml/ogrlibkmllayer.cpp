@@ -494,7 +494,7 @@ OGRFeature *OGRLIBKMLLayer::GetNextRawFeature()
         // If KML id is of the form "layername.number", use number as the FID
         if (!id.empty() && id.size() > m_osSanitizedNCName.size() &&
             id[m_osSanitizedNCName.size()] == '.' &&
-            STARTS_WITH(id.c_str(), m_osSanitizedNCName.c_str()))
+            cpl::starts_with(id, m_osSanitizedNCName))
         {
             auto iFID =
                 CPLAtoGIntBig(id.c_str() + m_osSanitizedNCName.size() + 1);

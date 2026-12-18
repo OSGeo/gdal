@@ -1269,7 +1269,7 @@ HDF5Array::HDF5Array(const std::string &osParentName, const std::string &osName,
     }
 
     // Special case for S104 nodata value that is typically -9999
-    if (STARTS_WITH(GetFullName().c_str(), "/WaterLevel/WaterLevel.01/") &&
+    if (cpl::starts_with(GetFullName(), "/WaterLevel/WaterLevel.01/") &&
         GetFullName().find("/values") != std::string::npos &&
         m_dt.GetClass() == GEDTC_COMPOUND && m_dt.GetSize() == 8 &&
         m_dt.GetComponents().size() == 2 &&

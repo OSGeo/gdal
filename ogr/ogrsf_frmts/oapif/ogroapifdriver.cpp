@@ -319,9 +319,9 @@ CPLString OGROAPIFDataset::ResolveURL(const CPLString &osURL,
         }
         osRet = osModifiedRequestURL + "/" + osRet;
     }
-    else if (!STARTS_WITH(osURL.c_str(), "http://") &&
-             !STARTS_WITH(osURL.c_str(), "https://") &&
-             !STARTS_WITH(osURL.c_str(), "file://"))
+    else if (!cpl::starts_with(osURL, "http://") &&
+             !cpl::starts_with(osURL, "https://") &&
+             !cpl::starts_with(osURL, "file://"))
     {
         osRet = osRequestURLBase + "/" + osURL;
     }
@@ -1556,7 +1556,7 @@ static CPLJSONObject ResolveRefs(const CPLJSONObject &oRoot,
     const auto osRef = oObj.GetString("$ref");
     if (osRef.empty())
         return oObj;
-    if (STARTS_WITH(osRef.c_str(), "#/"))
+    if (cpl::starts_with(osRef, "#/"))
     {
         return oRoot.GetObj(osRef.c_str() + 2);
     }

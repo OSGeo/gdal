@@ -1468,7 +1468,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
     int iProjTransform = -1;
 
     const bool bIsStacGeoParquet =
-        STARTS_WITH(osLocationFieldName.c_str(), "assets.") &&
+        cpl::starts_with(osLocationFieldName, "assets.") &&
         EQUAL(osLocationFieldName.c_str() + osLocationFieldName.size() -
                   strlen(".href"),
               ".href");

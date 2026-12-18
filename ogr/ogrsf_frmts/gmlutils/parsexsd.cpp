@@ -976,8 +976,8 @@ static void CPLXMLSchemaResolveInclude(const char *pszMainSchemaLocation,
                 {
                     osAlreadyIncluded.insert(osSchemaLocation);
 
-                    if (!STARTS_WITH(osSchemaLocation.c_str(), "http://") &&
-                        !STARTS_WITH(osSchemaLocation.c_str(), "https://") &&
+                    if (!cpl::starts_with(osSchemaLocation, "http://") &&
+                        !cpl::starts_with(osSchemaLocation, "https://") &&
                         CPLIsFilenameRelative(osSchemaLocation.c_str()))
                     {
                         osSchemaLocation = CPLFormFilenameSafe(

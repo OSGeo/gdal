@@ -1909,8 +1909,8 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
          */
         std::string osPathImage = osPath;
         std::string osBasedImage = pszBasedFilename;
-        if (STARTS_WITH(osBasedImage.c_str(), "../") ||
-            STARTS_WITH(osBasedImage.c_str(), "..\\"))
+        if (cpl::starts_with(osBasedImage, "../") ||
+            cpl::starts_with(osBasedImage, "..\\"))
         {
             osPathImage = CPLGetPathSafe(osPath);
             osBasedImage = osBasedImage.substr(strlen("../"));

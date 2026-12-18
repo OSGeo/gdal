@@ -2163,7 +2163,7 @@ VRTMDArraySourceFromArray::GetSourceArray() const
     }
 
     std::string osViewExpr = m_osViewExpr;
-    if (STARTS_WITH(osViewExpr.c_str(), "resample=true,") ||
+    if (cpl::starts_with(osViewExpr, "resample=true,") ||
         osViewExpr == "resample=true")
     {
         poArray =

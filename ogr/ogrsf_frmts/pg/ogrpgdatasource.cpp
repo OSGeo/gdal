@@ -665,7 +665,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
         }
         // SHOW search_path reports "", but SET search_path doesn't accept it!
         // It must be transformed to ''
-        if (STARTS_WITH(osSearchPath.c_str(), "\"\""))
+        if (cpl::starts_with(osSearchPath, "\"\""))
             osSearchPath = "''" + osSearchPath.substr(2);
         if (!osSearchPath.empty())
         {

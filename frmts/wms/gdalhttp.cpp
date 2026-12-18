@@ -71,7 +71,7 @@ static void ProcessCurlErrors(CURLMsg *msg, WMSHTTPRequest *pasRequest,
                 continue;
 
             // sanity check for local files
-            if (STARTS_WITH(psRequest->URL.c_str(), "file://"))
+            if (cpl::starts_with(psRequest->URL, "file://"))
             {
                 psRequest->nStatus = 404;
                 break;
@@ -158,7 +158,7 @@ CPLErr WMSHTTPFetchMulti(WMSHTTPRequest *pasRequest, int nRequestCount)
 
     // If the first url starts with vsimem, assume all do and defer to
     // CPLHTTPFetch
-    if (STARTS_WITH(pasRequest[0].URL.c_str(), "/vsimem/") &&
+    if (cpl::starts_with(pasRequest[0].URL, "/vsimem/") &&
         /* Disabled by default for potential security issues */
         CPLTestBool(CPLGetConfigOption("CPL_CURL_ENABLE_VSIMEM", "FALSE")))
     {
@@ -279,7 +279,7 @@ CPLErr WMSHTTPFetchMulti(WMSHTTPRequest *pasRequest, int nRequestCount)
                           &response_code);
         // for local files, don't update the status code if one is already set
         if (!(psRequest->nStatus != 0 &&
-              STARTS_WITH(psRequest->URL.c_str(), "file://")))
+              cpl::starts_with(psRequest->URL, "file://")))
             psRequest->nStatus = static_cast<int>(response_code);
 
         char *content_type = nullptr;
@@ -295,7 +295,7 @@ CPLErr WMSHTTPFetchMulti(WMSHTTPRequest *pasRequest, int nRequestCount)
         /* error returned, patch the status code to be 200, as it would be for
          * http:// */
         if (psRequest->nStatus == 0 && psRequest->Error.empty() &&
-            STARTS_WITH(psRequest->URL.c_str(), "file://"))
+            cpl::starts_with(psRequest->URL, "file://"))
             psRequest->nStatus = 200;
 
         // If there is an error with no error message, use the content if it is

@@ -2369,7 +2369,7 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
             else
             {
                 std::string osVal(poFeature->GetFieldAsString(nCol));
-                if (STARTS_WITH(osVal.c_str(), "of:="))
+                if (cpl::starts_with(osVal, "of:="))
                 {
                     delete poFeature;
                     poFeature = nullptr;
@@ -2408,7 +2408,7 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
                     else
                     {
                         osVal = poFeature->GetFieldAsString(nCol);
-                        if (!STARTS_WITH(osVal.c_str(), "of:="))
+                        if (!cpl::starts_with(osVal, "of:="))
                         {
                             CPLValueType eType = CPLGetValueType(osVal.c_str());
                             /* Try to convert into numeric value if possible */

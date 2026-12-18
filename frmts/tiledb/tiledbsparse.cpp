@@ -362,8 +362,8 @@ OGRTileDBDataset::ICreateLayer(const char *pszName,
     {
         osFilename =
             CPLFormFilenameSafe(m_osGroupName.c_str(), "layers", nullptr);
-        if (!STARTS_WITH(m_osGroupName.c_str(), "s3://") &&
-            !STARTS_WITH(m_osGroupName.c_str(), "gcs://"))
+        if (!cpl::starts_with(m_osGroupName, "s3://") &&
+            !cpl::starts_with(m_osGroupName, "gcs://"))
         {
             VSIStatBufL sStat;
             if (VSIStatL(osFilename.c_str(), &sStat) != 0)

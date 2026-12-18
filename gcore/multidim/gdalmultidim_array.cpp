@@ -924,7 +924,7 @@ GDALMDArray::GetCacheRootGroup(bool bCanCreate,
     }
 
     osCacheFilenameOut = osFilename + ".gmac";
-    if (STARTS_WITH(osFilename.c_str(), "/vsicurl/http"))
+    if (cpl::starts_with(osFilename, "/vsicurl/http"))
     {
         const auto nPosQuestionMark = osFilename.find('?');
         if (nPosQuestionMark != std::string::npos)

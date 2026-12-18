@@ -2992,7 +2992,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
             std::string osComments(csComments);
 
             // Strip off boring Kakadu COM content
-            if (STARTS_WITH(osComments.c_str(), "Kakadu-"))
+            if (cpl::starts_with(osComments, "Kakadu-"))
             {
                 const auto nEOLPos = osComments.find('\n');
                 if (nEOLPos == std::string::npos)

@@ -510,7 +510,7 @@ GetDimensionDesc(DimensionRemapper &oDimRemapper,
     osRadix += '(';
     for (const auto &subset : psOptions->aosSubset)
     {
-        if (STARTS_WITH(subset.c_str(), osRadix.c_str()))
+        if (cpl::starts_with(subset, osRadix.c_str()))
         {
             auto var = poDim->GetIndexingVariable();
             if (!var || var->GetDimensionCount() != 1 ||
@@ -685,7 +685,7 @@ GetDimensionDesc(DimensionRemapper &oDimRemapper,
 
     for (const auto &scaleFactor : psOptions->aosScaleFactor)
     {
-        if (STARTS_WITH(scaleFactor.c_str(), osRadix.c_str()))
+        if (cpl::starts_with(scaleFactor, osRadix.c_str()))
         {
             if (scaleFactor.back() != ')')
             {
@@ -727,8 +727,8 @@ static bool ParseArraySpec(const std::string &arraySpec, std::string &srcName,
                            std::string &viewExpr,
                            GDALExtendedDataType &outputType, bool &bResampled)
 {
-    if (!STARTS_WITH(arraySpec.c_str(), "name=") &&
-        !STARTS_WITH(arraySpec.c_str(), "band="))
+    if (!cpl::starts_with(arraySpec, "name=") &&
+        !cpl::starts_with(arraySpec, "band="))
     {
         srcName = arraySpec;
         dstName = arraySpec;
@@ -767,23 +767,23 @@ static bool ParseArraySpec(const std::string &arraySpec, std::string &srcName,
     }
     for (const auto &token : tokens)
     {
-        if (STARTS_WITH(token.c_str(), "name="))
+        if (cpl::starts_with(token, "name="))
         {
             srcName = token.substr(strlen("name="));
             if (dstName.empty())
                 dstName = srcName;
         }
-        else if (STARTS_WITH(token.c_str(), "band="))
+        else if (cpl::starts_with(token, "band="))
         {
             band = atoi(token.substr(strlen("band=")).c_str());
             if (dstName.empty())
                 dstName = CPLSPrintf("Band%d", band);
         }
-        else if (STARTS_WITH(token.c_str(), "dstname="))
+        else if (cpl::starts_with(token, "dstname="))
         {
             dstName = token.substr(strlen("dstname="));
         }
-        else if (STARTS_WITH(token.c_str(), "transpose="))
+        else if (cpl::starts_with(token, "transpose="))
         {
             auto transposeExpr = token.substr(strlen("transpose="));
             if (transposeExpr.size() < 3 || transposeExpr[0] != '[' ||
@@ -814,11 +814,11 @@ static bool ParseArraySpec(const std::string &arraySpec, std::string &srcName,
                 anTransposedAxis.push_back(iAxis);
             }
         }
-        else if (STARTS_WITH(token.c_str(), "view="))
+        else if (cpl::starts_with(token, "view="))
         {
             viewExpr = token.substr(strlen("view="));
         }
-        else if (STARTS_WITH(token.c_str(), "ot="))
+        else if (cpl::starts_with(token, "ot="))
         {
             auto outputTypeStr = token.substr(strlen("ot="));
             if (outputTypeStr == "String")
@@ -831,7 +831,7 @@ static bool ParseArraySpec(const std::string &arraySpec, std::string &srcName,
                 outputType = GDALExtendedDataType::Create(eDT);
             }
         }
-        else if (STARTS_WITH(token.c_str(), "resample="))
+        else if (cpl::starts_with(token, "resample="))
         {
             bResampled = CPLTestBool(token.c_str() + strlen("resample="));
         }
@@ -1566,7 +1566,7 @@ static bool ParseGroupSpec(const std::string &groupSpec, std::string &srcName,
                            std::string &dstName, bool &bRecursive)
 {
     bRecursive = true;
-    if (!STARTS_WITH(groupSpec.c_str(), "name="))
+    if (!cpl::starts_with(groupSpec, "name="))
     {
         srcName = groupSpec;
         return true;
@@ -1576,11 +1576,11 @@ static bool ParseGroupSpec(const std::string &groupSpec, std::string &srcName,
     for (int i = 0; i < aosTokens.size(); i++)
     {
         const std::string token(aosTokens[i]);
-        if (STARTS_WITH(token.c_str(), "name="))
+        if (cpl::starts_with(token, "name="))
         {
             srcName = token.substr(strlen("name="));
         }
-        else if (STARTS_WITH(token.c_str(), "dstname="))
+        else if (cpl::starts_with(token, "dstname="))
         {
             dstName = token.substr(strlen("dstname="));
         }

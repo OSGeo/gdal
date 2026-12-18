@@ -599,8 +599,8 @@ bool OGRParquetLayerBase::DealWithGeometryColumn(
     auto oIter = m_oMapGeometryColumns.find(field->name());
     // cppcheck-suppress knownConditionTrueFalse
     if (bRegularField && (oIter != m_oMapGeometryColumns.end() ||
-                          STARTS_WITH(osExtensionName.c_str(), "ogc.") ||
-                          STARTS_WITH(osExtensionName.c_str(), "geoarrow.")))
+                          cpl::starts_with(osExtensionName, "ogc.") ||
+                          cpl::starts_with(osExtensionName, "geoarrow.")))
     {
         CPLJSONObject oJSONDef;
         if (oIter != m_oMapGeometryColumns.end())
@@ -1409,7 +1409,7 @@ bool OGRParquetLayer::CheckMatchArrowParquetColumnNames(
         const auto parquetColumnName = parquetColumn->path()->ToDotString();
         if (fieldName == parquetColumnName ||
             (parquetColumnName.size() > fieldName.size() &&
-             STARTS_WITH(parquetColumnName.c_str(), fieldName.c_str()) &&
+             cpl::starts_with(parquetColumnName, fieldName.c_str()) &&
              parquetColumnName[fieldName.size()] == '.'))
         {
             return true;

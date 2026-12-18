@@ -6646,7 +6646,7 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
 
         /* Avoiding gpkg prefixes is not an official requirement, but seems wise
          */
-        if (STARTS_WITH(osTableName.c_str(), "gpkg"))
+        if (cpl::starts_with(osTableName, "gpkg"))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "The layer name may not begin with 'gpkg' as it is a "

@@ -73,9 +73,9 @@ bool GMLASResourceCache::RecursivelyCreateDirectoryIfNeeded()
 std::string GMLASResourceCache::GetCachedFilename(const std::string &osResource)
 {
     std::string osLaunderedName(osResource);
-    if (STARTS_WITH(osLaunderedName.c_str(), "http://"))
+    if (cpl::starts_with(osLaunderedName, "http://"))
         osLaunderedName = osLaunderedName.substr(strlen("http://"));
-    else if (STARTS_WITH(osLaunderedName.c_str(), "https://"))
+    else if (cpl::starts_with(osLaunderedName, "https://"))
         osLaunderedName = osLaunderedName.substr(strlen("https://"));
     for (size_t i = 0; i < osLaunderedName.size(); i++)
     {
@@ -277,15 +277,15 @@ VSILFILE *GMLASXSDCache::Open(const std::string &osResource,
                               std::string &osOutFilename)
 {
     osOutFilename = osResource;
-    if (!STARTS_WITH(osResource.c_str(), "http://") &&
-        !STARTS_WITH(osResource.c_str(), "https://") &&
+    if (!cpl::starts_with(osResource, "http://") &&
+        !cpl::starts_with(osResource, "https://") &&
         CPLIsFilenameRelative(osResource.c_str()) && !osResource.empty())
     {
         /* Transform a/b + ../c --> a/c */
         std::string osResourceModified(osResource);
         std::string osBasePathModified(osBasePath);
-        while ((STARTS_WITH(osResourceModified.c_str(), "../") ||
-                STARTS_WITH(osResourceModified.c_str(), "..\\")) &&
+        while ((cpl::starts_with(osResourceModified, "../") ||
+                cpl::starts_with(osResourceModified, "..\\")) &&
                !osBasePathModified.empty())
         {
             osBasePathModified = CPLGetDirnameSafe(osBasePathModified.c_str());
@@ -303,8 +303,8 @@ VSILFILE *GMLASXSDCache::Open(const std::string &osResource,
     bool bHasTriedZIPArchive = false;
 retry:
     if (!m_osCacheDirectory.empty() &&
-        (STARTS_WITH(osOutFilename.c_str(), "http://") ||
-         STARTS_WITH(osOutFilename.c_str(), "https://")) &&
+        (cpl::starts_with(osOutFilename, "http://") ||
+         cpl::starts_with(osOutFilename, "https://")) &&
         RecursivelyCreateDirectoryIfNeeded())
     {
         const std::string osCachedFileName(GetCachedFilename(osOutFilename));
@@ -379,8 +379,8 @@ retry:
     }
     else
     {
-        if (STARTS_WITH(osOutFilename.c_str(), "http://") ||
-            STARTS_WITH(osOutFilename.c_str(), "https://"))
+        if (cpl::starts_with(osOutFilename, "http://") ||
+            cpl::starts_with(osOutFilename, "https://"))
         {
             if (m_bAllowDownload)
             {

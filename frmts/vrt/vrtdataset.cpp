@@ -1785,8 +1785,8 @@ GDALDataset *VRTDataset::OpenVRTProtocol(const char *pszSpec)
     // Situation where we open a http://.jp2 file with the JP2OpenJPEG driver
     // through the HTTP driver, which returns a /vsimem/ file
     const bool bPatchSourceFilename =
-        (STARTS_WITH(osFilename.c_str(), "http://") ||
-         STARTS_WITH(osFilename.c_str(), "https://")) &&
+        (cpl::starts_with(osFilename, "http://") ||
+         cpl::starts_with(osFilename, "https://")) &&
         osFilename != poSrcDS->GetDescription();
 
     poSrcDS.reset();

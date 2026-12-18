@@ -1379,10 +1379,9 @@ std::shared_ptr<TileDBArray> TileDBArray::CreateOnDisk(
     {
         const auto osSanitizedName =
             TileDBSharedResource::SanitizeNameForPath(osName);
-        if (osSanitizedName.empty() || STARTS_WITH(osName.c_str(), "./") ||
-            STARTS_WITH(osName.c_str(), "../") ||
-            STARTS_WITH(osName.c_str(), ".\\") ||
-            STARTS_WITH(osName.c_str(), "..\\"))
+        if (osSanitizedName.empty() || cpl::starts_with(osName, "./") ||
+            cpl::starts_with(osName, "../") ||
+            cpl::starts_with(osName, ".\\") || cpl::starts_with(osName, "..\\"))
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Invalid array name");
             return nullptr;

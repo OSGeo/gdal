@@ -9132,7 +9132,7 @@ static void CopyMetadata(GDALDataset *poSrcDS, GDALRasterBand *poSrcBand,
         if (pszPrefix && !EQUAL(pszPrefix, ""))
         {
             // Remove prefix.
-            if (STARTS_WITH(osMetaName.c_str(), pszPrefix))
+            if (cpl::starts_with(osMetaName, pszPrefix))
             {
                 osMetaName = osMetaName.substr(strlen(pszPrefix));
             }

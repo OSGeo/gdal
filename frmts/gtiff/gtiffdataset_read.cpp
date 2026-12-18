@@ -1573,7 +1573,7 @@ int GTiffDataset::VirtualMemIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
 
     size_t nMappingSize = 0;
     GByte *pabySrcData = nullptr;
-    if (STARTS_WITH(m_osFilename.c_str(), "/vsimem/"))
+    if (cpl::starts_with(m_osFilename, "/vsimem/"))
     {
         vsi_l_offset nDataLength = 0;
         pabySrcData =

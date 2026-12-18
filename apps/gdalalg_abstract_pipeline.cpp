@@ -423,7 +423,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
     {
         return GDALAlgorithm::ParseCommandLineArguments(args);
     }
-    else if (args.size() == 1 && STARTS_WITH(args[0].c_str(), "--help-doc="))
+    else if (args.size() == 1 && cpl::starts_with(args[0], "--help-doc="))
     {
         m_helpDocCategory = args[0].substr(strlen("--help-doc="));
         return GDALAlgorithm::ParseCommandLineArguments({"--help-doc"});

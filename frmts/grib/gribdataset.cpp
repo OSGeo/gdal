@@ -2064,7 +2064,7 @@ void GRIBArray::Finalize(GRIBGroup *poGroup, inventoryType *psInv)
 
     for (const auto &poDim : poGroup->m_dims)
     {
-        if (STARTS_WITH(poDim->GetName().c_str(), "TIME") &&
+        if (cpl::starts_with(poDim->GetName(), "TIME") &&
             poDim->GetSize() == m_adfTimes.size())
         {
             auto poVar = poDim->GetIndexingVariable();

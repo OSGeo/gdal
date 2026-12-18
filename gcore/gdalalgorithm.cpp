@@ -4011,11 +4011,11 @@ void GDALAlgorithm::SetAutoCompleteFunctionForFilename(
             std::string osDir;
             const CPLStringList aosVSIPrefixes(VSIGetFileSystemsPrefixes());
             std::string osPrefix;
-            if (STARTS_WITH(currentValue.c_str(), "/vsi"))
+            if (cpl::starts_with(currentValue, "/vsi"))
             {
                 for (const char *pszPrefix : cpl::Iterate(aosVSIPrefixes))
                 {
-                    if (STARTS_WITH(currentValue.c_str(), pszPrefix))
+                    if (cpl::starts_with(currentValue, pszPrefix))
                     {
                         osPrefix = pszPrefix;
                         break;
@@ -7380,7 +7380,7 @@ GDALAlgorithm::GetAutoComplete(std::vector<std::string> &args,
             int nCount = 0;
             for (const auto &subAlgName : curAlg->GetSubAlgorithmNames())
             {
-                if (STARTS_WITH(subAlgName.c_str(), args.front().c_str()))
+                if (cpl::starts_with(subAlgName, args.front().c_str()))
                     nCount++;
             }
             if (nCount >= 2)
