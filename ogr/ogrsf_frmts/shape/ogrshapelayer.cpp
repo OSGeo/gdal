@@ -3794,12 +3794,10 @@ void OGRShapeLayer::UpdateFollowingDeOrRecompression()
         OGRShapeGeomFieldDefn *poGeomFieldDefn =
             cpl::down_cast<OGRShapeGeomFieldDefn *>(
                 GetLayerDefn()->GetGeomFieldDefn(0));
-        poGeomFieldDefn->SetPrjFilename(
-            CPLFormFilenameSafe(
-                osDSDir.c_str(),
-                CPLGetFilename(poGeomFieldDefn->GetPrjFilename().c_str()),
-                nullptr)
-                .c_str());
+        poGeomFieldDefn->SetPrjFilename(CPLFormFilenameSafe(
+            osDSDir.c_str(),
+            CPLGetFilename(poGeomFieldDefn->GetPrjFilename().c_str()),
+            nullptr));
     }
 
     m_osFullName = CPLFormFilenameSafe(
@@ -3872,12 +3870,10 @@ OGRErr OGRShapeLayer::Rename(const char *pszNewName)
         OGRShapeGeomFieldDefn *poGeomFieldDefn =
             cpl::down_cast<OGRShapeGeomFieldDefn *>(
                 GetLayerDefn()->GetGeomFieldDefn(0));
-        poGeomFieldDefn->SetPrjFilename(
-            CPLFormFilenameSafe(
-                osDirname.c_str(), pszNewName,
-                CPLGetExtensionSafe(poGeomFieldDefn->GetPrjFilename().c_str())
-                    .c_str())
-                .c_str());
+        poGeomFieldDefn->SetPrjFilename(CPLFormFilenameSafe(
+            osDirname.c_str(), pszNewName,
+            CPLGetExtensionSafe(poGeomFieldDefn->GetPrjFilename().c_str())
+                .c_str()));
     }
 
     m_osFullName =

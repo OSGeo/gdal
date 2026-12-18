@@ -2506,7 +2506,7 @@ void VSIS3HandleHelper::RefreshCredentials(const std::string &osPathForOption,
     if (m_eCredentialsSource == AWSCredentialsSource::EC2)
     {
         std::string osSecretAccessKey, osAccessKeyId, osSessionToken;
-        if (GetConfigurationFromEC2(bForceRefresh, osPathForOption.c_str(),
+        if (GetConfigurationFromEC2(bForceRefresh, osPathForOption,
                                     osSecretAccessKey, osAccessKeyId,
                                     osSessionToken))
         {
@@ -2532,9 +2532,8 @@ void VSIS3HandleHelper::RefreshCredentials(const std::string &osPathForOption,
     {
         std::string osSecretAccessKey, osAccessKeyId, osSessionToken;
         if (GetConfigurationFromAssumeRoleWithWebIdentity(
-                bForceRefresh, osPathForOption.c_str(), std::string(),
-                std::string(), osSecretAccessKey, osAccessKeyId,
-                osSessionToken))
+                bForceRefresh, osPathForOption, std::string(), std::string(),
+                osSecretAccessKey, osAccessKeyId, osSessionToken))
         {
             m_osSecretAccessKey = std::move(osSecretAccessKey);
             m_osAccessKeyId = std::move(osAccessKeyId);
@@ -2735,10 +2734,9 @@ struct curl_slist *VSIS3HandleHelper::GetCurlHeaders(
                   m_osSecretAccessKey, m_osAccessKeyId, m_osRegion, m_osService,
                   osVerb, psHeaders, osHost,
                   m_bUseVirtualHosting
-                      ? CPLAWSURLEncode("/" + m_osObjectKey, false).c_str()
+                      ? CPLAWSURLEncode("/" + m_osObjectKey, false)
                       : CPLAWSURLEncode("/" + m_osBucket + "/" + m_osObjectKey,
-                                        false)
-                            .c_str(),
+                                        false),
                   osCanonicalQueryString, osXAMZContentSHA256,
                   true,  // bAddHeaderAMZContentSHA256
                   osXAMZDate);
@@ -2861,15 +2859,14 @@ bool VSIS3HandleHelper::CanRestartOnError(const char *pszErrorMsg,
             size_t nPos = osRegion.find('\r');
             if (nPos != std::string::npos)
                 osRegion.resize(nPos);
-            if (strncmp(pszEndpoint, m_osBucket.c_str(), m_osBucket.size()) ==
-                    0 &&
+            if (cpl::starts_with(pszEndpoint, m_osBucket) &&
                 pszEndpoint[m_osBucket.size()] == '.')
             {
                 pszEndpoint += m_osBucket.size() + 1;
             }
 
             SetEndpoint(pszEndpoint);
-            SetRegion(osRegion.c_str());
+            SetRegion(osRegion);
             CPLDebug(AWS_DEBUG_KEY, "Switching to endpoint %s",
                      m_osEndpoint.c_str());
             CPLDebug(AWS_DEBUG_KEY, "Switching to region %s",
@@ -2882,7 +2879,7 @@ bool VSIS3HandleHelper::CanRestartOnError(const char *pszErrorMsg,
 
         if (!m_bUseVirtualHosting &&
             m_osBucket.find('.') == std::string::npos &&
-            strncmp(pszEndpoint, m_osBucket.c_str(), m_osBucket.size()) == 0 &&
+            cpl::starts_with(pszEndpoint, m_osBucket) &&
             pszEndpoint[m_osBucket.size()] == '.')
         {
             m_bUseVirtualHosting = true;
@@ -3071,9 +3068,8 @@ std::string VSIS3HandleHelper::GetSignedURL(CSLConstList papszOptions)
     const std::string osSignature = CPLGetAWS_SIGN4_Signature(
         m_osSecretAccessKey, m_osRegion, "s3", osVerb, psHeaders, osHost,
         m_bUseVirtualHosting
-            ? CPLAWSURLEncode("/" + m_osObjectKey, false).c_str()
-            : CPLAWSURLEncode("/" + m_osBucket + "/" + m_osObjectKey, false)
-                  .c_str(),
+            ? CPLAWSURLEncode("/" + m_osObjectKey, false)
+            : CPLAWSURLEncode("/" + m_osBucket + "/" + m_osObjectKey, false),
         osCanonicalQueryString, "UNSIGNED-PAYLOAD",
         false,  // bAddHeaderAMZContentSHA256
         osXAMZDate, osSignedHeaders);

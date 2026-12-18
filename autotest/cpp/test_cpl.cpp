@@ -6251,6 +6251,32 @@ TEST_F(test_cpl, cpl_ends_with)
     EXPECT_FALSE(cpl::ends_with(std::string_view(str).substr(0, 2), "bc"));
 }
 
+TEST_F(test_cpl, cpl_contains)
+{
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Trinidad"));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Tobago"));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "d a"));
+
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Trinidad"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Tobago"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "d a"));
+
+    EXPECT_FALSE(cpl::contains("Trinidad and Tobago", "DAD"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "DAD"));
+
+    // Empty string does not contain non-empty string
+    EXPECT_FALSE(cpl::contains("", "Trinidad"));
+    EXPECT_FALSE(cpl::contains_ci("", "Trinidad"));
+
+    // Non-empty string contains empty string
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", ""));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", ""));
+
+    // Empty string contains empty string
+    EXPECT_TRUE(cpl::contains("", ""));
+    EXPECT_TRUE(cpl::contains_ci("", ""));
+}
+
 TEST_F(test_cpl, cpl_equals)
 {
     std::string str = "abc";

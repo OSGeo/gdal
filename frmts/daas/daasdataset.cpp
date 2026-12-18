@@ -2469,6 +2469,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
         return CE_Failure;
     }
 
+    // cppcheck-suppress knownConditionTrueFalse
     for (int iYBlock = 0; eErr == CE_None && iYBlock < nYBlocks; iYBlock++)
     {
         int nBlockActualYSize = std::min(
@@ -2530,8 +2531,6 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
 
                 if (poBlock)
                     poBlock->DropLock();
-                if (eErr != CE_None)
-                    break;
             }
         }
     }

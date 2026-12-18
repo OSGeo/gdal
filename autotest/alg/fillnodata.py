@@ -126,6 +126,15 @@ fillnodata_tests = {
         [[20, 30, 40, 50], [30, 40, 50, 60], [40, 50, 60, 70], [50, 60, 70, 80]],
         1,
     ),
+    # Values not exactly representable as Float32 (#15721)
+    "3x1_large_values_smooth_1": (
+        [[1000000001, 0, 1000000003]],
+        1,
+        0,
+        None,
+        [[1000000001, 1000000002, 1000000003]],
+        1,
+    ),
 }
 
 
@@ -139,10 +148,10 @@ def test_fillnodata_nodata(
 ):
     height = len(input_ar)
     width = len(input_ar[0])
-    ds = gdal.GetDriverByName("MEM").Create("", width, height)
+    ds = gdal.GetDriverByName("MEM").Create("", width, height, 1, gdal.GDT_Int32)
     if rasterNoData is not None:
         ds.GetRasterBand(1).SetNoDataValue(rasterNoData)
-    ar = b"".join([array.array("B", row) for row in input_ar])
+    ar = b"".join([array.array("i", row) for row in input_ar])
     ds.WriteRaster(0, 0, ds.RasterXSize, ds.RasterYSize, ar)
     options = []
     if optionNoData:
@@ -155,7 +164,7 @@ def test_fillnodata_nodata(
         options=options,
     )
     got = [
-        [x for x in struct.unpack("B" * width, ds.ReadRaster(0, i, width, 1))]
+        [x for x in struct.unpack("i" * width, ds.ReadRaster(0, i, width, 1))]
         for i in range(height)
     ]
     assert got == expected
@@ -375,6 +384,8 @@ fillnodata_nearest_tests = {
             [91, 92, 93, 94],
         ],
     ),
+    # Value not exactly representable as Float32 (#15721)
+    "2x1_large_value": ([[1000000001, 0]], 1, 0, None, [[1000000001, 1000000001]]),
 }
 
 
@@ -388,10 +399,10 @@ def test_fillnodata_nearest(
 ):
     height = len(input_ar)
     width = len(input_ar[0])
-    ds = gdal.GetDriverByName("MEM").Create("", width, height)
+    ds = gdal.GetDriverByName("MEM").Create("", width, height, 1, gdal.GDT_Int32)
     if rasterNoData is not None:
         ds.GetRasterBand(1).SetNoDataValue(rasterNoData)
-    ar = b"".join([array.array("B", row) for row in input_ar])
+    ar = b"".join([array.array("i", row) for row in input_ar])
     ds.WriteRaster(0, 0, ds.RasterXSize, ds.RasterYSize, ar)
     options = ["INTERPOLATION=NEAREST"]
     if optionNoData:
@@ -404,7 +415,27 @@ def test_fillnodata_nearest(
         options=options,
     )
     got = [
-        [x for x in struct.unpack("B" * width, ds.ReadRaster(0, i, width, 1))]
+        [x for x in struct.unpack("i" * width, ds.ReadRaster(0, i, width, 1))]
         for i in range(height)
     ]
     assert got == expected
+
+
+def test_fillnodata_nodata_option_float32():
+
+    # Same as the "3x3_NODATA_OPTION_30" case of test_fillnodata_nodata(),
+    # with 30 replaced by 0.1, which is not exactly representable as Float32
+    ds = gdal.GetDriverByName("MEM").Create("", 3, 3, 1, gdal.GDT_Float32)
+    band = ds.GetRasterBand(1)
+    band.SetNoDataValue(1)
+    band.WriteRaster(
+        0, 0, 3, 3, struct.pack("f" * 9, 20, 0.1, 40, 50, 1, 60, 70, 80, 90)
+    )
+    gdal.FillNodata(
+        targetBand=band,
+        maxSearchDist=1,
+        maskBand=None,
+        smoothingIterations=0,
+        options=["NODATA=0.1"],
+    )
+    assert struct.unpack("f", band.ReadRaster(1, 1, 1, 1))[0] == 70

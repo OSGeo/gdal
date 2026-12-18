@@ -1633,8 +1633,8 @@ bool S100BaseWriter::WriteHorizontalCRS()
             {
                 uint8_t val;
                 val = 1;
-                ret = ret && H5_CHECK(H5Tenum_insert(hEnumType, "geodeticCRS2D",
-                                                     &val)) >= 0;
+                ret = H5_CHECK(H5Tenum_insert(hEnumType, "geodeticCRS2D",
+                                              &val)) >= 0;
                 val = 2;
                 ret = ret && H5_CHECK(H5Tenum_insert(hEnumType, "projectedCRS",
                                                      &val)) >= 0;

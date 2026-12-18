@@ -1304,7 +1304,8 @@ extern "C++"
 
     /** Emulates the C++20 .contains() method */
     template <typename C, typename V>
-    inline bool contains(const C &container, const V &value)
+    inline auto contains(const C &container, const V &value)
+        -> decltype(container.find(value) != container.end())
     {
         return container.find(value) != container.end();
     }

@@ -711,18 +711,18 @@ bool GMLASReader::Init(const char *pszFilename,
         const bool bIsGroup = poLayer->GetFeatureClass().IsGroup();
         if (!bIsGroup)
         {
-            if (m_oMapXPathToLayer.find(*posLayerXPath) ==
-                m_oMapXPathToLayer.end())
-                m_oMapXPathToLayer[*posLayerXPath] = poLayer.get();
+            m_oMapXPathToLayer.try_emplace(*posLayerXPath, poLayer.get());
         }
         else
         {
             for (const auto &[xpath, idx] :
                  poLayer->GetMapFieldXPathToOGRFieldIdx())
             {
-                if (idx != -1 && m_oMapFieldXPathToGroupLayer.find(xpath) ==
-                                     m_oMapFieldXPathToGroupLayer.end())
-                    m_oMapFieldXPathToGroupLayer[xpath] = poLayer.get();
+                if (idx != -1)
+                {
+                    m_oMapFieldXPathToGroupLayer.try_emplace(xpath,
+                                                             poLayer.get());
+                }
             }
         }
 

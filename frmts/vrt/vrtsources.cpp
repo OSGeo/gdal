@@ -3977,6 +3977,8 @@ CPLErr VRTComplexSource::RasterIOInternal(
             GDALDataTypeIsConversionLossy(eWrkDataType, eVRTBandDataType)) &&
         !CPL_TO_BOOL(GDALDataTypeIsConversionLossy(eVRTBandDataType, eBufType));
 
+    const bool bIsVRTBandDataTypeInteger =
+        CPL_TO_BOOL(GDALDataTypeIsInteger(eVRTBandDataType));
     size_t idxBuffer = 0;
     for (int iY = 0; iY < nOutYSize; iY++)
     {
@@ -3987,14 +3989,24 @@ CPLErr VRTComplexSource::RasterIOInternal(
              iX++, pDstLocation += nPixelSpace, idxBuffer++)
         {
             WorkingDT afResult[2];
+            // cppcheck-suppress knownConditionTrueFalse
             if (pafData && !bIsComplex)
             {
                 WorkingDT fResult = pafData[idxBuffer];
-                if (bNoDataSetIsNan && std::isnan(fResult))
-                    continue;
-                if (bNoDataSetAndNotNan &&
-                    ARE_REAL_EQUAL(fResult, fWorkingDataTypeNoData))
-                    continue;
+                if (bIsVRTBandDataTypeInteger)
+                {
+                    if (bNoDataSetAndNotNan &&
+                        fResult == fWorkingDataTypeNoData)
+                        continue;
+                }
+                else
+                {
+                    if (bNoDataSetIsNan && std::isnan(fResult))
+                        continue;
+                    if (bNoDataSetAndNotNan &&
+                        ARE_REAL_EQUAL(fResult, fWorkingDataTypeNoData))
+                        continue;
+                }
                 if (pabyMask && pabyMask[idxBuffer] == 0)
                     continue;
 

@@ -2896,6 +2896,33 @@ def test_vrt_read_complex_source_nodata(
 ###############################################################################
 
 
+def test_vrt_read_complex_source_nodata_uint32(tmp_vsimem):
+    input_filename = tmp_vsimem / "source.tif"
+    with gdal.GetDriverByName("GTiff").Create(
+        input_filename, 2, 1, 1, gdal.GDT_UInt32
+    ) as ds:
+        ds.WriteRaster(0, 0, 2, 1, struct.pack("I" * 2, (1 << 32) - 1, (1 << 32) - 2))
+
+    complex_xml = f"""<VRTDataset rasterXSize="2" rasterYSize="1">
+  <VRTRasterBand dataType="UInt32" band="1">
+    <NoDataValue>0</NoDataValue>
+    <ComplexSource>
+      <SourceFilename relativeToVRT="0">{input_filename}</SourceFilename>
+      <SourceBand>1</SourceBand>
+      <NODATA>4294967295</NODATA>
+    </ComplexSource>
+  </VRTRasterBand>
+</VRTDataset>
+"""
+    vrt_ds = gdal.Open(complex_xml)
+    got_data = vrt_ds.ReadRaster()
+    got_data = struct.unpack("I" * 2, got_data)
+    assert got_data == (0, (1 << 32) - 2)
+
+
+###############################################################################
+
+
 @pytest.mark.parametrize(
     "data_type", [gdal.GDT_Int8, gdal.GDT_UInt8, gdal.GDT_UInt16, gdal.GDT_Int16]
 )

@@ -329,12 +329,10 @@ OGRLIBKMLLayer::OGRLIBKMLLayer(
                             {
                                 std::string oKmlSchemaUrl =
                                     poKmlSchemaData->get_schemaurl();
-                                if (oSetSchemaAlreadyVisited.find(
-                                        oKmlSchemaUrl) ==
-                                    oSetSchemaAlreadyVisited.end())
+                                if (oSetSchemaAlreadyVisited
+                                        .insert(oKmlSchemaUrl)
+                                        .second)
                                 {
-                                    oSetSchemaAlreadyVisited.insert(
-                                        oKmlSchemaUrl);
                                     auto schema = m_poOgrDS->FindSchema(
                                         oKmlSchemaUrl.c_str());
                                     if (schema)

@@ -94,9 +94,9 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
                 "c.column_name = keys.column_name "
                 "WHERE c.table_name='%s' AND c.is_hidden = 'NO' "
                 "ORDER BY c.ordinal_position",
-                OGRDuplicateCharacter(osDatasetId.c_str(), '`').c_str(),
-                OGRDuplicateCharacter(osDatasetId.c_str(), '`').c_str(),
-                OGRDuplicateCharacter(osTableId.c_str(), '\'').c_str()));
+                OGRDuplicateCharacter(osDatasetId, '`').c_str(),
+                OGRDuplicateCharacter(osDatasetId, '`').c_str(),
+                OGRDuplicateCharacter(osTableId, '\'').c_str()));
             if (poColumnList->GetLayerDefn()->GetFieldCount() == 5)
             {
                 for (auto &&f : *poColumnList)
@@ -479,9 +479,9 @@ OGRErr OGRADBCBigQueryLayer::CreateField(const OGRFieldDefn *poField,
         }
 
         std::string osSQL = "ALTER TABLE `";
-        osSQL += OGRDuplicateCharacter(osDatasetId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
-        osSQL += OGRDuplicateCharacter(osTableId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osTableId, '`');
         osSQL += "` ADD COLUMN `";
         osSQL += OGRDuplicateCharacter(poField->GetNameRef(), '`');
         osSQL += "` ";
@@ -656,7 +656,7 @@ OGRErr OGRADBCBigQueryLayer::ICreateFeature(OGRFeature *poFeature)
             if (m_nMaxFeatureID < 0)
             {
                 std::string osSQL = "SELECT MAX(`";
-                osSQL += OGRDuplicateCharacter(m_osFIDColName.c_str(), '`');
+                osSQL += OGRDuplicateCharacter(m_osFIDColName, '`');
                 osSQL += "`) FROM (";
                 osSQL += m_osBaseStatement;
                 osSQL += ')';
@@ -938,15 +938,15 @@ bool OGRADBCBigQueryLayer::RunDeferredCreation()
             GetBigQueryDatasetAndTableId(osDatasetId, osTableId));
 
         std::string osSQL = "CREATE TABLE `";
-        osSQL += OGRDuplicateCharacter(osDatasetId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
-        osSQL += OGRDuplicateCharacter(osTableId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osTableId, '`');
         osSQL += "` (";
         bool bAddComma = false;
         if (!m_osFIDColName.empty())
         {
             osSQL += '`';
-            osSQL += OGRDuplicateCharacter(m_osFIDColName.c_str(), '`');
+            osSQL += OGRDuplicateCharacter(m_osFIDColName, '`');
             osSQL += "` INT64 PRIMARY KEY NOT ENFORCED";
             bAddComma = true;
         }

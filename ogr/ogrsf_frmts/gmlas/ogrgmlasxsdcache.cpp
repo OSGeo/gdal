@@ -34,11 +34,13 @@ bool GMLASResourceCache::RecursivelyCreateDirectoryIfNeeded(
     const std::string &osDirname)
 {
     VSIStatBufL sStat;
+    // cppcheck-suppress danglingLifetime
     if (VSIStatL(osDirname.c_str(), &sStat) == 0)
     {
         return true;
     }
 
+    // cppcheck-suppress danglingLifetime
     std::string osParent = CPLGetDirnameSafe(osDirname.c_str());
     if (!osParent.empty() && osParent != ".")
     {
@@ -156,7 +158,7 @@ bool GMLASXSDCache::CacheAllGML321()
                         std::string("https://schemas.opengis.net/gml/3.2.1/") +
                         CPLGetFilename(aosFiles[i]));
                     const std::string osCachedFileName(
-                        GetCachedFilename(osFilename.c_str()));
+                        GetCachedFilename(osFilename));
 
                     std::string osTmpfilename(osCachedFileName + ".tmp");
                     if (CPLCopyFile(
@@ -232,7 +234,7 @@ bool GMLASXSDCache::CacheAllISO20070417()
                         std::string("https://schemas.opengis.net/") +
                         aosFiles[i]);
                     const std::string osCachedFileName(
-                        GetCachedFilename(osFilename.c_str()));
+                        GetCachedFilename(osFilename));
 
                     std::string osTmpfilename(osCachedFileName + ".tmp");
                     if (CPLCopyFile(
@@ -305,8 +307,7 @@ retry:
          STARTS_WITH(osOutFilename.c_str(), "https://")) &&
         RecursivelyCreateDirectoryIfNeeded())
     {
-        const std::string osCachedFileName(
-            GetCachedFilename(osOutFilename.c_str()));
+        const std::string osCachedFileName(GetCachedFilename(osOutFilename));
         if (!m_bRefresh || m_aoSetRefreshedFiles.find(osCachedFileName) !=
                                m_aoSetRefreshedFiles.end())
         {

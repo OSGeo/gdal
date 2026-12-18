@@ -404,11 +404,7 @@ int CTiledChannel::WriteBlock( int iBlock, void *buffer )
 /* -------------------------------------------------------------------- */
     PCIDSKBuffer oCompressedData;
 
-    if (strcmp(compression, "NONE") == 0)
-    {
-        oCompressedData = oUncompressedData;
-    }
-    else if (strcmp(compression, "RLE") == 0)
+    if (strcmp(compression, "RLE") == 0)
     {
         RLECompressBlock( oUncompressedData, oCompressedData );
     }

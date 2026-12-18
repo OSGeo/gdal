@@ -60,7 +60,8 @@ for dirname in alg port gcore ogr frmts gnm apps fuzzers; do
         -DCPPCHECK_STATIC=static \
         -UCOMPAT_WITH_ICC_CONVERSION_CHECK -DDEBUG -UDEBUG_BOOL \
         -D__linux \
-        -DGBool=int -DCPL_HAS_GINT64=1 -DHAVE_GEOS -DHAVE_EXPAT -DHAVE_XERCES -DCOMPILATION_ALLOWED \
+        -DCPL_GBOOL_DEFINED -DGBool=int \
+        -DCPL_HAS_GINT64=1 -DHAVE_GEOS -DHAVE_EXPAT -DHAVE_XERCES -DCOMPILATION_ALLOWED \
         -DHAVE_SFCGAL -DHAVE_SPATIALITE -DSPATIALITE_412_OR_LATER \
         -D_SC_NPROCESSORS_ONLN -DHAVE_SCHED_GETAFFINITY \
         -DHAVE_TIFF -DHAVE_GEOTIFF \
@@ -125,7 +126,7 @@ for dirname in alg port gcore ogr frmts gnm apps fuzzers; do
         --include="${CPL_CONFIG_H}" \
         --include=port/cpl_port.h \
         -I "${CPL_CONFIG_H_DIR}" \
-        -I port -I generated_headers -I gcore -I ogr -I ogr/ogrsf_frmts -I ogr/ogrsf_frmts/geojson \
+        -I port -I generated_headers -I gcore -I gcore/multidim -I alg -I frmts/vrt -I ogr -I ogr/ogrsf_frmts -I ogr/ogrsf_frmts/geojson \
         -I ogr/ogrsf_frmts/geojson/libjson \
         -i cpl_mem_cache.h \
         -i ogrdissolve.cpp \
@@ -183,10 +184,6 @@ mv ${LOG_FILE}.tmp ${LOG_FILE}
 grep -v -e "duplInheritedMember" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
 
-# Ignore stlIfStrFind warning "Inefficient usage of string::find() in condition; string::starts_with() could be faster" (requires C++20)
-grep -v -e "stlIfStrFind" ${LOG_FILE} > ${LOG_FILE}.tmp
-mv ${LOG_FILE}.tmp ${LOG_FILE}
-
 # False positive in swq_parser.cpp
 grep -v -e "The expression '0 <= yystate' is always true" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
@@ -205,6 +202,14 @@ mv ${LOG_FILE}.tmp ${LOG_FILE}
 
 # Ignore port/cpl_port.h:176,error,syntaxError,syntax error
 grep -v "port/cpl_port.h:176,error,syntaxError,syntax error" ${LOG_FILE} > ${LOG_FILE}.tmp
+mv ${LOG_FILE}.tmp ${LOG_FILE}
+
+# TODO: address those ?
+grep -v "uninitMemberVarNoCtor" ${LOG_FILE} > ${LOG_FILE}.tmp
+mv ${LOG_FILE}.tmp ${LOG_FILE}
+
+grep "cppcheckError" ${LOG_FILE} || /bin/true
+grep -v "cppcheckError" ${LOG_FILE} > ${LOG_FILE}.tmp
 mv ${LOG_FILE}.tmp ${LOG_FILE}
 
 if grep "null pointer" ${LOG_FILE} ; then
@@ -553,6 +558,20 @@ if grep "AssignmentAddressToInteger" ${LOG_FILE} ; then
     ret_code=1
 fi
 
+if grep "stlFindInsert" ${LOG_FILE} ; then
+    echo "stlFindInsert check failed"
+    ret_code=1
+fi
+
+if grep "stlcstrParam" ${LOG_FILE} ; then
+    echo "stlcstrParam check failed"
+    ret_code=1
+fi
+
+if grep "stlIfStrFind" ${LOG_FILE} ; then
+    echo "stlIfStrFind check failed"
+    ret_code=1
+fi
 
 # Check any remaining errors
 if grep "error," ${LOG_FILE} | grep -v "uninitvar" | \

@@ -1884,8 +1884,8 @@ static void SENTINEL2GetResolutionSetAndMainMDFromGranule(
                 osBandName = "0" + osBandName;
 
             CPLString osTile(SENTINEL2GetTilename(
-                CPLGetPathSafe(pszFilename).c_str(),
-                CPLGetBasenameSafe(pszFilename).c_str(), osBandName));
+                CPLGetPathSafe(pszFilename), CPLGetBasenameSafe(pszFilename),
+                osBandName));
             VSIStatBufL sStat;
             if (VSIStatExL(osTile, &sStat, VSI_STAT_EXISTS_FLAG) == 0)
             {
@@ -2119,8 +2119,8 @@ GDALDataset *SENTINEL2Dataset::OpenL1BSubdataset(GDALOpenInfo *poOpenInfo)
         for (size_t i = 0; i < aosBands.size(); i++)
         {
             CPLString osTile(SENTINEL2GetTilename(
-                CPLGetPathSafe(osFilename).c_str(),
-                CPLGetBasenameSafe(osFilename).c_str(), aosBands[i]));
+                CPLGetPathSafe(osFilename), CPLGetBasenameSafe(osFilename),
+                aosBands[i]));
             if (SENTINEL2GetTileInfo(osTile, &nCols, &nRows, &nBits))
             {
                 if (nBits <= 16)
@@ -2228,9 +2228,9 @@ GDALDataset *SENTINEL2Dataset::OpenL1BSubdataset(GDALOpenInfo *poOpenInfo)
         else
             osBandName = aosBands[0];
 
-        CPLString osTile(SENTINEL2GetTilename(
-            CPLGetPathSafe(osFilename).c_str(),
-            CPLGetBasenameSafe(osFilename).c_str(), osBandName));
+        CPLString osTile(SENTINEL2GetTilename(CPLGetPathSafe(osFilename),
+                                              CPLGetBasenameSafe(osFilename),
+                                              osBandName));
 
         bool bTileFound = false;
         if (nValMax == 0)
@@ -2622,7 +2622,7 @@ SENTINEL2Dataset::OpenL1BSubdatasetWithGeoloc(GDALOpenInfo *poOpenInfo)
             SENTINEL2GetTilename(std::string(osGranuleRoot)
                                      .append(achSeparator)
                                      .append(sGranule.pszGranuleId),
-                                 sGranule.pszGranuleId, osBandId.c_str()));
+                                 sGranule.pszGranuleId, osBandId));
 
         bool bTileFound = false;
         if (nValMax == 0)

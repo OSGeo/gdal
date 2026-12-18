@@ -2057,6 +2057,7 @@ static int MBTilesGetMinMaxZoomLevel(GDALDatasetH hDS, int bHasMap,
         GDALDatasetReleaseResultSet(hDS, hSQLLyr);
     }
 
+    // cppcheck-suppress knownConditionTrueFalse
     if (!bHasMinMaxLevel)
     {
 #define OPTIMIZED_FOR_VSICURL

@@ -1418,10 +1418,8 @@ OGRDGNV8Layer::ProcessElement(OdDgGraphicsElementPtr element, int level)
     }
     else
     {
-        if (m_aoSetIgnoredFeatureClasses.find(pszEntityClassName) ==
-            m_aoSetIgnoredFeatureClasses.end())
+        if (m_aoSetIgnoredFeatureClasses.insert(pszEntityClassName).second)
         {
-            m_aoSetIgnoredFeatureClasses.insert(pszEntityClassName);
             CPLDebug("DGNV8",
                      "Unhandled class %s for, at least, "
                      "feature " CPL_FRMT_GIB,

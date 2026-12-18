@@ -1503,7 +1503,7 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
         CPL_IGNORE_RET_VAL(poBandDim);
         poDS->m_poSingleArray =
             std::dynamic_pointer_cast<ZarrArray>(poRG->CreateMDArray(
-                osNonNullArrayName.c_str(), apoDims,
+                osNonNullArrayName, apoDims,
                 GDALExtendedDataType::Create(eType), papszOptions));
         if (!poDS->m_poSingleArray)
         {

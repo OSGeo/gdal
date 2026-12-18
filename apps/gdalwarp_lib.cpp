@@ -4699,8 +4699,8 @@ static GDALDatasetH GDALWarpCreateOutput(
             // interest. The underlying proj_trans_get_last_used_operation() is
             // quite costly due to using proj_clone() internally, so only do that
             // on a restricted set of points.
-            GDALGenImgProjTransformInfo *psTransformInfo{
-                static_cast<GDALGenImgProjTransformInfo *>(pTransformerArg)};
+            GDALGenImgProjTransformInfo *psTransformInfo =
+                static_cast<GDALGenImgProjTransformInfo *>(pTransformerArg);
             GDALTransformerInfo *psInfo = &psTransformInfo->sTI;
 
             void *pReprojectArg = psTransformInfo->pReprojectArg;

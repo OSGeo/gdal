@@ -1314,9 +1314,8 @@ netCDFGroup::GetGroupNames(CSLConstList papszOptions) const
                 if (apoDims.size() == 1)
                 {
                     const auto &osDimName = apoDims[0]->GetName();
-                    if (oSetDimNames.find(osDimName) == oSetDimNames.end())
+                    if (oSetDimNames.insert(osDimName).second)
                     {
-                        oSetDimNames.insert(osDimName);
                         names.emplace_back(osDimName);
                     }
                 }

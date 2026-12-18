@@ -887,10 +887,10 @@ OGRLayer *OGRADBCDataset::ICreateLayer(const char *pszName,
         }
     }
 
-    const std::string osStatement = CPLSPrintf(
-        "SELECT * FROM `%s`.`%s`",
-        OGRDuplicateCharacter(m_osBigQueryDatasetId.c_str(), '`').c_str(),
-        OGRDuplicateCharacter(pszName, '`').c_str());
+    const std::string osStatement =
+        CPLSPrintf("SELECT * FROM `%s`.`%s`",
+                   OGRDuplicateCharacter(m_osBigQueryDatasetId, '`').c_str(),
+                   OGRDuplicateCharacter(pszName, '`').c_str());
 
     const char *pszFIDColName =
         CSLFetchNameValueDef(papszOptions, "FID", "ogc_fid");
@@ -941,9 +941,9 @@ OGRErr OGRADBCDataset::DeleteLayer(int iLayer)
         }
 
         std::string osSQL = "DROP TABLE `";
-        osSQL += OGRDuplicateCharacter(osDatasetId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
-        osSQL += OGRDuplicateCharacter(osTableId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osTableId, '`');
         osSQL += "`";
         // CPLDebug("ADBC", "%s", osSQL.c_str());
         if (CreateInternalLayer(osSQL.c_str())->GotError())

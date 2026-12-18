@@ -3095,6 +3095,7 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
                             psGeomArray->buffers[1];             // offsets
                         modGeomBuffers[i][2] = geomData.data();  // wkb
 
+                        // cppcheck-suppress autoVariables
                         array->children[nIdx] = &modGeomArrays[i];
 
                         pabyData = geomData.data();

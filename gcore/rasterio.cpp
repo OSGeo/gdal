@@ -7249,6 +7249,8 @@ void GDALTranspose2D(const void *pSrc, GDALDataType eSrcType, void *pDst,
     GDALTranspose2D<DST_TYPE, DST_IS_COMPLEX>(                                 \
         pSrc, eSrcType, static_cast<DST_TYPE *>(pDst), nSrcWidth, nSrcHeight)
 
+    // instantiation of below templates cause crash in recent cppcheck
+#ifndef CPPCHECK
     // clang-format off
     switch (eDstType)
     {
@@ -7273,6 +7275,7 @@ void GDALTranspose2D(const void *pSrc, GDALDataType eSrcType, void *pDst,
             break;
     }
         // clang-format on
+#endif
 
 #undef CALL_GDALTranspose2D_internal
 }
