@@ -3481,6 +3481,39 @@ bool OGRPGDataSource::HasWritePermissionsOnMetadataTable()
 }
 
 /************************************************************************/
+/*                        GetFieldDomainNames()                         */
+/************************************************************************/
+
+std::vector<std::string>
+OGRPGDataSource::GetFieldDomainNames(CSLConstList papszOptions) const
+{
+    std::vector<std::string> ret;
+
+    // Search for ENUM types in PG
+    PGresult *hResult =
+        OGRPG_PQexec(hPGConn, "SELECT t.typname "
+                              "FROM pg_type t "
+                              "JOIN pg_enum e ON t.oid = e.enumtypid "
+                              "GROUP BY t.typname "
+                              "ORDER BY t.typname");
+
+    if (!hResult || PQntuples(hResult) == 0)
+    {
+        OGRPGClearResult(hResult);
+        return ret;
+    }
+    else if (PQntuples(hResult) > 0)
+    {
+        for (int i = 0; i < PQntuples(hResult); ++i)
+        {
+            ret.emplace_back(PQgetvalue(hResult, i, 0));
+        }
+    }
+    OGRPGClearResult(hResult);
+    return ret;
+}
+
+/************************************************************************/
 /*                           GetFieldDomain()                           */
 /************************************************************************/
 
@@ -3501,8 +3534,9 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
                             "ORDER BY e.enumsortorder",
                             OGRPGEscapeString(hPGConn, name.c_str()).c_str()));
 
-    if (!hResult || PQntuples(hResult) == 0)
+    if (!hResult || PQresultStatus(hResult) != PGRES_TUPLES_OK)
     {
+        OGRPGClearResult(hResult);
         return nullptr;
     }
     else if (PQntuples(hResult) > 0)
@@ -3520,8 +3554,8 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
             if (pszEnumLabel)
             {
                 OGRCodedValue oValue;
-                oValue.pszCode = VSI_STRDUP_VERBOSE(std::to_string(i).c_str());
-                oValue.pszValue = VSI_STRDUP_VERBOSE(pszEnumLabel);
+                oValue.pszCode = CPLStrdup(std::to_string(i).c_str());
+                oValue.pszValue = CPLStrdup(pszEnumLabel);
                 if (oValue.pszValue == nullptr)
                 {
                     CPLFree(oValue.pszCode);
@@ -3552,8 +3586,8 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
             }
         }
     }
-    OGRPGClearResult(hResult);
 
+    OGRPGClearResult(hResult);
     return GDALDataset::GetFieldDomain(name);
 }
 
@@ -3782,7 +3816,7 @@ bool OGRPGDataSource::UpdateFieldDomain(
             const std::string alterSql =
                 "ALTER TABLE " + OGRPGEscapeColumnName(pszSchema) + "." +
                 OGRPGEscapeColumnName(pszTable) + " ALTER COLUMN " +
-                OGRPGEscapeColumnName(pszColumn) + " TYPE text " + " USING " +
+                OGRPGEscapeColumnName(pszColumn) + " TYPE text USING " +
                 OGRPGEscapeColumnName(pszColumn) + "::text";
 
             PGresult *hAlterResult = OGRPG_PQexec(hPGConn, alterSql.c_str());

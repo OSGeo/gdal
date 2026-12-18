@@ -720,8 +720,9 @@ class OGRPGDataSource final : public GDALDataset
         return m_bSpatialFilterIntersectionIsLocal;
     }
 
-    // Current implementation limited to ENUM
-    //virtual std::vector<std::string> GetFieldDomainNames(CSLConstList papszOptions) const override;
+    // Current implementation is limited to OGRCodedFieldDomain
+    std::vector<std::string>
+    GetFieldDomainNames(CSLConstList papszOptions) const override;
     const OGRFieldDomain *
     GetFieldDomain(const std::string &name) const override;
     bool AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
