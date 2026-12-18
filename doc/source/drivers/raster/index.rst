@@ -130,6 +130,7 @@ Raster drivers
    netcdf
    ngsgeoid
    ngw
+   nisar
    nitf
    noaa_b
    nsidcbin
