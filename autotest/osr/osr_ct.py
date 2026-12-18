@@ -696,7 +696,7 @@ def test_osr_ct_take_into_account_srs_coordinate_epoch():
     t_2030.SetCoordinateEpoch(2030)
 
     # Causes native OGRProjCT object to be put in cache, and test
-    # that the cache key takes into account the epocg
+    # that the cache key takes into account the epoch
     del ct
 
     ct = osr.CoordinateTransformation(s, t_2030)
