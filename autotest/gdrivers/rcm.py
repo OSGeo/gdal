@@ -144,3 +144,12 @@ def test_rcm_open_rcm_complex_repro_gh_15750():
     ds = gdal.Open("data/rcm/rcm_complex_repro_gh_15750")
     assert ds.GetRasterBand(1).DataType == gdal.GDT_CInt16
     assert ds.GetRasterBand(1).Checksum() == 36
+
+
+def test_rcm_open_rcm_extra_ipdf_repro_gh_15777():
+
+    with pytest.raises(
+        Exception,
+        match="The underlying band files do not have an appropriate band count",
+    ):
+        gdal.Open("data/rcm/rcm_extra_ipdf_repro_gh_15777")

@@ -1955,8 +1955,8 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                      "data type.");
             return nullptr;
         }
-        bool twoBandComplex = b == TWOBANDCOMPLEX;
-        bool isOneFilePerPol = (imageBandCount == imageBandFileCount);
+        const bool twoBandComplex = b == TWOBANDCOMPLEX;
+        const bool isOneFilePerPol = (imageBandCount == imageBandFileCount);
 
         /* --------------------------------------------------------------------
          */
@@ -1966,6 +1966,14 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
         int bandNum = poDS->GetRasterCount() + 1;
         if (eCalib == None || eCalib == Uncalib)
         {
+            if (!isOneFilePerPol && bandNum > poBandFile->GetRasterCount())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "The underlying band files do not have an appropriate "
+                         "band count.");
+                return nullptr;
+            }
+
             RCMRasterBand *poBand = new RCMRasterBand(
                 poDS.get(), bandNum, eDataType, pszPole, poBandFile.release(),
                 twoBandComplex, isOneFilePerPol, bIsNITF);
