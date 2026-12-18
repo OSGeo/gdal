@@ -3973,6 +3973,7 @@ CPLErr VRTComplexSource::RasterIOInternal(
              iX++, pDstLocation += nPixelSpace, idxBuffer++)
         {
             WorkingDT afResult[2];
+            // cppcheck-suppress knownConditionTrueFalse
             if (pafData && !bIsComplex)
             {
                 WorkingDT fResult = pafData[idxBuffer];

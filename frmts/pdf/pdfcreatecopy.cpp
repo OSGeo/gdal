@@ -1665,6 +1665,7 @@ int GDALPDFWriter::WriteOGRLayer(GDALDatasetH hDS, int iLayer,
         }
     }
 
+    // cppcheck-suppress knownConditionTrueFalse
     if (hCT == nullptr)
     {
         double dfXMin = gt.xorig;
@@ -1686,8 +1687,7 @@ int GDALPDFWriter::WriteOGRLayer(GDALDatasetH hDS, int iLayer,
 
     EndOGRLayer(osVectorDesc);
 
-    if (hCT != nullptr)
-        OCTDestroyCoordinateTransformation(hCT);
+    OCTDestroyCoordinateTransformation(hCT);
 
     return TRUE;
 }

@@ -795,22 +795,6 @@ VSIKerchunkJSONRefFileSystem::LoadInternal(const std::string &osJSONFilename,
                      "VSIKerchunkJSONRefFileSystem: 'refs' key not found");
             return nullptr;
         }
-
-        if (oRoot.GetObj("templates").IsValid())
-        {
-            CPLError(CE_Failure, CPLE_NotSupported,
-                     "VSIKerchunkJSONRefFileSystem: 'templates' key found but "
-                     "not supported");
-            return nullptr;
-        }
-
-        if (oRoot.GetObj("templates").IsValid())
-        {
-            CPLError(CE_Failure, CPLE_NotSupported,
-                     "VSIKerchunkJSONRefFileSystem: 'templates' key found but "
-                     "not supported");
-            return nullptr;
-        }
     }
 
     if (oRefs.GetType() != CPLJSONObject::Type::Object)

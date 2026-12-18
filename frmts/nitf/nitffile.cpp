@@ -2848,13 +2848,19 @@ static int NITFEvaluateCond(const char *pszCond, char **papszMD, int *pnMDSize,
         {
             CPLDebug("NITF", "Cannot find if cond variable %s", pszCondVar);
         }
-        else if ((bTestEqual && strcmp(pszCondVal, pszCondExpectedVal) == 0) ||
-                 (bTestNotEqual &&
-                  strcmp(pszCondVal, pszCondExpectedVal) != 0) ||
-                 (bTestGreaterOrEqual &&
-                  strcmp(pszCondVal, pszCondExpectedVal) >= 0))
+        else if (bTestEqual)
         {
-            nRet = 1;
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) == 0);
+        }
+        else if (bTestNotEqual)
+        {
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) != 0);
+        }
+        else
+        {
+            CPLAssert(bTestGreaterOrEqual);
+            CPL_IGNORE_RET_VAL(bTestGreaterOrEqual);
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) >= 0);
         }
         CPLFree(pszCondVar);
     }

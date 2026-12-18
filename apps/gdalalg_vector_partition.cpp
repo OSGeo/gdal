@@ -654,6 +654,7 @@ static bool GetCurrentOutputLayer(
             }
         }
 
+        // cppcheck-suppress knownConditionTrueFalse
         if (bCreateNewFile)
         {
             outputLayer->nFileSize = MIN_FILE_SIZE;
