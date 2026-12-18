@@ -719,6 +719,18 @@ class OGRPGDataSource final : public GDALDataset
     {
         return m_bSpatialFilterIntersectionIsLocal;
     }
+
+    // Current implementation is limited to OGRCodedFieldDomain
+    std::vector<std::string>
+    GetFieldDomainNames(CSLConstList papszOptions) const override;
+    const OGRFieldDomain *
+    GetFieldDomain(const std::string &name) const override;
+    bool AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
+                        std::string &failureReason) override;
+    bool DeleteFieldDomain(const std::string &name,
+                           std::string &failureReason) override;
+    bool UpdateFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
+                           std::string &failureReason) override;
 };
 
 #endif /* ndef OGR_PG_H_INCLUDED */

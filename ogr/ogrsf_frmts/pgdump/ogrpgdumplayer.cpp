@@ -1228,6 +1228,12 @@ CPLString OGRPGCommonLayerGetType(const OGRFieldDefn &oField,
 {
     const char *pszFieldType = "";
 
+    /* check the domain */
+    if (const auto domainName = oField.GetDomainName(); !domainName.empty())
+    {
+        return domainName;
+    }
+
     /* -------------------------------------------------------------------- */
     /*      Work out the PostgreSQL type.                                   */
     /* -------------------------------------------------------------------- */

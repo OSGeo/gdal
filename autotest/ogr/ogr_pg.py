@@ -6450,3 +6450,214 @@ def test_ogr_pg_string_list_escaping(pg_ds):
 
     f_out = lyr.GetNextFeature()
     assert f_out["txt"] == paths
+
+
+###############################################################################
+# Test field domains generic
+
+
+def test_ogr_pg_field_domains_generic(pg_ds):
+
+    ds = pg_ds
+
+    assert ds.TestCapability(ogr.ODsCAddFieldDomain)
+    assert ds.TestCapability(ogr.ODsCDeleteFieldDomain)
+    assert ds.TestCapability(ogr.ODsCUpdateFieldDomain)
+
+    if pg_ds.GetFieldDomain("enum_domain"):
+        pg_ds.DeleteFieldDomain("enum_domain")
+
+    assert not ds.GetFieldDomainNames()
+    assert ds.AddFieldDomain(
+        ogr.CreateCodedFieldDomain(
+            "enum_domain",
+            "",
+            ogr.OFTString,
+            ogr.OFSTNone,
+            {1: "one", "2": "two"},
+        )
+    )
+    assert ds.GetFieldDomain("enum_domain") is not None
+
+    # Try create another domain with the same name, which should fail
+    assert not ds.AddFieldDomain(
+        ogr.CreateCodedFieldDomain(
+            "enum_domain",
+            "",
+            ogr.OFTString,
+            ogr.OFSTNone,
+            {1: "uno", "2": "due"},
+        )
+    )
+
+    # Test that the domain name is returned
+    assert ds.GetFieldDomainNames() == ["enum_domain"]
+
+    # Create a domain with a different name, which should succeed
+    assert ds.AddFieldDomain(
+        ogr.CreateCodedFieldDomain(
+            "enum_domain2",
+            "",
+            ogr.OFTString,
+            ogr.OFSTNone,
+            {1: "uno", "2": "due"},
+        )
+    )
+
+    # Check that the both domain names are returned
+    domain_names = ds.GetFieldDomainNames()
+    assert set(domain_names) == set(("enum_domain", "enum_domain2"))
+
+
+###############################################################################
+# Test field domain operations
+
+
+@pytest.mark.parametrize(
+    "default, expected_success", [("one", False), ("xxx", True), (None, True)]
+)
+def test_ogr_pg_field_domains_operations(pg_ds, default, expected_success):
+    # Create a memory datasource with a layer that has a field domain
+
+    lyr = pg_ds.CreateLayer("test_ogr_pg_field_domains")
+
+    assert lyr is not None
+
+    if pg_ds.GetFieldDomain("enum_domain"):
+        pg_ds.DeleteFieldDomain("enum_domain")
+
+    assert pg_ds.AddFieldDomain(
+        ogr.CreateCodedFieldDomain(
+            "enum_domain",
+            "",
+            ogr.OFTString,
+            ogr.OFSTNone,
+            {1: "one", "2": "two", 3: "three", 4: "xxx"},
+        )
+    )
+    assert pg_ds.GetFieldDomain("enum_domain") is not None
+
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetName() == "enum_domain"
+    assert domain.GetFieldType() == ogr.OFTString
+    assert domain.GetFieldSubType() == ogr.OFSTNone
+    # Note: keys are 0 based in the returned dictionary, not 1 based as in the input dictionary
+    # This may change in the future if a mapping from input keys to 0-based keys is implemented,
+    # but for now we test against the current behavior
+    assert domain.GetEnumeration() == {"0": "one", "1": "two", "2": "three", "3": "xxx"}
+
+    fld_defn = ogr.FieldDefn("enum_field", ogr.OFTString)
+    if default is not None:
+        fld_defn.SetDefault(f"'{default}'")
+    fld_defn.SetDomainName("enum_domain")
+    lyr.CreateField(fld_defn)
+
+    # Create a feature with a value that is in the domain
+    f = ogr.Feature(lyr.GetLayerDefn())
+    f["enum_field"] = "one"
+    assert lyr.CreateFeature(f) == ogr.OGRERR_NONE
+
+    lyr.ResetReading()
+
+    assert lyr.GetLayerDefn().GetFieldDefn(0).GetDomainName() == "enum_domain"
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {"0": "one", "1": "two", "2": "three", "3": "xxx"}
+
+    # Check the feature we created has the correct value
+    f = lyr.GetNextFeature()
+    assert f["enum_field"] == "one"
+
+    lyr.ResetReading()
+
+    # Test that we can NOT update the domain because there is a feature that uses it
+    domain_new = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "uno", "2": "due", 3: "tre", 4: "xxx"},
+    )
+    assert not pg_ds.UpdateFieldDomain(domain_new)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {"0": "one", "1": "two", "2": "three", "3": "xxx"}
+
+    # Try with a new enumeration that is a superset of the old one, which should succeed
+    domain_new = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "one", "2": "two", 3: "three", 4: "four", 5: "xxx"},
+    )
+    assert pg_ds.UpdateFieldDomain(domain_new)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {
+        "0": "one",
+        "1": "two",
+        "2": "three",
+        "3": "four",
+        "4": "xxx",
+    }
+
+    # delete the feature
+    lyr = pg_ds.GetLayerByName("test_ogr_pg_field_domains")
+    lyr.DeleteFeature(f.GetFID())
+
+    lyr.ResetReading()
+
+    # Test that we can update the domain after deleting the feature
+    # but only if the default value is still in the  new domain, otherwise it should fail
+    domain_new = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "uno", "2": "due", 3: "tre", 4: "xxx"},
+    )
+    assert pg_ds.UpdateFieldDomain(domain_new) == expected_success
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    if expected_success:
+        assert domain.GetEnumeration() == {
+            "0": "uno",
+            "1": "due",
+            "2": "tre",
+            "3": "xxx",
+        }
+    else:
+        assert domain.GetEnumeration() == {
+            "0": "one",
+            "1": "two",
+            "2": "three",
+            "3": "four",
+            "4": "xxx",
+        }
+
+
+###############################################################################
+# Test field domains when an enum exists but it's not used
+
+
+def test_ogr_pg_field_domain_unused_enum(pg_ds):
+    domain = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "one", "2": "two", 3: "three", 4: "xxx"},
+    )
+    assert domain
+    assert pg_ds.AddFieldDomain(domain)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {
+        "0": "one",
+        "1": "two",
+        "2": "three",
+        "3": "xxx",
+    }
+
+    domain_new = ogr.CreateCodedFieldDomain(
+        "enum_domain", "", ogr.OFTString, ogr.OFSTNone, {1: "one", "2": "two"}
+    )
+    assert pg_ds.UpdateFieldDomain(domain_new)
+    domain = pg_ds.GetFieldDomain("enum_domain")
+    assert domain.GetEnumeration() == {"0": "one", "1": "two"}
