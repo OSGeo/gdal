@@ -394,7 +394,7 @@ void HKVDataset::ProcessGeorefGCP(char **papszGeorefIn, const char *pszBase,
     snprintf(szFieldName, sizeof(szFieldName), "%s.longitude", pszBase);
     double dfLong = 0.0;
     pszVal = CSLFetchNameValue(papszGeorefIn, szFieldName);
-    if (pszVal)
+    if (!pszVal)
         return;
     dfLong = CPLAtof(pszVal);
 
