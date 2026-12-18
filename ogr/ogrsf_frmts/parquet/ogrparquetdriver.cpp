@@ -1153,8 +1153,10 @@ bool OGRParquetCreateMetadataFileAlgorithm::RunImpl(
                 writer->Close();
 
                 PARQUET_ASSIGN_OR_THROW(
+                    // cppcheck-suppress accessMoved
                     inputFile, fs->OpenInputFile(m_output.GetName().c_str()));
                 auto readerMetadataFile =
+                    // cppcheck-suppress accessMoved
                     parquet::ParquetFileReader::Open(std::move(inputFile));
                 if (!readerMetadataFile)
                 {

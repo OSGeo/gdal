@@ -1113,6 +1113,7 @@ bool OGRGeoJSONReader::GenerateLayerDefn(OGRGeoJSONLayer *poLayer,
         auto oTemporaryUnsealer(poDefn->GetTemporaryUnsealer());
         for (int idx : sortedFields)
         {
+            // cppcheck-suppress containerOutOfBounds
             poDefn->AddFieldDefn(apoFieldDefn[idx].get());
         }
     }
