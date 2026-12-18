@@ -3302,6 +3302,17 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                     break;
             }
 
+            if (poDS->iXDim < 0)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "poDS->iXDim < 0");
+                // Release mutex otherwise we deadlock with GDALDataset own
+                // mutex.
+                CPLReleaseMutex(hHDF4Mutex);
+                delete poDS;
+                CPLAcquireMutex(hHDF4Mutex, 1000.0);
+                return nullptr;
+            }
+
             // We preset this because CaptureNRLGeoTransform needs it.
             poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
             if (poDS->iYDim >= 0)
