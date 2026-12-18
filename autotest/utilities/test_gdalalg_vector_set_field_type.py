@@ -227,6 +227,18 @@ def test_gdalalg_vector_set_field_type_errors():
             ]
         )
 
+    # Input does not exist
+    alg = get_set_field_type_alg()
+    alg["input"] = "/vsimem/does_not_exist"
+    alg["field-name"] = "value"
+    alg["field-type"] = "integer"
+    alg["output-format"] = "stream"
+    with pytest.raises(
+        Exception,
+        match="No such file or directory",
+    ):
+        alg.Run()
+
     # No output
     alg = get_set_field_type_alg()
     alg["input"] = src_ds

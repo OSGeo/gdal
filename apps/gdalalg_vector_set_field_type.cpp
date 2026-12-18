@@ -91,7 +91,13 @@ GDALVectorSetFieldTypeAlgorithm::Get_OGR_SCHEMA_OpenOption_Layer() const
 
 bool GDALVectorSetFieldTypeAlgorithm::GlobalValidation() const
 {
-    auto poSrcDS = m_inputDataset[0].GetDatasetRef();
+    const auto poSrcDS = m_inputDataset[0].GetDatasetRef();
+    if (!poSrcDS)
+    {
+        // Message already emitted during validatio of --input argument
+        return false;
+    }
+
     auto layer = m_activeLayer.empty()
                      ? poSrcDS->GetLayer(0)
                      : const_cast<GDALDataset *>(poSrcDS)->GetLayerByName(
