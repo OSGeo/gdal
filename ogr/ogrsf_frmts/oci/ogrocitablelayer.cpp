@@ -955,12 +955,7 @@ OGRErr OGROCITableLayer::ICreateFeature(OGRFeature *poFeature)
     /*      Get the first id value from open options                        */
     /* -------------------------------------------------------------------- */
 
-    this->nFirstId = -1;
-
-    if (CSLFetchNameValue(papszOptions, "FIRST_ID") != nullptr)
-    {
-        this->nFirstId = atoi(CSLFetchNameValue(papszOptions, "FIRST_ID"));
-    }
+    this->nFirstId = atoi(CSLFetchNameValueDef(papszOptions, "FIRST_ID", "-1"));
 
     /* -------------------------------------------------------------------- */
     /*      Get the multi load count value from open options                */
@@ -970,10 +965,10 @@ OGRErr OGROCITableLayer::ICreateFeature(OGRFeature *poFeature)
 
     this->nMultiLoadCount = 100;
 
-    if (CSLFetchNameValue(papszOptions, "MULTI_LOAD_COUNT") != nullptr)
+    if (const char *pszMultiLoadCount =
+            CSLFetchNameValue(papszOptions, "MULTI_LOAD_COUNT"))
     {
-        this->nMultiLoadCount =
-            atoi(CSLFetchNameValue(papszOptions, "MULTI_LOAD_COUNT"));
+        this->nMultiLoadCount = atoi(pszMultiLoadCount);
         this->bMultiLoad = true;  // overwrites MULTI_LOAD=NO
     }
 

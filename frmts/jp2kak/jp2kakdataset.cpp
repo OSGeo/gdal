@@ -2101,10 +2101,11 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     // How many layers?
     int layer_count = 12;
 
-    if (CSLFetchNameValue(papszOptions, "LAYERS") != nullptr)
-        layer_count = atoi(CSLFetchNameValue(papszOptions, "LAYERS"));
-    else if (CSLFetchNameValue(papszOptions, "Clayers") != nullptr)
-        layer_count = atoi(CSLFetchNameValue(papszOptions, "Clayers"));
+    if (const char *pszLayers = CSLFetchNameValue(papszOptions, "LAYERS"))
+        layer_count = atoi(pszLayers);
+    else if (const char *pszCLayers =
+                 CSLFetchNameValue(papszOptions, "Clayers"))
+        layer_count = atoi(pszCLayers);
 
     // Establish how many bytes of data we want for each layer.
     // We take the quality as a percentage, so if QUALITY of 50 is
@@ -2112,9 +2113,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     // We let the other layers be computed internally.
 
     const double dfQuality =
-        CSLFetchNameValue(papszOptions, "QUALITY") != nullptr
-            ? CPLAtof(CSLFetchNameValue(papszOptions, "QUALITY"))
-            : 20.0;
+        CPLAtof(CSLFetchNameValueDef(papszOptions, "QUALITY", "20"));
 
     if (dfQuality < 0.01 || dfQuality > 100.0)
     {
@@ -2301,11 +2300,14 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
         nTileYSize = 200 * TILE_CHUNK_SIZE;
     }
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKXSIZE") != nullptr)
-        nTileXSize = atoi(CSLFetchNameValue(papszOptions, "BLOCKXSIZE"));
+    if (const char *pszBlockXSize =
+            CSLFetchNameValue(papszOptions, "BLOCKXSIZE"))
+        nTileXSize = atoi(pszBlockXSize);
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKYSIZE") != nullptr)
-        nTileYSize = atoi(CSLFetchNameValue(papszOptions, "BLOCKYSIZE"));
+    if (const char *pszBlockYSize =
+            CSLFetchNameValue(papszOptions, "BLOCKYSIZE"))
+        nTileYSize = atoi(pszBlockYSize);
+
     if (nTileXSize <= 0 || nTileYSize <= 0)
     {
         CPLError(CE_Failure, CPLE_AppDefined,

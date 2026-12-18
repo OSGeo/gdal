@@ -2562,9 +2562,9 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
     int nBits;
     const int nDTBits = GDALGetDataTypeSizeBits(eDataType);
 
-    if (CSLFetchNameValue(papszOptions, GDALMD_NBITS) != nullptr)
+    if (const char *pszNBits = CSLFetchNameValue(papszOptions, GDALMD_NBITS))
     {
-        nBits = atoi(CSLFetchNameValue(papszOptions, GDALMD_NBITS));
+        nBits = atoi(pszNBits);
         if (bInspireTG &&
             !(nBits == 1 || nBits == 8 || nBits == 16 || nBits == 32))
         {
@@ -2574,11 +2574,11 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
             return nullptr;
         }
     }
-    else if (poSrcDS->GetRasterBand(1)->GetMetadataItem(
-                 GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE) != nullptr)
+    else if (const char *pszNBitsMD =
+                 poSrcDS->GetRasterBand(1)->GetMetadataItem(
+                     GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE))
     {
-        nBits = atoi(poSrcDS->GetRasterBand(1)->GetMetadataItem(
-            GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE));
+        nBits = atoi(pszNBitsMD);
         if (bInspireTG &&
             !(nBits == 1 || nBits == 8 || nBits == 16 || nBits == 32))
         {

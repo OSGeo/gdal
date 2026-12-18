@@ -7096,24 +7096,20 @@ static bool NITFWriteJPEGImage(GDALDataset *poSrcDS, VSILFILE *fp,
     /*      What options has the user selected?                             */
     /* -------------------------------------------------------------------- */
     int nQuality = 75;
-    if (CSLFetchNameValue(papszOptions, "QUALITY") != nullptr)
+    if (const char *pszQuality = CSLFetchNameValue(papszOptions, "QUALITY"))
     {
-        nQuality = atoi(CSLFetchNameValue(papszOptions, "QUALITY"));
+        nQuality = atoi(pszQuality);
         if (nQuality < 10 || nQuality > 100)
         {
             CPLError(CE_Failure, CPLE_IllegalArg,
                      "QUALITY=%s is not a legal value in the range 10-100.",
-                     CSLFetchNameValue(papszOptions, "QUALITY"));
+                     pszQuality);
             return false;
         }
     }
 
-    int nRestartInterval = -1;
-    if (CSLFetchNameValue(papszOptions, "RESTART_INTERVAL") != nullptr)
-    {
-        nRestartInterval =
-            atoi(CSLFetchNameValue(papszOptions, "RESTART_INTERVAL"));
-    }
+    const int nRestartInterval =
+        atoi(CSLFetchNameValueDef(papszOptions, "RESTART_INTERVAL", "-1"));
 
     const bool bProgressive = CPLFetchBool(papszOptions, "PROGRESSIVE", false);
 
@@ -7125,17 +7121,19 @@ static bool NITFWriteJPEGImage(GDALDataset *poSrcDS, VSILFILE *fp,
     int nNPPBH = nXSize;
     int nNPPBV = nYSize;
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKXSIZE") != nullptr)
-        nNPPBH = atoi(CSLFetchNameValue(papszOptions, "BLOCKXSIZE"));
+    if (const char *pszBlockXSize =
+            CSLFetchNameValue(papszOptions, "BLOCKXSIZE"))
+        nNPPBH = atoi(pszBlockXSize);
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKYSIZE") != nullptr)
-        nNPPBV = atoi(CSLFetchNameValue(papszOptions, "BLOCKYSIZE"));
+    if (const char *pszBlockYSize =
+            CSLFetchNameValue(papszOptions, "BLOCKYSIZE"))
+        nNPPBV = atoi(pszBlockYSize);
 
-    if (CSLFetchNameValue(papszOptions, "NPPBH") != nullptr)
-        nNPPBH = atoi(CSLFetchNameValue(papszOptions, "NPPBH"));
+    if (const char *pszNPPBH = CSLFetchNameValue(papszOptions, "NPPBH"))
+        nNPPBH = atoi(pszNPPBH);
 
-    if (CSLFetchNameValue(papszOptions, "NPPBV") != nullptr)
-        nNPPBV = atoi(CSLFetchNameValue(papszOptions, "NPPBV"));
+    if (const char *pszNPPBV = CSLFetchNameValue(papszOptions, "NPPBV"))
+        nNPPBV = atoi(pszNPPBV);
 
     if (nNPPBH <= 0 || nNPPBV <= 0 || nNPPBH > 9999 || nNPPBV > 9999)
     {

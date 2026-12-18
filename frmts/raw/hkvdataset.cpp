@@ -762,14 +762,15 @@ GDALDataset *HKVDataset::Open(GDALOpenInfo *poOpenInfo)
     bool bComplex = false;
     int nRawBands = 0;
 
-    if (CSLFetchNameValue(papszAttrib, "extent.cols") == nullptr ||
-        CSLFetchNameValue(papszAttrib, "extent.rows") == nullptr)
+    const char *pszExtentCols = CSLFetchNameValue(papszAttrib, "extent.cols");
+    const char *pszExtentRows = CSLFetchNameValue(papszAttrib, "extent.rows");
+    if (pszExtentCols == nullptr || pszExtentRows == nullptr)
     {
         return nullptr;
     }
 
-    poDS->nRasterXSize = atoi(CSLFetchNameValue(papszAttrib, "extent.cols"));
-    poDS->nRasterYSize = atoi(CSLFetchNameValue(papszAttrib, "extent.rows"));
+    poDS->nRasterXSize = atoi(pszExtentCols);
+    poDS->nRasterYSize = atoi(pszExtentRows);
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize))
     {
@@ -830,9 +831,8 @@ GDALDataset *HKVDataset::Open(GDALOpenInfo *poOpenInfo)
     if (pszEncoding == nullptr)
         pszEncoding = "{ *unsigned }";
 
-    int nSize = 1;
-    if (CSLFetchNameValue(papszAttrib, "pixel.size") != nullptr)
-        nSize = atoi(CSLFetchNameValue(papszAttrib, "pixel.size")) / 8;
+    const int nSize =
+        atoi(CSLFetchNameValueDef(papszAttrib, "pixel.size", "8")) / 8;
 #if 0
     int nPseudoBands;
     if( bComplex )

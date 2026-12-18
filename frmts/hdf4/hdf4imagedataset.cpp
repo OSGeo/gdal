@@ -1386,23 +1386,29 @@ cwmath --template longitude --expr longitude=longitude
 void HDF4ImageDataset::CaptureCoastwatchGCTPInfo()
 
 {
-    if (CSLFetchNameValue(papszGlobalMetadata, "gctp_sys") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_zone") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_datum") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "et_affine") == nullptr)
+    const char *pszGCTPSys = CSLFetchNameValue(papszGlobalMetadata, "gctp_sys");
+    const char *pszGCTPZone =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_zone");
+    const char *pszGCTPParm =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm");
+    const char *pszGCTPDatum =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_datum");
+    const char *pszETAffine =
+        CSLFetchNameValue(papszGlobalMetadata, "et_affine");
+    if (pszGCTPSys == nullptr || pszGCTPZone == nullptr ||
+        pszGCTPParm == nullptr || pszGCTPDatum == nullptr ||
+        pszETAffine == nullptr)
         return;
 
     /* -------------------------------------------------------------------- */
     /*      Grab USGS/GCTP Parameters.                                      */
     /* -------------------------------------------------------------------- */
-    const int nSys = atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_sys"));
-    const int nZone = atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_zone"));
-    const int nDatum =
-        atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_datum"));
+    const int nSys = atoi(pszGCTPSys);
+    const int nZone = atoi(pszGCTPZone);
+    const int nDatum = atoi(pszGCTPDatum);
 
-    char **papszTokens = CSLTokenizeStringComplex(
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm"), ",", FALSE, FALSE);
+    char **papszTokens =
+        CSLTokenizeStringComplex(pszGCTPParm, ",", FALSE, FALSE);
     if (CSLCount(papszTokens) < 15)
     {
         CSLDestroy(papszTokens);
@@ -1425,8 +1431,7 @@ void HDF4ImageDataset::CaptureCoastwatchGCTPInfo()
     /*      Capture the affine transform info.                              */
     /* -------------------------------------------------------------------- */
 
-    papszTokens = CSLTokenizeStringComplex(
-        CSLFetchNameValue(papszGlobalMetadata, "et_affine"), ",", FALSE, FALSE);
+    papszTokens = CSLTokenizeStringComplex(pszETAffine, ",", FALSE, FALSE);
     if (CSLCount(papszTokens) != 6)
     {
         CSLDestroy(papszTokens);

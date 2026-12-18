@@ -333,10 +333,8 @@ const GDAL_GCP *MFFDataset::GetGCPs()
 void MFFDataset::ScanForGCPs()
 
 {
-    int NUM_GCPS = 0;
-
-    if (CSLFetchNameValue(papszHdrLines, "NUM_GCPS") != nullptr)
-        NUM_GCPS = atoi(CSLFetchNameValue(papszHdrLines, "NUM_GCPS"));
+    const int NUM_GCPS =
+        atoi(CSLFetchNameValueDef(papszHdrLines, "NUM_GCPS", "0"));
     if (NUM_GCPS < 0)
         return;
 
@@ -680,10 +678,13 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    if ((CSLFetchNameValue(papszHdrLines, "IMAGE_LINES") == nullptr ||
-         CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES") == nullptr) &&
-        (CSLFetchNameValue(papszHdrLines, "no_rows") == nullptr ||
-         CSLFetchNameValue(papszHdrLines, "no_columns") == nullptr))
+    const char *pszNoRows = CSLFetchNameValue(papszHdrLines, "no_rows");
+    const char *pszNoColumns = CSLFetchNameValue(papszHdrLines, "no_columns");
+    const char *pszImageLines = CSLFetchNameValue(papszHdrLines, "IMAGE_LINES");
+    const char *pszLineSamples =
+        CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES");
+    if ((pszImageLines == nullptr || pszLineSamples == nullptr) &&
+        (pszNoRows == nullptr || pszNoColumns == nullptr))
     {
         CSLDestroy(papszHdrLines);
         return nullptr;
@@ -701,19 +702,17 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Set some dataset wide information.                              */
     /* -------------------------------------------------------------------- */
-    if (CSLFetchNameValue(papszHdrLines, "no_rows") != nullptr &&
-        CSLFetchNameValue(papszHdrLines, "no_columns") != nullptr)
+    if (pszNoColumns && pszNoRows)
     {
-        poDS->nRasterXSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "no_columns"));
-        poDS->nRasterYSize = atoi(CSLFetchNameValue(papszHdrLines, "no_rows"));
+        poDS->nRasterXSize = atoi(pszNoColumns);
+        poDS->nRasterYSize = atoi(pszNoRows);
     }
     else
     {
-        poDS->nRasterXSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES"));
-        poDS->nRasterYSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "IMAGE_LINES"));
+        CPLAssert(pszLineSamples);
+        CPLAssert(pszImageLines);
+        poDS->nRasterXSize = atoi(pszLineSamples);
+        poDS->nRasterYSize = atoi(pszImageLines);
     }
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize))
@@ -741,12 +740,10 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (bTiled)
     {
-        if (CSLFetchNameValue(papszHdrLines, "tile_size_rows"))
-            nTileYSize =
-                atoi(CSLFetchNameValue(papszHdrLines, "tile_size_rows"));
-        if (CSLFetchNameValue(papszHdrLines, "tile_size_columns"))
-            nTileXSize =
-                atoi(CSLFetchNameValue(papszHdrLines, "tile_size_columns"));
+        nTileYSize =
+            atoi(CSLFetchNameValueDef(papszHdrLines, "tile_size_rows", "0"));
+        nTileXSize =
+            atoi(CSLFetchNameValueDef(papszHdrLines, "tile_size_columns", "0"));
 
         if (nTileXSize <= 0 || nTileYSize <= 0 ||
             poDS->nRasterXSize - 1 > INT_MAX - nTileXSize ||

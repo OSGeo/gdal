@@ -5030,9 +5030,7 @@ GDALDataset *HFADataset::Create(const char *pszFilenameIn, int nXSize,
 
 {
     const int nBits =
-        CSLFetchNameValue(papszParamList, GDALMD_NBITS) != nullptr
-            ? atoi(CSLFetchNameValue(papszParamList, GDALMD_NBITS))
-            : 0;
+        atoi(CSLFetchNameValueDef(papszParamList, GDALMD_NBITS, "0"));
 
     const char *pszPixelType = CSLFetchNameValue(papszParamList, "PIXELTYPE");
     if (pszPixelType == nullptr)

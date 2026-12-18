@@ -5563,12 +5563,11 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     /*      specified for GDT_UInt8, GDT_UInt16, GDT_UInt32.                 */
     /* -------------------------------------------------------------------- */
     int l_nBitsPerSample = GDALGetDataTypeSizeBits(eType);
-    if (CSLFetchNameValue(papszParamList, GDALMD_NBITS) != nullptr)
+    if (const char *pszNBits = CSLFetchNameValue(papszParamList, GDALMD_NBITS))
     {
         int nMinBits = 0;
         int nMaxBits = 0;
-        l_nBitsPerSample =
-            atoi(CSLFetchNameValue(papszParamList, GDALMD_NBITS));
+        l_nBitsPerSample = atoi(pszNBits);
         if (eType == GDT_UInt8)
         {
             nMinBits = 1;

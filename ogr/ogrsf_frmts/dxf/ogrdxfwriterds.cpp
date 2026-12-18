@@ -267,8 +267,9 @@ int OGRDXFWriterDS::Open(const char *pszFilename, CSLConstList papszOptions)
     nNextFID = 131072;
 #endif
 
-    if (CSLFetchNameValue(papszOptions, "FIRST_ENTITY") != nullptr)
-        nNextFID = atoi(CSLFetchNameValue(papszOptions, "FIRST_ENTITY"));
+    if (const char *pszFirstEntity =
+            CSLFetchNameValue(papszOptions, "FIRST_ENTITY"))
+        nNextFID = atoi(pszFirstEntity);
 
     m_osINSUNITS =
         CSLFetchNameValueDef(papszOptions, "INSUNITS", m_osINSUNITS.c_str());

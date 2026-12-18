@@ -943,27 +943,11 @@ GDALDataset *NWT_GRDDataset::Create(const char *pszFilename, int nXSize,
     poDS->pGrd->dfMaxX = 2E+307;
     poDS->pGrd->dfMaxY = 2E+307;
 
-    float fZMin, fZMax;
     // See if the user passed the min/max values
-    if (CSLFetchNameValue(papszParamList, "ZMIN") == nullptr)
-    {
-        fZMin = static_cast<float>(-2E+37);
-    }
-    else
-    {
-        fZMin = static_cast<float>(
-            CPLAtof(CSLFetchNameValue(papszParamList, "ZMIN")));
-    }
-
-    if (CSLFetchNameValue(papszParamList, "ZMAX") == nullptr)
-    {
-        fZMax = static_cast<float>(2E+38);
-    }
-    else
-    {
-        fZMax = static_cast<float>(
-            CPLAtof(CSLFetchNameValue(papszParamList, "ZMAX")));
-    }
+    const float fZMin = static_cast<float>(
+        CPLAtof(CSLFetchNameValueDef(papszParamList, "ZMIN", "-2E+37")));
+    const float fZMax = static_cast<float>(
+        CPLAtof(CSLFetchNameValueDef(papszParamList, "ZMAX", "2E+38")));
 
     poDS->pGrd->fZMin = fZMin;
     poDS->pGrd->fZMax = fZMax;
@@ -1006,45 +990,14 @@ GDALDataset *NWT_GRDDataset::Create(const char *pszFilename, int nXSize,
 
     // Set the raster style settings. These aren't used anywhere other than to
     // write the TAB file
-    if (CSLFetchNameValue(papszParamList, "BRIGHTNESS") == nullptr)
-    {
-        poDS->pGrd->style.iBrightness = 50;
-    }
-    else
-    {
-        poDS->pGrd->style.iBrightness =
-            atoi(CSLFetchNameValue(papszParamList, "BRIGHTNESS"));
-    }
-
-    if (CSLFetchNameValue(papszParamList, "CONTRAST") == nullptr)
-    {
-        poDS->pGrd->style.iContrast = 50;
-    }
-    else
-    {
-        poDS->pGrd->style.iContrast =
-            atoi(CSLFetchNameValue(papszParamList, "CONTRAST"));
-    }
-
-    if (CSLFetchNameValue(papszParamList, "TRANSCOLOR") == nullptr)
-    {
-        poDS->pGrd->style.iTransColour = 0;
-    }
-    else
-    {
-        poDS->pGrd->style.iTransColour =
-            atoi(CSLFetchNameValue(papszParamList, "TRANSCOLOR"));
-    }
-
-    if (CSLFetchNameValue(papszParamList, "TRANSLUCENCY") == nullptr)
-    {
-        poDS->pGrd->style.iTranslucency = 0;
-    }
-    else
-    {
-        poDS->pGrd->style.iTranslucency =
-            atoi(CSLFetchNameValue(papszParamList, "TRANSLUCENCY"));
-    }
+    poDS->pGrd->style.iBrightness =
+        atoi(CSLFetchNameValueDef(papszParamList, "BRIGHTNESS", "50"));
+    poDS->pGrd->style.iContrast =
+        atoi(CSLFetchNameValueDef(papszParamList, "CONTRAST", "50"));
+    poDS->pGrd->style.iTransColour =
+        atoi(CSLFetchNameValueDef(papszParamList, "TRANSCOLOR", "0"));
+    poDS->pGrd->style.iTranslucency =
+        atoi(CSLFetchNameValueDef(papszParamList, "TRANSLUCENCY", "0"));
 
     poDS->pGrd->style.bGreyscale = FALSE;
     poDS->pGrd->style.bGrey = FALSE;

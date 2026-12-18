@@ -1264,9 +1264,11 @@ GDALDataset *MEMDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Verify we have all required fields                              */
     /* -------------------------------------------------------------------- */
-    if (aosOptions.FetchNameValue("PIXELS") == nullptr ||
-        aosOptions.FetchNameValue("LINES") == nullptr ||
-        aosOptions.FetchNameValue("DATAPOINTER") == nullptr)
+    const char *pszPixels = aosOptions.FetchNameValue("PIXELS");
+    const char *pszLines = aosOptions.FetchNameValue("LINES");
+    const char *pszDataPointer = aosOptions.FetchNameValue("DATAPOINTER");
+    if (pszPixels == nullptr || pszLines == nullptr ||
+        pszDataPointer == nullptr)
     {
         CPLError(
             CE_Failure, CPLE_AppDefined,
@@ -1281,8 +1283,8 @@ GDALDataset *MEMDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     auto poDS = std::make_unique<MEMDataset>();
 
-    poDS->nRasterXSize = atoi(aosOptions.FetchNameValue("PIXELS"));
-    poDS->nRasterYSize = atoi(aosOptions.FetchNameValue("LINES"));
+    poDS->nRasterXSize = atoi(pszPixels);
+    poDS->nRasterYSize = atoi(pszLines);
     poDS->eAccess = poOpenInfo->eAccess;
 
     /* -------------------------------------------------------------------- */
@@ -1343,7 +1345,6 @@ GDALDataset *MEMDataset::Open(GDALOpenInfo *poOpenInfo)
         nBandOffset =
             CPLScanUIntBig(pszOption, static_cast<int>(strlen(pszOption)));
 
-    const char *pszDataPointer = aosOptions.FetchNameValue("DATAPOINTER");
     GByte *pabyData = static_cast<GByte *>(CPLScanPointer(
         pszDataPointer, static_cast<int>(strlen(pszDataPointer))));
 

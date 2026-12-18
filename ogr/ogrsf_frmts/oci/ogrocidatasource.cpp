@@ -478,10 +478,10 @@ OGROCIDataSource::ICreateLayer(const char *pszLayerName,
 
     int nDefaultStringSize = DEFAULT_STRING_SIZE;
 
-    if (CSLFetchNameValue(papszOptions, "DEFAULT_STRING_SIZE") != nullptr)
+    if (const char *pszDefaultStringSize =
+            CSLFetchNameValue(papszOptions, "DEFAULT_STRING_SIZE"))
     {
-        nDefaultStringSize =
-            atoi(CSLFetchNameValue(papszOptions, "DEFAULT_STRING_SIZE"));
+        nDefaultStringSize = atoi(pszDefaultStringSize);
     }
 
     /* -------------------------------------------------------------------- */

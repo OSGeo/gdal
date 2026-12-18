@@ -215,14 +215,15 @@ GDALDataset *ROIPACDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Fetch required fields.                                          */
     /* -------------------------------------------------------------------- */
-    if (aosRSC.FetchNameValue("WIDTH") == nullptr ||
-        aosRSC.FetchNameValue("FILE_LENGTH") == nullptr)
+    const char *pszWidth = aosRSC.FetchNameValue("WIDTH");
+    const char *pszFileLength = aosRSC.FetchNameValue("FILE_LENGTH");
+    if (pszWidth == nullptr || pszFileLength == nullptr)
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpRsc));
         return nullptr;
     }
-    const int nWidth = atoi(aosRSC.FetchNameValue("WIDTH"));
-    const int nFileLength = atoi(aosRSC.FetchNameValue("FILE_LENGTH"));
+    const int nWidth = atoi(pszWidth);
+    const int nFileLength = atoi(pszFileLength);
 
     if (!GDALCheckDatasetDimensions(nWidth, nFileLength))
     {

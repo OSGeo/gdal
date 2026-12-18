@@ -506,9 +506,10 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
 
     CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
 
-    if (CSLFetchNameValue(papszHdr, "COLS") == nullptr ||
-        CSLFetchNameValue(papszHdr, "ROWS") == nullptr ||
-        CSLFetchNameValue(papszHdr, "BANDS") == nullptr)
+    const char *pszCOLS = CSLFetchNameValue(papszHdr, "COLS");
+    const char *pszROWS = CSLFetchNameValue(papszHdr, "ROWS");
+    const char *pszBANDS = CSLFetchNameValue(papszHdr, "BANDS");
+    if (pszCOLS == nullptr || pszROWS == nullptr || pszBANDS == nullptr)
     {
         CSLDestroy(papszHdr);
         return nullptr;
@@ -522,10 +523,10 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Capture some information from the file that is of interest.     */
     /* -------------------------------------------------------------------- */
-    const int nBands = atoi(CSLFetchNameValue(papszHdr, "BANDS"));
+    const int nBands = atoi(pszBANDS);
 
-    poDS->nRasterXSize = atoi(CSLFetchNameValue(papszHdr, "COLS"));
-    poDS->nRasterYSize = atoi(CSLFetchNameValue(papszHdr, "ROWS"));
+    poDS->nRasterXSize = atoi(pszCOLS);
+    poDS->nRasterYSize = atoi(pszROWS);
     poDS->papszHDR = papszHdr;
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize) ||

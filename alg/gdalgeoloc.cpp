@@ -1771,13 +1771,19 @@ void *GDALCreateGeoLocTransformerEx(GDALDatasetH hBaseDS,
                                     CSLConstList papszTransformOptions)
 
 {
-
-    if (CSLFetchNameValue(papszGeolocationInfo, "PIXEL_OFFSET") == nullptr ||
-        CSLFetchNameValue(papszGeolocationInfo, "LINE_OFFSET") == nullptr ||
-        CSLFetchNameValue(papszGeolocationInfo, "PIXEL_STEP") == nullptr ||
-        CSLFetchNameValue(papszGeolocationInfo, "LINE_STEP") == nullptr ||
-        CSLFetchNameValue(papszGeolocationInfo, "X_BAND") == nullptr ||
-        CSLFetchNameValue(papszGeolocationInfo, "Y_BAND") == nullptr)
+    const char *pszXBand = CSLFetchNameValue(papszGeolocationInfo, "X_BAND");
+    const char *pszYBand = CSLFetchNameValue(papszGeolocationInfo, "Y_BAND");
+    const char *pszPixelOffset =
+        CSLFetchNameValue(papszGeolocationInfo, "PIXEL_OFFSET");
+    const char *pszLineOffset =
+        CSLFetchNameValue(papszGeolocationInfo, "LINE_OFFSET");
+    const char *pszPixelStep =
+        CSLFetchNameValue(papszGeolocationInfo, "PIXEL_STEP");
+    const char *pszLineStep =
+        CSLFetchNameValue(papszGeolocationInfo, "LINE_STEP");
+    if (pszPixelOffset == nullptr || pszLineOffset == nullptr ||
+        pszPixelStep == nullptr || pszLineStep == nullptr ||
+        pszXBand == nullptr || pszYBand == nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Missing some geolocation fields in "
@@ -1819,14 +1825,10 @@ void *GDALCreateGeoLocTransformerEx(GDALDatasetH hBaseDS,
     /* -------------------------------------------------------------------- */
     /*      Pull geolocation info from the options/metadata.                */
     /* -------------------------------------------------------------------- */
-    psTransform->dfPIXEL_OFFSET =
-        CPLAtof(CSLFetchNameValue(papszGeolocationInfo, "PIXEL_OFFSET"));
-    psTransform->dfLINE_OFFSET =
-        CPLAtof(CSLFetchNameValue(papszGeolocationInfo, "LINE_OFFSET"));
-    psTransform->dfPIXEL_STEP =
-        CPLAtof(CSLFetchNameValue(papszGeolocationInfo, "PIXEL_STEP"));
-    psTransform->dfLINE_STEP =
-        CPLAtof(CSLFetchNameValue(papszGeolocationInfo, "LINE_STEP"));
+    psTransform->dfPIXEL_OFFSET = CPLAtof(pszPixelOffset);
+    psTransform->dfLINE_OFFSET = CPLAtof(pszLineOffset);
+    psTransform->dfPIXEL_STEP = CPLAtof(pszPixelStep);
+    psTransform->dfLINE_STEP = CPLAtof(pszLineStep);
 
     psTransform->bOriginIsTopLeftCorner = EQUAL(
         CSLFetchNameValueDef(papszGeolocationInfo, "GEOREFERENCING_CONVENTION",
@@ -1914,15 +1916,13 @@ void *GDALCreateGeoLocTransformerEx(GDALDatasetH hBaseDS,
     /* -------------------------------------------------------------------- */
     /*      Get the band handles.                                           */
     /* -------------------------------------------------------------------- */
-    const int nXBand =
-        std::max(1, atoi(CSLFetchNameValue(papszGeolocationInfo, "X_BAND")));
+    const int nXBand = std::max(1, atoi(pszXBand));
     psTransform->hBand_X = GDALGetRasterBand(psTransform->hDS_X, nXBand);
 
     psTransform->dfNoDataX = GDALGetRasterNoDataValue(
         psTransform->hBand_X, &(psTransform->bHasNoData));
 
-    const int nYBand =
-        std::max(1, atoi(CSLFetchNameValue(papszGeolocationInfo, "Y_BAND")));
+    const int nYBand = std::max(1, atoi(pszYBand));
     psTransform->hBand_Y = GDALGetRasterBand(psTransform->hDS_Y, nYBand);
 
     if (psTransform->hBand_X == nullptr || psTransform->hBand_Y == nullptr)
