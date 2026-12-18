@@ -687,20 +687,17 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Get geotransform.                                               */
     /* -------------------------------------------------------------------- */
-    if (poDS->nRasterXSize > 1 && poDS->nRasterYSize > 1 &&
-        CSLFetchNameValue(papszHdr, "UL_X_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "LR_X_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE") != nullptr)
+    const char *pszULX = CSLFetchNameValue(papszHdr, "UL_X_COORDINATE");
+    const char *pszULY = CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE");
+    const char *pszLRX = CSLFetchNameValue(papszHdr, "LR_X_COORDINATE");
+    const char *pszLRY = CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE");
+    if (poDS->nRasterXSize > 1 && poDS->nRasterYSize > 1 && pszULX && pszULY &&
+        pszLRX && pszLRY)
     {
-        const double dfULX =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "UL_X_COORDINATE"));
-        const double dfULY =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE"));
-        const double dfLRX =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "LR_X_COORDINATE"));
-        const double dfLRY =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE"));
+        const double dfULX = CPLAtofM(pszULX);
+        const double dfULY = CPLAtofM(pszULY);
+        const double dfLRX = CPLAtofM(pszLRX);
+        const double dfLRY = CPLAtofM(pszLRY);
 
         poDS->m_gt.xscale = (dfLRX - dfULX) / (poDS->nRasterXSize - 1);
         poDS->m_gt.xrot = 0.0;

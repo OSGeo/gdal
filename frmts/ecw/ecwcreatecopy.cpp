@@ -444,10 +444,9 @@ CPLErr GDALECWCompressor::Initialize(
     else
         fTargetCompression = 90.0;
 
-    if (CSLFetchNameValue(papszOptions, "TARGET") != nullptr)
+    if (const char *pszTarget = CSLFetchNameValue(papszOptions, "TARGET"))
     {
-        fTargetCompression =
-            (float)CPLAtof(CSLFetchNameValue(papszOptions, "TARGET"));
+        fTargetCompression = (float)CPLAtof(pszTarget);
 
         /* The max allowed value should be 100 - 100 / 65535 = 99.9984740978 */
         /* so that nCompressionRate fits on a uint16 (see below) */

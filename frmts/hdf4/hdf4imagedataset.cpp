@@ -3597,14 +3597,14 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_oSRS.SetLinearUnits(SRS_UL_METER, 1);
             }
 
-            double dfULX = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Westernmost Longitude"));
-            double dfULY = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Northernmost Latitude"));
-            double dfLRX = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Easternmost Longitude"));
-            double dfLRY = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Southernmost Latitude"));
+            double dfULX = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Westernmost Longitude", "0"));
+            double dfULY = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Northernmost Latitude", "0"));
+            double dfLRX = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Easternmost Longitude", "0"));
+            double dfLRY = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Southernmost Latitude", "0"));
             poDS->ToGeoref(&dfULX, &dfULY);
             poDS->ToGeoref(&dfLRX, &dfLRY);
             poDS->m_gt.xorig = dfULX;
@@ -3627,66 +3627,61 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         case H4ST_UNKNOWN:
         {
             // This is a coastwatch convention.
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "missing_value"))
+            if (const char *pszMissingValue = CSLFetchNameValue(
+                    poDS->papszLocalMetadata, "missing_value"))
             {
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     poDS->GetRasterBand(i)->SetNoDataValue(
-                        CPLAtof(CSLFetchNameValue(poDS->papszLocalMetadata,
-                                                  "missing_value")));
+                        CPLAtof(pszMissingValue));
                 }
             }
 
             // Coastwatch offset and scale.
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "scale_factor") &&
-                CSLFetchNameValue(poDS->papszLocalMetadata, "add_offset"))
+            const char *pszScaleFactor =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scale_factor");
+            const char *pszAddOffset =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "add_offset");
+            if (pszScaleFactor && pszAddOffset)
             {
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     HDF4ImageRasterBand *poBand =
-                        reinterpret_cast<HDF4ImageRasterBand *>(
+                        cpl::down_cast<HDF4ImageRasterBand *>(
                             poDS->GetRasterBand(i));
 
                     poBand->bHaveScale = true;
                     poBand->bHaveOffset = true;
-                    poBand->dfScale = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scale_factor"));
+                    poBand->dfScale = CPLAtof(pszScaleFactor);
                     // See #4891 regarding offset interpretation.
                     //  poBand->dfOffset = -1 * poBand->dfScale *
-                    //      CPLAtof( CSLFetchNameValue(
-                    //      poDS->papszLocalMetadata,
-                    //                                  "add_offset" ) );
-                    poBand->dfOffset = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "add_offset"));
+                    //      CPLAtof(pszAddOffset);
+                    poBand->dfOffset = CPLAtof(pszAddOffset);
                 }
             }
 
             // This is a modis level3 convention (data from ACT)
             // e.g. data/hdf/act/modis/MODAM2004280160000.L3_NOAA_GMX
 
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "scalingSlope") &&
-                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingIntercept"))
+            const char *pszScalingSlope =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingSlope");
+            const char *pszScalingIntercept =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingIntercept");
+            if (pszScalingSlope && pszScalingIntercept)
             {
-                CPLString osUnits;
-
-                if (CSLFetchNameValue(poDS->papszLocalMetadata, "productUnits"))
-                {
-                    osUnits = CSLFetchNameValue(poDS->papszLocalMetadata,
-                                                "productUnits");
-                }
+                CPLString osUnits = CSLFetchNameValueDef(
+                    poDS->papszLocalMetadata, "productUnits", "");
 
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     HDF4ImageRasterBand *poBand =
-                        reinterpret_cast<HDF4ImageRasterBand *>(
+                        cpl::down_cast<HDF4ImageRasterBand *>(
                             poDS->GetRasterBand(i));
 
                     poBand->bHaveScale = true;
                     poBand->bHaveOffset = true;
-                    poBand->dfScale = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scalingSlope"));
-                    poBand->dfOffset = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scalingIntercept"));
+                    poBand->dfScale = CPLAtof(pszScalingSlope);
+                    poBand->dfOffset = CPLAtof(pszScalingIntercept);
 
                     poBand->osUnitType = osUnits;
                 }

@@ -386,17 +386,17 @@ void HKVDataset::ProcessGeorefGCP(char **papszGeorefIn, const char *pszBase,
     char szFieldName[128] = {'\0'};
     snprintf(szFieldName, sizeof(szFieldName), "%s.latitude", pszBase);
     double dfLat = 0.0;
-    if (CSLFetchNameValue(papszGeorefIn, szFieldName) == nullptr)
+    const char *pszVal = CSLFetchNameValue(papszGeorefIn, szFieldName);
+    if (!pszVal)
         return;
-    else
-        dfLat = CPLAtof(CSLFetchNameValue(papszGeorefIn, szFieldName));
+    dfLat = CPLAtof(pszVal);
 
     snprintf(szFieldName, sizeof(szFieldName), "%s.longitude", pszBase);
     double dfLong = 0.0;
-    if (CSLFetchNameValue(papszGeorefIn, szFieldName) == nullptr)
+    pszVal = CSLFetchNameValue(papszGeorefIn, szFieldName);
+    if (pszVal)
         return;
-    else
-        dfLong = CPLAtof(CSLFetchNameValue(papszGeorefIn, szFieldName));
+    dfLong = CPLAtof(pszVal);
 
     /* -------------------------------------------------------------------- */
     /*      Add the gcp to the internal list.                               */
@@ -818,11 +818,8 @@ GDALDataset *HKVDataset::Open(GDALOpenInfo *poOpenInfo)
     /* Get the version number, if present (if not, assume old version. */
     /* Versions differ in their interpretation of corner coordinates.  */
 
-    if (CSLFetchNameValue(papszAttrib, "version") != nullptr)
-        poDS->SetVersion(static_cast<float>(
-            CPLAtof(CSLFetchNameValue(papszAttrib, "version"))));
-    else
-        poDS->SetVersion(1.0);
+    poDS->SetVersion(static_cast<float>(
+        CPLAtof(CSLFetchNameValueDef(papszAttrib, "version", "1"))));
 
     /* -------------------------------------------------------------------- */
     /*      Figure out the datatype                                         */

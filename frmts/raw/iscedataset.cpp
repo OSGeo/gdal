@@ -691,20 +691,22 @@ GDALDataset *ISCEDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     /* -------------------------------------------------------------------- */
     /*      Interpret georeferencing, if present.                           */
     /* -------------------------------------------------------------------- */
-    if (aosXmlProps.FetchNameValue("Coordinate1startingValue") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate1delta") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate2startingValue") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate2delta") != nullptr)
+    const char *pszC1SV =
+        aosXmlProps.FetchNameValue("Coordinate1startingValue");
+    const char *pszC1D = aosXmlProps.FetchNameValue("Coordinate1delta");
+    const char *pszC2SV =
+        aosXmlProps.FetchNameValue("Coordinate2startingValue");
+    const char *pszC2D = aosXmlProps.FetchNameValue("Coordinate2delta");
+    if (pszC1SV != nullptr && pszC1D != nullptr && pszC2SV != nullptr &&
+        pszC2D != nullptr)
     {
         GDALGeoTransform gt;
-        gt.xorig =
-            CPLAtof(aosXmlProps.FetchNameValue("Coordinate1startingValue"));
-        gt.xscale = CPLAtof(aosXmlProps.FetchNameValue("Coordinate1delta"));
+        gt.xorig = CPLAtof(pszC1SV);
+        gt.xscale = CPLAtof(pszC1D);
         gt.xrot = 0.0;
-        gt.yorig =
-            CPLAtof(aosXmlProps.FetchNameValue("Coordinate2startingValue"));
+        gt.yorig = CPLAtof(pszC2SV);
         gt.yrot = 0.0;
-        gt.yscale = CPLAtof(aosXmlProps.FetchNameValue("Coordinate2delta"));
+        gt.yscale = CPLAtof(pszC2D);
         poDS->SetGeoTransform(gt);
 
         /* ISCE format seems not to have a projection field, but uses   */

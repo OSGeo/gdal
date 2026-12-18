@@ -432,23 +432,21 @@ const GDAL_GCP *PAuxDataset::GetGCPs()
 CPLErr PAuxDataset::GetGeoTransform(GDALGeoTransform &gt) const
 
 {
-    if (CSLFetchNameValue(papszAuxLines, "UpLeftX") == nullptr ||
-        CSLFetchNameValue(papszAuxLines, "UpLeftY") == nullptr ||
-        CSLFetchNameValue(papszAuxLines, "LoRightX") == nullptr ||
-        CSLFetchNameValue(papszAuxLines, "LoRightY") == nullptr)
+    const char *pszUpLeftX = CSLFetchNameValue(papszAuxLines, "UpLeftX");
+    const char *pszUpLeftY = CSLFetchNameValue(papszAuxLines, "UpLeftY");
+    const char *pszLoRightX = CSLFetchNameValue(papszAuxLines, "LoRightX");
+    const char *pszLoRightY = CSLFetchNameValue(papszAuxLines, "LoRightY");
+    if (pszUpLeftX == nullptr || pszUpLeftY == nullptr ||
+        pszLoRightX == nullptr || pszLoRightY == nullptr)
     {
         gt = GDALGeoTransform();
         return CE_Failure;
     }
 
-    const double dfUpLeftX =
-        CPLAtof(CSLFetchNameValue(papszAuxLines, "UpLeftX"));
-    const double dfUpLeftY =
-        CPLAtof(CSLFetchNameValue(papszAuxLines, "UpLeftY"));
-    const double dfLoRightX =
-        CPLAtof(CSLFetchNameValue(papszAuxLines, "LoRightX"));
-    const double dfLoRightY =
-        CPLAtof(CSLFetchNameValue(papszAuxLines, "LoRightY"));
+    const double dfUpLeftX = CPLAtof(pszUpLeftX);
+    const double dfUpLeftY = CPLAtof(pszUpLeftY);
+    const double dfLoRightX = CPLAtof(pszLoRightX);
+    const double dfLoRightY = CPLAtof(pszLoRightY);
 
     gt.xorig = dfUpLeftX;
     gt.xscale = (dfLoRightX - dfUpLeftX) / GetRasterXSize();

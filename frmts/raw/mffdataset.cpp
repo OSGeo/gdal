@@ -386,8 +386,9 @@ void MFFDataset::ScanForGCPs()
         snprintf(szLatName, sizeof(szLatName), "%s_LATITUDE", pszBase);
         snprintf(szLongName, sizeof(szLongName), "%s_LONGITUDE", pszBase);
 
-        if (CSLFetchNameValue(papszHdrLines, szLatName) != nullptr &&
-            CSLFetchNameValue(papszHdrLines, szLongName) != nullptr)
+        const char *pszLatValue = CSLFetchNameValue(papszHdrLines, szLatName);
+        const char *pszLongValue = CSLFetchNameValue(papszHdrLines, szLongName);
+        if (pszLatValue != nullptr && pszLongValue != nullptr)
         {
             GDALInitGCPs(1, pasGCPList + nGCPCount);
 
@@ -395,10 +396,8 @@ void MFFDataset::ScanForGCPs()
 
             pasGCPList[nGCPCount].pszId = CPLStrdup(pszBase);
 
-            pasGCPList[nGCPCount].dfGCPX =
-                CPLAtof(CSLFetchNameValue(papszHdrLines, szLongName));
-            pasGCPList[nGCPCount].dfGCPY =
-                CPLAtof(CSLFetchNameValue(papszHdrLines, szLatName));
+            pasGCPList[nGCPCount].dfGCPX = CPLAtof(pszLongValue);
+            pasGCPList[nGCPCount].dfGCPY = CPLAtof(pszLatValue);
             pasGCPList[nGCPCount].dfGCPZ = 0.0;
 
             pasGCPList[nGCPCount].dfGCPPixel = dfRasterX;
