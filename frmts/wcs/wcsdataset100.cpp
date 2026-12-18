@@ -514,8 +514,8 @@ bool WCSDataset100::ExtractGridInfo()
         // we will default to the last - likely the most recent - entry.
 
         if (!aosTimePositions.empty() && osDefaultTime.empty() &&
-            osServiceURL.ifind("time=") == std::string::npos &&
-            osCoverageExtra.ifind("time=") == std::string::npos)
+            !cpl::contains_ci(osServiceURL, "time=") &&
+            !cpl::contains_ci(osCoverageExtra, "time="))
         {
             osDefaultTime = aosTimePositions.back();
             bServiceDirty = true;

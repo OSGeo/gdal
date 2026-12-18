@@ -279,10 +279,10 @@ GIntBig OGRSQLiteSelectLayerCommonBehaviour::GetFeatureCount(int bForce)
 
     if (m_poLayer->GetFeatureQuery() == nullptr &&
         STARTS_WITH_CI(m_osSQLCurrent, "SELECT COUNT(*) FROM") &&
-        m_osSQLCurrent.ifind(" GROUP BY ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" UNION ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" INTERSECT ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(m_osSQLCurrent, " GROUP BY ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " UNION ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " INTERSECT ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " EXCEPT "))
         return 1;
 
     if (m_poLayer->GetFeatureQuery() != nullptr ||
@@ -696,10 +696,10 @@ OGRErr OGRSQLiteSelectLayerCommonBehaviour::GetExtent(int iGeomField,
             std::string::npos && /* Ensure there's no sub SELECT that could
                                     confuse our heuristics */
         nOrderByPos != std::string::npos &&
-        osSQLCommand.ifind(" LIMIT ") == std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " LIMIT ") &&
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         osSQLCommand.resize(nOrderByPos);
 

@@ -3325,9 +3325,9 @@ OGRLayer *OGRSQLiteDataSource::ExecuteSQL(const char *pszSQLCommand,
     if (osSQLCommand.ifind("SELECT ") == 0 &&
         CPLString(osSQLCommand.substr(1)).ifind("SELECT ") ==
             std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         size_t nOrderByPos = osSQLCommand.ifind(" ORDER BY ");
         if (nOrderByPos != std::string::npos)

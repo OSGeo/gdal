@@ -229,8 +229,8 @@ json_object *OGRAmigoCloudTableLayer::FetchNewFeatures(GIntBig iNextIn)
             osSQL.Printf("%s", osSELECTWithoutWHERE.c_str());
         }
 
-        if (osSQL.ifind("SELECT") != std::string::npos &&
-            osSQL.ifind(" LIMIT ") == std::string::npos)
+        if (cpl::contains_ci(osSQL, "SELECT") &&
+            !cpl::contains_ci(osSQL, " LIMIT "))
         {
             osSQL += " LIMIT ";
             osSQL += CPLSPrintf("%d", GetFeaturesToFetch());

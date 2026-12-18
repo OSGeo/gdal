@@ -791,7 +791,7 @@ int ERSDataset::Identify(GDALOpenInfo *poOpenInfo)
     CPLString osHeader(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                        poOpenInfo->nHeaderBytes);
 
-    if (osHeader.ifind("Algorithm Begin") != std::string::npos)
+    if (cpl::contains_ci(osHeader, "Algorithm Begin"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "%s appears to be an algorithm ERS file, which is not "
@@ -800,7 +800,7 @@ int ERSDataset::Identify(GDALOpenInfo *poOpenInfo)
         return FALSE;
     }
 
-    if (osHeader.ifind("DatasetHeader ") != std::string::npos)
+    if (cpl::contains_ci(osHeader, "DatasetHeader "))
         return TRUE;
 
     return FALSE;

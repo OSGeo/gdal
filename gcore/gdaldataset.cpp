@@ -4436,7 +4436,7 @@ retry:
                 const int nOvrLevel =
                     cpl::equals_ci(osVal, "NONE") ? -1 : atoi(osVal);
                 const bool bThisLevelOnly =
-                    nOvrLevel == -1 || osVal.ifind("only") != std::string::npos;
+                    nOvrLevel == -1 || cpl::contains_ci(osVal, "only");
                 GDALDataset *poOvrDS =
                     GDALCreateOverviewDataset(poDS, nOvrLevel, bThisLevelOnly);
                 if (poOvrDS && (nOpenFlags & GDAL_OF_SHARED) != 0)

@@ -730,8 +730,7 @@ bool GeoRasterWrapper::Create(char *pszDescription, char *pszInsert,
                 return false;
             }
 
-            if (pszInsert[0] == '(' &&
-                sValues.ifind("VALUES") == std::string::npos)
+            if (pszInsert[0] == '(' && !cpl::contains_ci(sValues, "VALUES"))
             {
                 sValues = CPLSPrintf("VALUES %s", pszInsert);
             }

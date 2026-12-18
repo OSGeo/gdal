@@ -108,8 +108,8 @@ CPLErr WMSMiniDriver_AGS::TiledImageRequest(
     url = m_base_url;
 
     // Assume map service if exportImage is not explicitly requested.
-    if ((url.ifind("/export?") == std::string::npos) &&
-        (url.ifind("/exportImage?") == std::string::npos))
+    if ((!cpl::contains_ci(url, "/export?")) &&
+        (!cpl::contains_ci(url, "/exportImage?")))
     {
         url += "/export?";
     }
@@ -159,7 +159,7 @@ void WMSMiniDriver_AGS::GetTiledImageInfo(
 {
     url = m_base_url;
 
-    if (m_base_url.ifind("/identify?") == std::string::npos)
+    if (!cpl::contains_ci(m_base_url, "/identify?"))
     {
         url += "/identify?";
     }
