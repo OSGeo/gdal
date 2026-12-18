@@ -153,3 +153,12 @@ def test_rcm_open_rcm_extra_ipdf_repro_gh_15777():
         match="The underlying band files do not have an appropriate band count",
     ):
         gdal.Open("data/rcm/rcm_extra_ipdf_repro_gh_15777")
+
+
+def test_rcm_open_rcm_zero_lut_repro_gh_15778():
+
+    with pytest.raises(
+        Exception,
+        match="The RCM driver does not support the LUT Number Of Values equal or lower than zero",
+    ):
+        gdal.Open("RCM_CALIB:BETA0:data/rcm/rcm_zero_lut_repro_gh_15778")

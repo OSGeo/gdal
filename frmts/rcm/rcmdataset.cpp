@@ -495,7 +495,7 @@ void RCMCalibRasterBand::ReadLUT()
     {
         CPLError(
             CE_Failure, CPLE_NotSupported,
-            "ERROR: The RCM driver does not support the LUT Number Of Values  "
+            "ERROR: The RCM driver does not support the LUT Number Of Values "
             "equal or lower than zero.");
         return;
     }
@@ -594,6 +594,8 @@ void RCMCalibRasterBand::ReadLUT()
     snprintf(snum, sizeof(snum), "%f", this->m_nfOffset);
     poDS->SetMetadataItem(CPLString("LUT_OFFSET_").append(bandNumber).c_str(),
                           snum);
+
+    m_bIsValid = true;
 }
 
 /************************************************************************/
@@ -610,9 +612,6 @@ void RCMCalibRasterBand::ReadLUT()
 /************************************************************************/
 void RCMCalibRasterBand::ReadNoiseLevels()
 {
-
-    this->m_nfTableNoiseLevels = nullptr;
-
     if (this->m_pszNoiseLevelsFile == nullptr)
     {
         return;
@@ -727,7 +726,8 @@ RCMCalibRasterBand::RCMCalibRasterBand(
     poRasterBand->GetBlockSize(&nBlockXSize, &nBlockYSize);
 
     ReadLUT();
-    ReadNoiseLevels();
+    if (m_bIsValid)
+        ReadNoiseLevels();
 }
 
 /************************************************************************/
@@ -2006,22 +2006,24 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
 
             // The variable 'osNoiseLevelsValues' is always the same for a ban
             // name except the XML contains different calibration name
+            std::unique_ptr<RCMCalibRasterBand> poBand;
             if (poDS->isComplexData)
             {
                 // If Complex, always 32 bits
-                RCMCalibRasterBand *poBand = new RCMCalibRasterBand(
+                poBand = std::make_unique<RCMCalibRasterBand>(
                     poDS.get(), pszPole, GDT_Float32, poBandFile.release(),
                     eCalib, pszLUT, osNoiseLevelsValues.c_str(), eDataType);
-                poDS->SetBand(poDS->GetRasterCount() + 1, poBand);
             }
             else
             {
                 // Whatever the datatype was previously set
-                RCMCalibRasterBand *poBand = new RCMCalibRasterBand(
+                poBand = std::make_unique<RCMCalibRasterBand>(
                     poDS.get(), pszPole, eDataType, poBandFile.release(),
                     eCalib, pszLUT, osNoiseLevelsValues.c_str(), eDataType);
-                poDS->SetBand(poDS->GetRasterCount() + 1, poBand);
             }
+            if (!poBand->IsValid())
+                return nullptr;
+            poDS->SetBand(poDS->GetRasterCount() + 1, std::move(poBand));
         }
     }
 
