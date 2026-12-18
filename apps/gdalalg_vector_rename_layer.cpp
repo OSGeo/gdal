@@ -318,7 +318,7 @@ bool GDALVectorRenameLayerAlgorithm::RunStep(GDALPipelineStepRunContext &)
                 std::string osNewName;
                 for (char c : osName)
                 {
-                    if (m_reservedChars.find(c) != std::string::npos)
+                    if (cpl::contains(m_reservedChars, c))
                     {
                         if (!m_replacementChar.empty())
                             osNewName += m_replacementChar;

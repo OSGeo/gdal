@@ -202,7 +202,7 @@ void GMLASErrorHandler::handle(const SAXParseException &e, CPLErr eErr)
                       "=NO open option";
     }
     else if (!m_bHandleMultipleImports &&
-             osErrorMsg.find("not found") != std::string::npos)
+             cpl::contains(osErrorMsg, "not found"))
     {
         osErrorMsg += ". You may retry with the " +
                       CPLString(szHANDLE_MULTIPLE_IMPORTS_OPTION) +
@@ -303,11 +303,11 @@ GMLASBaseEntityResolver::resolveEntity(const XMLCh *const /*publicId*/,
 
     CPLString osSystemId(transcode(systemId));
 
-    if (osSystemId.find("/gml/2.1.2/") != std::string::npos)
+    if (cpl::contains(osSystemId, "/gml/2.1.2/"))
         m_osGMLVersionFound = "2.1.2";
-    else if (osSystemId.find("/gml/3.1.1/") != std::string::npos)
+    else if (cpl::contains(osSystemId, "/gml/3.1.1/"))
         m_osGMLVersionFound = "3.1.1";
-    else if (osSystemId.find("/gml/3.2.1/") != std::string::npos)
+    else if (cpl::contains(osSystemId, "/gml/3.2.1/"))
         m_osGMLVersionFound = "3.2.1";
 
     constexpr const char *GML_321_LOC_SUFFIX = "/gml/3.2.1/gml.xsd";

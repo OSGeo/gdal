@@ -757,8 +757,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
             }
 
 #ifdef GDAL_PIPELINE_PROJ_NOSTALGIA
-            if (!arg.empty() && arg[0] == '+' &&
-                arg.find(' ') == std::string::npos)
+            if (!arg.empty() && arg[0] == '+' && !cpl::contains(arg, ' '))
             {
                 curStep.args.push_back("--" + arg.substr(1));
                 continue;
@@ -1629,7 +1628,7 @@ GDALAbstractPipelineAlgorithm::GetAutoComplete(std::vector<std::string> &argsIn,
         std::vector<std::string> ret;
         const auto &lastArg = args.back();
         if (!lastArg.empty() && lastArg[0] == '-' &&
-            lastArg.find('=') == std::string::npos && !lastWordIsComplete)
+            !cpl::contains(lastArg, '=') && !lastWordIsComplete)
         {
             for (const auto &step : m_steps)
             {
@@ -1672,7 +1671,7 @@ GDALAbstractPipelineAlgorithm::GetAutoComplete(std::vector<std::string> &argsIn,
             }
         }
         else if (cpl::starts_with(lastArg, "--") &&
-                 lastArg.find('=') != std::string::npos && !lastWordIsComplete)
+                 cpl::contains(lastArg, '=') && !lastWordIsComplete)
         {
             const auto nDotPos = lastArg.find('.');
             std::string stepName;

@@ -198,7 +198,7 @@ static void ParseGeoParquetColumn(
         if (oType.IsValid() && oType.GetType() == CPLJSONObject::Type::String)
         {
             const auto osType = oType.ToString();
-            if (osType.find("CRS") != std::string::npos)
+            if (cpl::contains(osType, "CRS"))
             {
                 auto poSRS = std::make_unique<OGRSpatialReference>();
                 poSRS->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);

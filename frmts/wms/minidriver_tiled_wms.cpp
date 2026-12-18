@@ -563,7 +563,7 @@ CPLErr WMSMiniDriver_TiledWMS::Initialize(CPLXMLNode *config,
             GDALPaletteInterp eInterp = GPI_RGB;  // RGB and RGBA are the same
 
             CPLString pModel = CPLGetXMLValue(node, "Model", "RGB");
-            if (!pModel.empty() && pModel.find("RGB") == std::string::npos)
+            if (!pModel.empty() && !cpl::contains(pModel, "RGB"))
                 throw CPLOPrintf(
                     "%s Palette Model %s is unknown, use RGB or RGBA", SIG,
                     pModel.c_str());

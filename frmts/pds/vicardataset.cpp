@@ -1375,7 +1375,7 @@ static void WriteLabelItemValue(std::string &osLabel, const CPLJSONObject &obj)
     {
         std::string osVal(
             CPLSPrintf("%.17g", static_cast<double>(obj.ToLong())));
-        if (osVal.find('.') == std::string::npos)
+        if (!cpl::contains(osVal, '.'))
             osVal += ".0";
         osLabel += osVal;
     }
@@ -1387,7 +1387,7 @@ static void WriteLabelItemValue(std::string &osLabel, const CPLJSONObject &obj)
             static_cast<double>(static_cast<GIntBig>(dfVal)) == dfVal)
         {
             std::string osVal(CPLSPrintf("%.17g", dfVal));
-            if (osVal.find('.') == std::string::npos)
+            if (!cpl::contains(osVal, '.'))
                 osVal += ".0";
             osLabel += osVal;
         }

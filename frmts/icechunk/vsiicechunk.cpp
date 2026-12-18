@@ -778,7 +778,7 @@ char **VSIIcechunkFileSystem::ReadDirEx(const char *pszDirname, int nMaxFiles)
         {
             std::string dirName =
                 node.path.substr(refKeyWithTrailingSlash.size());
-            if (dirName.find('/') == std::string::npos)
+            if (!cpl::contains(dirName, '/'))
             {
                 aosFiles.push_back(dirName);
             }

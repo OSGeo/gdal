@@ -297,7 +297,7 @@ CPLXMLNode *VRTDataset::SerializeToXML(const char *pszVRTPathIn)
         if (dfCoordinateEpoch > 0)
         {
             std::string osCoordinateEpoch = CPLSPrintf("%f", dfCoordinateEpoch);
-            if (osCoordinateEpoch.find('.') != std::string::npos)
+            if (cpl::contains(osCoordinateEpoch, '.'))
             {
                 while (osCoordinateEpoch.back() == '0')
                     osCoordinateEpoch.pop_back();

@@ -3080,7 +3080,7 @@ void ZarrV3Array::LoadOverviews() const
         {
             poAssetArray = poAssetGroup->OpenMDArray(GetName());
         }
-        else if (osAsset.find('/') == std::string::npos)
+        else if (!cpl::contains(osAsset, '/'))
         {
             poAssetArray = poGroup->OpenMDArray(osAsset);
             if (!poAssetArray)
@@ -3175,7 +3175,7 @@ void ZarrV3Array::LoadOverviews() const
             {
                 poDerivedFromArray = poDerivedFromGroup->OpenMDArray(GetName());
             }
-            else if (osDerivedFrom.find('/') == std::string::npos)
+            else if (!cpl::contains(osDerivedFrom, '/'))
             {
                 poDerivedFromArray = poGroup->OpenMDArray(osDerivedFrom);
                 if (!poDerivedFromArray)

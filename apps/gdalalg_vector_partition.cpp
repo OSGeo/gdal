@@ -449,7 +449,7 @@ static bool GetCurrentOutputLayer(
         ret.replaceAll("{LAYER_NAME}",
                        PercentEncode(poSrcLayer->GetDescription()));
 
-        if (ret.find("{FIELD_VALUE}") != std::string::npos)
+        if (cpl::contains(ret, "{FIELD_VALUE}"))
         {
             std::string fieldValue;
             const CPLStringList aosTokens(

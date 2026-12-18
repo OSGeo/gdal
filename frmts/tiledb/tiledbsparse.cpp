@@ -1197,7 +1197,7 @@ bool OGRTileDBLayer::InitFromStorage(tiledb::Context *poCtx,
             {
                 std::string osStr;
                 osStr.append(static_cast<const char *>(v_r), v_num);
-                if (osStr.find("$schema") != std::string::npos)
+                if (cpl::contains(osStr, "$schema"))
                 {
                     // PROJJSON typically
                     CPLJSONDocument oDoc;

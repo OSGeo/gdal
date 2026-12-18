@@ -1658,8 +1658,8 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     }
 
     if (m_osFilenameForSQLiteOpen != m_pszFilename &&
-        (m_osFilenameForSQLiteOpen.find("?nolock=1") != std::string::npos ||
-         m_osFilenameForSQLiteOpen.find("&nolock=1") != std::string::npos))
+        (cpl::contains(m_osFilenameForSQLiteOpen, "?nolock=1") ||
+         cpl::contains(m_osFilenameForSQLiteOpen, "&nolock=1")))
     {
         m_bNoLock = true;
         CPLDebug("SQLite", "%s open in nolock mode", m_pszFilename);

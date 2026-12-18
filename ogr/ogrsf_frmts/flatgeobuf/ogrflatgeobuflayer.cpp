@@ -439,7 +439,7 @@ void OGRFlatGeobufLayer::writeHeader(VSILFILE *poFp, uint64_t featuresCount,
         {
             std::string osCoordinateEpoch =
                 CPLSPrintf("%f", m_poSRS->GetCoordinateEpoch());
-            if (osCoordinateEpoch.find('.') != std::string::npos)
+            if (cpl::contains(osCoordinateEpoch, '.'))
             {
                 while (osCoordinateEpoch.back() == '0')
                     osCoordinateEpoch.pop_back();

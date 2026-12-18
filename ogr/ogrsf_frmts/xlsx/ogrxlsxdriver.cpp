@@ -128,7 +128,7 @@ static GDALDataset *OGRXLSXDriverOpen(GDALOpenInfo *poOpenInfo)
 
     VSIFCloseL(fpContent);
 
-    if (osBuffer.find(XLSX_MIMETYPE) == std::string::npos)
+    if (!cpl::contains(osBuffer, XLSX_MIMETYPE))
         return nullptr;
 
     osTmpFilename =

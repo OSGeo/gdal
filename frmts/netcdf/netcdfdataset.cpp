@@ -6634,8 +6634,7 @@ void netCDFDataset::CreateSubDatasetList(int nGroupId)
             const std::string osSubDatasetName =
                 CPLOPrintf("SUBDATASET_%d_NAME", nSubDatasets);
 
-            if (osVarName.find(' ') != std::string::npos ||
-                osVarName.find(':') != std::string::npos)
+            if (cpl::contains(osVarName, ' ') || cpl::contains(osVarName, ':'))
             {
                 poDS->aosSubDatasets.SetNameValue(
                     osSubDatasetName.c_str(),

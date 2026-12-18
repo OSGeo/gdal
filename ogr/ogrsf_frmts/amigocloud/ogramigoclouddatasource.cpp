@@ -470,7 +470,7 @@ json_object *OGRAmigoCloudDataSource::RunPOST(const char *pszURL,
     /* -------------------------------------------------------------------- */
     if (!osAPIKey.empty())
     {
-        if (osURL.find("?") == std::string::npos)
+        if (!cpl::contains(osURL, "?"))
             osURL += "?token=";
         else
             osURL += "&token=";
@@ -642,7 +642,7 @@ bool OGRAmigoCloudDataSource::RunDELETE(const char *pszURL)
     /* -------------------------------------------------------------------- */
     if (!osAPIKey.empty())
     {
-        if (osURL.find("?") == std::string::npos)
+        if (!cpl::contains(osURL, "?"))
             osURL += "?token=";
         else
             osURL += "&token=";
@@ -696,7 +696,7 @@ json_object *OGRAmigoCloudDataSource::RunGET(const char *pszURL)
     /* -------------------------------------------------------------------- */
     if (!osAPIKey.empty())
     {
-        if (osURL.find("?") == std::string::npos)
+        if (!cpl::contains(osURL, "?"))
             osURL += "?token=";
         else
             osURL += "&token=";
@@ -789,12 +789,9 @@ json_object *OGRAmigoCloudDataSource::RunSQL(const char *pszUnescapedSQL)
     std::string pszAPIURL = GetAPIURL();
     osSQL = pszAPIURL + "/users/0/projects/" + CPLString(pszProjectId) + "/sql";
     const std::string sql(pszUnescapedSQL);
-    if (sql.find("DELETE") != std::string::npos ||
-        sql.find("delete") != std::string::npos ||
-        sql.find("INSERT") != std::string::npos ||
-        sql.find("insert") != std::string::npos ||
-        sql.find("UPDATE") != std::string::npos ||
-        sql.find("update") != std::string::npos)
+    if (cpl::contains(sql, "DELETE") || cpl::contains(sql, "delete") ||
+        cpl::contains(sql, "INSERT") || cpl::contains(sql, "insert") ||
+        cpl::contains(sql, "UPDATE") || cpl::contains(sql, "update"))
     {
         std::stringstream query;
         query << "{\"query\": \"" << OGRAMIGOCLOUDJsonEncode(pszUnescapedSQL)

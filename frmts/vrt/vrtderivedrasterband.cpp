@@ -709,7 +709,7 @@ bool VRTDerivedRasterBand::InitializePython()
             "__"};
         for (size_t i = 0; i < CPL_ARRAYSIZE(apszUntrusted); ++i)
         {
-            if (osCode.find(apszUntrusted[i]) != std::string::npos)
+            if (cpl::contains(osCode, apszUntrusted[i]))
             {
                 CPLDebug("VRT", "Found '%s' word in Python code",
                          apszUntrusted[i]);
@@ -771,9 +771,8 @@ bool VRTDerivedRasterBand::InitializePython()
     // lock now and at first execution of function. Later executions seem to
     // be thread-safe. This problem doesn't seem to appear for code in
     // regular files
-    const bool bUseExclusiveLock =
-        m_poPrivate->m_bExclusiveLock ||
-        m_poPrivate->m_osCode.find("@jit") != std::string::npos;
+    const bool bUseExclusiveLock = m_poPrivate->m_bExclusiveLock ||
+                                   cpl::contains(m_poPrivate->m_osCode, "@jit");
     GIL_Holder oHolder(bUseExclusiveLock);
 
     // As we don't want to depend on numpy C API/ABI, we use a trick to build
@@ -1605,7 +1604,7 @@ CPLErr VRTDerivedRasterBand::IRasterIO(
             const bool bUseExclusiveLock =
                 m_poPrivate->m_bExclusiveLock ||
                 (m_poPrivate->m_bFirstTime &&
-                 m_poPrivate->m_osCode.find("@jit") != std::string::npos);
+                 cpl::contains(m_poPrivate->m_osCode, "@jit"));
             m_poPrivate->m_bFirstTime = false;
             GIL_Holder oHolder(bUseExclusiveLock);
 
@@ -1872,7 +1871,7 @@ CPLXMLNode *VRTDerivedRasterBand::SerializeToXML(const char *pszVRTPath,
     }
     if (!m_poPrivate->m_osCode.empty())
     {
-        if (m_poPrivate->m_osCode.find("<![CDATA[") == std::string::npos)
+        if (!cpl::contains(m_poPrivate->m_osCode, "<![CDATA["))
         {
             CPLCreateXMLNode(
                 CPLCreateXMLNode(psTree, CXT_Element, "PixelFunctionCode"),

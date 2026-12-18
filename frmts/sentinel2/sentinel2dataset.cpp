@@ -1802,8 +1802,7 @@ SENTINEL2GetMainMTDFilenameFromGranuleMTD(const char *pszFilename)
     {
         // GRANULE/bla/bla.xml
         const std::string osPath = CPLGetPathSafe(pszFilename);
-        if (osPath.find('/') != std::string::npos ||
-            osPath.find('\\') != std::string::npos)
+        if (cpl::contains(osPath, '/') || cpl::contains(osPath, '\\'))
         {
             osTopDir = CPLGetPathSafe(CPLGetPathSafe(osPath.c_str()).c_str());
             if (osTopDir == "")

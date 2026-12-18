@@ -1558,7 +1558,7 @@ void OGRPGCommonLayerNormalizeDefault(OGRFieldDefn *poFieldDefn,
                 sscanf(osDefault, "'%d-%d-%d %d:%d:%f+00'", &nYear, &nMonth,
                        &nDay, &nHour, &nMinute, &fSecond) == 6)
             {
-                if (osDefault.find('.') == std::string::npos)
+                if (!cpl::contains(osDefault, '.'))
                     osDefault = CPLSPrintf("'%04d/%02d/%02d %02d:%02d:%02d'",
                                            nYear, nMonth, nDay, nHour, nMinute,
                                            static_cast<int>(fSecond + 0.5f));

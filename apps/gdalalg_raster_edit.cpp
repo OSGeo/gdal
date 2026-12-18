@@ -89,7 +89,7 @@ GDALRasterEditAlgorithm::GDALRasterEditAlgorithm(bool standaloneStep)
                 std::vector<std::string> ret;
                 int nValues = 0;
                 const auto paeVals = GDALGetColorInterpretationList(&nValues);
-                if (s.find('=') == std::string::npos)
+                if (!cpl::contains(s, '='))
                 {
                     ret.push_back("all=");
                     if (auto poDS = m_dataset.GetDatasetRef())

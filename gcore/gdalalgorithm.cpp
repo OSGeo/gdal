@@ -3803,7 +3803,7 @@ GDALAlgorithm::AddArg(std::unique_ptr<GDALInConstructionAlgorithmArg> arg)
                         "Long name '%s' should not start with '-'",
                         longName.c_str());
         }
-        if (longName.find('=') != std::string::npos)
+        if (cpl::contains(longName, '='))
         {
             ReportError(CE_Failure, CPLE_AppDefined,
                         "Long name '%s' should not contain a '=' character",
@@ -5752,7 +5752,7 @@ bool GDALAlgorithm::ParseAndValidateKeyValue(GDALAlgorithmArg &arg)
 {
     const auto Validate = [this, &arg](const std::string &val)
     {
-        if (val.find('=') == std::string::npos)
+        if (!cpl::contains(val, '='))
         {
             ReportError(
                 CE_Failure, CPLE_AppDefined,

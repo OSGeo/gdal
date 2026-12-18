@@ -181,15 +181,14 @@ void WMSMiniDriver_AGS::GetTiledImageInfo(
            "&sr=" + m_irs;
 
     CPLString layers("visible");
-    if (m_layers.find("show") != std::string::npos)
+    if (cpl::contains(m_layers, "show"))
     {
         layers = m_layers;
         layers.replace(layers.find("show"), 4, "all");
     }
 
-    if (m_layers.find("hide") != std::string::npos ||
-        m_layers.find("include") != std::string::npos ||
-        m_layers.find("exclude") != std::string::npos)
+    if (cpl::contains(m_layers, "hide") || cpl::contains(m_layers, "include") ||
+        cpl::contains(m_layers, "exclude"))
     {
         layers = "top";
     }

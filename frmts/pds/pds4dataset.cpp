@@ -3536,7 +3536,7 @@ void PDS4Dataset::SubstituteVariables(CPLXMLNode *psNode, char **papszDict)
                 }
             }
         }
-        if (osVal.find("${") != std::string::npos)
+        if (cpl::contains(osVal, "${"))
         {
             CPLError(CE_Warning, CPLE_AppDefined, "%s could not be substituted",
                      osVal.c_str());

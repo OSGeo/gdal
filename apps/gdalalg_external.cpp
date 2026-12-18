@@ -62,10 +62,9 @@ bool GDALExternalAlgorithmBase::Run(
         return false;
     }
 
-    const bool bHasInput = m_command.find("<INPUT>") != std::string::npos;
-    const bool bHasInputOutput =
-        m_command.find("<INPUT-OUTPUT>") != std::string::npos;
-    const bool bHasOutput = m_command.find("<OUTPUT>") != std::string::npos;
+    const bool bHasInput = cpl::contains(m_command, "<INPUT>");
+    const bool bHasInputOutput = cpl::contains(m_command, "<INPUT-OUTPUT>");
+    const bool bHasOutput = cpl::contains(m_command, "<OUTPUT>");
 
     const std::string osTempDirname =
         CPLGetDirnameSafe(CPLGenerateTempFilenameSafe(nullptr).c_str());

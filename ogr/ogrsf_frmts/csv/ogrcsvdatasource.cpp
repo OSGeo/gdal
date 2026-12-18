@@ -856,7 +856,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
     if (EQUAL(pszDelimiter, "AUTO"))
     {
         chDelimiter = CSVDetectSeperator(osLine.c_str());
-        if (chDelimiter != '\t' && osLine.find('\t') != std::string::npos)
+        if (chDelimiter != '\t' && cpl::contains(osLine, '\t'))
         {
             // Force the delimiter to be TAB for a .tsv file that has a tabulation
             // in its first line */
@@ -900,8 +900,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
         }
 
         // GNIS specific.
-        if (pszGeonamesGeomFieldPrefix != nullptr &&
-            osLine.find('|') != std::string::npos)
+        if (pszGeonamesGeomFieldPrefix != nullptr && cpl::contains(osLine, '|'))
             chDelimiter = '|';
     }
     else if (EQUAL(pszDelimiter, "COMMA"))

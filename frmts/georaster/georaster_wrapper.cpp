@@ -632,7 +632,7 @@ static bool ValidateDescriptionExpression(const CPLString &sInsertStatement)
 
     for (const char *pszInvalidChar : rgpszInvalidChars)
     {
-        if (sInsertStatement.find(pszInvalidChar) != std::string::npos)
+        if (cpl::contains(sInsertStatement, pszInvalidChar))
         {
             return false;
         }

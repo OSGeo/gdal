@@ -544,7 +544,7 @@ bool DeleteEntryFromCache(const std::string &cache, const std::string &key,
                 continue;
             }
             std::string name = folder[i];
-            if (name.find(filename) != std::string::npos)
+            if (cpl::contains(name, filename))
             {
                 const std::string filepath =
                     CPLFormFilenameSafe(cache.c_str(), name.c_str(), nullptr);
@@ -859,7 +859,7 @@ std::string ParseCRS(CPLXMLNode *node)
     size_t pos = crs.find("?");
     if (pos != std::string::npos)
     {
-        if (crs.find("crs-compound?") != std::string::npos)
+        if (cpl::contains(crs, "crs-compound?"))
         {  // 1=uri&2=uri...
             // assuming the first is for X,Y
             crs = crs.substr(pos + 1);
@@ -889,11 +889,9 @@ bool CRS2Projection(const std::string &crs, OGRSpatialReference *sr,
     {
         return true;
     }
-    if (crs.find(":imageCRS") != std::string::npos ||
-        crs.find("/Index1D") != std::string::npos ||
-        crs.find("/Index2D") != std::string::npos ||
-        crs.find("/Index3D") != std::string::npos ||
-        crs.find("/AnsiDate") != std::string::npos)
+    if (cpl::contains(crs, ":imageCRS") || cpl::contains(crs, "/Index1D") ||
+        cpl::contains(crs, "/Index2D") || cpl::contains(crs, "/Index3D") ||
+        cpl::contains(crs, "/AnsiDate"))
     {
         // not a map projection
         return true;
@@ -901,7 +899,7 @@ bool CRS2Projection(const std::string &crs, OGRSpatialReference *sr,
     std::string crs2 = crs;
     // rasdaman uses urls, which return gml:ProjectedCRS XML, which is not
     // recognized by GDAL currently
-    if (crs2.find("EPSG") != std::string::npos)
+    if (cpl::contains(crs2, "EPSG"))
     {  // ...EPSG...(\d+)
         size_t pos1 = crs2.find_last_of(DIGITS);
         if (pos1 != std::string::npos)

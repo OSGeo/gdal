@@ -41,7 +41,7 @@ OGRSpatialReference ProjToSRS(const CPLString &proj)
 // Terminates an URL base with either ? or &, so extra args can be appended
 void URLPrepare(CPLString &url)
 {
-    if (url.find("?") == std::string::npos)
+    if (!cpl::contains(url, "?"))
     {
         url.append("?");
     }

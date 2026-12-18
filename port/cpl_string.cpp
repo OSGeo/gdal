@@ -3356,20 +3356,6 @@ bool ends_with_ci(std::string_view str, std::string_view suffix)
 }
 
 /** Check whether a substring is found in a given string,
- *  considering case.
- *
- * @param str string to be searched ("haystack")
- * @param substr string to be searched for ("needle")
- * @return true if the substring is found within the string
- *
- * @since GDAL 3.14
- */
-bool contains(std::string_view str, std::string_view substr)
-{
-    return str.find(substr) != std::string_view::npos;
-}
-
-/** Check whether a substring is found in a given string,
  *  not considering case.
  *
  * @param str string to be searched ("haystack")

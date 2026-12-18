@@ -341,7 +341,7 @@ class VSIKerchunkJSONRefParser final : public CPLJSonStreamingParser
                     m_nOffset =
                         std::strtoull(m_osTmpForNumber.c_str(), nullptr, 10);
                     if (errno != 0 || m_osTmpForNumber[0] == '-' ||
-                        m_osTmpForNumber.find('.') != std::string::npos)
+                        cpl::contains(m_osTmpForNumber, '.'))
                     {
                         CPLError(
                             CE_Failure, CPLE_AppDefined,
@@ -360,7 +360,7 @@ class VSIKerchunkJSONRefParser final : public CPLJSonStreamingParser
                         std::strtoull(m_osTmpForNumber.c_str(), nullptr, 10);
                     if (errno != 0 || m_osTmpForNumber[0] == '-' ||
                         nSize > std::numeric_limits<uint32_t>::max() ||
-                        m_osTmpForNumber.find('.') != std::string::npos)
+                        cpl::contains(m_osTmpForNumber, '.'))
                     {
                         CPLError(
                             CE_Failure, CPLE_AppDefined,

@@ -11,6 +11,7 @@
  ******************************************************************************/
 
 #include "cpl_port.h"  // Must be first.
+#include "cpl_string.h"
 
 #include "msgcommand.h"
 #include <cstdlib>
@@ -209,7 +210,7 @@ std::string MSGCommand::parse(std::string const &command_line)
             sErr = "A folder must be filled in indicating the root of the "
                    "image data folders.";
     }
-    else if (command_line.find("H-000-MSG") != std::string::npos)
+    else if (cpl::contains(command_line, "H-000-MSG"))
     {
         const size_t iPos = command_line.find("H-000-MSG");
         if ((command_line.length() - iPos) == 61)

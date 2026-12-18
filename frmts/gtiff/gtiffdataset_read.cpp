@@ -4154,7 +4154,7 @@ void GTiffDataset::LookForProjectionFromGeoTIFF()
         for (const auto &oError : oErrorAccumulator.GetErrors())
         {
             if (!bWarnAboutEllipsoid &&
-                oError.msg.find("ellipsoid not found") != std::string::npos)
+                cpl::contains(oError.msg, "ellipsoid not found"))
             {
                 continue;
             }

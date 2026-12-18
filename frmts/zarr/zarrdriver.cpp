@@ -561,7 +561,7 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
                 {
                     auto poArray = poRG->OpenMDArrayFromFullname(osArrayName);
                     if (poArray && poArray->GetDimensionCount() >= 2 &&
-                        osArrayName.find("/ovr_") == std::string::npos)
+                        !cpl::contains(osArrayName, "/ovr_"))
                     {
                         if (osMainArray.empty())
                         {

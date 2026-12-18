@@ -329,8 +329,7 @@ CPLString OGROAPIFDataset::ResolveURL(const CPLString &osURL,
     const auto nArobaseInURLPos = m_osServerBaseURL.find('@');
     if (!osRet.empty() && STARTS_WITH(m_osServerBaseURL, "https://") &&
         STARTS_WITH(osRet, "https://") &&
-        nArobaseInURLPos != std::string::npos &&
-        osRet.find('@') == std::string::npos)
+        nArobaseInURLPos != std::string::npos && !cpl::contains(osRet, '@'))
     {
         const auto nFirstSlashPos =
             m_osServerBaseURL.find('/', strlen("https://"));
@@ -396,10 +395,10 @@ bool OGROAPIFDataset::Download(const CPLString &osURL, const char *pszAccept,
         CSLAddString(papszOptions, CPLSPrintf("PERSISTENT=OAPIF:%p", this));
     CPLString osURLWithQueryParameters(osURL);
     if (!m_osUserQueryParams.empty() &&
-        osURL.find('?' + m_osUserQueryParams) == std::string::npos &&
-        osURL.find('&' + m_osUserQueryParams) == std::string::npos)
+        !cpl::contains(osURL, '?' + m_osUserQueryParams) &&
+        !cpl::contains(osURL, '&' + m_osUserQueryParams))
     {
-        if (osURL.find('?') == std::string::npos)
+        if (!cpl::contains(osURL, '?'))
         {
             osURLWithQueryParameters += '?';
         }
@@ -967,11 +966,11 @@ void OGROAPIFDataset::DeterminePageSizeFromAPI(const std::string &itemsUrl)
                 for (const auto &param : parameters)
                 {
                     const auto ref{param.GetString("$ref")};
-                    if (ref.find("limit") != std::string::npos)
+                    if (cpl::contains(ref, "limit"))
                     {
                         // Examine ref
                         if (ref.find("http") == 0 &&
-                            ref.find(".yml") == std::string::npos &&
+                            !cpl::contains(ref, ".yml") &&
                             ref.find(".yaml") ==
                                 std::string::
                                     npos)  // Remote document, skip yaml
@@ -1232,7 +1231,7 @@ bool OGROAPIFDataset::Open(GDALOpenInfo *poOpenInfo)
         return false;
     }
 
-    if (osContentType.find("json") != std::string::npos)
+    if (cpl::contains(osContentType, "json"))
     {
         return LoadJSONCollections(osResult, osCollectionsURL);
     }
@@ -2034,7 +2033,7 @@ CPLString OGROAPIFLayer::AddFilters(const CPLString &osURL)
     }
     if (!m_osAttributeFilter.empty())
     {
-        if (osURLNew.find('?') == std::string::npos)
+        if (!cpl::contains(osURLNew, '?'))
             osURLNew += "?";
         else
             osURLNew += "&";
@@ -2042,7 +2041,7 @@ CPLString OGROAPIFLayer::AddFilters(const CPLString &osURL)
     }
     if (!m_poDS->m_osDateTime.empty())
     {
-        if (osURLNew.find('?') == std::string::npos)
+        if (!cpl::contains(osURLNew, '?'))
             osURLNew += "?";
         else
             osURLNew += "&";
@@ -2408,7 +2407,7 @@ GIntBig OGROAPIFLayer::GetFeatureCount(int bForce)
         osURL = CPLURLAddKVP(osURL, "resultType", "hits");
         osURL = AddFilters(osURL);
 #ifndef REMOVE_HACK
-        bool bGMLRequest = m_osURL.find("cubeserv") != std::string::npos;
+        bool bGMLRequest = cpl::contains(m_osURL, "cubeserv");
 #else
         constexpr bool bGMLRequest = false;
 #endif

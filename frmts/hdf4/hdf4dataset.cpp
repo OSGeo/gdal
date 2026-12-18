@@ -656,10 +656,8 @@ CPLErr HDF4Dataset::ReadGlobalAttributes(int32 iHandler)
 
 static CPLString QuoteIfNeeded(const CPLString &osStr)
 {
-    if (osStr.find(' ') != std::string::npos ||
-        osStr.find(':') != std::string::npos ||
-        osStr.find('"') != std::string::npos ||
-        osStr.find('\\') != std::string::npos)
+    if (cpl::contains(osStr, ' ') || cpl::contains(osStr, ':') ||
+        cpl::contains(osStr, '"') || cpl::contains(osStr, '\\'))
     {
         CPLString osRet;
         for (size_t i = 0; i < osStr.size(); i++)

@@ -650,7 +650,7 @@ bool OGRParquetLayerBase::DealWithGeometryColumn(
                     oType.GetType() == CPLJSONObject::Type::String)
                 {
                     const auto osType = oType.ToString();
-                    if (osType.find("CRS") != std::string::npos)
+                    if (cpl::contains(osType, "CRS"))
                     {
                         poSRS = new OGRSpatialReference();
                         poSRS->SetAxisMappingStrategy(
