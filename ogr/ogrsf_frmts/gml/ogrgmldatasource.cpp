@@ -734,8 +734,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     if (szSRSName[0] != '\0')
         poReader->SetGlobalSRSName(szSRSName);
 
-    const bool bIsWFSFromServer =
-        CPLString(pszFilename).ifind("SERVICE=WFS") != std::string::npos;
+    const bool bIsWFSFromServer = cpl::contains_ci(pszFilename, "SERVICE=WFS");
 
     // Resolve the xlinks in the source file and save it with the
     // extension ".resolved.gml". The source file will to set to that.

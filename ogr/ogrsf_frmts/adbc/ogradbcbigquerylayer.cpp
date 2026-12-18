@@ -637,7 +637,7 @@ OGRErr OGRADBCBigQueryLayer::ICreateFeature(OGRFeature *poFeature)
     std::string osDatasetId;
     std::string osTableId;
     if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
@@ -780,7 +780,7 @@ OGRErr OGRADBCBigQueryLayer::ISetFeature(OGRFeature *poFeature)
     std::string osDatasetId;
     std::string osTableId;
     if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,

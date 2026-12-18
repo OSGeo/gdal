@@ -41,7 +41,7 @@ int WMSDriverIdentify(GDALOpenInfo *poOpenInfo)
     }
     else if (poOpenInfo->nHeaderBytes == 0 &&
              (STARTS_WITH_CI(pszFilename, "WMS:") ||
-              CPLString(pszFilename).ifind("SERVICE=WMS") != std::string::npos))
+              cpl::contains_ci(pszFilename, "SERVICE=WMS")))
     {
         return TRUE;
     }

@@ -436,15 +436,14 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
         const auto &arg = args[i];
         if (arg == "--pipeline")
         {
-            if (i + 1 < args.size() &&
-                CPLString(args[i + 1]).ifind(".json") != std::string::npos)
+            if (i + 1 < args.size() && cpl::contains_ci(args[i + 1], ".json"))
                 break;
             return GDALAlgorithm::ParseCommandLineArguments(args);
         }
 
         else if (cpl::starts_with(arg, "--pipeline="))
         {
-            if (CPLString(arg).ifind(".json") != std::string::npos)
+            if (cpl::contains_ci(arg, ".json"))
                 break;
             return GDALAlgorithm::ParseCommandLineArguments(args);
         }
@@ -465,7 +464,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
         {
             if (((!arg.empty() && arg[0] != '-') ||
                  cpl::starts_with(arg, "--pipeline=")) &&
-                CPLString(arg).ifind(".json") != std::string::npos)
+                cpl::contains_ci(arg, ".json"))
             {
                 bool ret;
                 if (m_pipeline == arg)

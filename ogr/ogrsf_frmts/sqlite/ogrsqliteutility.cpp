@@ -1023,7 +1023,7 @@ bool SQLCheckLineIsSafe(const char *pszLine)
         // Accept INSERT INTO rtree_poly_geom SELECT fid, ST_MinX(geom),
         // ST_MaxX(geom), ST_MinY(geom), ST_MaxY(geom) FROM poly;
         else if (STARTS_WITH_CI(pszLine, "INSERT INTO rtree_") &&
-                 CPLString(pszLine).ifind("SELECT") != std::string::npos)
+                 cpl::contains_ci(pszLine, "SELECT"))
         {
             const CPLStringList aosTokens(
                 CSLTokenizeString2(pszLine, " (),,", 0));
