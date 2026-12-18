@@ -399,8 +399,7 @@ bool OGRADBCLayer::BuildLayerDefnInit(bool bCreateStream)
 void OGRADBCLayer::BuildLayerDefn()
 {
     const bool bIsUserLayerDuckDB =
-        !m_bInternalUse &&
-        STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT ") &&
+        !m_bInternalUse && cpl::starts_with_ci(m_osBaseStatement, "SELECT ") &&
         m_poDS->m_bIsDuckDBDriver;
     if (!BuildLayerDefnInit(!bIsUserLayerDuckDB))
         return;
@@ -797,7 +796,7 @@ OGRErr OGRADBCLayer::IGetExtent3D(int iGeomField, OGREnvelope3D *psExtent,
 std::string OGRADBCLayer::GetCurrentStatement() const
 {
     if (m_poDS->m_bIsDuckDBDriver && !m_osModifiedSelect.empty() &&
-        STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") &&
+        cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") &&
         (!m_osAttributeFilter.empty() ||
          (m_poFilterGeom &&
           (!m_geomColBBOX[m_iGeomFieldFilter].osXMin.empty() ||
@@ -891,7 +890,7 @@ bool OGRADBCLayer::UpdateStatement()
 OGRErr OGRADBCLayer::SetAttributeFilter(const char *pszFilter)
 {
     if (!m_osModifiedSelect.empty() && m_poDS->m_bIsDuckDBDriver &&
-        STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM "))
+        cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM "))
     {
         m_osAttributeFilter = pszFilter ? pszFilter : "";
         return UpdateStatement() ? OGRERR_NONE : OGRERR_FAILURE;
@@ -1136,7 +1135,7 @@ GIntBig OGRADBCLayer::GetFeatureCount(int bForce)
     if (m_poFilterGeom || m_poAttrQuery || !m_osAttributeFilter.empty())
     {
         if (!m_osModifiedSelect.empty() &&
-            STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") &&
+            cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") &&
             (!m_poFilterGeom ||
              !m_geomColBBOX[m_iGeomFieldFilter].osXMin.empty() ||
              m_poDS->m_bSpatialLoaded))

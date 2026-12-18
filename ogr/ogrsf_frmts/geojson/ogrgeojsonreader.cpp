@@ -417,7 +417,7 @@ bool OGRGeoJSONReader::FirstPassReadLayer(OGRGeoJSONDataSource *poDS,
     bFirstSeg_ = true;
 
     std::string osName = poDS->GetDescription();
-    if (STARTS_WITH_CI(osName.c_str(), "GeoJSON:"))
+    if (cpl::starts_with_ci(osName, "GeoJSON:"))
         osName = osName.substr(strlen("GeoJSON:"));
     osName = CPLGetBasenameSafe(osName.c_str());
     osName = OGRGeoJSONLayer::GetValidLayerName(osName.c_str());

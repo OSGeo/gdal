@@ -264,7 +264,7 @@ struct OGRGeoPackageDriverSubdatasetInfo final : public GDALSubdatasetInfo
 
 void OGRGeoPackageDriverSubdatasetInfo::parseFileName()
 {
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "GPKG:"))
+    if (!cpl::starts_with_ci(m_fileName, "GPKG:"))
     {
         return;
     }

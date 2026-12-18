@@ -613,7 +613,7 @@ std::set<std::string> SQLGetUniqueFieldUCConstraints(
         {
             if (row.osType == "index" &&
                 CPLString(row.osTableName).toupper() == upperTableName &&
-                STARTS_WITH_CI(row.osSQL.c_str(), "CREATE UNIQUE INDEX"))
+                cpl::starts_with_ci(row.osSQL, "CREATE UNIQUE INDEX"))
             {
                 std::string indexDefinition = row.osSQL;
                 ProcessIndexDefinition(indexDefinition);

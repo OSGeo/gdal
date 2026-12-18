@@ -79,7 +79,7 @@ bool OGRFeatherWriterLayer::SetOptions(const std::string &osFilename,
 
     const char *pszDefaultFormat =
         (cpl::equals_ci(CPLGetExtensionSafe(osFilename.c_str()), "arrows") ||
-         STARTS_WITH_CI(osFilename.c_str(), "/vsistdout"))
+         cpl::starts_with_ci(osFilename, "/vsistdout"))
             ? "STREAM"
             : "FILE";
     m_bStreamFormat =

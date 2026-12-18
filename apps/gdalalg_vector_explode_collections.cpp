@@ -286,7 +286,7 @@ bool GDALVectorExplodeCollectionsAlgorithm::RunStep(
     {
         m_opts.m_eType = OGRFromOGCGeomType(m_opts.m_type.c_str());
         if (wkbFlatten(m_opts.m_eType) == wkbUnknown &&
-            !STARTS_WITH_CI(m_opts.m_type.c_str(), "GEOMETRY"))
+            !cpl::starts_with_ci(m_opts.m_type, "GEOMETRY"))
         {
             ReportError(CE_Failure, CPLE_AppDefined,
                         "Invalid geometry type '%s'", m_opts.m_type.c_str());

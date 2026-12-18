@@ -4218,7 +4218,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
     {
         SoftRollbackTransaction();
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "SAVEPOINT"))
+    else if (cpl::starts_with_ci(osSQLCommand, "SAVEPOINT"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4231,7 +4231,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "RELEASE"))
+    else if (cpl::starts_with_ci(osSQLCommand, "RELEASE"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4249,7 +4249,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "ROLLBACK"))
+    else if (cpl::starts_with_ci(osSQLCommand, "ROLLBACK"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)

@@ -288,7 +288,7 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
              ctxt.m_poNextUsableStep->GetCreationOptions())
         {
             aosOptions.AddString("-co");
-            if (STARTS_WITH_CI(co.c_str(), "NUM_THREADS="))
+            if (cpl::starts_with_ci(co, "NUM_THREADS="))
                 bFoundNumThreads = true;
             aosOptions.AddString(co.c_str());
         }
@@ -387,7 +387,7 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     for (const std::string &opt : m_warpOptions)
     {
         aosOptions.AddString("-wo");
-        if (STARTS_WITH_CI(opt.c_str(), "NUM_THREADS="))
+        if (cpl::starts_with_ci(opt, "NUM_THREADS="))
             bFoundNumThreads = true;
         aosOptions.AddString(opt.c_str());
     }

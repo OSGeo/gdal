@@ -287,7 +287,7 @@ GIntBig OGRSQLiteSelectLayerCommonBehaviour::GetFeatureCount(int bForce)
 
     if (m_poLayer->GetFeatureQuery() != nullptr ||
         (m_poLayer->GetFilterGeom() != nullptr && !m_bSpatialFilterInSQL) ||
-        STARTS_WITH_CI(m_osSQLCurrent.c_str(), "PRAGMA table_info("))
+        cpl::starts_with_ci(m_osSQLCurrent, "PRAGMA table_info("))
     {
         return m_poLayer->BaseGetFeatureCount(bForce);
     }

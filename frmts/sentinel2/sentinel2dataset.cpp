@@ -3537,7 +3537,7 @@ GDALDataset *SENTINEL2Dataset::OpenL1C_L2ASubdataset(GDALOpenInfo *poOpenInfo,
         return nullptr;
     }
 
-    if (!STARTS_WITH_CI(osEPSGCode.c_str(), "EPSG_"))
+    if (!cpl::starts_with_ci(osEPSGCode, "EPSG_"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Invalid syntax for %s:", pszPrefix);

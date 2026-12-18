@@ -46,7 +46,7 @@ FileGDBIndex::~FileGDBIndex() = default;
 std::string
 FileGDBIndex::GetFieldNameFromExpression(const std::string &osExpression)
 {
-    if (STARTS_WITH_CI(osExpression.c_str(), "LOWER(") &&
+    if (cpl::starts_with_ci(osExpression, "LOWER(") &&
         osExpression.back() == ')')
         return osExpression.substr(strlen("LOWER("),
                                    osExpression.size() - strlen("LOWER()"));
@@ -1112,7 +1112,7 @@ int FileGDBIndexIterator::SetConstraint(int nFieldIdx, FileGDBSQLOp op,
     // with LOWER() and the string to compare with is only ASCII without
     // wildcards
     if (eOGRFieldType == OFTString &&
-        STARTS_WITH_CI(poIndex->GetExpression().c_str(), "LOWER("))
+        cpl::starts_with_ci(poIndex->GetExpression(), "LOWER("))
     {
         if (eOp == FGSO_ILIKE)
         {

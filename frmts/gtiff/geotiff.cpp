@@ -1153,7 +1153,7 @@ struct GTiffDriverSubdatasetInfo final : public GDALSubdatasetInfo
 
 void GTiffDriverSubdatasetInfo::parseFileName()
 {
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "GTIFF_DIR:"))
+    if (!cpl::starts_with_ci(m_fileName, "GTIFF_DIR:"))
     {
         return;
     }

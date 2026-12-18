@@ -127,7 +127,7 @@ struct WMSDriverSubdatasetInfo final : public GDALSubdatasetInfo
 
 void WMSDriverSubdatasetInfo::parseFileName()
 {
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "WMS:"))
+    if (!cpl::starts_with_ci(m_fileName, "WMS:"))
     {
         return;
     }

@@ -3204,10 +3204,10 @@ static CPLErr LoadCutline(const std::string &osCutlineDSNameOrWKT,
                           const std::string &osCSQL, OGRGeometryH *phCutlineRet)
 
 {
-    if (STARTS_WITH_CI(osCutlineDSNameOrWKT.c_str(), "POLYGON(") ||
-        STARTS_WITH_CI(osCutlineDSNameOrWKT.c_str(), "POLYGON (") ||
-        STARTS_WITH_CI(osCutlineDSNameOrWKT.c_str(), "MULTIPOLYGON(") ||
-        STARTS_WITH_CI(osCutlineDSNameOrWKT.c_str(), "MULTIPOLYGON ("))
+    if (cpl::starts_with_ci(osCutlineDSNameOrWKT, "POLYGON(") ||
+        cpl::starts_with_ci(osCutlineDSNameOrWKT, "POLYGON (") ||
+        cpl::starts_with_ci(osCutlineDSNameOrWKT, "MULTIPOLYGON(") ||
+        cpl::starts_with_ci(osCutlineDSNameOrWKT, "MULTIPOLYGON ("))
     {
         OGRSpatialReferenceRefCountedPtr poSRS;
         if (!osSRS.empty())

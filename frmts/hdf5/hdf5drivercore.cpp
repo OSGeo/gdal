@@ -175,7 +175,7 @@ struct HDF5DriverSubdatasetInfo final : public GDALSubdatasetInfo
 void HDF5DriverSubdatasetInfo::parseFileName()
 {
 
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "HDF5:"))
+    if (!cpl::starts_with_ci(m_fileName, "HDF5:"))
     {
         return;
     }

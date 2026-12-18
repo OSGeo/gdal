@@ -835,7 +835,7 @@ bool GeoRasterWrapper::Create(char *pszDescription, char *pszInsert,
                                  nRasterRows, nRasterColumns, nRasterBands);
         }
 
-        if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+        if (cpl::starts_with_ci(sCompressionType, "JPEG"))
         {
             sFormat.append(CPLSPrintf(
                 "%s "
@@ -1393,13 +1393,13 @@ void GeoRasterWrapper::GetRasterInfo(void)
     sCompressionType =
         CPLGetXMLValue(phMetadata, "rasterInfo.compression.type", "NONE");
 
-    if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+    if (cpl::starts_with_ci(sCompressionType, "JPEG"))
     {
         nCompressQuality = atoi(
             CPLGetXMLValue(phMetadata, "rasterInfo.compression.quality", "75"));
     }
 
-    if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+    if (cpl::starts_with_ci(sCompressionType, "JPEG"))
     {
         sInterleaving = "BIP";
     }
@@ -2046,7 +2046,7 @@ bool GeoRasterWrapper::GetDataBlock(int nBand, int nLevel, int nXOffset,
         //  Uncompress
         //  ----------------------------------------------------------------
 
-        if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+        if (cpl::starts_with_ci(sCompressionType, "JPEG"))
         {
 #ifdef JPEG_SUPPORTED
             UncompressJpeg(nBytesRead);
@@ -2192,7 +2192,7 @@ bool GeoRasterWrapper::SetDataBlock(int nBand, int nLevel, int nXOffset,
             //  Uncompress
             //  ------------------------------------------------------------
 
-            if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+            if (cpl::starts_with_ci(sCompressionType, "JPEG"))
             {
 #ifdef JPEG_SUPPORTED
                 UncompressJpeg(nBytesRead);
@@ -2288,7 +2288,7 @@ bool GeoRasterWrapper::FlushBlock(long nCacheBlock)
 
     if (!cpl::equals_ci(sCompressionType, "NONE"))
     {
-        if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+        if (cpl::starts_with_ci(sCompressionType, "JPEG"))
         {
 #ifdef JPEG_SUPPORTED
             nFlushBlockSize = CompressJpeg();
@@ -3484,7 +3484,7 @@ bool GeoRasterWrapper::FlushMetadata()
     {
         CPLSetXMLValue(psNode, "type", sCompressionType.c_str());
 
-        if (STARTS_WITH_CI(sCompressionType.c_str(), "JPEG"))
+        if (cpl::starts_with_ci(sCompressionType, "JPEG"))
         {
             CPLSetXMLValue(psNode, "quality",
                            CPLSPrintf("%d", nCompressQuality));

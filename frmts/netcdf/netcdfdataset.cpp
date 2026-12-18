@@ -8604,7 +8604,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     // attributes (not varnames) set GDAL_NETCDF_VERIFY_DIMS=STRICT
     const bool bCheckDims =
         CPLTestBool(CPLGetConfigOption("GDAL_NETCDF_VERIFY_DIMS", "YES")) &&
-        STARTS_WITH_CI(osConventions.c_str(), "CF");
+        cpl::starts_with_ci(osConventions, "CF");
 
     bool bYXBandOrder = false;
     if (nd == 3)

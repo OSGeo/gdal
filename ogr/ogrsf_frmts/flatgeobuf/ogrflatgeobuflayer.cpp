@@ -95,7 +95,7 @@ OGRFlatGeobufLayer::OGRFlatGeobufLayer(const Header *poHeader, GByte *headerBuf,
         const auto crs_wkt = crs->wkt();
         CPLString wkt = crs_wkt ? crs_wkt->c_str() : "";
         double dfCoordEpoch = 0;
-        if (STARTS_WITH_CI(wkt.c_str(), "COORDINATEMETADATA["))
+        if (cpl::starts_with_ci(wkt, "COORDINATEMETADATA["))
         {
             size_t nPos = std::string::npos;
             // We don't want to match FRAMEEPOCH[

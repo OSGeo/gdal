@@ -118,7 +118,7 @@ struct PostGISRasterDriverSubdatasetInfo final : public GDALSubdatasetInfo
 
 void PostGISRasterDriverSubdatasetInfo::parseFileName()
 {
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "PG:"))
+    if (!cpl::starts_with_ci(m_fileName, "PG:"))
     {
         return;
     }
