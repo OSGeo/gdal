@@ -349,6 +349,16 @@ static float CLAMPw(float v, float vmin, float vmax)
     return v;
 }
 
+/* Without a handle, as for TIFFOpenOptionsAlloc(): no per-handle limits, and
+ * the Ext allocators behave as _TIFFcalloc() and _TIFFfree(). */
+TIFFYCbCrToRGB *TIFFYCbCrToRGBAlloc(void)
+{
+    return (TIFFYCbCrToRGB *)_TIFFcallocExt(NULL, 1,
+                                            TIFF_YCBCRTORGB_BLOCK_SIZE);
+}
+
+void TIFFYCbCrToRGBFree(TIFFYCbCrToRGB *ycbcr) { _TIFFfreeExt(NULL, ycbcr); }
+
 /*
  * Initialize the YCbCr->RGB conversion tables.  The conversion
  * is done according to the 6.0 spec:
@@ -402,8 +412,7 @@ int TIFFYCbCrToRGBInit(TIFFYCbCrToRGB *ycbcr, float *luma, float *refBlackWhite)
 #define LumaGreen luma[1]
 #define LumaBlue luma[2]
 
-    clamptab =
-        (uint8_t *)ycbcr + TIFFroundup_32(sizeof(TIFFYCbCrToRGB), sizeof(long));
+    clamptab = (uint8_t *)ycbcr + TIFF_YCBCRTORGB_TABLES_OFFSET;
     _TIFFmemset(clamptab, 0, 256); /* v < 0 => 0 */
     ycbcr->clamptab = (clamptab += 256);
     for (i = 0; i < 256; i++)

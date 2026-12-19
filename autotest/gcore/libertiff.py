@@ -1017,3 +1017,28 @@ def test_libertiff_read_uint16_nodata_65535_bigtiff():
 
     ds = libertiff_open("data/gtiff/uint16_nodata_65535_bigtiff.tif")
     assert ds.GetRasterBand(1).GetNoDataValue() == 65535
+
+
+###############################################################################
+# Test JPEG2000 compression
+
+
+@pytest.mark.require_driver("JP2OpenJPEG")
+def test_libertiff_read_jpeg2000():
+
+    ds = libertiff_open("data/gtiff/byte_jpeg2000.tif")
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+    ds = libertiff_open("data/gtiff/rgbsmall_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+
+    ds = libertiff_open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]

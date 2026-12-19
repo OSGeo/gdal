@@ -1236,6 +1236,28 @@ struct TIFFOpenOptions
  */
 #define TIFFroundup_32(x, y) ((uint32_t)(TIFFhowmany_32(x, y) * (uint32_t)(y)))
 /**
+ * @brief Offset of the TIFFYCbCrToRGB lookup tables from the start of the
+ * conversion block.
+ * @ingroup libtiff_private_state
+ *
+ * TIFFYCbCrToRGBInit() places the tables at this offset.  Part of the ABI for
+ * callers that allocate the block themselves; it must not change.
+ */
+#define TIFF_YCBCRTORGB_TABLES_OFFSET                                          \
+    TIFFroundup_32(sizeof(TIFFYCbCrToRGB), sizeof(long))
+/**
+ * @brief Size in bytes of a complete TIFFYCbCrToRGB conversion block: the
+ * structure and the lookup tables TIFFYCbCrToRGBInit() places after it.
+ * @ingroup libtiff_private_state
+ *
+ * Used by TIFFYCbCrToRGBAlloc() and by the RGBA reader, and documented in
+ * tiffio.h for callers that allocate the block themselves.
+ */
+#define TIFF_YCBCRTORGB_BLOCK_SIZE                                             \
+    ((tmsize_t)(TIFF_YCBCRTORGB_TABLES_OFFSET +                                \
+                4 * 256 * sizeof(TIFFRGBValue) + 2 * 256 * sizeof(int) +       \
+                3 * 256 * sizeof(int32_t)))
+/**
  * @brief Compute a 64-bit ceiling quotient using an unchecked addition.
  * @ingroup libtiff_private_state
  *
@@ -3742,6 +3764,18 @@ extern "C"
      */
     extern int TIFFInitZSTD(TIFF *tif, int scheme);
 #endif
+#ifdef JPEG2000_SUPPORT
+    /**
+     * @brief Install the OpenJPEG strip, tile and scanline codec.
+     * @ingroup libtiff_private_jpeg2000
+     * @param[in,out] tif TIFF handle with default compression callbacks.
+     * @param[in] scheme COMPRESSION_JP2000, COMPRESSION_APERIO_JP2000_RGB,
+     * COMPRESSION_APERIO_JP2000_UNKNOWN or COMPRESSION_APERIO_JP2000_YCBCR.
+     * @return 1 on success or 0 if the codec state could not be allocated.
+     */
+    extern int TIFFInitJPEG2000(TIFF *tif, int scheme);
+#endif
+
 #ifdef WEBP_SUPPORT
     /**
      * @brief Allocate WebP codec state and install buffered frame callbacks.
