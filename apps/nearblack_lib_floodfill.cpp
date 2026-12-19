@@ -500,7 +500,7 @@ bool GDALNearblackFloodFillAlg::Process()
     std::string osVisitedDataset = m_poDstDS->GetDescription();
     VSIStatBuf sStat;
     if (strcmp(pszTmpDriver, "MEM") == 0 ||
-        STARTS_WITH(osVisitedDataset.c_str(), "/vsimem/") ||
+        cpl::starts_with(osVisitedDataset, "/vsimem/") ||
         // Regular VSIStat() (not VSIStatL()) intended to check this is
         // a real file
         VSIStat(osVisitedDataset.c_str(), &sStat) == 0)

@@ -857,23 +857,23 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 continue;
             }
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "b"))
+        else if (cpl::starts_with_ci(osExt, "b"))
         {
             eDataType = GDT_UInt8;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "i"))
+        else if (cpl::starts_with_ci(osExt, "i"))
         {
             eDataType = GDT_UInt16;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "j"))
+        else if (cpl::starts_with_ci(osExt, "j"))
         {
             eDataType = GDT_CInt16;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "r"))
+        else if (cpl::starts_with_ci(osExt, "r"))
         {
             eDataType = GDT_Float32;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "x"))
+        else if (cpl::starts_with_ci(osExt, "x"))
         {
             eDataType = GDT_CFloat32;
         }

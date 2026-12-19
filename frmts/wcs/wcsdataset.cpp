@@ -1521,8 +1521,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
             for (const char *pszKeyValue : cpl::Iterate(md_from))
             {
                 std::vector<std::string> kv = Split(pszKeyValue, "=");
-                if (kv.size() > 1 &&
-                    STARTS_WITH(kv[0].c_str(), our_key.c_str()))
+                if (kv.size() > 1 && cpl::starts_with(kv[0], our_key.c_str()))
                 {
                     std::string key = kv[0];
                     std::string value = kv[1];

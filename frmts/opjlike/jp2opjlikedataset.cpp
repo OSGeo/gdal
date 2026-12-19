@@ -1802,8 +1802,7 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::Open(GDALOpenInfo *poOpenInfo)
     if (eCodecFormat == CODEC::cvtenum(JP2_CODEC_JP2) &&
         poDS->eColorSpace == CODEC::cvtenum(JP2_CLRSPC_GRAY) &&
         poDS->nBands == 4 && poDS->nRedIndex == 0 && poDS->nGreenIndex == 1 &&
-        poDS->nBlueIndex == 2 &&
-        poDS->m_osFilename.find("dop10rgbi") != std::string::npos)
+        poDS->nBlueIndex == 2 && cpl::contains(poDS->m_osFilename, "dop10rgbi"))
     {
         CPLDebug(CODEC::debugId(),
                  "Autofix wrong colorspace from Greyscale to sRGB");

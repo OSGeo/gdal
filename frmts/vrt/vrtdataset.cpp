@@ -297,7 +297,7 @@ CPLXMLNode *VRTDataset::SerializeToXML(const char *pszVRTPathIn)
         if (dfCoordinateEpoch > 0)
         {
             std::string osCoordinateEpoch = CPLSPrintf("%f", dfCoordinateEpoch);
-            if (osCoordinateEpoch.find('.') != std::string::npos)
+            if (cpl::contains(osCoordinateEpoch, '.'))
             {
                 while (osCoordinateEpoch.back() == '0')
                     osCoordinateEpoch.pop_back();
@@ -1785,8 +1785,8 @@ GDALDataset *VRTDataset::OpenVRTProtocol(const char *pszSpec)
     // Situation where we open a http://.jp2 file with the JP2OpenJPEG driver
     // through the HTTP driver, which returns a /vsimem/ file
     const bool bPatchSourceFilename =
-        (STARTS_WITH(osFilename.c_str(), "http://") ||
-         STARTS_WITH(osFilename.c_str(), "https://")) &&
+        (cpl::starts_with(osFilename, "http://") ||
+         cpl::starts_with(osFilename, "https://")) &&
         osFilename != poSrcDS->GetDescription();
 
     poSrcDS.reset();

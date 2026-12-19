@@ -297,7 +297,7 @@ bool GDALVSISOZIPCreateBaseAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
             osArchiveFilename = CPLGetFilename(aosFiles[i].c_str());
         }
         else if (!osRemovePrefix.empty() &&
-                 STARTS_WITH(osArchiveFilename.c_str(), osRemovePrefix.c_str()))
+                 cpl::starts_with(osArchiveFilename, osRemovePrefix))
         {
             osArchiveFilename = osArchiveFilename.substr(osRemovePrefix.size());
         }

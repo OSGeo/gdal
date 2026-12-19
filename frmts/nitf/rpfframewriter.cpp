@@ -2090,7 +2090,7 @@ bool RPFFrameWriteCADRG_RPFDES(GDALOffsetPatcher::OffsetPatcher *offsetPatcher,
             // If the data series abbreviation doesn't contain a scale indication,
             // add it.
             std::string osVal(psEntry->abbreviation);
-            if (osVal.find('0') != std::string::npos)
+            if (cpl::contains(osVal, '0'))
             {
                 if (nReciprocalScale >= Million)
                     osVal += CPLSPrintf(" %dM", nReciprocalScale / Million);

@@ -1377,8 +1377,8 @@ GDALGridOptionsNew(char **papszArgv,
                 poPoly->addRing(&oRing);
                 psOptions->poClipSrc = std::move(poPoly);
             }
-            else if ((STARTS_WITH_CI(osVal.c_str(), "POLYGON") ||
-                      STARTS_WITH_CI(osVal.c_str(), "MULTIPOLYGON")) &&
+            else if ((cpl::starts_with_ci(osVal, "POLYGON") ||
+                      cpl::starts_with_ci(osVal, "MULTIPOLYGON")) &&
                      VSIStatL(osVal.c_str(), &sStat) != 0)
             {
                 psOptions->poClipSrc =

@@ -341,7 +341,7 @@ std::string OGRCurveCollection::exportToWkt(const OGRGeometry *baseGeom,
                     tempWkt = tempWkt.substr(pos);
             }
 
-            if (tempWkt.find("EMPTY") != std::string::npos)
+            if (cpl::contains(tempWkt, "EMPTY"))
                 continue;
 
             if (first)

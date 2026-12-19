@@ -46,7 +46,7 @@ static GDALDataset *OpenFromDatasetFactory(
     std::shared_ptr<arrow::dataset::Dataset> dataset;
     PARQUET_ASSIGN_OR_THROW(dataset, factory->Finish());
 
-    const bool bIsVSI = STARTS_WITH(osBasePath.c_str(), "/vsi");
+    const bool bIsVSI = cpl::starts_with(osBasePath, "/vsi");
     auto poDS = std::make_unique<OGRParquetDataset>();
     auto poLayer = std::make_unique<OGRParquetDatasetLayer>(
         poDS.get(), CPLGetBasenameSafe(osBasePath.c_str()).c_str(), bIsVSI,
@@ -68,7 +68,7 @@ GetFileSystem(std::string &osBasePathInOut,
     // - VSIArrowFileSystem implementation for /vsi files
     // - base implementation for local files (if OGR_PARQUET_USE_VSI set to NO)
     std::shared_ptr<arrow::fs::FileSystem> fs;
-    const bool bIsVSI = STARTS_WITH(osBasePathInOut.c_str(), "/vsi");
+    const bool bIsVSI = cpl::starts_with(osBasePathInOut, "/vsi");
     VSIStatBufL sStat;
     std::string osFSFilename;
     if ((bIsVSI ||
@@ -402,7 +402,7 @@ OGRErr OGRParquetEditableLayerSynchronizer::EditableSyncToDisk(
     try
     {
         std::shared_ptr<arrow::io::OutputStream> out_file;
-        if (STARTS_WITH(osTmpFilename.c_str(), "/vsi") ||
+        if (cpl::starts_with(osTmpFilename, "/vsi") ||
             CPLTestBool(CPLGetConfigOption("OGR_PARQUET_USE_VSI", "YES")))
         {
             VSIVirtualHandleUniquePtr fp =
@@ -549,7 +549,7 @@ static GDALDataset *OGRParquetDriverOpen(GDALOpenInfo *poOpenInfo)
     std::string osBasePath(poOpenInfo->pszFilename);
     std::string osQueryParameters;
     const bool bStartedWithParquetPrefix =
-        STARTS_WITH(osBasePath.c_str(), "PARQUET:");
+        cpl::starts_with(osBasePath, "PARQUET:");
 
     if (bStartedWithParquetPrefix)
     {
@@ -560,7 +560,7 @@ static GDALDataset *OGRParquetDriverOpen(GDALOpenInfo *poOpenInfo)
     // https://github.com/opengeospatial/geoparquet/discussions/101
     // ogrinfo
     // "/vsicurl/https://ai4edataeuwest.blob.core.windows.net/us-census/2020/cb_2020_us_vtd_500k.parquet?${SAS_TOKEN}"
-    if (STARTS_WITH(osBasePath.c_str(), "/vsicurl/"))
+    if (cpl::starts_with(osBasePath, "/vsicurl/"))
     {
         const auto nPos = osBasePath.find(".parquet?st=");
         if (nPos != std::string::npos)

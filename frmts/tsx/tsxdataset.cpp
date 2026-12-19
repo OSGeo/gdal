@@ -634,9 +634,9 @@ GDALDataset *TSXDataset::Open(GDALOpenInfo *poOpenInfo)
                 ePol = VV;
             }
 
-            GDALDataType eDataType =
-                STARTS_WITH_CI(osDataType.c_str(), "COMPLEX") ? GDT_CInt16
-                                                              : GDT_UInt16;
+            GDALDataType eDataType = cpl::starts_with_ci(osDataType, "COMPLEX")
+                                         ? GDT_CInt16
+                                         : GDT_UInt16;
 
             /* try opening the file that represents that band */
             GDALDataset *poBandData = GDALDataset::Open(

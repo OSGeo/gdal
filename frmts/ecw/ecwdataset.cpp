@@ -2992,7 +2992,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
             std::string osComments(csComments);
 
             // Strip off boring Kakadu COM content
-            if (STARTS_WITH(osComments.c_str(), "Kakadu-"))
+            if (cpl::starts_with(osComments, "Kakadu-"))
             {
                 const auto nEOLPos = osComments.find('\n');
                 if (nEOLPos == std::string::npos)
@@ -3013,7 +3013,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
                         break;
                     }
                     osComments = osComments.substr(nEOLPos + 1);
-                    if (osComments.find(",  ") == std::string::npos)
+                    if (!cpl::contains(osComments, ",  "))
                         break;
                 }
             }
@@ -3021,7 +3021,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
             // Strip off boring OpenJPEG COM content
             if (STARTS_WITH(osComments.c_str(),
                             "Created by OpenJPEG version ") &&
-                osComments.find('\n') == std::string::npos)
+                !cpl::contains(osComments, '\n'))
             {
                 osComments.clear();
             }

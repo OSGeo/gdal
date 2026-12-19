@@ -3318,8 +3318,8 @@ bool starts_with(std::string_view str, std::string_view prefix)
 bool starts_with_ci(std::string_view str, std::string_view prefix)
 {
     return str.size() >= prefix.size() &&
-           std::search(str.begin(), str.end(), prefix.begin(), prefix.end(),
-                       CaseInsensitiveCompare) != str.end();
+           std::equal(prefix.begin(), prefix.end(), str.begin(),
+                      CaseInsensitiveCompare);
 }
 
 /** Check whether the end of one string is equivalent to another string,
@@ -3351,22 +3351,8 @@ bool ends_with_ci(std::string_view str, std::string_view suffix)
 {
     return str.size() >= suffix.size() &&
            (suffix.empty() ||
-            std::search(str.end() - suffix.size(), str.end(), suffix.begin(),
-                        suffix.end(), CaseInsensitiveCompare) != str.end());
-}
-
-/** Check whether a substring is found in a given string,
- *  considering case.
- *
- * @param str string to be searched ("haystack")
- * @param substr string to be searched for ("needle")
- * @return true if the substring is found within the string
- *
- * @since GDAL 3.14
- */
-bool contains(std::string_view str, std::string_view substr)
-{
-    return str.find(substr) != std::string_view::npos;
+            std::equal(str.end() - suffix.size(), str.end(), suffix.begin(),
+                       CaseInsensitiveCompare));
 }
 
 /** Check whether a substring is found in a given string,
@@ -3382,9 +3368,7 @@ bool contains_ci(std::string_view str, std::string_view substr)
 {
     return substr.empty() ||
            std::search(str.begin(), str.end(), substr.begin(), substr.end(),
-                       [](unsigned char a, unsigned char b)
-                       { return std::tolower(a) == std::tolower(b); }) !=
-               str.end();
+                       CaseInsensitiveCompare) != str.end();
 }
 
 /** Check whether two strings are equal, considering case.

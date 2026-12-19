@@ -1484,7 +1484,7 @@ bool FileGDBTable::CreateAttributeIndex(const FileGDBIndex *poIndex)
             std::vector<ValueOIDPair> asValues;
             bRet = true;
             const bool bIsLower =
-                STARTS_WITH_CI(poIndex->GetExpression().c_str(), "LOWER(");
+                cpl::starts_with_ci(poIndex->GetExpression(), "LOWER(");
             int maxStrSize = 0;
             for (int64_t iCurFeat = 0; iCurFeat < m_nTotalRecordCount;
                  ++iCurFeat)

@@ -985,8 +985,7 @@ OGRLayer *OGRSQLiteExecuteSQL(GDALDataset *poDS, const char *pszStatement,
         CPLDebug("OGR", "Modified SQL: %s", osModifiedSQL.c_str());
     pszStatement = osModifiedSQL.c_str(); /* do not use it anymore */
 
-    const bool bFoundOGRStyle =
-        (osModifiedSQL.ifind("OGR_STYLE") != std::string::npos);
+    const bool bFoundOGRStyle = (cpl::contains_ci(osModifiedSQL, "OGR_STYLE"));
 
     /* -------------------------------------------------------------------- */
     /*      For each of those tables, create a Virtual Table.               */

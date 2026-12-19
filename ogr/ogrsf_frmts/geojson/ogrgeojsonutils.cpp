@@ -229,7 +229,7 @@ static bool IsGeoJSONLikeObject(const char *pszText, bool &bMightBeSequence,
     if (cpl::starts_with(osWithoutSpace, "{\"features\":[") &&
         osWithoutSpace.find(szESRIJSonFeaturesGeometryRings) ==
             std::string::npos &&
-        osWithoutSpace.find(szESRIJSonFeaturesAttributes) == std::string::npos)
+        !cpl::contains(osWithoutSpace, szESRIJSonFeaturesAttributes))
     {
         return true;
     }
@@ -240,7 +240,7 @@ static bool IsGeoJSONLikeObject(const char *pszText, bool &bMightBeSequence,
     // or
     // https://gist.githubusercontent.com/NiklasDallmann/27e339dd78d1942d524fbcd179f9fdcf/raw/527a8319d75a9e29446a32a19e4c902213b0d668/42XR9nLAh8Poh9Xmniqh3Bs9iisNm74mYMC56v3Wfyo=_isochrones_fails.geojson
     // "{"bbox":...,"features":[..."
-    if (osWithoutSpace.find(",\"features\":[") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, ",\"features\":["))
     {
         return !ESRIJSONIsObject(pszText, poOpenInfo);
     }
@@ -625,9 +625,9 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
     const std::string osWithoutSpace = GetCompactJSon(pszText, strlen(pszText));
 
     // In theory, conformsTo should be required, but let be lax...
-    if (osWithoutSpace.find("conformsTo") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, "conformsTo"))
     {
-        if (osWithoutSpace.find("\"[ogc-json-fg-1-") != std::string::npos ||
+        if (cpl::contains(osWithoutSpace, "\"[ogc-json-fg-1-") ||
             osWithoutSpace.find("\"http://www.opengis.net/spec/json-fg-1/") !=
                 std::string::npos ||
             osWithoutSpace.find(
@@ -638,25 +638,25 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (osWithoutSpace.find("\"place\":{\"type\":") != std::string::npos ||
+    if (cpl::contains(osWithoutSpace, "\"place\":{\"type\":") ||
         osWithoutSpace.find("\"place\":{\"coordinates\":") !=
             std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"date\":") != std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"timestamp\":") != std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"interval\":") != std::string::npos ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"date\":") ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"timestamp\":") ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"interval\":") ||
         osWithoutSpace.find("\"type\":\"CircularString\"") !=
             std::string::npos ||
         osWithoutSpace.find("\"type\":\"CompoundCurve\"") !=
             std::string::npos ||
-        osWithoutSpace.find("\"type\":\"CurvePolygon\"") != std::string::npos ||
-        osWithoutSpace.find("\"type\":\"MultiCurve\"") != std::string::npos ||
-        osWithoutSpace.find("\"type\":\"MultiSurface\"") != std::string::npos)
+        cpl::contains(osWithoutSpace, "\"type\":\"CurvePolygon\"") ||
+        cpl::contains(osWithoutSpace, "\"type\":\"MultiCurve\"") ||
+        cpl::contains(osWithoutSpace, "\"type\":\"MultiSurface\""))
     {
         return true;
     }
 
-    if (osWithoutSpace.find("\"coordRefSys\":") != std::string::npos ||
-        osWithoutSpace.find("\"featureType\":") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, "\"coordRefSys\":") ||
+        cpl::contains(osWithoutSpace, "\"featureType\":"))
     {
         // Check that coordRefSys and/or featureType are either at the
         // FeatureCollection or Feature level

@@ -439,10 +439,10 @@ bool OGCAPIDataset::Download(const CPLString &osURL, const char *pszPostContent,
         CSLAddString(papszOptions, CPLSPrintf("PERSISTENT=OGCAPI:%p", this));
     CPLString osURLWithQueryParameters(osURL);
     if (!m_osUserQueryParams.empty() &&
-        osURL.find('?' + m_osUserQueryParams) == std::string::npos &&
-        osURL.find('&' + m_osUserQueryParams) == std::string::npos)
+        !cpl::contains(osURL, '?' + m_osUserQueryParams) &&
+        !cpl::contains(osURL, '&' + m_osUserQueryParams))
     {
-        if (osURL.find('?') == std::string::npos)
+        if (!cpl::contains(osURL, '?'))
         {
             osURLWithQueryParameters += '?';
         }
@@ -1461,8 +1461,8 @@ bool OGCAPIDataset::InitWithCoverageAPI(GDALOpenInfo *poOpenInfo,
     m_oSRS.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
     CPLString osCoverageURLModified(osCoverageURL);
-    if (osCoverageURLModified.find('&') == std::string::npos &&
-        osCoverageURLModified.find('?') == std::string::npos)
+    if (!cpl::contains(osCoverageURLModified, '&') &&
+        !cpl::contains(osCoverageURLModified, '?'))
     {
         osCoverageURLModified += '?';
     }
@@ -1737,7 +1737,7 @@ bool OGCAPIDataset::InitWithTilesAPI(GDALOpenInfo *poOpenInfo,
         {
             osTilesetURL = std::move(osCandidateTilesetURL);
         }
-        else if (oTileMatrixSetURI.find("WorldCRS84Quad") != std::string::npos)
+        else if (cpl::contains(oTileMatrixSetURI, "WorldCRS84Quad"))
         {
             osTilesetURL = std::move(osCandidateTilesetURL);
         }
@@ -1872,15 +1872,13 @@ bool OGCAPIDataset::InitWithTilesAPI(GDALOpenInfo *poOpenInfo,
 
     for (const char *pszNeedle : {"{tileMatrix}", "{tileRow}", "{tileCol}"})
     {
-        if (!osRasterURL.empty() &&
-            osRasterURL.find(pszNeedle) == std::string::npos)
+        if (!osRasterURL.empty() && !cpl::contains(osRasterURL, pszNeedle))
         {
             CPLError(CE_Failure, CPLE_AppDefined, "%s missing in tile URL %s",
                      pszNeedle, osRasterURL.c_str());
             return false;
         }
-        if (!osVectorURL.empty() &&
-            osVectorURL.find(pszNeedle) == std::string::npos)
+        if (!osVectorURL.empty() && !cpl::contains(osVectorURL, pszNeedle))
         {
             CPLError(CE_Failure, CPLE_AppDefined, "%s missing in tile URL %s",
                      pszNeedle, osVectorURL.c_str());

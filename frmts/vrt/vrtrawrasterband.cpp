@@ -275,7 +275,7 @@ CPLErr VRTRawRasterBand::SetRawLink(const char *pszFilename,
                     pszPath);
                 return CE_Failure;
             }
-            if (STARTS_WITH(osExpandedFilename.c_str(), pszPath))
+            if (cpl::starts_with(osExpandedFilename, pszPath))
             {
                 bOK = true;
                 break;

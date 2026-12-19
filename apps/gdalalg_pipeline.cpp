@@ -947,7 +947,7 @@ GDALPipelineAlgorithm::GetUsageForCLI(bool shortUsage,
         assert(alg);
         if (alg->CanBeFirstStep() && !alg->CanBeMiddleStep() &&
             !alg->IsHidden() &&
-            !STARTS_WITH(name.c_str(), GDALRasterReadAlgorithm::NAME))
+            !cpl::starts_with(name, GDALRasterReadAlgorithm::NAME))
         {
             ret += '\n';
             alg->SetCallPath({name});
@@ -973,7 +973,7 @@ GDALPipelineAlgorithm::GetUsageForCLI(bool shortUsage,
         assert(alg);
         if (alg->CanBeLastStep() && !alg->CanBeMiddleStep() &&
             !alg->IsHidden() &&
-            !STARTS_WITH(name.c_str(), GDALRasterWriteAlgorithm::NAME))
+            !cpl::starts_with(name, GDALRasterWriteAlgorithm::NAME))
         {
             ret += '\n';
             alg->SetCallPath({name});

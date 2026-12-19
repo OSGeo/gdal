@@ -95,7 +95,7 @@ OGRFlatGeobufLayer::OGRFlatGeobufLayer(const Header *poHeader, GByte *headerBuf,
         const auto crs_wkt = crs->wkt();
         CPLString wkt = crs_wkt ? crs_wkt->c_str() : "";
         double dfCoordEpoch = 0;
-        if (STARTS_WITH_CI(wkt.c_str(), "COORDINATEMETADATA["))
+        if (cpl::starts_with_ci(wkt, "COORDINATEMETADATA["))
         {
             size_t nPos = std::string::npos;
             // We don't want to match FRAMEEPOCH[
@@ -439,7 +439,7 @@ void OGRFlatGeobufLayer::writeHeader(VSILFILE *poFp, uint64_t featuresCount,
         {
             std::string osCoordinateEpoch =
                 CPLSPrintf("%f", m_poSRS->GetCoordinateEpoch());
-            if (osCoordinateEpoch.find('.') != std::string::npos)
+            if (cpl::contains(osCoordinateEpoch, '.'))
             {
                 while (osCoordinateEpoch.back() == '0')
                     osCoordinateEpoch.pop_back();
@@ -529,8 +529,8 @@ void OGRFlatGeobufLayer::writeHeader(VSILFILE *poFp, uint64_t featuresCount,
 
 static bool SupportsSeekWhileWriting(const std::string &osFilename)
 {
-    return (!STARTS_WITH(osFilename.c_str(), "/vsi")) ||
-           STARTS_WITH(osFilename.c_str(), "/vsimem/");
+    return (!cpl::starts_with(osFilename, "/vsi")) ||
+           cpl::starts_with(osFilename, "/vsimem/");
 }
 
 bool OGRFlatGeobufLayer::CreateFinalFile()
@@ -653,8 +653,7 @@ bool OGRFlatGeobufLayer::CreateFinalFile()
     // final file. That is to say we try to separate reads in the source
     // temporary file and writes in the target file as much as possible, and by
     // reading source features in increasing offset within a batch.
-    const bool bUseBatchStrategy =
-        !STARTS_WITH(m_osTempFile.c_str(), "/vsimem/");
+    const bool bUseBatchStrategy = !cpl::starts_with(m_osTempFile, "/vsimem/");
     if (bUseBatchStrategy)
     {
         const uint32_t nMaxBufferSize = std::max(

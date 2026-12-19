@@ -32,7 +32,7 @@ std::string GetFilenameFromDatasetName(const std::string &osDatasetName,
 {
     ignoreTimestampEtag = false;
     std::string osFilename = osDatasetName;
-    if (STARTS_WITH_CI(osFilename.c_str(), ICECHUNK_PREFIX))
+    if (cpl::starts_with_ci(osFilename, ICECHUNK_PREFIX))
     {
         osFilename = osDatasetName.substr(strlen(ICECHUNK_PREFIX));
     }

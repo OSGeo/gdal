@@ -876,7 +876,7 @@ static bool ExcludeBaseGMLSchemas(const std::string &osFilename)
         "/gml/3.2.1/", "gml/3.1.1/", "/gml/2.1.2/", "/gmlsfProfile/"};
     for (const auto &pattern : excludedBaseGMLReferencedSchemasList)
     {
-        if (osFilename.find(pattern) != std::string::npos)
+        if (cpl::contains(osFilename, pattern))
         {
             return false;  // Found one of the excluded base GML referenced schema
         }
@@ -976,8 +976,8 @@ static void CPLXMLSchemaResolveInclude(const char *pszMainSchemaLocation,
                 {
                     osAlreadyIncluded.insert(osSchemaLocation);
 
-                    if (!STARTS_WITH(osSchemaLocation.c_str(), "http://") &&
-                        !STARTS_WITH(osSchemaLocation.c_str(), "https://") &&
+                    if (!cpl::starts_with(osSchemaLocation, "http://") &&
+                        !cpl::starts_with(osSchemaLocation, "https://") &&
                         CPLIsFilenameRelative(osSchemaLocation.c_str()))
                     {
                         osSchemaLocation = CPLFormFilenameSafe(

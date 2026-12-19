@@ -40,7 +40,7 @@ WMSMiniDriver_VirtualEarth::Initialize(CPLXMLNode *config,
         return CE_Failure;
     }
 
-    if (m_base_url.find("${quadkey}") == std::string::npos)
+    if (!cpl::contains(m_base_url, "${quadkey}"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "GDALWMS, VirtualEarth mini-driver: ${quadkey} missing in "

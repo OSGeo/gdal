@@ -359,7 +359,7 @@ bool GDALVectorCreateAlgorithm::RunStep(GDALPipelineStepRunContext &)
             const OGRwkbGeometryType eDstType =
                 OGRFromOGCGeomType(m_geometryType.c_str());
             if (eDstType == wkbUnknown &&
-                !STARTS_WITH_CI(m_geometryType.c_str(), "GEOMETRY"))
+                !cpl::starts_with_ci(m_geometryType, "GEOMETRY"))
             {
                 ReportError(CE_Failure, CPLE_AppDefined,
                             "Unsupported geometry type: '%s'.",

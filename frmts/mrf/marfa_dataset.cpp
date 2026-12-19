@@ -2246,7 +2246,7 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
     }
 
     // Try creating the mrf file early, to avoid failing on Crystalize later
-    if (!STARTS_WITH(poDS->fname.c_str(), "<MRF_META>"))
+    if (!cpl::starts_with(poDS->fname, "<MRF_META>"))
     {
         // Try opening it first, even though we still clobber it later
         VSILFILE *mainfile = VSIFOpenL(poDS->fname.c_str(), "r+b");

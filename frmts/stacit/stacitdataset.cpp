@@ -528,7 +528,7 @@ bool STACITDataset::SetupDataset(
         [&osSTACITFilename, &collection](const std::string &osFilename)
     {
         std::string osRet;
-        if (STARTS_WITH(osFilename.c_str(), "http"))
+        if (cpl::starts_with(osFilename, "http"))
         {
             if (STARTS_WITH(osSTACITFilename.c_str(),
                             "https://planetarycomputer.microsoft.com/api/"))

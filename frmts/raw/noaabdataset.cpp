@@ -324,7 +324,7 @@ GDALDataset *NOAA_B_Dataset::Open(GDALOpenInfo *poOpenInfo)
 
     for (const auto &sPair : asFilenameToCRS)
     {
-        if (STARTS_WITH_CI(osFilename.c_str(), sPair.pszPrefix))
+        if (cpl::starts_with_ci(osFilename, sPair.pszPrefix))
         {
             poDS->m_oSRS.importFromEPSG(sPair.nEPSGCode);
             break;

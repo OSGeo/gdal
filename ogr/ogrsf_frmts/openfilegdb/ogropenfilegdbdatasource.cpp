@@ -1707,7 +1707,7 @@ OGRLayer *OGROpenFileGDBDataSource::ExecuteSQL(const char *pszSQLCommand,
                 const std::string osLayerName = afterOn.substr(0, nOpenParPos);
                 const std::string osExpression = afterOn.substr(
                     nOpenParPos + 1, afterOn.size() - nOpenParPos - 2);
-                if (osExpression.find(',') != std::string::npos)
+                if (cpl::contains(osExpression, ','))
                 {
                     CPLError(
                         CE_Failure, CPLE_NotSupported,

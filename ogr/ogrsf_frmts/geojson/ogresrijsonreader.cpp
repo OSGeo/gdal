@@ -104,7 +104,7 @@ void OGRESRIJSONReader::ReadLayers(OGRGeoJSONDataSource *poDS,
     if (eSourceType == eGeoJSONSourceFile)
     {
         osName = poDS->GetDescription();
-        if (STARTS_WITH_CI(osName.c_str(), "ESRIJSON:"))
+        if (cpl::starts_with_ci(osName, "ESRIJSON:"))
             osName = osName.substr(strlen("ESRIJSON:"));
         osName = CPLGetBasenameSafe(osName.c_str());
     }

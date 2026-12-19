@@ -239,7 +239,7 @@ int ERSHdrNode::ParseChildren(VSILFILE *fp, int nRecLevel)
         /*      must be for our object. */
         /* --------------------------------------------------------------------
          */
-        else if (osLine.ifind(" End") != std::string::npos)
+        else if (cpl::contains_ci(osLine, " End"))
         {
             return TRUE;
         }

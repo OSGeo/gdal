@@ -53,8 +53,8 @@ CPLStringList GDALReadENVIHeader(VSILFILE *fpHdr)
         osWorkingLine = pszNewLine;
 
         // Collect additional lines if we have open curly bracket.
-        if (osWorkingLine.find("{") != std::string::npos &&
-            osWorkingLine.find("}") == std::string::npos)
+        if (cpl::contains(osWorkingLine, "{") &&
+            !cpl::contains(osWorkingLine, "}"))
         {
             do
             {

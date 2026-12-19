@@ -101,7 +101,7 @@ std::shared_ptr<ZarrGroupBase> ZarrSharedResource::OpenRootGroup()
         // Detect Kerchunk Parquet reference files before creating a v2
         // group.  Kerchunk .zmetadata has a "record_size" field that
         // regular consolidated metadata does not.
-        if (!STARTS_WITH(m_osRootDirectoryName.c_str(), "/vsikerchunk"))
+        if (!cpl::starts_with(m_osRootDirectoryName, "/vsikerchunk"))
         {
             const std::string osZmetadataFilename(CPLFormFilenameSafe(
                 m_osRootDirectoryName.c_str(), ".zmetadata", nullptr));
@@ -405,7 +405,7 @@ void ZarrSharedResource::DeleteZMetadataItemRecursive(
             auto oMetadata = m_oObjConsolidatedMetadata["metadata"];
             for (auto &item : oMetadata.GetChildren())
             {
-                if (STARTS_WITH(item.GetName().c_str(), pszKey))
+                if (cpl::starts_with(item.GetName(), pszKey))
                 {
                     oMetadata.DeleteNoSplitName(item.GetName());
                 }
@@ -445,7 +445,7 @@ void ZarrSharedResource::RenameZMetadataRecursive(
         auto oMetadata = m_oObjConsolidatedMetadata["metadata"];
         for (auto &item : oMetadata.GetChildren())
         {
-            if (STARTS_WITH(item.GetName().c_str(), pszOldKeyRadix))
+            if (cpl::starts_with(item.GetName(), pszOldKeyRadix))
             {
                 oMetadata.DeleteNoSplitName(item.GetName());
                 std::string osNewKey(pszNewKeyRadix);

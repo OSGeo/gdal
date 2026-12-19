@@ -74,9 +74,8 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
     std::map<std::string, bool> oMapIsNullable;
 
     const bool bIsLikelyTableExtract =
-        !m_bInternalUse &&
-        STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT ") &&
-        !STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT COUNT(");
+        !m_bInternalUse && cpl::starts_with_ci(m_osBaseStatement, "SELECT ") &&
+        !cpl::starts_with_ci(m_osBaseStatement, "SELECT COUNT(");
     if (bIsLikelyTableExtract)
     {
         std::string osDatasetId;
@@ -237,7 +236,7 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
                         break;
                     }
                 }
-                if (STARTS_WITH_CI(osType.c_str(), "ST_"))
+                if (cpl::starts_with_ci(osType, "ST_"))
                 {
                     poGFldDefn->SetType(
                         OGRFromOGCGeomType(osType.c_str() + strlen("ST_")));
@@ -637,8 +636,8 @@ OGRErr OGRADBCBigQueryLayer::ICreateFeature(OGRFeature *poFeature)
 
     std::string osDatasetId;
     std::string osTableId;
-    if (!STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+    if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
@@ -780,8 +779,8 @@ OGRErr OGRADBCBigQueryLayer::ISetFeature(OGRFeature *poFeature)
 
     std::string osDatasetId;
     std::string osTableId;
-    if (!STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+    if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,

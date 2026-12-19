@@ -1469,7 +1469,7 @@ GDALDriver *GDALPluginDriverProxy::GetRealDriver()
         return nullptr;
 #else
         CPLString osFuncName;
-        if (STARTS_WITH(m_osPluginFileName.c_str(), "gdal_"))
+        if (cpl::starts_with(m_osPluginFileName, "gdal_"))
         {
             osFuncName = "GDALRegister_";
             osFuncName += m_osPluginFileName.substr(
@@ -1478,7 +1478,7 @@ GDALDriver *GDALPluginDriverProxy::GetRealDriver()
         }
         else
         {
-            CPLAssert(STARTS_WITH(m_osPluginFileName.c_str(), "ogr_"));
+            CPLAssert(cpl::starts_with(m_osPluginFileName, "ogr_"));
             osFuncName = "RegisterOGR";
             osFuncName += m_osPluginFileName.substr(
                 strlen("ogr_"), m_osPluginFileName.find('.') - strlen("ogr_"));

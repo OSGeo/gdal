@@ -416,8 +416,8 @@ hid_t GDAL_HDF5Open(const std::string &osFilename)
     // ends up with 0.h5 or 0.hdf5, replace the 0 with %d and try the family
     // driver.
     if (std::count(osFilename.begin(), osFilename.end(), '0') == 1 ||
-        osFilename.find("0.h5") != std::string::npos ||
-        osFilename.find("0.hdf5") != std::string::npos)
+        cpl::contains(osFilename, "0.h5") ||
+        cpl::contains(osFilename, "0.hdf5"))
     {
         const auto zero_pos = osFilename.rfind('0');
         const auto osNewName = osFilename.substr(0, zero_pos) + "%d" +

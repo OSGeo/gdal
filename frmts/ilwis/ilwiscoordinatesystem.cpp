@@ -256,12 +256,12 @@ static int fetchParams(const std::string &csyFileName, double *padfPrjParams)
         ReadElement("CoordSystem", "Ellipsoid", csyFileName);
 
     // fetch info about a custom ellipsoid
-    if (STARTS_WITH_CI(pszEllips.c_str(), "User Defined"))
+    if (cpl::starts_with_ci(pszEllips, "User Defined"))
     {
         padfPrjParams[0] = ReadPrjParams("Ellipsoid", "a", csyFileName);
         padfPrjParams[2] = ReadPrjParams("Ellipsoid", "1/f", csyFileName);
     }
-    else if (STARTS_WITH_CI(pszEllips.c_str(), "Sphere"))
+    else if (cpl::starts_with_ci(pszEllips, "Sphere"))
     {
         padfPrjParams[0] =
             ReadPrjParams("CoordSystem", "Sphere Radius", csyFileName);
@@ -304,13 +304,13 @@ static int fetchParams(const std::string &csyFileName, double *padfPrjParams)
 static int mapTMParams(const std::string &sProj, double dfZone,
                        double &dfFalseEasting, double &dfCentralMeridian)
 {
-    if (STARTS_WITH_CI(sProj.c_str(), "Gauss-Krueger Germany"))
+    if (cpl::starts_with_ci(sProj, "Gauss-Krueger Germany"))
     {
         // Zone number must be in the range 1 to 3
         dfCentralMeridian = 6.0 + (dfZone - 1) * 3;
         dfFalseEasting = 2500000 + (dfZone - 1) * 1000000;
     }
-    else if (STARTS_WITH_CI(sProj.c_str(), "Gauss-Boaga Italy"))
+    else if (cpl::starts_with_ci(sProj, "Gauss-Boaga Italy"))
     {
         if (dfZone == 1)
         {
@@ -325,7 +325,7 @@ static int mapTMParams(const std::string &sProj, double dfZone,
         else
             return false;
     }
-    else if (STARTS_WITH_CI(sProj.c_str(), "Gauss Colombia"))
+    else if (cpl::starts_with_ci(sProj, "Gauss Colombia"))
     {
         // Zone number must be in the range 1 to 4
         dfCentralMeridian = -77.08097220 + (dfZone - 1) * 3;
@@ -343,7 +343,7 @@ static int mapTMParams(const std::string &sProj, double dfZone,
 static void scaleFromLATTS(const std::string &sEllips, double phits,
                            double &scale)
 {
-    if (STARTS_WITH_CI(sEllips.c_str(), "Sphere"))
+    if (cpl::starts_with_ci(sEllips, "Sphere"))
     {
         scale = cos(phits);
     }
@@ -387,13 +387,13 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
     std::string pszProj;
 
     // translate ILWIS pre-defined coordinate systems
-    if (STARTS_WITH_CI(csyFileName.c_str(), "latlon.csy"))
+    if (cpl::starts_with_ci(csyFileName, "latlon.csy"))
     {
         pszProj = "LatLon";
         pszDatum = "";
         pszEllips = "Sphere";
     }
-    else if (STARTS_WITH_CI(csyFileName.c_str(), "LatlonWGS84.csy"))
+    else if (cpl::starts_with_ci(csyFileName, "LatlonWGS84.csy"))
     {
         pszProj = "LatLon";
         pszDatum = "WGS 1984";
@@ -402,7 +402,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
     else
     {
         pszProj = ReadElement("CoordSystem", "Type", csyFileName);
-        if (!STARTS_WITH_CI(pszProj.c_str(), "LatLon"))
+        if (!cpl::starts_with_ci(pszProj, "LatLon"))
             pszProj = ReadElement("CoordSystem", "Projection", csyFileName);
         pszDatum = ReadElement("CoordSystem", "Datum", csyFileName);
         pszEllips = ReadElement("CoordSystem", "Ellipsoid", csyFileName);
@@ -418,23 +418,23 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
     /* -------------------------------------------------------------------- */
     /*      Operate on the basis of the projection name.                    */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(pszProj.c_str(), "LatLon"))
+    if (cpl::starts_with_ci(pszProj, "LatLon"))
     {
         // set datum later
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Albers EqualArea Conic"))
+    else if (cpl::starts_with_ci(pszProj, "Albers EqualArea Conic"))
     {
         m_oSRS.SetProjCS("Albers EqualArea Conic");
         m_oSRS.SetACEA(padfPrjParams[7], padfPrjParams[8], padfPrjParams[5],
                        padfPrjParams[6], padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Azimuthal Equidistant"))
+    else if (cpl::starts_with_ci(pszProj, "Azimuthal Equidistant"))
     {
         m_oSRS.SetProjCS("Azimuthal Equidistant");
         m_oSRS.SetAE(padfPrjParams[5], padfPrjParams[6], padfPrjParams[3],
                      padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Central Cylindrical"))
+    else if (cpl::starts_with_ci(pszProj, "Central Cylindrical"))
     {
         // Use Central Parallel for dfStdP1
         // padfPrjParams[5] is always to zero
@@ -442,7 +442,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetCEA(padfPrjParams[5], padfPrjParams[6], padfPrjParams[3],
                       padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Cassini"))
+    else if (cpl::starts_with_ci(pszProj, "Cassini"))
     {
         // Use Latitude_Of_True_Scale for dfCenterLat
         // Scale Factor 1.0 should always be defined
@@ -450,19 +450,19 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetCS(padfPrjParams[10], padfPrjParams[6], padfPrjParams[3],
                      padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "DutchRD"))
+    else if (cpl::starts_with_ci(pszProj, "DutchRD"))
     {
         m_oSRS.SetProjCS("DutchRD");
         m_oSRS.SetStereographic(52.156160556, 5.387638889, 0.9999079, 155000,
                                 463000);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Equidistant Conic"))
+    else if (cpl::starts_with_ci(pszProj, "Equidistant Conic"))
     {
         m_oSRS.SetProjCS("Equidistant Conic");
         m_oSRS.SetEC(padfPrjParams[7], padfPrjParams[8], padfPrjParams[5],
                      padfPrjParams[6], padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Gauss-Krueger Germany"))
+    else if (cpl::starts_with_ci(pszProj, "Gauss-Krueger Germany"))
     {
         // FalseNorthing and CenterLat are always set to 0
         // Scale 1.0 is defined
@@ -472,7 +472,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetProjCS("Gauss-Krueger Germany");
         m_oSRS.SetTM(0, padfPrjParams[6], 1.0, padfPrjParams[3], 0);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Gauss-Boaga Italy"))
+    else if (cpl::starts_with_ci(pszProj, "Gauss-Boaga Italy"))
     {
         // FalseNorthing and CenterLat are always set to 0
         // Scale 0.9996 is defined
@@ -482,7 +482,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetProjCS("Gauss-Boaga Italy");
         m_oSRS.SetTM(0, padfPrjParams[6], 0.9996, padfPrjParams[3], 0);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Gauss Colombia"))
+    else if (cpl::starts_with_ci(pszProj, "Gauss Colombia"))
     {
         // 1000000 used for FalseNorthing and FalseEasting
         // 1.0 used for scale
@@ -493,27 +493,27 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetProjCS("Gauss Colombia");
         m_oSRS.SetTM(45.1609259259259, padfPrjParams[6], 1.0, 1000000, 1000000);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Gnomonic"))
+    else if (cpl::starts_with_ci(pszProj, "Gnomonic"))
     {
         m_oSRS.SetProjCS("Gnomonic");
         m_oSRS.SetGnomonic(padfPrjParams[5], padfPrjParams[6], padfPrjParams[3],
                            padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Lambert Conformal Conic"))
+    else if (cpl::starts_with_ci(pszProj, "Lambert Conformal Conic"))
     {
         // should use 1.0 for scale factor in Ilwis definition
         m_oSRS.SetProjCS("Lambert Conformal Conic");
         m_oSRS.SetLCC(padfPrjParams[7], padfPrjParams[8], padfPrjParams[5],
                       padfPrjParams[6], padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Lambert Cylind EqualArea"))
+    else if (cpl::starts_with_ci(pszProj, "Lambert Cylind EqualArea"))
     {
         // Latitude_Of_True_Scale used for dfStdP1 ?
         m_oSRS.SetProjCS("Lambert Conformal Conic");
         m_oSRS.SetCEA(padfPrjParams[10], padfPrjParams[6], padfPrjParams[3],
                       padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Mercator"))
+    else if (cpl::starts_with_ci(pszProj, "Mercator"))
     {
         // use 0 for CenterLat, scale is computed from the
         // Latitude_Of_True_Scale
@@ -522,26 +522,26 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetMercator(0, padfPrjParams[6], padfPrjParams[9],
                            padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Miller"))
+    else if (cpl::starts_with_ci(pszProj, "Miller"))
     {
         // use 0 for CenterLat
         m_oSRS.SetProjCS("Miller");
         m_oSRS.SetMC(0, padfPrjParams[6], padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Mollweide"))
+    else if (cpl::starts_with_ci(pszProj, "Mollweide"))
     {
         m_oSRS.SetProjCS("Mollweide");
         m_oSRS.SetMollweide(padfPrjParams[6], padfPrjParams[3],
                             padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Orthographic"))
+    else if (cpl::starts_with_ci(pszProj, "Orthographic"))
     {
         m_oSRS.SetProjCS("Orthographic");
         m_oSRS.SetOrthographic(padfPrjParams[5], padfPrjParams[6],
                                padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Plate Carree") ||
-             STARTS_WITH_CI(pszProj.c_str(), "Plate Rectangle"))
+    else if (cpl::starts_with_ci(pszProj, "Plate Carree") ||
+             cpl::starts_with_ci(pszProj, "Plate Rectangle"))
     {
         // set 0.0 for CenterLat for Plate Carree projection
         // skip Latitude_Of_True_Scale for Plate Rectangle projection definition
@@ -549,59 +549,59 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         m_oSRS.SetEquirectangular(padfPrjParams[5], padfPrjParams[6],
                                   padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "PolyConic"))
+    else if (cpl::starts_with_ci(pszProj, "PolyConic"))
     {
         // skip scale factor
         m_oSRS.SetProjCS("PolyConic");
         m_oSRS.SetPolyconic(padfPrjParams[5], padfPrjParams[6],
                             padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Robinson"))
+    else if (cpl::starts_with_ci(pszProj, "Robinson"))
     {
         m_oSRS.SetProjCS("Robinson");
         m_oSRS.SetRobinson(padfPrjParams[6], padfPrjParams[3],
                            padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Sinusoidal"))
+    else if (cpl::starts_with_ci(pszProj, "Sinusoidal"))
     {
         m_oSRS.SetProjCS("Sinusoidal");
         m_oSRS.SetSinusoidal(padfPrjParams[6], padfPrjParams[3],
                              padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Stereographic"))
+    else if (cpl::starts_with_ci(pszProj, "Stereographic"))
     {
         m_oSRS.SetProjCS("Stereographic");
         m_oSRS.SetStereographic(padfPrjParams[5], padfPrjParams[6],
                                 padfPrjParams[9], padfPrjParams[3],
                                 padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "Transverse Mercator"))
+    else if (cpl::starts_with_ci(pszProj, "Transverse Mercator"))
     {
         m_oSRS.SetProjCS("Transverse Mercator");
         m_oSRS.SetStereographic(padfPrjParams[5], padfPrjParams[6],
                                 padfPrjParams[9], padfPrjParams[3],
                                 padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "UTM"))
+    else if (cpl::starts_with_ci(pszProj, "UTM"))
     {
         std::string pszNH =
             ReadElement("Projection", "Northern Hemisphere", csyFileName);
         m_oSRS.SetProjCS("UTM");
-        if (STARTS_WITH_CI(pszNH.c_str(), "Yes"))
+        if (cpl::starts_with_ci(pszNH, "Yes"))
             m_oSRS.SetUTM((int)padfPrjParams[11], 1);
         else
             m_oSRS.SetUTM((int)padfPrjParams[11], 0);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "VanderGrinten"))
+    else if (cpl::starts_with_ci(pszProj, "VanderGrinten"))
     {
         m_oSRS.SetVDG(padfPrjParams[6], padfPrjParams[3], padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "GeoStationary Satellite"))
+    else if (cpl::starts_with_ci(pszProj, "GeoStationary Satellite"))
     {
         m_oSRS.SetGEOS(padfPrjParams[6], padfPrjParams[12], padfPrjParams[3],
                        padfPrjParams[4]);
     }
-    else if (STARTS_WITH_CI(pszProj.c_str(), "MSG Perspective"))
+    else if (cpl::starts_with_ci(pszProj, "MSG Perspective"))
     {
         m_oSRS.SetGEOS(padfPrjParams[6], padfPrjParams[12], padfPrjParams[3],
                        padfPrjParams[4]);
@@ -647,7 +647,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
                 if (cpl::starts_with_ci(pszEllips, piwEllips->pszIlwisEllips))
                 {
                     double dfSemiMajor = piwEllips->semiMajor;
-                    if (STARTS_WITH_CI(pszEllips.c_str(), "Sphere") &&
+                    if (cpl::starts_with_ci(pszEllips, "Sphere") &&
                         padfPrjParams[0] != 0)
                     {
                         dfSemiMajor = padfPrjParams[0];
@@ -677,7 +677,7 @@ CPLErr ILWISDataset::ReadProjection(const std::string &csyFileName)
         if (!piwEllips->pszIlwisEllips)
         {
 
-            if (STARTS_WITH_CI(pszEllips.c_str(), "User Defined"))
+            if (cpl::starts_with_ci(pszEllips, "User Defined"))
             {
                 m_oSRS.SetGeogCS(
                     "Unknown datum based upon the custom ellipsoid",

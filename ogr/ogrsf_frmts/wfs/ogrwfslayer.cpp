@@ -753,7 +753,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         VSIStatBufL sBuf;
         GDALDriver *poDriver = nullptr;
         if ((osOutputFormat.empty() ||
-             osOutputFormat.ifind("GML") != std::string::npos) &&
+             cpl::contains_ci(osOutputFormat, "GML")) &&
             VSIStatL(osXSDFileName, &sBuf) == 0 &&
             (poDriver = GDALDriver::FromHandle(GDALGetDriverByName("GML"))) !=
                 nullptr &&
@@ -801,7 +801,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         }
         /* Try streaming when the output format is FlatGeobuf */
         else if ((osOutputFormat.empty() ||
-                  osOutputFormat.ifind("flatgeobuf") != std::string::npos) &&
+                  cpl::contains_ci(osOutputFormat, "flatgeobuf")) &&
                  VSIStatL(osXSDFileName, &sBuf) == 0 &&
                  GDALGetDriverByName("FlatGeobuf") != nullptr)
         {
@@ -1741,9 +1741,9 @@ int OGRWFSLayer::CanRunGetFeatureCountAndGetExtentTogether()
     /* and GetExtent() with the same data */
     CPLString osRequestURL = MakeGetFeatureURL(0, FALSE);
     return (!m_oExtents.IsInit() && nFeatures < 0 &&
-            osRequestURL.ifind("FILTER") == std::string::npos &&
-            osRequestURL.ifind("MAXFEATURES") == std::string::npos &&
-            osRequestURL.ifind("COUNT") == std::string::npos &&
+            !cpl::contains_ci(osRequestURL, "FILTER") &&
+            !cpl::contains_ci(osRequestURL, "MAXFEATURES") &&
+            !cpl::contains_ci(osRequestURL, "COUNT") &&
             !(GetLayerDefn()->IsGeometryIgnored()));
 }
 

@@ -1109,19 +1109,19 @@ HDF4Group::GetAttributes(CSLConstList) const
                    &iNumType, &nValues);
         osAttrName.resize(strlen(osAttrName.c_str()));
 
-        if (STARTS_WITH_CI(osAttrName.c_str(), "coremetadata") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "archivemetadata.") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "productmetadata.") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "badpixelinformation") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "product_summary") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "dem_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "bts_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "etse_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "dst_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "acv_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "act_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "etst_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "level_1_carryover"))
+        if (cpl::starts_with_ci(osAttrName, "coremetadata") ||
+            cpl::starts_with_ci(osAttrName, "archivemetadata.") ||
+            cpl::starts_with_ci(osAttrName, "productmetadata.") ||
+            cpl::starts_with_ci(osAttrName, "badpixelinformation") ||
+            cpl::starts_with_ci(osAttrName, "product_summary") ||
+            cpl::starts_with_ci(osAttrName, "dem_specific") ||
+            cpl::starts_with_ci(osAttrName, "bts_specific") ||
+            cpl::starts_with_ci(osAttrName, "etse_specific") ||
+            cpl::starts_with_ci(osAttrName, "dst_specific") ||
+            cpl::starts_with_ci(osAttrName, "acv_specific") ||
+            cpl::starts_with_ci(osAttrName, "act_specific") ||
+            cpl::starts_with_ci(osAttrName, "etst_specific") ||
+            cpl::starts_with_ci(osAttrName, "level_1_carryover"))
         {
             char **papszMD = HDF4Dataset::TranslateHDF4EOSAttributes(
                 m_poShared->GetSDHandle(), iAttribute, iNumType, nValues,
@@ -1142,7 +1142,7 @@ HDF4Group::GetAttributes(CSLConstList) const
 
         // Skip "StructMetadata.N" records. We will fetch information
         // from them using HDF-EOS API
-        else if (STARTS_WITH_CI(osAttrName.c_str(), "structmetadata."))
+        else if (cpl::starts_with_ci(osAttrName, "structmetadata."))
         {
             continue;
         }

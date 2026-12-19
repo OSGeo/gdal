@@ -248,7 +248,7 @@ void GDALPamMultiDim::Save()
             {
                 std::string osCoordinateEpoch =
                     CPLSPrintf("%f", dfCoordinateEpoch);
-                if (osCoordinateEpoch.find('.') != std::string::npos)
+                if (cpl::contains(osCoordinateEpoch, '.'))
                 {
                     while (osCoordinateEpoch.back() == '0')
                         osCoordinateEpoch.resize(osCoordinateEpoch.size() - 1);

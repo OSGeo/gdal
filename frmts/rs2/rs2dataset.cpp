@@ -942,8 +942,8 @@ GDALDataset *RS2Dataset::Open(GDALOpenInfo *poOpenInfo)
             continue;
         std::string osPathImage = osPath;
         std::string osBasename = pszBasename;
-        if (STARTS_WITH(osBasename.c_str(), "../") ||
-            STARTS_WITH(osBasename.c_str(), "..\\"))
+        if (cpl::starts_with(osBasename, "../") ||
+            cpl::starts_with(osBasename, "..\\"))
         {
             osPathImage = CPLGetPathSafe(osPath.c_str());
             osBasename = osBasename.substr(strlen("../"));

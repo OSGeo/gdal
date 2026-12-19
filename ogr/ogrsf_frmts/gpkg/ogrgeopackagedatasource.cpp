@@ -6646,7 +6646,7 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
 
         /* Avoiding gpkg prefixes is not an official requirement, but seems wise
          */
-        if (STARTS_WITH(osTableName.c_str(), "gpkg"))
+        if (cpl::starts_with(osTableName, "gpkg"))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "The layer name may not begin with 'gpkg' as it is a "
@@ -7412,8 +7412,8 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     if (!osSQLCommand.empty() && osSQLCommand.back() == ';')
         osSQLCommand.pop_back();
 
-    if (osSQLCommand.ifind("AsGPB(ST_") != std::string::npos ||
-        osSQLCommand.ifind("AsGPB( ST_") != std::string::npos)
+    if (cpl::contains_ci(osSQLCommand, "AsGPB(ST_") ||
+        cpl::contains_ci(osSQLCommand, "AsGPB( ST_"))
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "Use of AsGPB(ST_xxx(...)) found in \"%s\". Since GDAL 3.13, "
@@ -7431,12 +7431,11 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
         // back, so disable it in that case.
 #ifdef ENABLE_GPKG_OGR_CONTENTS
         const bool bInsertOrDelete =
-            osSQLCommand.ifind("insert into ") != std::string::npos ||
+            cpl::contains_ci(osSQLCommand, "insert into ") ||
             osSQLCommand.ifind("insert or replace into ") !=
                 std::string::npos ||
-            osSQLCommand.ifind("delete from ") != std::string::npos;
-        const bool bRollback =
-            osSQLCommand.ifind("rollback ") != std::string::npos;
+            cpl::contains_ci(osSQLCommand, "delete from ");
+        const bool bRollback = cpl::contains_ci(osSQLCommand, "rollback ");
 #endif
 
         for (auto &poLayer : m_apoLayers)
@@ -7446,7 +7445,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
 #ifdef ENABLE_GPKG_OGR_CONTENTS
             if (bRollback ||
                 (bInsertOrDelete &&
-                 osSQLCommand.ifind(poLayer->GetName()) != std::string::npos))
+                 cpl::contains_ci(osSQLCommand, poLayer->GetName())))
             {
                 poLayer->DisableFeatureCount();
             }
@@ -7657,9 +7656,9 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     if (osSQLCommand.ifind("SELECT ") == 0 &&
         CPLString(osSQLCommand.substr(1)).ifind("SELECT ") ==
             std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         size_t nOrderByPos = osSQLCommand.ifind(" ORDER BY ");
         if (nOrderByPos != std::string::npos)

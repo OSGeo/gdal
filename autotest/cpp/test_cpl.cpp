@@ -6228,6 +6228,8 @@ TEST_F(test_cpl, cpl_starts_with)
     EXPECT_FALSE(cpl::starts_with(str, "abcd"));
     EXPECT_FALSE(cpl::starts_with(str, "aB"));
     EXPECT_FALSE(cpl::starts_with(std::string_view(str).substr(0, 1), "ab"));
+    EXPECT_FALSE(cpl::starts_with(str, "bc"));
+    EXPECT_FALSE(cpl::starts_with_ci(str, "bc"));
 }
 
 TEST_F(test_cpl, cpl_ends_with)
@@ -6253,14 +6255,21 @@ TEST_F(test_cpl, cpl_ends_with)
 
 TEST_F(test_cpl, cpl_contains)
 {
+    EXPECT_TRUE(cpl::contains(std::string("Trinidad and Tobago"), "Trinidad"));
     EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Trinidad"));
     EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Tobago"));
     EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "d a"));
+
+    EXPECT_TRUE(cpl::contains(std::string("Trinidad and Tobago"), 'd'));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", 'd'));
+    EXPECT_FALSE(cpl::contains(std::string("Trinidad and Tobago"), 'x'));
+    EXPECT_FALSE(cpl::contains("Trinidad and Tobago", 'x'));
 
     EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Trinidad"));
     EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Tobago"));
     EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "d a"));
 
+    EXPECT_FALSE(cpl::contains(std::string("Trinidad and Tobago"), "DAD"));
     EXPECT_FALSE(cpl::contains("Trinidad and Tobago", "DAD"));
     EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "DAD"));
 

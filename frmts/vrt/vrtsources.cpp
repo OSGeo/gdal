@@ -203,8 +203,8 @@ CPLErr VRTSimpleSource::FlushCache(bool bAtClosing)
 void VRTSimpleSource::UnsetPreservedRelativeFilenames()
 {
     if (m_bRelativeToVRTOri &&
-        !STARTS_WITH(m_osSourceFileNameOri.c_str(), "http://") &&
-        !STARTS_WITH(m_osSourceFileNameOri.c_str(), "https://"))
+        !cpl::starts_with(m_osSourceFileNameOri, "http://") &&
+        !cpl::starts_with(m_osSourceFileNameOri, "https://"))
     {
         m_bRelativeToVRTOri = -1;
         m_osSourceFileNameOri = "";

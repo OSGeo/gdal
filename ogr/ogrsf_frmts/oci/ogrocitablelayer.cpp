@@ -2295,8 +2295,7 @@ void OGROCITableLayer::CreateSpatialIndex()
             sIndexCmd.Append(" PARAMETERS( '");
             if (!osParams.empty())
                 sIndexCmd.Append(osParams.c_str());
-            if (bAddLayerGType &&
-                osParams.ifind("LAYER_GTYPE") == std::string::npos)
+            if (bAddLayerGType && !cpl::contains_ci(osParams, "LAYER_GTYPE"))
             {
                 if (!osParams.empty())
                     sIndexCmd.Append(", ");

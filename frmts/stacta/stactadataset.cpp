@@ -1369,7 +1369,7 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
                     if (oBands.IsValid())
                     {
                         // STAC 1.1
-                        if (STARTS_WITH(oItem.GetName().c_str(), "eo:"))
+                        if (cpl::starts_with(oItem.GetName(), "eo:"))
                         {
                             poBand->GDALRasterBand::SetMetadataItem(
                                 oItem.GetName().c_str() + strlen("eo:"),

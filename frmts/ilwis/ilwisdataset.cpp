@@ -822,8 +822,8 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
         {
 
             // Form the coordinate system file name
-            if (!(STARTS_WITH_CI(csy.c_str(), "latlon.csy")) &&
-                !(STARTS_WITH_CI(csy.c_str(), "LatlonWGS84.csy")))
+            if (!(cpl::starts_with_ci(csy, "latlon.csy")) &&
+                !(cpl::starts_with_ci(csy, "LatlonWGS84.csy")))
             {
                 const std::string osBaseName = CPLGetBasenameSafe(csy.c_str());
                 const std::string osPath = CPLGetPathSafe(poDS->osFileName);
@@ -838,8 +838,8 @@ GDALDataset *ILWISDataset::Open(GDALOpenInfo *poOpenInfo)
                 pszProj = "LatLon";
             }
 
-            if ((STARTS_WITH_CI(pszProj.c_str(), "LatLon")) ||
-                (STARTS_WITH_CI(pszProj.c_str(), "Projection")))
+            if ((cpl::starts_with_ci(pszProj, "LatLon")) ||
+                (cpl::starts_with_ci(pszProj, "Projection")))
                 poDS->ReadProjection(csy);
         }
     }

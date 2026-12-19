@@ -938,7 +938,7 @@ GDALRasterCalcAlgorithm::GDALRasterCalcAlgorithm(bool standaloneStep) noexcept
                 std::vector<std::string> ret;
                 if (m_dialect == "builtin")
                 {
-                    if (currentValue.find('(') == std::string::npos)
+                    if (!cpl::contains(currentValue, '('))
                         return VRTDerivedRasterBand::GetPixelFunctionNames();
                 }
                 return ret;

@@ -158,8 +158,8 @@ OGRFeature *OGRCARTOLayer::BuildFeature(json_object *poRowObj)
 json_object *OGRCARTOLayer::FetchNewFeatures()
 {
     CPLString osSQL = osBaseSQL;
-    if (osSQL.ifind("SELECT") != std::string::npos &&
-        osSQL.ifind(" LIMIT ") == std::string::npos)
+    if (cpl::contains_ci(osSQL, "SELECT") &&
+        !cpl::contains_ci(osSQL, " LIMIT "))
     {
         osSQL += " LIMIT ";
         osSQL += CPLSPrintf("%d", GetFeaturesToFetch());

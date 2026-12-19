@@ -1038,8 +1038,8 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
     /*      Look for "Measurement Data Unit" contentUnit elements.          */
     /* -------------------------------------------------------------------- */
     // Map with all measures aggregated by swath
-    std::map<CPLString, std::set<CPLString>> oMapSwaths2Pols;
-    std::vector<CPLString> oImageNumberSwPol;
+    std::map<std::string, std::set<std::string>> oMapSwaths2Pols;
+    std::vector<std::string> oImageNumberSwPol;
     bool isWave = false;
 
     for (CPLXMLNode *psContentUnit = psContentUnits->psChild;
@@ -1161,17 +1161,17 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             /*      Get overall image information. */
             /* --------------------------------------------------------------------
              */
-            const CPLString osProductType = CPLGetXMLValue(
+            const std::string osProductType = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.productType", "UNK");
-            const CPLString osMissionId = CPLGetXMLValue(
+            const std::string osMissionId = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.missionId", "UNK");
-            const CPLString osPolarization = CPLGetXMLValue(
+            const std::string osPolarization = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.polarisation", "UNK");
-            const CPLString osMode = CPLGetXMLValue(
+            const std::string osMode = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.mode", "UNK");
-            const CPLString osSwath = CPLGetXMLValue(
+            const std::string osSwath = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.swath", "UNK");
-            const CPLString osImageNumber = CPLGetXMLValue(
+            const std::string osImageNumber = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.imageNumber", "UNK");
 
             oMapSwaths2Pols[osSwath].insert(osPolarization);
@@ -1208,7 +1208,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             }
 
             if (!osSelectedSubDS2.empty() &&
-                (osSelectedSubDS2.find(osPolarization) == std::string::npos))
+                (!cpl::contains(osSelectedSubDS2, osPolarization)))
             {
                 // Add only selected polarizations.
                 continue;
@@ -1629,11 +1629,11 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
         }
         else
         {
-            for (const CPLString &osImgSwPol : oImageNumberSwPol)
+            for (const auto &osImgSwPol : oImageNumberSwPol)
             {
-                CPLString osImgSwPolTmp = osImgSwPol;
+                std::string osImgSwPolTmp = osImgSwPol;
                 const char *pszImage = strchr(osImgSwPolTmp.c_str(), ' ');
-                CPLString osImage, osSwath, osPolarization;
+                std::string osImage, osSwath, osPolarization;
                 if (pszImage != nullptr)
                 {
                     osImage = osImgSwPolTmp;

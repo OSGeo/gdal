@@ -960,7 +960,7 @@ bool FileGDBTable::AlterField(int iField, const std::string &osName,
     if (poIndex && bRenameField)
     {
         m_bDirtyGdbIndexesFile = true;
-        if (STARTS_WITH_CI(poIndex->GetExpression().c_str(), "LOWER("))
+        if (cpl::starts_with_ci(poIndex->GetExpression(), "LOWER("))
             poIndex->m_osExpression = "LOWER(" + osName + ")";
         else
             poIndex->m_osExpression = osName;

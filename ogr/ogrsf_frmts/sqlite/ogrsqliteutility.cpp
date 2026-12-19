@@ -613,7 +613,7 @@ std::set<std::string> SQLGetUniqueFieldUCConstraints(
         {
             if (row.osType == "index" &&
                 CPLString(row.osTableName).toupper() == upperTableName &&
-                STARTS_WITH_CI(row.osSQL.c_str(), "CREATE UNIQUE INDEX"))
+                cpl::starts_with_ci(row.osSQL, "CREATE UNIQUE INDEX"))
             {
                 std::string indexDefinition = row.osSQL;
                 ProcessIndexDefinition(indexDefinition);
@@ -991,16 +991,15 @@ bool SQLCheckLineIsSafe(const char *pszLine)
 
     // Reject a few words tat might have security implications
     // Basically we just want to allow CREATE TABLE and INSERT INTO
-    if (osLine.ifind("ATTACH") != std::string::npos ||
-        osLine.ifind("DETACH") != std::string::npos ||
-        osLine.ifind("PRAGMA") != std::string::npos ||
-        osLine.ifind("SELECT") != std::string::npos ||
-        osLine.ifind("UPDATE") != std::string::npos ||
-        osLine.ifind("REPLACE") != std::string::npos ||
-        osLine.ifind("DELETE") != std::string::npos ||
-        osLine.ifind("DROP") != std::string::npos ||
-        osLine.ifind("ALTER") != std::string::npos ||
-        osLine.ifind("VIRTUAL") != std::string::npos)
+    if (cpl::contains_ci(osLine, "ATTACH") ||
+        cpl::contains_ci(osLine, "DETACH") ||
+        cpl::contains_ci(osLine, "PRAGMA") ||
+        cpl::contains_ci(osLine, "SELECT") ||
+        cpl::contains_ci(osLine, "UPDATE") ||
+        cpl::contains_ci(osLine, "REPLACE") ||
+        cpl::contains_ci(osLine, "DELETE") ||
+        cpl::contains_ci(osLine, "DROP") || cpl::contains_ci(osLine, "ALTER") ||
+        cpl::contains_ci(osLine, "VIRTUAL"))
     {
         bool bOK = false;
         // Accept creation of spatial index
@@ -1024,7 +1023,7 @@ bool SQLCheckLineIsSafe(const char *pszLine)
         // Accept INSERT INTO rtree_poly_geom SELECT fid, ST_MinX(geom),
         // ST_MaxX(geom), ST_MinY(geom), ST_MaxY(geom) FROM poly;
         else if (STARTS_WITH_CI(pszLine, "INSERT INTO rtree_") &&
-                 CPLString(pszLine).ifind("SELECT") != std::string::npos)
+                 cpl::contains_ci(pszLine, "SELECT"))
         {
             const CPLStringList aosTokens(
                 CSLTokenizeString2(pszLine, " (),,", 0));

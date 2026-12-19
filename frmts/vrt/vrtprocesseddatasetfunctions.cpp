@@ -1648,7 +1648,7 @@ class ExpressionData
                                                  &m_adfValuesForPixel[i]);
             }
 
-            if (osExpression.ifind("BANDS") != std::string::npos)
+            if (cpl::contains_ci(osExpression, "BANDS"))
             {
                 m_poExpression->RegisterVector("BANDS", &m_adfValuesForPixel);
             }

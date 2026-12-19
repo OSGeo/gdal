@@ -1406,7 +1406,7 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     // This code enables support for named memory databases in SQLite.
     // SQLITE_USE_URI is checked only to enable backward compatibility, in
     // case we accidentally hijacked some other format.
-    if (STARTS_WITH(m_osFilenameForSQLiteOpen.c_str(), "file:") &&
+    if (cpl::starts_with(m_osFilenameForSQLiteOpen, "file:") &&
         CPLTestBool(CPLGetConfigOption("SQLITE_USE_URI", "YES")))
     {
         flags |= SQLITE_OPEN_URI;
@@ -1658,8 +1658,8 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     }
 
     if (m_osFilenameForSQLiteOpen != m_pszFilename &&
-        (m_osFilenameForSQLiteOpen.find("?nolock=1") != std::string::npos ||
-         m_osFilenameForSQLiteOpen.find("&nolock=1") != std::string::npos))
+        (cpl::contains(m_osFilenameForSQLiteOpen, "?nolock=1") ||
+         cpl::contains(m_osFilenameForSQLiteOpen, "&nolock=1")))
     {
         m_bNoLock = true;
         CPLDebug("SQLite", "%s open in nolock mode", m_pszFilename);
@@ -3325,9 +3325,9 @@ OGRLayer *OGRSQLiteDataSource::ExecuteSQL(const char *pszSQLCommand,
     if (osSQLCommand.ifind("SELECT ") == 0 &&
         CPLString(osSQLCommand.substr(1)).ifind("SELECT ") ==
             std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         size_t nOrderByPos = osSQLCommand.ifind(" ORDER BY ");
         if (nOrderByPos != std::string::npos)
@@ -4218,7 +4218,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
     {
         SoftRollbackTransaction();
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "SAVEPOINT"))
+    else if (cpl::starts_with_ci(osSQLCommand, "SAVEPOINT"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4231,7 +4231,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "RELEASE"))
+    else if (cpl::starts_with_ci(osSQLCommand, "RELEASE"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4249,7 +4249,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "ROLLBACK"))
+    else if (cpl::starts_with_ci(osSQLCommand, "ROLLBACK"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)

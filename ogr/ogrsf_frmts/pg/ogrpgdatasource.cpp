@@ -344,7 +344,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
             if (bIsURI)
             {
                 osConnectionName +=
-                    osConnectionName.find('?') == std::string::npos ? '?' : '&';
+                    !cpl::contains(osConnectionName, '?') ? '?' : '&';
             }
             else
             {
@@ -376,7 +376,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
         if (bIsURI)
         {
             osConnectionName +=
-                osConnectionName.find('?') == std::string::npos ? '?' : '&';
+                !cpl::contains(osConnectionName, '?') ? '?' : '&';
         }
         else
         {
@@ -613,7 +613,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
     /* -------------------------------------------------------------------- */
     /*      Detect PostGIS schema                                           */
     /* -------------------------------------------------------------------- */
-    CPLString osPostgisSchema;
+    std::string osPostgisSchema;
     {
         PGresult *hResult = OGRPG_PQexec(
             hPGConn,
@@ -655,7 +655,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
     /* -------------------------------------------------------------------- */
     if (osActiveSchema != "public" ||
         (!osPostgisSchema.empty() &&
-         osSearchPath.find(osPostgisSchema) == std::string::npos))
+         !cpl::contains(osSearchPath, osPostgisSchema)))
     {
         std::string osNewSearchPath;
         if (!osActiveSchema.empty() && osActiveSchema != "public")
@@ -665,7 +665,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
         }
         // SHOW search_path reports "", but SET search_path doesn't accept it!
         // It must be transformed to ''
-        if (STARTS_WITH(osSearchPath.c_str(), "\"\""))
+        if (cpl::starts_with(osSearchPath, "\"\""))
             osSearchPath = "''" + osSearchPath.substr(2);
         if (!osSearchPath.empty())
         {
@@ -674,7 +674,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
             osNewSearchPath += osSearchPath;
         }
         if (!osPostgisSchema.empty() &&
-            osSearchPath.find(osPostgisSchema) == std::string::npos)
+            !cpl::contains(osSearchPath, osPostgisSchema))
         {
             if (!osNewSearchPath.empty())
                 osNewSearchPath += ',';

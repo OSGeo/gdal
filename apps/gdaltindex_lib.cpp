@@ -2214,19 +2214,19 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
                         osHref = "file://" + osHref;
                     }
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsicurl/"))
+                else if (cpl::starts_with(osHref, "/vsicurl/"))
                 {
                     osHref = osHref.substr(strlen("/vsicurl/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsis3/"))
+                else if (cpl::starts_with(osHref, "/vsis3/"))
                 {
                     osHref = "s3://" + osHref.substr(strlen("/vsis3/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsigs/"))
+                else if (cpl::starts_with(osHref, "/vsigs/"))
                 {
                     osHref = "gcs://" + osHref.substr(strlen("/vsigs/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsiaz/"))
+                else if (cpl::starts_with(osHref, "/vsiaz/"))
                 {
                     osHref = "azure://" + osHref.substr(strlen("/vsiaz/"));
                 }

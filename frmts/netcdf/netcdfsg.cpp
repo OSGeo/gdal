@@ -854,7 +854,7 @@ bool getCFVersion(int ncid, int &major, int &minor)
         return false;
     }
 
-    if (STARTS_WITH(attrVal.c_str(), "CF-"))
+    if (cpl::starts_with(attrVal, "CF-"))
     {
         const CPLStringList aosTokens(
             CSLTokenizeString2(attrVal.c_str() + strlen("CF-"), ".", 0));

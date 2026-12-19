@@ -347,7 +347,7 @@ GeoRasterDataset::OpenDataset(const char *pszFilenameIn, GDALAccess eAccessIn,
                                           "NONE"),
                            GDAL_MDD_IMAGE_STRUCTURE);
 
-    if (STARTS_WITH_CI(poGRW->sCompressionType.c_str(), "JPEG"))
+    if (cpl::starts_with_ci(poGRW->sCompressionType, "JPEG"))
     {
         poGRD->SetMetadataItem("COMPRESSION_QUALITY",
                                CPLGetXMLValue(poGRW->phMetadata,
@@ -1103,7 +1103,7 @@ GDALDataset *GeoRasterDataset::Create(const char *pszFilename, int nXSize,
         poGRW->sInterleaving = "BIP";
     }
 
-    if (STARTS_WITH_CI(poGRW->sCompressionType.c_str(), "JPEG"))
+    if (cpl::starts_with_ci(poGRW->sCompressionType, "JPEG"))
     {
         if (!cpl::equals_ci(poGRW->sInterleaving, "BIP"))
         {

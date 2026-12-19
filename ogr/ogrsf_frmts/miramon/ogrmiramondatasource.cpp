@@ -168,7 +168,7 @@ OGRMiraMonDataSource::ICreateLayer(const char *pszLayerName,
         // Checking that the folder where to write exists
         const std::string osDestFolder =
             CPLGetDirnameSafe(osFullMMLayerName.c_str());
-        if (!STARTS_WITH(osDestFolder.c_str(), "/vsimem"))
+        if (!cpl::starts_with(osDestFolder, "/vsimem"))
         {
             VSIStatBufL sStat;
             if (VSIStatL(osDestFolder.c_str(), &sStat) != 0 ||
@@ -199,7 +199,7 @@ OGRMiraMonDataSource::ICreateLayer(const char *pszLayerName,
         /*      Let's create the folder if it's not already created.            */
         /*      (only the las level of the folder)                              */
         /* -------------------------------------------------------------------- */
-        if (!STARTS_WITH(m_osRootName.c_str(), "/vsimem"))
+        if (!cpl::starts_with(m_osRootName, "/vsimem"))
         {
             VSIStatBufL sStat;
             if (VSIStatL(m_osRootName.c_str(), &sStat) != 0 ||

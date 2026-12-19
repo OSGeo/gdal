@@ -6634,8 +6634,7 @@ void netCDFDataset::CreateSubDatasetList(int nGroupId)
             const std::string osSubDatasetName =
                 CPLOPrintf("SUBDATASET_%d_NAME", nSubDatasets);
 
-            if (osVarName.find(' ') != std::string::npos ||
-                osVarName.find(':') != std::string::npos)
+            if (cpl::contains(osVarName, ' ') || cpl::contains(osVarName, ':'))
             {
                 poDS->aosSubDatasets.SetNameValue(
                     osSubDatasetName.c_str(),
@@ -8605,7 +8604,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     // attributes (not varnames) set GDAL_NETCDF_VERIFY_DIMS=STRICT
     const bool bCheckDims =
         CPLTestBool(CPLGetConfigOption("GDAL_NETCDF_VERIFY_DIMS", "YES")) &&
-        STARTS_WITH_CI(osConventions.c_str(), "CF");
+        cpl::starts_with_ci(osConventions, "CF");
 
     bool bYXBandOrder = false;
     if (nd == 3)
@@ -9133,7 +9132,7 @@ static void CopyMetadata(GDALDataset *poSrcDS, GDALRasterBand *poSrcBand,
         if (pszPrefix && !EQUAL(pszPrefix, ""))
         {
             // Remove prefix.
-            if (STARTS_WITH(osMetaName.c_str(), pszPrefix))
+            if (cpl::starts_with(osMetaName, pszPrefix))
             {
                 osMetaName = osMetaName.substr(strlen(pszPrefix));
             }

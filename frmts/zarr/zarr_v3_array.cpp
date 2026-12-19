@@ -2062,7 +2062,7 @@ static T ParseNoDataComponent(const CPLJSONObject &oObj, bool &bOK)
     else if (oObj.GetType() == CPLJSONObject::Type::String)
     {
         const auto osVal = oObj.ToString();
-        if (STARTS_WITH(osVal.c_str(), "0x"))
+        if (cpl::starts_with(osVal, "0x"))
         {
             if (osVal.size() > 2 + 2 * sizeof(T))
             {
@@ -2459,7 +2459,7 @@ ZarrV3Group::LoadArray(const std::string &osArrayName,
             char **pDstPtr = reinterpret_cast<char **>(&abyNoData[0]);
             memcpy(pDstPtr, &pDstStr, sizeof(pDstStr));
         }
-        else if (STARTS_WITH(osFillValue.c_str(), "0x"))
+        else if (cpl::starts_with(osFillValue, "0x"))
         {
             if (osFillValue.size() > 2 + 2 * oType.GetSize())
             {
@@ -2487,7 +2487,7 @@ ZarrV3Group::LoadArray(const std::string &osArrayName,
                 return nullptr;
             }
         }
-        else if (STARTS_WITH(osFillValue.c_str(), "0b"))
+        else if (cpl::starts_with(osFillValue, "0b"))
         {
             if (osFillValue.size() > 2 + 8 * oType.GetSize())
             {
@@ -3080,7 +3080,7 @@ void ZarrV3Array::LoadOverviews() const
         {
             poAssetArray = poAssetGroup->OpenMDArray(GetName());
         }
-        else if (osAsset.find('/') == std::string::npos)
+        else if (!cpl::contains(osAsset, '/'))
         {
             poAssetArray = poGroup->OpenMDArray(osAsset);
             if (!poAssetArray)
@@ -3175,7 +3175,7 @@ void ZarrV3Array::LoadOverviews() const
             {
                 poDerivedFromArray = poDerivedFromGroup->OpenMDArray(GetName());
             }
-            else if (osDerivedFrom.find('/') == std::string::npos)
+            else if (!cpl::contains(osDerivedFrom, '/'))
             {
                 poDerivedFromArray = poGroup->OpenMDArray(osDerivedFrom);
                 if (!poDerivedFromArray)
@@ -3524,7 +3524,7 @@ CPLErr ZarrV3Array::BuildOverviews(const char *pszResampling, int nOverviews,
     // Also handles nOverviews==0 ("clear overviews").
     for (const auto &osName : poParentGroup->GetGroupNames())
     {
-        if (STARTS_WITH(osName.c_str(), "ovr_") &&
+        if (cpl::starts_with(osName, "ovr_") &&
             !poParentGroup->DeleteGroup(osName))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
