@@ -1083,6 +1083,22 @@ def test_band_dataset_use_after_dataset_close():
         assert band_ds.RasterXSize
 
 
+@pytest.mark.require_driver("GPKG")
+def test_dataset_getitem_raster_and_vector(tmp_vsimem):
+    filename = tmp_vsimem / "test.gpkg"
+    ds = gdal.GetDriverByName("GPKG").Create(filename, 1, 1, 1)
+    ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+    ds.CreateLayer("a")
+    ds.CreateLayer("b")
+    ds.Close()
+
+    ds = gdal.OpenEx(filename)
+    assert ds.RasterCount and ds.GetLayerCount() == 2
+    assert [lyr.GetName() for lyr in ds[:]] == ["a", "b"]
+    with pytest.raises(ValueError):
+        ds[0]
+
+
 @pytest.mark.slow()
 def test_checksum_more_than_2billion_pixels():
 
@@ -1123,13 +1139,16 @@ def test_band_getitem():
 
     ds = gdal.Open("data/rgba.tif")
 
-    assert ds[2].this == ds.GetRasterBand(2).this
+    assert ds[0].this == ds.GetRasterBand(1).this
+    assert ds[3].this == ds.GetRasterBand(4).this
+    assert [band.GetBand() for band in ds[:2]] == [1, 2]
+    assert [band.GetBand() for band in ds[2:]] == [3, 4]
 
     with pytest.raises(IndexError):
-        ds[0]
+        ds[4]
 
     with pytest.raises(IndexError):
-        ds[5]
+        ds[-1]
 
 
 def test_colorinterp():
