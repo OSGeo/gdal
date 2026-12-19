@@ -1095,11 +1095,11 @@ bool OGROAPIFDataset::Open(GDALOpenInfo *poOpenInfo)
 
     m_osRootURL = CSLFetchNameValueDef(poOpenInfo->papszOpenOptions, "URL",
                                        poOpenInfo->pszFilename);
-    if (STARTS_WITH_CI(m_osRootURL, "WFS3:"))
+    if (cpl::starts_with_ci(m_osRootURL, "WFS3:"))
         m_osRootURL = m_osRootURL.substr(strlen("WFS3:"));
-    else if (STARTS_WITH_CI(m_osRootURL, "OAPIF:"))
+    else if (cpl::starts_with_ci(m_osRootURL, "OAPIF:"))
         m_osRootURL = m_osRootURL.substr(strlen("OAPIF:"));
-    else if (STARTS_WITH_CI(m_osRootURL, "OAPIF_COLLECTION:"))
+    else if (cpl::starts_with_ci(m_osRootURL, "OAPIF_COLLECTION:"))
     {
         // Used by the OGCAPI driver
         osCollectionDescURL = m_osRootURL.substr(strlen("OAPIF_COLLECTION:"));

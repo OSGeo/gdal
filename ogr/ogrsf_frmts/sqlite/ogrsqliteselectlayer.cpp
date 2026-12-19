@@ -278,7 +278,7 @@ GIntBig OGRSQLiteSelectLayerCommonBehaviour::GetFeatureCount(int bForce)
         return 0;
 
     if (m_poLayer->GetFeatureQuery() == nullptr &&
-        STARTS_WITH_CI(m_osSQLCurrent, "SELECT COUNT(*) FROM") &&
+        cpl::starts_with_ci(m_osSQLCurrent, "SELECT COUNT(*) FROM") &&
         !cpl::contains_ci(m_osSQLCurrent, " GROUP BY ") &&
         !cpl::contains_ci(m_osSQLCurrent, " UNION ") &&
         !cpl::contains_ci(m_osSQLCurrent, " INTERSECT ") &&

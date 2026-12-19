@@ -819,9 +819,9 @@ bool GDALDAASDataset::GetImageMetadata()
     }
 
 #ifndef REMOVE_THAT_LEGACY_CODE
-    if (!STARTS_WITH_CI(m_osGetMetadataURL, "https://192.168.") &&
-        !STARTS_WITH_CI(m_osGetMetadataURL, "http://192.168.") &&
-        STARTS_WITH_CI(m_osGetBufferURL, "http://192.168."))
+    if (!cpl::starts_with_ci(m_osGetMetadataURL, "https://192.168.") &&
+        !cpl::starts_with_ci(m_osGetMetadataURL, "http://192.168.") &&
+        cpl::starts_with_ci(m_osGetBufferURL, "http://192.168."))
     {
         size_t nPosDaas = m_osGetMetadataURL.find("/daas/");
         size_t nPosImages = m_osGetMetadataURL.find("/images/");
