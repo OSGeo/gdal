@@ -327,7 +327,7 @@ CPLString OGROAPIFDataset::ResolveURL(const CPLString &osURL,
     }
 
     const auto nArobaseInURLPos = m_osServerBaseURL.find('@');
-    if (!osRet.empty() && STARTS_WITH(m_osServerBaseURL, "https://") &&
+    if (!osRet.empty() && cpl::starts_with(m_osServerBaseURL, "https://") &&
         cpl::starts_with(osRet, "https://") &&
         nArobaseInURLPos != std::string::npos && !cpl::contains(osRet, '@'))
     {

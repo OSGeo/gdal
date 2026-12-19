@@ -2975,7 +2975,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
         CPLPopErrorHandler();
         m_hTempDB = nullptr;
         int rc = 0;
-        if (STARTS_WITH(m_osTempDBFilename, "/vsi"))
+        if (cpl::starts_with(m_osTempDBFilename, "/vsi"))
         {
             m_pMyVFS = OGRSQLiteCreateVFS(nullptr, nullptr);
             sqlite3_vfs_register(m_pMyVFS, 0);

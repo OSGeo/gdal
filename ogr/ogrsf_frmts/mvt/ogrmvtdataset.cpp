@@ -1514,9 +1514,9 @@ OGRMVTDirectoryLayer::OGRMVTDirectoryLayer(
     m_nZ = atoi(CPLGetFilename(m_osDirName));
     SetMetadataItem("ZOOM_LEVEL", CPLSPrintf("%d", m_nZ));
     m_bUseReadDir = CPLTestBool(CPLGetConfigOption(
-        "MVT_USE_READDIR", (!STARTS_WITH(m_osDirName, "/vsicurl") &&
-                            !STARTS_WITH(m_osDirName, "http://") &&
-                            !STARTS_WITH(m_osDirName, "https://"))
+        "MVT_USE_READDIR", (!cpl::starts_with(m_osDirName, "/vsicurl") &&
+                            !cpl::starts_with(m_osDirName, "http://") &&
+                            !cpl::starts_with(m_osDirName, "https://"))
                                ? "YES"
                                : "NO"));
     if (m_bUseReadDir)

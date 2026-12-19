@@ -247,7 +247,8 @@ json_object *OGRPLScenesDataV1Dataset::RunRequest(const char *pszURL,
     }
     papszOptions = CSLSetNameValue(papszOptions, "MAX_RETRY", "3");
     CPLHTTPResult *psResult = nullptr;
-    if (STARTS_WITH(m_osBaseURL, "/vsimem/") && STARTS_WITH(pszURL, "/vsimem/"))
+    if (cpl::starts_with(m_osBaseURL, "/vsimem/") &&
+        STARTS_WITH(pszURL, "/vsimem/"))
     {
         psResult = (CPLHTTPResult *)CPLCalloc(1, sizeof(CPLHTTPResult));
         vsi_l_offset nDataLengthLarge = 0;
@@ -560,7 +561,7 @@ retry:
 
     const bool bUseVSICURL =
         CPLFetchBool(poOpenInfo->papszOpenOptions, "RANDOM_ACCESS", true);
-    if (bUseVSICURL && !(STARTS_WITH(m_osBaseURL, "/vsimem/")))
+    if (bUseVSICURL && !(cpl::starts_with(m_osBaseURL, "/vsimem/")))
     {
         char *pszEscapedURL = CPLEscapeString(osRasterURL, -1, CPLES_URL);
         CPLString osTmpURL("/vsicurl?use_head=no&max_retry=3&empty_dir=yes&use_"

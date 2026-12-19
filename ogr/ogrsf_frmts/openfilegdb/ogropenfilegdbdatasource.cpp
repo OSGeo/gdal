@@ -195,18 +195,18 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
     }
 
     if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "zip") &&
-        !STARTS_WITH(m_osDirName, "/vsizip/"))
+        !cpl::starts_with(m_osDirName, "/vsizip/"))
     {
         m_osDirName = "/vsizip/" + m_osDirName;
     }
     else if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "tar") &&
-             !STARTS_WITH(m_osDirName, "/vsitar/"))
+             !cpl::starts_with(m_osDirName, "/vsitar/"))
     {
         m_osDirName = "/vsitar/" + m_osDirName;
     }
 
-    if (STARTS_WITH(m_osDirName, "/vsizip/") ||
-        STARTS_WITH(m_osDirName, "/vsitar/"))
+    if (cpl::starts_with(m_osDirName, "/vsizip/") ||
+        cpl::starts_with(m_osDirName, "/vsitar/"))
     {
         /* Look for one subdirectory ending with .gdb extension */
         char **papszDir = VSIReadDir(m_osDirName);
