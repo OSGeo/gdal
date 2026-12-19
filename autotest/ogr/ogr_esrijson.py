@@ -13,6 +13,7 @@
 ###############################################################################
 
 import contextlib
+import json
 
 import gdaltest
 import ogrtest
@@ -822,8 +823,138 @@ def test_ogr_esrijson_read_from_http_POST():
         assert ds is not None
         lyr = ds.GetLayer(0)
         assert lyr.GetFeatureCount() == 1
+
+        # Open options must also apply to the URL of a feature service layer
+        handler = webserver.SequentialHandler()
+        handler.add(
+            "POST",
+            "/FeatureServer/0/query",
+            200,
+            {},
+            response,
+            expected_body=b"where=1%3D1&outFields=*&f=json",
+        )
+        with webserver.install_http_handler(handler):
+            ds = gdal.OpenEx(
+                f"http://localhost:{webserver_port}/FeatureServer/0",
+                gdal.OF_VECTOR,
+                open_options=["HTTP_METHOD=POST"],
+            )
+        assert ds is not None
+        assert ds.GetLayer(0).GetFeatureCount() == 1
     finally:
         webserver.server_stop(webserver_process, webserver_port)
+
+
+###############################################################################
+# Test opening directly the URL of a layer of a feature service
+
+
+def _feature_server_page(oids, exceeded=False):
+    return json.dumps(
+        {
+            "objectIdFieldName": "objectid",
+            "geometryType": "esriGeometryPoint",
+            "fields": [{"name": "objectid", "type": "esriFieldTypeOID"}],
+            "exceededTransferLimit": exceeded,
+            "features": [
+                {"geometry": {"x": i, "y": 49}, "attributes": {"objectid": i}}
+                for i in oids
+            ],
+        }
+    ).encode("ascii")
+
+
+@pytest.fixture(scope="module")
+def http_port():
+
+    import webserver
+
+    process, port = webserver.launch(handler=webserver.DispatcherHttpHandler)
+    if port == 0:
+        pytest.skip()
+    yield port
+    webserver.server_stop(process, port)
+
+
+@pytest.mark.require_curl()
+@pytest.mark.parametrize("prefix", ["", "ESRIJSON:"])
+@pytest.mark.parametrize(
+    "suffix,expected_query",
+    [
+        ("FeatureServer/0", "where=1%3D1&outFields=*&f=json"),
+        ("FeatureServer/0/", "where=1%3D1&outFields=*&f=json"),
+        ("FeatureServer/0#foo", "where=1%3D1&outFields=*&f=json"),
+        (
+            "FeatureServer/0?token=abc",
+            "token=abc&where=1%3D1&outFields=*&f=json",
+        ),
+        (
+            "FeatureServer/0/?where=a%3D2&outFields=a,b",
+            "where=a%3D2&outFields=a,b&f=json",
+        ),
+        # Without rewriting, this would return the description of the layer
+        ("FeatureServer/0?f=pjson", "f=json&where=1%3D1&outFields=*"),
+    ],
+)
+def test_ogr_esrijson_feature_server_layer_url(
+    http_port, prefix, suffix, expected_query
+):
+
+    import webserver
+
+    url = f"{prefix}http://localhost:{http_port}/services/foo/{suffix}"
+    path = "/services/foo/FeatureServer/0/query?" + expected_query
+
+    handler = webserver.SequentialHandler()
+    handler.add("GET", path, 200, {}, _feature_server_page([1], exceeded=True))
+    handler.add(
+        "GET",
+        path + "&resultRecordCount=1&resultOffset=1",
+        200,
+        {},
+        _feature_server_page([2]),
+    )
+    with webserver.install_http_handler(handler):
+        ds = ogr.Open(url)
+        assert ds is not None
+        assert ds.GetDescription() == url
+        assert ds.GetDriver().GetName() == "ESRIJSON"
+        lyr = ds.GetLayer(0)
+        assert lyr.GetName() == "ESRIJSON"
+        # The second page is requested while iterating
+        assert [f.GetFID() for f in lyr] == [1, 2]
+
+
+@pytest.mark.require_curl()
+@pytest.mark.require_driver("GeoJSON")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/FeatureServer",
+        "/FeatureServer/",
+        "/FeatureServer/0a",
+        "/FeatureServerX/0",
+        "/MyFeatureServer/0",
+        "/MapServer/0",
+        "/FeatureServer/0/query?where=1%3D1&f=geojson",
+        "/foo?url=/FeatureServer/0",
+    ],
+)
+def test_ogr_esrijson_not_feature_server_layer_url(http_port, path):
+
+    import webserver
+
+    handler = webserver.SequentialHandler()
+    handler.add("GET", path, 200, {}, b'{"type": "FeatureCollection", "features": []}')
+    with webserver.install_http_handler(handler):
+        ds = gdal.OpenEx(
+            f"http://localhost:{http_port}{path}",
+            gdal.OF_VECTOR,
+            allowed_drivers=["ESRIJSON", "GeoJSON"],
+        )
+    assert ds is not None
+    assert ds.GetDriver().GetDescription() == "GeoJSON"
 
 
 ###############################################################################
