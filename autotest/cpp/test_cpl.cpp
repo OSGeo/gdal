@@ -6228,6 +6228,8 @@ TEST_F(test_cpl, cpl_starts_with)
     EXPECT_FALSE(cpl::starts_with(str, "abcd"));
     EXPECT_FALSE(cpl::starts_with(str, "aB"));
     EXPECT_FALSE(cpl::starts_with(std::string_view(str).substr(0, 1), "ab"));
+    EXPECT_FALSE(cpl::starts_with(str, "bc"));
+    EXPECT_FALSE(cpl::starts_with_ci(str, "bc"));
 }
 
 TEST_F(test_cpl, cpl_ends_with)
