@@ -108,9 +108,10 @@ OGRArrowLayer::LoadGDALSchema(const arrow::KeyValueMetadata *kv_metadata)
                         for (int iType = 0;
                              iType <= static_cast<int>(OFTMaxType); iType++)
                         {
-                            if (EQUAL(osType.c_str(),
-                                      OGRFieldDefn::GetFieldTypeName(
-                                          static_cast<OGRFieldType>(iType))))
+                            if (cpl::equals_ci(
+                                    osType,
+                                    OGRFieldDefn::GetFieldTypeName(
+                                        static_cast<OGRFieldType>(iType))))
                             {
                                 poFieldDefn->SetType(
                                     static_cast<OGRFieldType>(iType));
@@ -123,10 +124,11 @@ OGRArrowLayer::LoadGDALSchema(const arrow::KeyValueMetadata *kv_metadata)
                                  iSubType <= static_cast<int>(OFSTMaxSubType);
                                  iSubType++)
                             {
-                                if (EQUAL(osSubType.c_str(),
-                                          OGRFieldDefn::GetFieldSubTypeName(
-                                              static_cast<OGRFieldSubType>(
-                                                  iSubType))))
+                                if (cpl::equals_ci(
+                                        osSubType,
+                                        OGRFieldDefn::GetFieldSubTypeName(
+                                            static_cast<OGRFieldSubType>(
+                                                iSubType))))
                                 {
                                     poFieldDefn->SetSubType(
                                         static_cast<OGRFieldSubType>(iSubType));

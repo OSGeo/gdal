@@ -1469,9 +1469,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
 
     const bool bIsStacGeoParquet =
         cpl::starts_with(osLocationFieldName, "assets.") &&
-        EQUAL(osLocationFieldName.c_str() + osLocationFieldName.size() -
-                  strlen(".href"),
-              ".href");
+        cpl::ends_with(osLocationFieldName, ".href");
     std::string osAssetName;
     if (bIsStacGeoParquet)
     {

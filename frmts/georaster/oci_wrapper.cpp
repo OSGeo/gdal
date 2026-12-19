@@ -1808,7 +1808,7 @@ CPLString OWParseSDO_GEOR_INIT(const char *pszInsert, int nField)
 
     auto osValue = OWParseValue(szBuffer, " (,)", "INIT", nField);
 
-    return EQUAL(osValue, "") ? "NULL" : osValue;
+    return osValue.empty() ? "NULL" : osValue;
 }
 
 /************************************************************************/
