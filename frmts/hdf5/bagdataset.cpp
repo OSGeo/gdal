@@ -5053,7 +5053,7 @@ bool BAGCreator::Close()
     bool ret = true;
     if (m_bagRoot >= 0)
     {
-        ret = (H5_CHECK(H5Gclose(m_bagRoot)) >= 0) && ret;
+        ret = H5_CHECK(H5Gclose(m_bagRoot)) >= 0;
         m_bagRoot = -1;
     }
     if (m_hdf5 >= 0)
