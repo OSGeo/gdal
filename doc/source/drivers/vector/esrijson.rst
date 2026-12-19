@@ -61,6 +61,17 @@ its array position when absent) and ``<basename>`` is the file name without
 extension, or ``ESRIJSON`` for URLs and inline text. Automatic paging does not
 apply to such responses.
 
+.. versionadded:: 3.14
+
+The URL of a layer of a feature service, such as
+``https://example.com/arcgis/rest/services/my_service/FeatureServer/0``, can be
+passed directly. The driver turns it into a ``/query`` request that returns all
+the features of the layer, by adding the ``where=1%3D1``, ``outFields=*`` and
+``f=json`` parameters. Parameters already present in the URL, such as ``token``
+or ``orderByFields``, are kept, and ``where`` and ``outFields`` are only added
+when they are missing. The OGR layer is named ``ESRIJSON``, and not after the
+name of the layer on the server.
+
 
 Open options
 ------------
@@ -91,11 +102,16 @@ Examples
 .. example::
    :title: Read the result of a FeatureService request against a GeoServices REST server
 
-   Note that this server does not support paging.
-
    .. code-block:: bash
 
       ogrinfo -ro -al "https://sampleserver6.arcgisonline.com/arcgis/rest/services/PoolPermits/FeatureServer/0/query?resultRecordCount=10&f=pjson"
+
+.. example::
+   :title: Read all the features of a layer of a feature service, from its URL (GDAL >= 3.14)
+
+   .. code-block:: bash
+
+      ogrinfo -ro -al "https://sampleserver6.arcgisonline.com/arcgis/rest/services/PoolPermits/FeatureServer/0"
 
 See Also
 --------

@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string_view>
 
 constexpr const char szESRIJSonFeaturesGeometryRings[] =
     "\"features\":[{\"geometry\":{\"rings\":[";
@@ -722,11 +723,84 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
 }
 
 /************************************************************************/
+/*                    IsESRIFeatureServerLayerURL()                     */
+/************************************************************************/
+
+/** Return whether the path of pszURL ends with "/FeatureServer/<digits>",
+ * with an optional trailing slash, i.e. whether it designates a layer of an
+ * ESRI Feature Service, and not one of its operations such as
+ * "/FeatureServer/<digits>/query".
+ */
+static bool IsESRIFeatureServerLayerURL(const char *pszURL)
+{
+    // Only consider the path, not the query string or the fragment
+    std::string_view svPath(pszURL);
+    svPath = svPath.substr(0, svPath.find_first_of("?#"));
+    if (!svPath.empty() && svPath.back() == '/')
+        svPath.remove_suffix(1);
+
+    const auto nLastNonDigit = svPath.find_last_not_of("0123456789");
+    if (nLastNonDigit == std::string_view::npos ||
+        nLastNonDigit + 1 == svPath.size())
+    {
+        return false;
+    }
+    svPath = svPath.substr(0, nLastNonDigit + 1);
+
+    constexpr std::string_view svSuffix("/FeatureServer/");
+    return svPath.size() >= svSuffix.size() &&
+           EQUALN(svPath.data() + svPath.size() - svSuffix.size(),
+                  svSuffix.data(), svSuffix.size());
+}
+
+/************************************************************************/
+/*                  ESRIFeatureServerLayerToQueryURL()                  */
+/************************************************************************/
+
+/** Turn the URL of a layer of an ESRI Feature Service, that is
+ * "[ESRIJSON:]http[s]://.../FeatureServer/<digits>[/][?...]", into the one of
+ * a request that returns all its features.
+ *
+ * Existing query parameters are preserved, except "f" which is always set to
+ * "json".
+ *
+ * @return the query URL, without "ESRIJSON:" prefix, or an empty string if
+ * pszURL is not the URL of a layer.
+ */
+std::string ESRIFeatureServerLayerToQueryURL(const char *pszURL)
+{
+    if (!IsESRIFeatureServerLayerURL(pszURL))
+        return std::string();
+
+    if (STARTS_WITH_CI(pszURL, "ESRIJSON:"))
+        pszURL += strlen("ESRIJSON:");
+
+    std::string osURL(pszURL);
+    // The fragment is never sent to the server
+    osURL.resize(std::min(osURL.size(), osURL.find('#')));
+
+    const size_t nPathEnd = std::min(osURL.size(), osURL.find('?'));
+    if (osURL[nPathEnd - 1] == '/')
+        osURL.insert(nPathEnd, "query");
+    else
+        osURL.insert(nPathEnd, "/query");
+
+    if (CPLURLGetValue(osURL.c_str(), "where").empty())
+        osURL = CPLURLAddKVP(osURL.c_str(), "where", "1%3D1");
+    if (CPLURLGetValue(osURL.c_str(), "outFields").empty())
+        osURL = CPLURLAddKVP(osURL.c_str(), "outFields", "*");
+    return CPLURLAddKVP(osURL.c_str(), "f", "json");
+}
+
+/************************************************************************/
 /*                        IsLikelyESRIJSONURL()                         */
 /************************************************************************/
 
 static bool IsLikelyESRIJSONURL(const char *pszURL)
 {
+    if (IsESRIFeatureServerLayerURL(pszURL))
+        return true;
+
     // URLs with f=json are strong candidates for ESRI JSON services
     // except if they have "/items?", in which case they are likely OAPIF
     return (strstr(pszURL, "f=json") != nullptr ||
