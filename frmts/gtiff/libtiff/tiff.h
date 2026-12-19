@@ -378,13 +378,37 @@ typedef enum
 /* compression code 32947 is reserved for Oceana Matrix <dev@oceana.com> */
 /** @brief Kodak DCS encoding. */
 #define COMPRESSION_DCS 32947
+/**
+ * @brief Leica Aperio JPEG 2000 with YCbCr components and subsampled chroma.
+ *
+ * Private value; decoding is not yet supported.
+ */
+#define COMPRESSION_APERIO_JP2000_YCBCR 33003
+/**
+ * @brief JPEG 2000 of undocumented meaning, used with the Aperio values.
+ *
+ * Private value; read like 34712 but not written. Bio-Formats and libvips
+ * write raw J2K codestreams with it.
+ */
+#define COMPRESSION_APERIO_JP2000_UNKNOWN 33004
+/**
+ * @brief Leica Aperio JPEG 2000 with RGB components and a multi-component
+ * transform.
+ *
+ * Private value; written only when set explicitly, for 8-bit RGB images.
+ */
+#define COMPRESSION_APERIO_JP2000_RGB 33005
 /** @brief ISO JBIG. */
 #define COMPRESSION_JBIG 34661
 /** @brief SGI Log Luminance RLE. */
 #define COMPRESSION_SGILOG 34676
 /** @brief SGI Log 24-bit packed. */
 #define COMPRESSION_SGILOG24 34677
-/** @brief Leadtools JPEG2000. */
+/**
+ * @brief JPEG 2000 codestream, originally defined by Leadtools.
+ *
+ * Private value; the default for JPEG 2000 compression.
+ */
 #define COMPRESSION_JP2000 34712
 /** @brief ESRI LERC compression. */
 #define COMPRESSION_LERC 34887

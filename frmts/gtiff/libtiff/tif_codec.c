@@ -84,6 +84,9 @@ static int NotConfigured(TIFF *, int);
 #ifndef WEBP_SUPPORT
 #define TIFFInitWebP NotConfigured
 #endif
+#ifndef JPEG2000_SUPPORT
+#define TIFFInitJPEG2000 NotConfigured
+#endif
 
 /*
  * Compression schemes statically built into the library.
@@ -112,6 +115,12 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
     {"ZSTD", COMPRESSION_ZSTD, TIFFInitZSTD},
     {"WEBP", COMPRESSION_WEBP, TIFFInitWebP},
     {"LERC", COMPRESSION_LERC, TIFFInitLERC},
+    {"JPEG2000", COMPRESSION_JP2000, TIFFInitJPEG2000},
+    {"Aperio JPEG2000 YCbCr", COMPRESSION_APERIO_JP2000_YCBCR,
+     TIFFInitJPEG2000},
+    {"Aperio JPEG2000 unknown", COMPRESSION_APERIO_JP2000_UNKNOWN,
+     TIFFInitJPEG2000},
+    {"Aperio JPEG2000 RGB", COMPRESSION_APERIO_JP2000_RGB, TIFFInitJPEG2000},
     {NULL, 0, NULL}};
 
 /**

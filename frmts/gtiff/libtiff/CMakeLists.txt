@@ -34,6 +34,7 @@ add_library(
   tif_swab.c
   tif_zstd.c
   tif_webp.c
+  tif_jpeg2000.c
   tif_color.c
   tif_dumpmode.c
   tif_packbits.c
@@ -143,6 +144,13 @@ endif ()
 if (GDAL_USE_WEBP)
   target_compile_definitions(libtiff PRIVATE -DWEBP_SUPPORT)
   gdal_target_link_libraries(libtiff PRIVATE WEBP::WebP)
+endif ()
+
+if (GDAL_USE_OPENJPEG)
+  if (OpenJPEG_VERSION VERSION_GREATER_EQUAL 2.5)
+      target_compile_definitions(libtiff PRIVATE -DJPEG2000_SUPPORT)
+      gdal_target_link_libraries(libtiff PRIVATE ${OpenJPEG_TARGET})
+  endif()
 endif ()
 
 if (NOT GDAL_USE_LERC_INTERNAL AND GDAL_USE_LERC)

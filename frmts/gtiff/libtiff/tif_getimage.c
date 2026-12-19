@@ -4863,10 +4863,10 @@ static int initYCbCrConversion(TIFFRGBAImage *img)
 
     if (img->ycbcr == NULL)
     {
+        /* Not TIFFYCbCrToRGBAlloc(): the per-handle allocation limits apply,
+         * and TIFFRGBAImageEnd() releases it with _TIFFfreeExt(). */
         img->ycbcr = (TIFFYCbCrToRGB *)_TIFFmallocExt(
-            img->tif, TIFFroundup_32(sizeof(TIFFYCbCrToRGB), sizeof(long)) +
-                          4 * 256 * sizeof(TIFFRGBValue) +
-                          2 * 256 * sizeof(int) + 3 * 256 * sizeof(int32_t));
+            img->tif, TIFF_YCBCRTORGB_BLOCK_SIZE);
         if (img->ycbcr == NULL)
         {
             TIFFErrorExtR(img->tif, module,

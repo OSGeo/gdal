@@ -171,6 +171,10 @@ CPLStringList GTiffDataset::GetCompressionFormats(int nXOff, int nYOff,
                     aosList.AddString("JXL");
                     break;
 
+                case COMPRESSION_JP2000:
+                    aosList.AddString("JPEG2000");
+                    break;
+
                 default:
                     break;
             }
@@ -210,7 +214,9 @@ CPLErr GTiffDataset::ReadCompressedData(const char *pszFormat, int nXOff,
              EQUAL(aosTokens[0], "WEBP")) ||
             ((m_nCompression == COMPRESSION_JXL ||
               m_nCompression == COMPRESSION_JXL_DNG_1_7) &&
-             EQUAL(aosTokens[0], "JXL")))
+             EQUAL(aosTokens[0], "JXL")) ||
+            (m_nCompression == COMPRESSION_JP2000 &&
+             EQUAL(aosTokens[0], "JPEG2000")))
         {
             std::string osDetailedFormat = aosTokens[0];
 
@@ -974,7 +980,8 @@ bool GTiffDataset::IsMultiThreadedReadCompatible() const
             m_nCompression == COMPRESSION_JXL ||
             m_nCompression == COMPRESSION_JXL_DNG_1_7 ||
             m_nCompression == COMPRESSION_WEBP ||
-            m_nCompression == COMPRESSION_JPEG);
+            m_nCompression == COMPRESSION_JPEG ||
+            m_nCompression == COMPRESSION_JP2000);
 }
 
 /************************************************************************/
