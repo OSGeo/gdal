@@ -30,6 +30,7 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <queue>
 #include <string>
@@ -126,6 +127,7 @@ static CPLErr NCDFGetCoordAndBoundVarFullNames(int nCdfId,
 // Uncomment this for more debug output.
 // #define NCDF_DEBUG 1
 
+// Serializes netCDF API calls and access to the shared file handle cache.
 CPLMutex *hNCMutex = nullptr;
 
 // Workaround https://github.com/OSGeo/gdal/issues/6253
@@ -885,6 +887,8 @@ netCDFRasterBand::netCDFRasterBand(
       panBandZPos(nullptr), panBandZLev(nullptr), bSignedData(bSigned),
       bCheckLongitude(false), m_bCreateMetadataFromOtherVarsDone(true)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     poDS = poNCDFDS;
     nBand = nBandIn;
 
@@ -1171,6 +1175,7 @@ CPLErr netCDFRasterBand::SetMetadataItem(const char *pszName,
         }
         else
         {
+            CPLMutexHolderD(&hNCMutex);
             cpl::down_cast<netCDFDataset *>(poDS)->SetDefineMode(true);
 
             if (!NCDFPutAttr(cdfid, nZId, pszName, pszValue))
@@ -1900,6 +1905,8 @@ static int Get1DVariableIndexedByDimension(int cdfid, int nDimId,
 
 void netCDFRasterBand::CreateMetadataFromAttributes()
 {
+    CPLMutexHolderD(&hNCMutex);
+
     char szVarName[NC_MAX_NAME + 1] = {};
     int status = nc_inq_varname(cdfid, nZId, szVarName);
     NCDF_ERR(status);
@@ -1941,6 +1948,8 @@ void netCDFRasterBand::CreateMetadataFromAttributes()
 void netCDFRasterBand::CreateMetadataFromOtherVars()
 
 {
+    CPLMutexHolderD(&hNCMutex);
+
     CPLAssert(!m_bCreateMetadataFromOtherVarsDone);
     m_bCreateMetadataFromOtherVarsDone = true;
 
@@ -2858,8 +2867,6 @@ CPLErr netCDFDataset::Close(GDALProgressFunc, void *)
     CPLErr eErr = CE_None;
     if (nOpenFlags != OPEN_FLAGS_CLOSED)
     {
-        CPLMutexHolderD(&hNCMutex);
-
 #ifdef NCDF_DEBUG
         CPLDebug("GDAL_netCDF",
                  "netCDFDataset::~netCDFDataset(), cdfid=%d filename=%s", cdfid,
@@ -2879,14 +2886,18 @@ CPLErr netCDFDataset::Close(GDALProgressFunc, void *)
             AddProjectionVars(false, nullptr, nullptr);
         }
 
+        // Block-cache writes acquire hNCMutex in IWriteBlock().
         if (netCDFDataset::FlushCache(true) != CE_None)
             eErr = CE_Failure;
 
+        std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
         if (GetAccess() == GA_Update && !SGCommitPendingTransaction())
             eErr = CE_Failure;
 
+        oLock.reset();
         for (auto *poVectorDS : apoVectorDatasets)
             delete poVectorDS;
+        oLock.emplace(&hNCMutex);
 
         // Make sure projection variable is written to band variable.
         if (GetAccess() == GA_Update && !bAddedGridMappingRef)
@@ -2911,6 +2922,7 @@ CPLErr netCDFDataset::Close(GDALProgressFunc, void *)
                 eErr = CE_Failure;
         }
 
+        oLock.reset();
         if (fpVSIMEM)
             VSIFCloseL(fpVSIMEM);
 
@@ -2932,6 +2944,8 @@ CPLErr netCDFDataset::Close(GDALProgressFunc, void *)
 /************************************************************************/
 bool netCDFDataset::SetDefineMode(bool bNewDefineMode)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     // Do nothing if already in new define mode
     // or if dataset is in read-only mode or if dataset is true NC4 dataset.
     if (bDefineMode == bNewDefineMode || GetAccess() == GA_ReadOnly ||
@@ -3011,6 +3025,7 @@ CPLErr netCDFDataset::SetMetadataItem(const char *pszName, const char *pszValue,
         }
         else
         {
+            CPLMutexHolderD(&hNCMutex);
             SetDefineMode(true);
 
             if (!NCDFPutAttr(cdfid, NC_GLOBAL, osName.c_str(), pszValue))
@@ -5032,8 +5047,6 @@ void netCDFDataset::SetSpatialRefNoUpdate(const OGRSpatialReference *poSRS)
 
 CPLErr netCDFDataset::SetSpatialRef(const OGRSpatialReference *poSRS)
 {
-    CPLMutexHolderD(&hNCMutex);
-
     if (GetAccess() != GA_Update || m_bHasProjection)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
@@ -5075,8 +5088,6 @@ void netCDFDataset::SetGeoTransformNoUpdate(const GDALGeoTransform &gt)
 
 CPLErr netCDFDataset::SetGeoTransform(const GDALGeoTransform &gt)
 {
-    CPLMutexHolderD(&hNCMutex);
-
     if (GetAccess() != GA_Update || m_bHasGeoTransform)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
@@ -5479,6 +5490,18 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
             }
         }
     }
+
+    // GDAL raster I/O may acquire the block-cache or dataset mutex.
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
+    const auto reportProgress = [&](double dfProgress)
+    {
+        if (pfnProgress)
+        {
+            oLock.reset();
+            pfnProgress(dfProgress, nullptr, pProgressData);
+            oLock.emplace(&hNCMutex);
+        }
+    };
 
     // Process projection options.
     if (bIsProjected)
@@ -5913,8 +5936,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                 NCDF_ERR(status);
             }
 
-            if (pfnProgress)
-                pfnProgress(0.20, nullptr, pProgressData);
+            reportProgress(0.20);
 
             // Write lon/lat arrays (CF coordinates) if requested.
 
@@ -6020,6 +6042,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                     // Get values from geoloc arrays.
                     else
                     {
+                        oLock.reset();
                         CPLErr eErr = poBand_Y->RasterIO(
                             GF_Read, 0, j, nRasterXSize, 1, padLatVal,
                             nRasterXSize, 1, GDT_Float64, 0, 0, nullptr);
@@ -6029,6 +6052,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                                 GF_Read, 0, j, nRasterXSize, 1, padLonVal,
                                 nRasterXSize, 1, GDT_Float64, 0, 0, nullptr);
                         }
+                        oLock.emplace(&hNCMutex);
 
                         if (eErr == CE_None)
                         {
@@ -6057,7 +6081,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                         (j % (nRasterYSize / 10) == 0))
                     {
                         dfProgress += 0.08;
-                        pfnProgress(dfProgress, nullptr, pProgressData);
+                        reportProgress(dfProgress);
                     }
                 }
             }
@@ -6113,8 +6137,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                                         adfYVal.data());
             NCDF_ERR(status);
 
-            if (pfnProgress)
-                pfnProgress(0.20, nullptr, pProgressData);
+            reportProgress(0.20);
 
             size_t start[] = {0, 0};
             size_t count[] = {1, (size_t)nRasterXSize};
@@ -6138,6 +6161,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
             {
                 start[0] = j;
 
+                oLock.reset();
                 CPLErr eErr = poBand_Y->RasterIO(
                     GF_Read, 0, bBottomUp ? nRasterYSize - 1 - j : j,
                     nRasterXSize, 1, padLatVal, nRasterXSize, 1, GDT_Float64, 0,
@@ -6149,6 +6173,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                         nRasterXSize, 1, padLonVal, nRasterXSize, 1,
                         GDT_Float64, 0, 0, nullptr);
                 }
+                oLock.emplace(&hNCMutex);
 
                 if (eErr == CE_None)
                 {
@@ -6176,7 +6201,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                     (j % (nRasterYSize / 10) == 0))
                 {
                     dfProgress += 0.08;
-                    pfnProgress(dfProgress, nullptr, pProgressData);
+                    reportProgress(dfProgress);
                 }
             }
         }
@@ -6281,8 +6306,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
 
         }  // Not projected.
 
-        if (pfnProgress)
-            pfnProgress(1.00, nullptr, pProgressData);
+        reportProgress(1.00);
     }
 
     return CE_None;
@@ -6293,6 +6317,8 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
 // projection.
 bool netCDFDataset::AddGridMappingRef()
 {
+    CPLMutexHolderD(&hNCMutex);
+
     bool bRet = true;
     bool bOldDefineMode = bDefineMode;
 
@@ -6728,6 +6754,7 @@ OGRLayer *netCDFDataset::ICreateLayer(const char *pszName,
         }
     }
 
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
     netCDFDataset *poLayerDataset = nullptr;
     if (eMultipleLayerBehavior == SEPARATE_FILES)
     {
@@ -6749,12 +6776,12 @@ OGRLayer *netCDFDataset::ICreateLayer(const char *pszName,
             aosCreationOptions.FetchNameValue("WRITE_GDAL_TAGS"));
         const CPLString osLayerFilename(
             CPLFormFilenameSafe(osFilename, osNetCDFLayerName, "nc"));
-        CPLAcquireMutex(hNCMutex, 1000.0);
+        oLock.reset();
         poLayerDataset =
             CreateLL(osLayerFilename, 0, 0, 0, aosDatasetOptions.List());
-        CPLReleaseMutex(hNCMutex);
         if (poLayerDataset == nullptr)
             return nullptr;
+        oLock.emplace(&hNCMutex);
 
         nLayerCDFId = poLayerDataset->cdfid;
         NCDFAddGDALHistory(nLayerCDFId, osLayerFilename, bWriteGDALVersion,
@@ -8101,13 +8128,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         return OpenMultiDim(poOpenInfo);
     }
 
-    CPLMutexHolderD(&hNCMutex);
-
-    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock with
-    // GDALDataset own mutex.
     netCDFDataset *poDS = new netCDFDataset();
     poDS->papszOpenOptions = CSLDuplicate(poOpenInfo->papszOpenOptions);
-    CPLAcquireMutex(hNCMutex, 1000.0);
 
     poDS->SetDescription(poOpenInfo->pszFilename);
 
@@ -8130,13 +8152,15 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
             poDS->bFileToDestroyAtClosing = true;
             poDS->osFilename = CPLGenerateTempFilenameSafe("netcdf_tmp");
         }
-        if (!netCDFDatasetCreateTempFile(eTmpFormat, poDS->osFilename,
-                                         poOpenInfo->fpL))
+        bool bCreated;
         {
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            CPLMutexHolderD(&hNCMutex);
+            bCreated = netCDFDatasetCreateTempFile(eTmpFormat, poDS->osFilename,
+                                                   poOpenInfo->fpL);
+        }
+        if (!bCreated)
+        {
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
         bTreatAsSubdataset = false;
@@ -8183,10 +8207,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
             if (NCDF_FORMAT_NONE == poDS->eFormat ||
                 NCDF_FORMAT_UNKNOWN == poDS->eFormat)
             {
-                CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-                // deadlock with GDALDataset own mutex.
                 delete poDS;
-                CPLAcquireMutex(hNCMutex, 1000.0);
                 return nullptr;
             }
         }
@@ -8197,6 +8218,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         bTreatAsSubdataset = false;
         poDS->eFormat = eTmpFormat;
     }
+
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
 
 // Try opening the dataset.
 #if defined(NCDF_DEBUG) && defined(ENABLE_UFFD)
@@ -8322,10 +8345,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
 #ifdef NCDF_DEBUG
         CPLDebug("GDAL_netCDF", "error opening");
 #endif
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 #ifdef NCDF_DEBUG
@@ -8351,10 +8372,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     int status = nc_inq(cdfid, &ndims, &nvars, &ngatts, &unlimdimid);
     if (status != NC_NOERR)
     {
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -8404,10 +8423,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
 #ifdef ENABLE_UFFD
             NETCDF_UFFD_UNMAP(pCtx);
 #endif
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
     }
@@ -8474,8 +8491,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         if (poDS->eAccess == GA_Update)
         {
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
             return nullptr;
         }
@@ -8497,8 +8513,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     if (!bListAllArrays && nRasterVars == 0 && !bTreatAsSubdataset)
     {
         poDS->GDALPamDataset::SetMetadata(poDS->aosMetadata);
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         poDS->TryLoadXML();
         // If the dataset has been opened in raster mode only, exit
         if ((poOpenInfo->nOpenFlags & GDAL_OF_RASTER) != 0 &&
@@ -8516,7 +8531,6 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
             delete poDS;
             poDS = nullptr;
         }
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return poDS;
     }
 
@@ -8537,10 +8551,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             poDS->CreateSubDatasetList(cdfid);
             poDS->GDALPamDataset::SetMetadata(poDS->aosMetadata);
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             poDS->TryLoadXML();
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return poDS;
         }
     }
@@ -8583,10 +8595,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "Variable has %d dimension(s) - not supported.", nd);
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -8771,10 +8781,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Invalid raster dimensions: " CPL_FRMT_GUIB "x" CPL_FRMT_GUIB,
                  static_cast<GUIntBig>(xdim), static_cast<GUIntBig>(ydim));
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -8798,10 +8806,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     // X and Y Dimension Ids were not found!
     if ((nd >= 2 && k != 2) || (nd == 1 && k != 1))
     {
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -8843,11 +8849,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
                 status = nc_inq_dimname(cdfid, j, szTemp);
                 if (status != NC_NOERR)
                 {
-                    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-                    // deadlock with GDALDataset own
-                    // mutex.
+                    oLock.reset();
                     delete poDS;
-                    CPLAcquireMutex(hNCMutex, 1000.0);
                     return nullptr;
                 }
                 poDS->papszDimName.AddString(szTemp);
@@ -9037,10 +9040,8 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         if (poDS->GetLayerCount() == 0)
         {
             CPLFree(panBandZLev);
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
     }
@@ -9080,16 +9081,14 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
         poDS->SetSubdatasetName(osSubdatasetName);
     }
 
-    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock with
-    // GDALDataset own mutex.
+    // Loading PAM and initializing overviews can acquire GDAL locks.
+    oLock.reset();
     poDS->TryLoadXML();
 
     if (bTreatAsSubdataset)
         poDS->oOvManager.Initialize(poDS, ":::VIRTUAL:::");
     else
         poDS->oOvManager.Initialize(poDS, poDS->osFilename);
-
-    CPLAcquireMutex(hNCMutex, 1000.0);
 
     return poDS;
 }
@@ -9242,10 +9241,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
         return nullptr;
     }
 
-    CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock with
-    // GDALDataset own mutex.
     netCDFDataset *poDS = new netCDFDataset();
-    CPLAcquireMutex(hNCMutex, 1000.0);
+    std::optional<CPLMutexHolder> oLock(std::in_place, &hNCMutex);
 
     poDS->nRasterXSize = nXSize;
     poDS->nRasterYSize = nYSize;
@@ -9265,11 +9262,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
     poDS->aosCreationOptions = CSLDuplicate(papszOptions);
     if (!poDS->ProcessCreationOptions())
     {
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-        // deadlock with GDALDataset own
-        // mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -9283,11 +9277,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
                 CPLError(CE_Failure, CPLE_FileIO,
                          "%s is an existing file, but not a directory",
                          pszFilename);
-                CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-                // deadlock with GDALDataset own
-                // mutex.
+                oLock.reset();
                 delete poDS;
-                CPLAcquireMutex(hNCMutex, 1000.0);
                 return nullptr;
             }
         }
@@ -9295,10 +9286,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
         {
             CPLError(CE_Failure, CPLE_FileIO, "Cannot create %s directory",
                      pszFilename);
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
 
@@ -9329,10 +9318,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
                      "Unable to create netCDF file %s: non existing output "
                      "directory",
                      pszFilename);
-            CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll
-            // deadlock with GDALDataset own mutex.
+            oLock.reset();
             delete poDS;
-            CPLAcquireMutex(hNCMutex, 1000.0);
             return nullptr;
         }
     }
@@ -9349,10 +9336,8 @@ netCDFDataset *netCDFDataset::CreateLL(const char *pszFilename, int nXSize,
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Unable to create netCDF file %s (Error code %d): %s .",
                  pszFilename, status, nc_strerror(status));
-        CPLReleaseMutex(hNCMutex);  // Release mutex otherwise we'll deadlock
-        // with GDALDataset own mutex.
+        oLock.reset();
         delete poDS;
-        CPLAcquireMutex(hNCMutex, 1000.0);
         return nullptr;
     }
 
@@ -9444,8 +9429,6 @@ GDALDataset *netCDFDataset::Create(const char *pszFilename, int nXSize,
             return nullptr;
         }
     }
-
-    CPLMutexHolderD(&hNCMutex);
 
     auto poDS = netCDFDataset::CreateLL(pszFilename, nXSize, nYSize, nBandsIn,
                                         aosOptions.List());
@@ -9565,8 +9548,6 @@ netCDFDataset::CreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
                           CPL_UNUSED int bStrict, CSLConstList papszOptions,
                           GDALProgressFunc pfnProgress, void *pProgressData)
 {
-    CPLMutexHolderD(&hNCMutex);
-
     CPLDebug("GDAL_netCDF", "\n=====\nnetCDFDataset::CreateCopy(%s, ...)",
              pszFilename);
 
@@ -9744,16 +9725,20 @@ netCDFDataset::CreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             panBandZLev[i] = nDimSize;
             panBandDimPos[i + 2] = i;  // Save Position of ZDim.
 
-            // Define dim.
-            int status = nc_def_dim(poDS->cdfid, aosExtraDimNames[i], nDimSize,
-                                    &(panDimIds[i]));
-            NCDF_ERR(status);
+            {
+                CPLMutexHolderD(&hNCMutex);
 
-            // Define dim var.
-            int anDim[1] = {panDimIds[i]};
-            status = nc_def_var(poDS->cdfid, aosExtraDimNames[i], nVarType, 1,
-                                anDim, &(panDimVarIds[i]));
-            NCDF_ERR(status);
+                // Define dim.
+                int status = nc_def_dim(poDS->cdfid, aosExtraDimNames[i],
+                                        nDimSize, &panDimIds[i]);
+                NCDF_ERR(status);
+
+                // Define dim var.
+                int anDim[1] = {panDimIds[i]};
+                status = nc_def_var(poDS->cdfid, aosExtraDimNames[i], nVarType,
+                                    1, anDim, &panDimVarIds[i]);
+                NCDF_ERR(status);
+            }
 
             // Add dim metadata, using global var# items.
             snprintf(szTemp, sizeof(szTemp), "%s#", aosExtraDimNames[i]);
@@ -9824,10 +9809,10 @@ netCDFDataset::CreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             char szTemp[NC_MAX_NAME + 32 + 1];
             snprintf(szTemp, sizeof(szTemp), "NETCDF_DIM_%s_VALUES",
                      aosExtraDimNames[i]);
-            if (poSrcDS->GetMetadataItem(szTemp) != nullptr)
+            if (const char *pszValues = poSrcDS->GetMetadataItem(szTemp))
             {
-                NCDFPut1DVar(poDS->cdfid, panDimVarIds[i],
-                             poSrcDS->GetMetadataItem(szTemp));
+                CPLMutexHolderD(&hNCMutex);
+                NCDFPut1DVar(poDS->cdfid, panDimVarIds[i], pszValues);
             }
         }
     }
@@ -10330,7 +10315,10 @@ void GDALRegister_netCDF()
 
     poDriver->SetMetadataItem("NETCDF_CONVENTIONS",
                               GDAL_DEFAULT_NCDF_CONVENTIONS);
-    poDriver->SetMetadataItem("NETCDF_VERSION", nc_inq_libvers());
+    {
+        CPLMutexHolderD(&hNCMutex);
+        poDriver->SetMetadataItem("NETCDF_VERSION", nc_inq_libvers());
+    }
 
     // Set pfns and register driver.
     poDriver->pfnOpen = netCDFDataset::Open;
@@ -10393,6 +10381,8 @@ static void NCDFAddGDALHistory(int fpImage, const char *pszFilename,
                                const char *pszFunctionName,
                                const char *pszCFVersion)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     if (pszCFVersion == nullptr)
     {
         pszCFVersion = GDAL_DEFAULT_NCDF_CONVENTIONS;
@@ -10768,6 +10758,8 @@ CPLErr NCDFGetAttr(int nCdfId, int nVarId, const char *pszAttrName,
 static CPLErr NCDFPutAttr(int nCdfId, int nVarId, const char *pszAttrName,
                           const char *pszValue)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     int status = 0;
     char *pszTemp = nullptr;
 
