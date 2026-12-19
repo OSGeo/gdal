@@ -735,7 +735,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
             "VSI_CACHE", "FALSE", /* bSetOnlyIfUndefined = */ false);
 
         CPLString osStreamingName;
-        if (STARTS_WITH(osURL, "/vsimem/") &&
+        if (cpl::starts_with(osURL, "/vsimem/") &&
             CPLTestBool(CPLGetConfigOption("CPL_CURL_ENABLE_VSIMEM", "FALSE")))
         {
             osStreamingName = osURL;

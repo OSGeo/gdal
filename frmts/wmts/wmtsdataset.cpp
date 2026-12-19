@@ -1199,7 +1199,7 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    if (STARTS_WITH(osGetCapabilitiesURL, "/vsimem/"))
+    if (cpl::starts_with(osGetCapabilitiesURL, "/vsimem/"))
     {
         osGetCapabilitiesURL = GetOperationKVPURL(psXML, "GetCapabilities");
         if (osGetCapabilitiesURL.empty())
@@ -1219,7 +1219,7 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
     CPLString osCapabilitiesFilename(osGetCapabilitiesURL);
-    if (!STARTS_WITH_CI(osCapabilitiesFilename, "WMTS:"))
+    if (!cpl::starts_with_ci(osCapabilitiesFilename, "WMTS:"))
         osCapabilitiesFilename = "WMTS:" + osGetCapabilitiesURL;
 
     int nLayerCount = 0;
@@ -1443,7 +1443,7 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                     oSRS.SetFromUserInput(FixCRSName(osCRS)) == OGRERR_NONE)
                 {
                     const bool bSwap =
-                        !STARTS_WITH_CI(osCRS, "EPSG:") &&
+                        !cpl::starts_with_ci(osCRS, "EPSG:") &&
                         (CPL_TO_BOOL(oSRS.EPSGTreatsAsLatLong()) ||
                          CPL_TO_BOOL(oSRS.EPSGTreatsAsNorthingEasting()));
                     char **papszLC = CSLTokenizeString(osLowerCorner);

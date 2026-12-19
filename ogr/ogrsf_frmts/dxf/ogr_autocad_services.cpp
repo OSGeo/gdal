@@ -599,7 +599,7 @@ void ACAdjustText(const double dfAngle, const double dfScaleX,
 
     CPLString osOldStyle = poFeature->GetStyleString();
 
-    if (!STARTS_WITH(osOldStyle, "LABEL("))
+    if (!cpl::starts_with(osOldStyle, "LABEL("))
         return;
 
     // Split the style string up into its parts

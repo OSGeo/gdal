@@ -2032,8 +2032,8 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
                 osMetadataFile = pszMetadataFile;
             }
             if (!osMetadataFile.empty() &&
-                (STARTS_WITH(osMetadataFile, "http://") ||
-                 STARTS_WITH(osMetadataFile, "https://") ||
+                (cpl::starts_with(osMetadataFile, "http://") ||
+                 cpl::starts_with(osMetadataFile, "https://") ||
                  VSIStatL(osMetadataFile, &sStat) == 0))
             {
                 return TRUE;
@@ -2506,8 +2506,8 @@ static bool LoadMetadata(const CPLString &osMetadataFile,
     {
         bLoadOK = oDoc.LoadMemory(osMetadataContent);
     }
-    else if (STARTS_WITH(osMetadataFile, "http://") ||
-             STARTS_WITH(osMetadataFile, "https://"))
+    else if (cpl::starts_with(osMetadataFile, "http://") ||
+             cpl::starts_with(osMetadataFile, "https://"))
     {
         bLoadOK = oDoc.LoadUrl(osMetadataFile, nullptr);
     }
@@ -2651,8 +2651,8 @@ GDALDataset *OGRMVTDataset::OpenDirectory(GDALOpenInfo *poOpenInfo)
 
     bool bMetadataFileExists = false;
     CPLString osMetadataContent;
-    if (STARTS_WITH(osMetadataFile, "http://") ||
-        STARTS_WITH(osMetadataFile, "https://"))
+    if (cpl::starts_with(osMetadataFile, "http://") ||
+        cpl::starts_with(osMetadataFile, "https://"))
     {
         for (int i = 0; i < 2; i++)
         {
@@ -2984,8 +2984,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
     if (STARTS_WITH_CI(poOpenInfo->pszFilename, "MVT:"))
     {
         osFilename = poOpenInfo->pszFilename + strlen("MVT:");
-        if (STARTS_WITH(osFilename, "/vsigzip/http://") ||
-            STARTS_WITH(osFilename, "/vsigzip/https://"))
+        if (cpl::starts_with(osFilename, "/vsigzip/http://") ||
+            cpl::starts_with(osFilename, "/vsigzip/https://"))
         {
             osFilename = osFilename.substr(strlen("/vsigzip/"));
         }
@@ -2993,7 +2993,7 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
         // If the filename has no extension and is a directory, consider
         // we open a directory
         VSIStatBufL sStat;
-        if (bRecurseAllowed && !STARTS_WITH(osFilename, "/vsigzip/") &&
+        if (bRecurseAllowed && !cpl::starts_with(osFilename, "/vsigzip/") &&
             strchr((CPLGetFilename(osFilename)), '.') == nullptr &&
             VSIStatL(osFilename, &sStat) == 0 && VSI_ISDIR(sStat.st_mode))
         {
@@ -3008,9 +3008,9 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
         // For a network resource, if the filename is an integer, consider it
         // is a directory and open as such
         if (bRecurseAllowed &&
-            (STARTS_WITH(osFilename, "/vsicurl") ||
-             STARTS_WITH(osFilename, "http://") ||
-             STARTS_WITH(osFilename, "https://")) &&
+            (cpl::starts_with(osFilename, "/vsicurl") ||
+             cpl::starts_with(osFilename, "http://") ||
+             cpl::starts_with(osFilename, "https://")) &&
             CPLGetValueType(CPLGetFilename(osFilename)) == CPL_VALUE_INTEGER)
         {
             GDALOpenInfo oOpenInfo(osFilename, GA_ReadOnly);
@@ -3021,8 +3021,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
             return poDS;
         }
 
-        if (!STARTS_WITH(osFilename, "http://") &&
-            !STARTS_WITH(osFilename, "https://"))
+        if (!cpl::starts_with(osFilename, "http://") &&
+            !cpl::starts_with(osFilename, "https://"))
         {
             CPLConfigOptionSetter oSetter("CPL_VSIL_GZIP_WRITE_PROPERTIES",
                                           "NO", false);
@@ -3030,7 +3030,7 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
                                            false);
             fp = VSIFOpenL(osFilename, "rb");
             // Is it a gzipped file ?
-            if (fp && !STARTS_WITH(osFilename, "/vsigzip/"))
+            if (fp && !cpl::starts_with(osFilename, "/vsigzip/"))
             {
                 GByte abyHeaderBytes[2] = {0, 0};
                 VSIFReadL(abyHeaderBytes, 2, 1, fp);
@@ -3063,8 +3063,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
     {
         poOpenInfo->fpL = nullptr;
     }
-    if (fp == nullptr && !STARTS_WITH(osFilename, "http://") &&
-        !STARTS_WITH(osFilename, "https://"))
+    if (fp == nullptr && !cpl::starts_with(osFilename, "http://") &&
+        !cpl::starts_with(osFilename, "https://"))
     {
         return nullptr;
     }
@@ -6185,7 +6185,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     sqlite3_vfs_register(poDS->m_pMyVFS, 0);
 
     CPLString osTempDBDefault = CPLString(pszFilename) + ".temp.db";
-    if (STARTS_WITH(osTempDBDefault, "/vsizip/"))
+    if (cpl::starts_with(osTempDBDefault, "/vsizip/"))
     {
         osTempDBDefault =
             CPLString(pszFilename + strlen("/vsizip/")) + ".temp.db";

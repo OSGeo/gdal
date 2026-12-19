@@ -422,7 +422,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
     {
         const char *pszStreamingName =
             CPLSPrintf("/vsicurl_streaming/%s", osURL.c_str());
-        if (STARTS_WITH(osURL, "/vsimem/") &&
+        if (cpl::starts_with(osURL, "/vsimem/") &&
             CPLTestBool(CPLGetConfigOption("CPL_CURL_ENABLE_VSIMEM", "FALSE")))
         {
             pszStreamingName = osURL.c_str();

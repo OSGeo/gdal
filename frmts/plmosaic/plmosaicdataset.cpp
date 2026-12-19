@@ -428,7 +428,8 @@ CPLHTTPResult *PLMosaicDataset::Download(const char *pszURL, int bQuiet404Error)
 {
     char **papszOptions = CSLAddString(GetBaseHTTPOptions(), nullptr);
     CPLHTTPResult *psResult = nullptr;
-    if (STARTS_WITH(osBaseURL, "/vsimem/") && STARTS_WITH(pszURL, "/vsimem/"))
+    if (cpl::starts_with(osBaseURL, "/vsimem/") &&
+        STARTS_WITH(pszURL, "/vsimem/"))
     {
         CPLDebug("PLSCENES", "Fetching %s", pszURL);
         psResult = reinterpret_cast<CPLHTTPResult *>(
@@ -1282,7 +1283,7 @@ GDALDataset *PLMosaicDataset::GetMetaTile(int tile_x, int tile_y)
             VSIStatBufL sRemoteTileStatBuf;
             char *pszEscapedURL = CPLEscapeString(
                 (osURL + "?api_key=" + osAPIKey).c_str(), -1, CPLES_URL);
-            CPLString osVSICURLUrl(STARTS_WITH(osURL, "/vsimem/")
+            CPLString osVSICURLUrl(cpl::starts_with(osURL, "/vsimem/")
                                        ? osURL
                                        : "/vsicurl?use_head=no&url=" +
                                              CPLString(pszEscapedURL));

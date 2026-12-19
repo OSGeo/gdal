@@ -4673,8 +4673,8 @@ void PDS4Dataset::WriteHeader()
             CSLFetchNameValueDef(m_papszCreationOptions, "TEMPLATE", "");
         if (!osTemplateFilename.empty())
         {
-            if (STARTS_WITH(osTemplateFilename, "http://") ||
-                STARTS_WITH(osTemplateFilename, "https://"))
+            if (cpl::starts_with(osTemplateFilename, "http://") ||
+                cpl::starts_with(osTemplateFilename, "https://"))
             {
                 osTemplateFilename = "/vsicurl_streaming/" + osTemplateFilename;
             }

@@ -365,7 +365,7 @@ int OGRSelafinDataSource::Open(const char *pszFilename, int bUpdateIn,
         return OpenTable(pszName);
 
     // Is this a single a ZIP file with only a Selafin file inside ?
-    if (STARTS_WITH(osFilename, "/vsizip/") && VSI_ISREG(sStatBuf.st_mode))
+    if (cpl::starts_with(osFilename, "/vsizip/") && VSI_ISREG(sStatBuf.st_mode))
     {
         char **papszFiles = VSIReadDir(osFilename);
         if (CSLCount(papszFiles) != 1)

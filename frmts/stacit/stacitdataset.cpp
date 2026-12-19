@@ -802,8 +802,8 @@ bool STACITDataset::Open(GDALOpenInfo *poOpenInfo)
 
         CPLJSONDocument oDoc;
 
-        if (STARTS_WITH(osCurFilename, "http://") ||
-            STARTS_WITH(osCurFilename, "https://"))
+        if (cpl::starts_with(osCurFilename, "http://") ||
+            cpl::starts_with(osCurFilename, "https://"))
         {
             // Cf https://github.com/radiantearth/stac-api-spec/tree/release/v1.0.0/item-search#pagination
             CPLStringList aosOptions;

@@ -55,22 +55,22 @@ static int OGRCSVDriverIdentify(GDALOpenInfo *poOpenInfo)
         {
             return TRUE;
         }
-        else if ((STARTS_WITH_CI(osBaseFilename, "NationalFile_") ||
-                  STARTS_WITH_CI(osBaseFilename, "POP_PLACES_") ||
-                  STARTS_WITH_CI(osBaseFilename, "HIST_FEATURES_") ||
-                  STARTS_WITH_CI(osBaseFilename, "US_CONCISE_") ||
-                  STARTS_WITH_CI(osBaseFilename, "AllNames_") ||
-                  STARTS_WITH_CI(osBaseFilename,
-                                 "Feature_Description_History_") ||
-                  STARTS_WITH_CI(osBaseFilename, "ANTARCTICA_") ||
-                  STARTS_WITH_CI(osBaseFilename, "GOVT_UNITS_") ||
-                  STARTS_WITH_CI(osBaseFilename, "NationalFedCodes_") ||
-                  STARTS_WITH_CI(osBaseFilename, "AllStates_") ||
-                  STARTS_WITH_CI(osBaseFilename, "AllStatesFedCodes_") ||
+        else if ((cpl::starts_with_ci(osBaseFilename, "NationalFile_") ||
+                  cpl::starts_with_ci(osBaseFilename, "POP_PLACES_") ||
+                  cpl::starts_with_ci(osBaseFilename, "HIST_FEATURES_") ||
+                  cpl::starts_with_ci(osBaseFilename, "US_CONCISE_") ||
+                  cpl::starts_with_ci(osBaseFilename, "AllNames_") ||
+                  cpl::starts_with_ci(osBaseFilename,
+                                      "Feature_Description_History_") ||
+                  cpl::starts_with_ci(osBaseFilename, "ANTARCTICA_") ||
+                  cpl::starts_with_ci(osBaseFilename, "GOVT_UNITS_") ||
+                  cpl::starts_with_ci(osBaseFilename, "NationalFedCodes_") ||
+                  cpl::starts_with_ci(osBaseFilename, "AllStates_") ||
+                  cpl::starts_with_ci(osBaseFilename, "AllStatesFedCodes_") ||
                   (osBaseFilename.size() > 2 &&
-                   STARTS_WITH_CI(osBaseFilename + 2, "_Features_")) ||
+                   cpl::starts_with_ci(osBaseFilename + 2, "_Features_")) ||
                   (osBaseFilename.size() > 2 &&
-                   STARTS_WITH_CI(osBaseFilename + 2, "_FedCodes_"))) &&
+                   cpl::starts_with_ci(osBaseFilename + 2, "_FedCodes_"))) &&
                  (cpl::equals_ci(osExt, "txt") || cpl::equals_ci(osExt, "zip")))
         {
             return TRUE;

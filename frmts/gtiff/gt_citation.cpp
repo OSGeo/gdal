@@ -397,7 +397,7 @@ void SetGeogCSCitation(GTIF *psGTIF,
         return;
 
     CPLString osCitation;
-    if (!STARTS_WITH_CI(osOriginalGeogCitation, "GCS Name = "))
+    if (!cpl::starts_with_ci(osOriginalGeogCitation, "GCS Name = "))
     {
         osCitation = "GCS Name = ";
         osCitation += std::move(osOriginalGeogCitation);

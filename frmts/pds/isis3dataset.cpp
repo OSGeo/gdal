@@ -3646,7 +3646,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
 
     for (const auto &[osKey, oChild] : aoChildren2)
     {
-        if (STARTS_WITH(osKey, "_comment"))
+        if (cpl::starts_with(osKey, "_comment"))
         {
             if (oChild.GetType() == CPLJSONObject::Type::String)
             {

@@ -378,7 +378,7 @@ const OGRSpatialReference *NGSGEOIDDataset::GetSpatialRef() const
     // See https://www.ngs.noaa.gov/GEOID/GEOID12B/faq_2012B.shtml
 
     // GEOID2012 files ?
-    if (STARTS_WITH(osFilename, "g2012") && osFilename.size() >= 7)
+    if (cpl::starts_with(osFilename, "g2012") && osFilename.size() >= 7)
     {
         if (osFilename[6] == 'h' /* Hawai */ ||
             osFilename[6] == 's' /* Samoa */)
@@ -402,7 +402,7 @@ const OGRSpatialReference *NGSGEOIDDataset::GetSpatialRef() const
 
     // USGG2012 files ? We should return IGS08, but there is only a
     // geocentric CRS in EPSG, so manually forge a geographic one from it
-    if (STARTS_WITH(osFilename, "s2012"))
+    if (cpl::starts_with(osFilename, "s2012"))
     {
         m_oSRS.importFromWkt(
             "GEOGCS[\"IGS08\",\n"

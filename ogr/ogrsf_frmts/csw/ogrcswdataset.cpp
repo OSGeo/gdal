@@ -970,9 +970,9 @@ int OGRCSWDataSource::Open(const char *pszFilename, char **papszOpenOptionsIn)
     nMaxRecords =
         atoi(CSLFetchNameValueDef(papszOpenOptionsIn, "MAX_RECORDS", "500"));
 
-    if (!STARTS_WITH(osBaseURL, "http://") &&
-        !STARTS_WITH(osBaseURL, "https://") &&
-        !STARTS_WITH(osBaseURL, "/vsimem/"))
+    if (!cpl::starts_with(osBaseURL, "http://") &&
+        !cpl::starts_with(osBaseURL, "https://") &&
+        !cpl::starts_with(osBaseURL, "/vsimem/"))
         return FALSE;
 
     CPLHTTPResult *psResult = SendGetCapabilities();

@@ -120,7 +120,7 @@ OGRGmtDataSource::ICreateLayer(const char *pszLayerName,
     if (osFilename == "/dev/stdout")
         osFilename = "/vsistdout";
 
-    if (STARTS_WITH(osFilename, "/vsistdout"))
+    if (cpl::starts_with(osFilename, "/vsistdout"))
         pszFlags = "wb";
     else if (!cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "gmt"))
         osFilename = CPLFormFilenameSafe(osPath, pszLayerName, "gmt");
@@ -140,7 +140,7 @@ OGRGmtDataSource::ICreateLayer(const char *pszLayerName,
     /*      Write out header.                                               */
     /* -------------------------------------------------------------------- */
     VSIFPrintfL(fp, "# @VGMT1.0%s\n", pszGeom);
-    if (!STARTS_WITH(osFilename, "/vsistdout"))
+    if (!cpl::starts_with(osFilename, "/vsistdout"))
     {
         VSIFPrintfL(fp, "# REGION_STUB                                      "
                         "                       \n");

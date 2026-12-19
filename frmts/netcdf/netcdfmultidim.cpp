@@ -5123,7 +5123,7 @@ GDALDataset *netCDFDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
     poSharedResources->m_bFileToDestroyAtClosing = bFileToDestroyAtClosing;
 #endif
 
-    if (STARTS_WITH(osFilenameForNCOpen, "/vsimem/") &&
+    if (cpl::starts_with(osFilenameForNCOpen, "/vsimem/") &&
         poOpenInfo->eAccess == GA_ReadOnly)
     {
         vsi_l_offset nLength = 0;

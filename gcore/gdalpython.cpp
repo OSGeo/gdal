@@ -305,7 +305,7 @@ static bool LoadPythonAPI()
                                 CPLDebug("GDAL", "Which is an alias to: %s",
                                          szPointerFilename);
 
-                                if (STARTS_WITH(osFilename, "python"))
+                                if (cpl::starts_with(osFilename, "python"))
                                 {
                                     std::string osResolvedFullLink;
                                     // If the filename is again a symlink,

@@ -871,7 +871,7 @@ OGRFeature *PDS4FixedWidthTable::GetFeature(GIntBig nFID)
                                           m_aoFields[i].m_nLength));
 
         const CPLString &osDT(m_aoFields[i].m_osDataType);
-        if (STARTS_WITH(osDT, "ASCII_") || STARTS_WITH(osDT, "UTF8_"))
+        if (cpl::starts_with(osDT, "ASCII_") || cpl::starts_with(osDT, "UTF8_"))
         {
             osVal.Trim();
             if (osVal.empty())

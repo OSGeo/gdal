@@ -64,7 +64,7 @@ OGRGmtLayer::OGRGmtLayer(GDALDataset *poDS, const char *pszFilename,
                 break;
             }
 
-            if (STARTS_WITH_CI(osLine, "# REGION_STUB "))
+            if (cpl::starts_with_ci(osLine, "# REGION_STUB "))
                 nRegionOffset = nStartOfLine;
 
             for (int iKey = 0; papszKeyedValues != nullptr &&

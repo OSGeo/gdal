@@ -2740,7 +2740,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
     /*      From: J2K_SUBFILE:offset,size,filename                           */
     /*      To: /vsisubfile/offset_size,filename                            */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osFilename, "J2K_SUBFILE:"))
+    if (cpl::starts_with_ci(osFilename, "J2K_SUBFILE:"))
     {
         char **papszTokens =
             CSLTokenizeString2(osFilename.c_str() + 12, ",", 0);

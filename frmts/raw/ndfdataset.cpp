@@ -351,7 +351,7 @@ GDALDataset *NDFDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         oSRS.SetWellKnownGeogCS(osDatum);
     }
-    else if (STARTS_WITH_CI(osDatum, "NAD27"))
+    else if (cpl::starts_with_ci(osDatum, "NAD27"))
     {
         oSRS.SetWellKnownGeogCS("NAD27");
     }

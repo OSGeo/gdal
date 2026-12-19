@@ -450,7 +450,7 @@ void OGRGMLASDataSource::FillOtherMetadataLayer(
 
     if (!osConfigFile.empty() && bExposeConfiguration)
     {
-        if (STARTS_WITH(osConfigFile, "<Configuration"))
+        if (cpl::starts_with(osConfigFile, "<Configuration"))
         {
             OGRFeature oFeature(poFDefn);
             oFeature.SetField(szKEY, szCONFIGURATION_INLINED);

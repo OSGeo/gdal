@@ -863,7 +863,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     if (!bIsWFSFromServer)
     {
         osGFSFilename = CPLResetExtensionSafe(pszFilename, "gfs");
-        if (STARTS_WITH(osGFSFilename, "/vsigzip/"))
+        if (cpl::starts_with(osGFSFilename, "/vsigzip/"))
             osGFSFilename = osGFSFilename.substr(strlen("/vsigzip/"));
     }
 
@@ -925,8 +925,8 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
         }
         else
         {
-            if (STARTS_WITH(osXSDFilename, "http://") ||
-                STARTS_WITH(osXSDFilename, "https://") ||
+            if (cpl::starts_with(osXSDFilename, "http://") ||
+                cpl::starts_with(osXSDFilename, "https://") ||
                 VSIStatExL(osXSDFilename, &sXSDStatBuf, VSI_STAT_EXISTS_FLAG) ==
                     0)
             {
@@ -1016,9 +1016,10 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
                                 {
                                     osXSDFilename =
                                         oFeatureType.osSchemaLocation;
-                                    if (STARTS_WITH(osXSDFilename, "http://") ||
-                                        STARTS_WITH(osXSDFilename,
-                                                    "https://") ||
+                                    if (cpl::starts_with(osXSDFilename,
+                                                         "http://") ||
+                                        cpl::starts_with(osXSDFilename,
+                                                         "https://") ||
                                         VSIStatExL(osXSDFilename, &sXSDStatBuf,
                                                    VSI_STAT_EXISTS_FLAG) == 0)
                                     {

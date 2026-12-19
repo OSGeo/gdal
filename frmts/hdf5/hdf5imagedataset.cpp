@@ -1500,19 +1500,19 @@ CPLErr HDF5ImageDataset::CreateProjections()
                 const char *osMissionLevel =
                     HDF5Dataset::GetMetadataItem("Product_Type");
 
-                if (STARTS_WITH_CI(osMissionLevel, "RAW"))
+                if (cpl::starts_with_ci(osMissionLevel, "RAW"))
                     productType = PROD_CSK_L0;
 
-                if (STARTS_WITH_CI(osMissionLevel, "SSC"))
+                if (cpl::starts_with_ci(osMissionLevel, "SSC"))
                     productType = PROD_CSK_L1A;
 
-                if (STARTS_WITH_CI(osMissionLevel, "DGM"))
+                if (cpl::starts_with_ci(osMissionLevel, "DGM"))
                     productType = PROD_CSK_L1B;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GEC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GEC"))
                     productType = PROD_CSK_L1C;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GTC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GTC"))
                     productType = PROD_CSK_L1D;
             }
 
@@ -1960,19 +1960,19 @@ void HDF5ImageDataset::IdentifyProductType()
                 const char *osMissionLevel =
                     HDF5Dataset::GetMetadataItem("Product_Type");
 
-                if (STARTS_WITH_CI(osMissionLevel, "RAW"))
+                if (cpl::starts_with_ci(osMissionLevel, "RAW"))
                     iCSKProductType = PROD_CSK_L0;
 
-                if (STARTS_WITH_CI(osMissionLevel, "SCS"))
+                if (cpl::starts_with_ci(osMissionLevel, "SCS"))
                     iCSKProductType = PROD_CSK_L1A;
 
-                if (STARTS_WITH_CI(osMissionLevel, "DGM"))
+                if (cpl::starts_with_ci(osMissionLevel, "DGM"))
                     iCSKProductType = PROD_CSK_L1B;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GEC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GEC"))
                     iCSKProductType = PROD_CSK_L1C;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GTC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GTC"))
                     iCSKProductType = PROD_CSK_L1D;
             }
         }

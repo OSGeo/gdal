@@ -7480,7 +7480,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Special case DELLAYER: command.                                 */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "DELLAYER:"))
+    if (cpl::starts_with_ci(osSQLCommand, "DELLAYER:"))
     {
         const char *pszLayerName = osSQLCommand.c_str() + strlen("DELLAYER:");
 
@@ -7498,7 +7498,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Special case RECOMPUTE EXTENT ON command.                       */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "RECOMPUTE EXTENT ON "))
+    if (cpl::starts_with_ci(osSQLCommand, "RECOMPUTE EXTENT ON "))
     {
         const char *pszLayerName =
             osSQLCommand.c_str() + strlen("RECOMPUTE EXTENT ON ");
@@ -7520,7 +7520,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Intercept DROP TABLE                                            */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "DROP TABLE "))
+    if (cpl::starts_with_ci(osSQLCommand, "DROP TABLE "))
     {
         const char *pszLayerName = osSQLCommand.c_str() + strlen("DROP TABLE ");
 
@@ -7540,7 +7540,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      literal values in gpkg_ tables that refer to table and column   */
     /*      names.                                                          */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "ALTER TABLE "))
+    if (cpl::starts_with_ci(osSQLCommand, "ALTER TABLE "))
     {
         char **papszTokens = SQLTokenize(osSQLCommand);
         /* ALTER TABLE src_table RENAME TO dst_table */
@@ -7617,7 +7617,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     {
         ResetReadingAllLayers();
     }
-    else if (STARTS_WITH_CI(osSQLCommand, "DELETE FROM "))
+    else if (cpl::starts_with_ci(osSQLCommand, "DELETE FROM "))
     {
         // Optimize truncation of a table, especially if it has a spatial
         // index.
@@ -7716,7 +7716,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             return nullptr;
         }
 
-        if (!STARTS_WITH_CI(osSQLCommand, "SELECT "))
+        if (!cpl::starts_with_ci(osSQLCommand, "SELECT "))
         {
             sqlite3_finalize(hSQLStmt);
             return nullptr;
@@ -7730,7 +7730,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      Special case for some functions which must be run               */
     /*      only once                                                       */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "SELECT "))
+    if (cpl::starts_with_ci(osSQLCommand, "SELECT "))
     {
         for (unsigned int i = 0; i < sizeof(apszFuncsWithSideEffects) /
                                          sizeof(apszFuncsWithSideEffects[0]);
@@ -7752,7 +7752,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             }
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand, "PRAGMA "))
+    else if (cpl::starts_with_ci(osSQLCommand, "PRAGMA "))
     {
         if (sqlite3_column_count(hSQLStmt) == 1 &&
             sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)

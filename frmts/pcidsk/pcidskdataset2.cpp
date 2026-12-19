@@ -184,7 +184,7 @@ char **PCIDSK2Band::GetCategoryNames()
             CPLString osKey = aosMDKeys[i];
 
             // is this a "Class_n_name" keyword?
-            if (!STARTS_WITH_CI(osKey, "Class_"))
+            if (!cpl::starts_with_ci(osKey, "Class_"))
                 continue;
 
             if (!cpl::equals_ci(osKey.c_str() + osKey.size() - 5, "_name"))
@@ -309,7 +309,7 @@ bool PCIDSK2Band::CheckForColorTable()
 
             // is this a "Class_n_name" keyword?
 
-            if (!STARTS_WITH_CI(osKey, "Class_"))
+            if (!cpl::starts_with_ci(osKey, "Class_"))
                 continue;
 
             if (!cpl::equals_ci(osKey.c_str() + osKey.size() - 6, "_Color"))
@@ -324,7 +324,7 @@ bool PCIDSK2Band::CheckForColorTable()
             // Fetch and parse the RGB value "(RGB:red green blue)"
             CPLString osRGB = poChannel->GetMetadataValue(osKey);
 
-            if (!STARTS_WITH_CI(osRGB, "(RGB:"))
+            if (!cpl::starts_with_ci(osRGB, "(RGB:"))
                 continue;
 
             int nRed, nGreen, nBlue;

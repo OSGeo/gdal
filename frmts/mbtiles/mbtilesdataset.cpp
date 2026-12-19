@@ -1369,7 +1369,7 @@ CSLConstList MBTilesDataset::GetMetadata(const char *pszDomain)
         {
             CPLString osName = OGR_F_GetFieldAsString(hFeat, 0);
             CPLString osValue = OGR_F_GetFieldAsString(hFeat, 1);
-            if (osName[0] != '\0' && !STARTS_WITH(osValue, "function(") &&
+            if (osName[0] != '\0' && !cpl::starts_with(osValue, "function(") &&
                 strstr(osValue, "<img ") == nullptr &&
                 strstr(osValue, "<p>") == nullptr &&
                 strstr(osValue, "</p>") == nullptr &&

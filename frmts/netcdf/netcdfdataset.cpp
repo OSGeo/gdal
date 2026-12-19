@@ -8224,7 +8224,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
     cpl_uffd_context *pCtx = nullptr;
 #endif
 
-    if (STARTS_WITH(osFilenameForNCOpen, "/vsimem/") &&
+    if (cpl::starts_with(osFilenameForNCOpen, "/vsimem/") &&
         poOpenInfo->eAccess == GA_ReadOnly)
     {
         vsi_l_offset nLength = 0;
@@ -9148,10 +9148,10 @@ static void CopyMetadata(GDALDataset *poSrcDS, GDALRasterBand *poSrcBand,
         {
             // Do not copy items in papszIgnoreGlobal and NETCDF_DIM_*.
             if ((CSLFindString(papszIgnoreGlobal, osMetaName) != -1) ||
-                (STARTS_WITH(osMetaName, "NETCDF_DIM_")))
+                (cpl::starts_with(osMetaName, "NETCDF_DIM_")))
                 continue;
             // Remove NC_GLOBAL prefix for netcdf global Metadata.
-            else if (STARTS_WITH(osMetaName, "NC_GLOBAL#"))
+            else if (cpl::starts_with(osMetaName, "NC_GLOBAL#"))
             {
                 osMetaName = osMetaName.substr(strlen("NC_GLOBAL#"));
             }
@@ -9188,11 +9188,11 @@ static void CopyMetadata(GDALDataset *poSrcDS, GDALRasterBand *poSrcBand,
         {
             // Do not copy varname, stats, NETCDF_DIM_*, nodata
             // and items in papszIgnoreBand.
-            if (STARTS_WITH(osMetaName, "NETCDF_VARNAME") ||
-                STARTS_WITH(osMetaName, "STATISTICS_") ||
-                STARTS_WITH(osMetaName, "NETCDF_DIM_") ||
-                STARTS_WITH(osMetaName, "missing_value") ||
-                STARTS_WITH(osMetaName, "_FillValue") ||
+            if (cpl::starts_with(osMetaName, "NETCDF_VARNAME") ||
+                cpl::starts_with(osMetaName, "STATISTICS_") ||
+                cpl::starts_with(osMetaName, "NETCDF_DIM_") ||
+                cpl::starts_with(osMetaName, "missing_value") ||
+                cpl::starts_with(osMetaName, "_FillValue") ||
                 CSLFindString(papszIgnoreBand, osMetaName) != -1)
                 continue;
         }

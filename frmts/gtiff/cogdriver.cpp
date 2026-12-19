@@ -1258,7 +1258,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
                                 CSLFetchNameValue(papszOptions, "LEVEL"));
     }
 
-    if (STARTS_WITH_CI(osCompress, "LERC"))
+    if (cpl::starts_with_ci(osCompress, "LERC"))
     {
         aosOptions.SetNameValue("MAX_Z_ERROR",
                                 CSLFetchNameValue(papszOptions, "MAX_Z_ERROR"));
@@ -1267,7 +1267,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
             CSLFetchNameValue(papszOptions, "MAX_Z_ERROR_OVERVIEW"));
     }
 
-    if (STARTS_WITH_CI(osCompress, "JXL"))
+    if (cpl::starts_with_ci(osCompress, "JXL"))
     {
         for (const char *pszKey : {"JXL_LOSSLESS", "JXL_EFFORT", "JXL_DISTANCE",
                                    "JXL_ALPHA_DISTANCE"})

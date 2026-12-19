@@ -354,11 +354,11 @@ json_object *OGRPLScenesDataV1Dataset::RunRequest(const char *pszURL,
 
 CPLString OGRPLScenesDataV1Dataset::InsertAPIKeyInURL(CPLString osURL)
 {
-    if (STARTS_WITH(osURL, "http://"))
+    if (cpl::starts_with(osURL, "http://"))
     {
         osURL = "http://" + m_osAPIKey + ":@" + osURL.substr(strlen("http://"));
     }
-    else if (STARTS_WITH(osURL, "https://"))
+    else if (cpl::starts_with(osURL, "https://"))
     {
         osURL =
             "https://" + m_osAPIKey + ":@" + osURL.substr(strlen("https://"));

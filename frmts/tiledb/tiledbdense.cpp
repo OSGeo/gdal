@@ -1763,7 +1763,7 @@ GDALDataset *TileDBRasterDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
 
     tiledb::VFS vfs(*poDS->m_ctx, poDS->m_ctx->config());
 
-    if (!STARTS_WITH_CI(osURI, "TILEDB:") && vfs.is_dir(osURI))
+    if (!cpl::starts_with_ci(osURI, "TILEDB:") && vfs.is_dir(osURI))
         poDS->oOvManager.Initialize(poDS.get(), ":::VIRTUAL:::");
     else
         CPLError(CE_Warning, CPLE_AppDefined,
