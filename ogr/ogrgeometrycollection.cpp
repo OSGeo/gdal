@@ -140,9 +140,11 @@ OGRGeometryCollection::operator=(OGRGeometryCollection &&other)
     {
         empty();
 
+        // cppcheck-suppress-begin accessMoved
         OGRGeometry::operator=(std::move(other));
         std::swap(nGeomCount, other.nGeomCount);
         std::swap(papoGeoms, other.papoGeoms);
+        // cppcheck-suppress-end accessMoved
     }
     return *this;
 }
