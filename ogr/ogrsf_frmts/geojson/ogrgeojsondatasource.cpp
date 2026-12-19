@@ -227,8 +227,9 @@ int OGRGeoJSONDataSource::Open(GDALOpenInfo *poOpenInfo,
 
     if (nLayers_ == 0)
     {
-        bool bEmitError = true;
-        if (eGeoJSONSourceService == nSrcType)
+        // If the server returned an error, it has already been reported
+        bool bEmitError = osServerErrorMsg_.empty();
+        if (bEmitError && eGeoJSONSourceService == nSrcType)
         {
             const CPLString osTmpFilename =
                 VSIMemGenerateHiddenFilename(CPLSPrintf(
@@ -979,6 +980,8 @@ void OGRGeoJSONDataSource::LoadLayers(GDALOpenInfo *poOpenInfo,
         if (OGRERR_NONE == err)
         {
             json_object *poObj = reader.GetJSonObject();
+            if (CheckServerError(poObj))
+                return;
             CheckExceededTransferLimit(poObj);
             reader.ReadLayers(this, nSrcType);
         }
@@ -1204,6 +1207,50 @@ void OGRGeoJSONDataSource::CheckExceededTransferLimit(json_object *poObj)
             }
         }
     }
+}
+
+/************************************************************************/
+/*                          CheckServerError()                          */
+/************************************************************************/
+
+/** Check if the document is an error object, rather than features.
+ *
+ * ArcGIS servers may report errors with a HTTP 200 status and a body like
+ * {"error":{"code":504,"message":"Your request has timed out.","details":[]}}
+ *
+ * @return true if that is the case, after having emitted an error.
+ */
+bool OGRGeoJSONDataSource::CheckServerError(json_object *poObj)
+{
+    if (!poObj || json_object_get_type(poObj) != json_type_object ||
+        CPL_json_object_object_get(poObj, "features") ||
+        CPL_json_object_object_get(poObj, "layers"))
+    {
+        return false;
+    }
+
+    json_object *poError = CPL_json_object_object_get(poObj, "error");
+    if (!poError || json_object_get_type(poError) != json_type_object)
+        return false;
+
+    osServerErrorMsg_ = "Server returned error";
+    json_object *poCode = CPL_json_object_object_get(poError, "code");
+    if (poCode && json_object_get_type(poCode) == json_type_int)
+    {
+        nServerErrorCode_ = json_object_get_int(poCode);
+        osServerErrorMsg_ += ' ';
+        osServerErrorMsg_ += std::to_string(nServerErrorCode_);
+    }
+    json_object *poMessage = CPL_json_object_object_get(poError, "message");
+    if (poMessage && json_object_get_type(poMessage) == json_type_string &&
+        json_object_get_string_len(poMessage) > 0)
+    {
+        osServerErrorMsg_ += ": ";
+        osServerErrorMsg_ += json_object_get_string(poMessage);
+    }
+
+    CPLError(CE_Failure, CPLE_AppDefined, "%s", osServerErrorMsg_.c_str());
+    return true;
 }
 
 /************************************************************************/
