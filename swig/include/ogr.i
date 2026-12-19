@@ -4780,8 +4780,7 @@ int OGRGetNonLinearGeometriesEnabledFlag(void);
     if( update )
       nOpenFlags |= GDAL_OF_UPDATE;
 #ifdef SWIGPYTHON
-    if( GetUseExceptions() )
-      nOpenFlags |= GDAL_OF_VERBOSE_ERROR;
+    nOpenFlags |= GDAL_OF_VERBOSE_ERROR;
 #endif
     OGRDataSourceShadow* ds = (OGRDataSourceShadow*)GDALOpenEx( utf8_string, nOpenFlags, NULL,
                                       NULL, NULL );
@@ -4816,8 +4815,7 @@ int OGRGetNonLinearGeometriesEnabledFlag(void);
     if( update )
       nOpenFlags |= GDAL_OF_UPDATE;
 #ifdef SWIGPYTHON
-    if( GetUseExceptions() )
-      nOpenFlags |= GDAL_OF_VERBOSE_ERROR;
+    nOpenFlags |= GDAL_OF_VERBOSE_ERROR;
 #endif
     OGRDataSourceShadow* ds = (OGRDataSourceShadow*)GDALOpenEx( utf8_string, nOpenFlags, NULL,
                                       NULL, NULL );

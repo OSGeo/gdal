@@ -2278,3 +2278,38 @@ def test_vsicurl_GDAL_USE_CURL_disabled_runtime(server):
                     )
                     is None
                 )
+
+
+###############################################################################
+
+
+def test_vsicurl_ogr_open_http_500_without_exceptions(server):
+
+    for open_fn in (ogr.Open, ogr.OpenShared):
+        gdal.VSICurlClearCache()
+
+        handler = webserver.SequentialHandler()
+        handler.add("HEAD", "/test_ogr_open_500.sqlite", 500)
+
+        use_exceptions = gdal.GetUseExceptions()
+        gdal.DontUseExceptions()
+        try:
+            with gdal.config_options(
+                {
+                    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+                    "GDAL_HTTP_MAX_RETRY": "0",
+                }
+            ):
+                with webserver.install_http_handler(handler):
+                    with gdaltest.error_raised(
+                        gdal.CE_Failure, match="HTTP response code: 500"
+                    ):
+                        assert (
+                            open_fn(
+                                f"/vsicurl/http://localhost:{server.port}/test_ogr_open_500.sqlite"
+                            )
+                            is None
+                        )
+        finally:
+            if use_exceptions:
+                gdal.UseExceptions()
