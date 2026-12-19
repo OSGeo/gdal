@@ -732,10 +732,8 @@ std::shared_ptr<TileDBArray> TileDBArray::OpenFromDisk(
             for (const auto &poAttr : poAttributes)
             {
                 if (poAttr->GetDataType().GetClass() == GEDTC_STRING &&
-                    STARTS_WITH_CI(poAttr->GetName().c_str(),
-                                   "__tiledb_attr.") &&
-                    cpl::ends_with_ci(poAttr->GetName().c_str(),
-                                      ".grid_mapping"))
+                    cpl::starts_with_ci(poAttr->GetName(), "__tiledb_attr.") &&
+                    cpl::ends_with_ci(poAttr->GetName(), ".grid_mapping"))
                 {
                     const char *pszGridMapping = poAttr->ReadAsString();
                     if (pszGridMapping)
