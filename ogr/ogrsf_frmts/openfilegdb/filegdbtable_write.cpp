@@ -1186,7 +1186,7 @@ bool FileGDBTable::EncodeGeometry(const FileGDBGeomField *poGeomField,
             if (eErr != OGRERR_NONE)
                 return false;
 
-            WriteUInt8(m_abyGeomBuffer, static_cast<uint8_t>(SHPT_MULTIPATCH));
+            WriteVarUInt(m_abyGeomBuffer, SHPT_GENERALMULTIPATCH | 0x80000000U);
             WriteVarUInt(m_abyGeomBuffer, nPoints);
             if (nPoints != 0)
             {
@@ -1203,6 +1203,10 @@ bool FileGDBTable::EncodeGeometry(const FileGDBGeomField *poGeomField,
                 nShapeBufferSize += 8 * 2 * nPoints;  // xy points.
                 nShapeBufferSize += 16;               // z bbox.
                 nShapeBufferSize += 8 * nPoints;      // z points.
+
+                // magic. see https://github.com/OSGeo/gdal/issues/15786
+                nShapeBufferSize += 20;
+
                 WriteVarUInt(m_abyGeomBuffer, nShapeBufferSize);
 
                 WriteVarUInt(m_abyGeomBuffer, nParts);
