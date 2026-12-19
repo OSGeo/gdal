@@ -20,8 +20,9 @@ from osgeo import gdal, ogr
 def test_gdalalg_vector_rename_layer_output_layer():
 
     src_ds = gdal.GetDriverByName("MEM").CreateVector("")
-    src_lyr = src_ds.CreateLayer("test")
+    src_lyr = src_ds.CreateLayer("test", options=["FID=my_fid"])
     f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetFID(100)
     f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (1 2)"))
     src_lyr.CreateFeature(f)
 
@@ -31,8 +32,11 @@ def test_gdalalg_vector_rename_layer_output_layer():
         ds = alg.Output()
         lyr = ds.GetLayer(0)
         assert lyr.GetName() == "renamed"
+        assert lyr.GetFIDColumn() == "my_fid"
         assert lyr.GetFeatureCount() == 1
-        assert lyr.GetNextFeature().GetGeometryRef().ExportToWkt() == "POINT (1 2)"
+        f = lyr.GetNextFeature()
+        assert f.GetFID() == 100
+        assert f.GetGeometryRef().ExportToWkt() == "POINT (1 2)"
 
 
 def test_gdalalg_vector_rename_layer_input_layer_without_output_layer():

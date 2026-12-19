@@ -258,10 +258,11 @@ def test_gdalalg_vector_filter_where_error(tmp_vsimem):
 def test_gdalalg_vector_filter_bbox_active_layer():
 
     src_ds = gdal.GetDriverByName("MEM").Create("", 0, 0, 0, gdal.GDT_Unknown)
-    src_lyr = src_ds.CreateLayer("the_layer")
+    src_lyr = src_ds.CreateLayer("the_layer", options=["FID=my_fid"])
     src_lyr.CreateField(ogr.FieldDefn("foo"))
 
     f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetFID(100)
     f["foo"] = "bar"
     src_lyr.CreateFeature(f)
 
@@ -287,7 +288,9 @@ def test_gdalalg_vector_filter_bbox_active_layer():
 
     out_ds = filter_alg["output"].GetDataset()
     out_lyr = out_ds.GetLayer(0)
+    assert out_lyr.GetFIDColumn() == "my_fid"
     out_f = out_lyr.GetNextFeature()
+    assert out_f.GetFID() == 100
     assert out_f["foo"] == "bar"
     assert out_lyr.GetNextFeature() is None
 

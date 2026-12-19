@@ -483,6 +483,11 @@ class GDALVectorSelectAlgorithmLayer final
         return m_poFeatureDefn.get();
     }
 
+    const char *GetFIDColumn() const override
+    {
+        return m_srcLayer.GetFIDColumn();
+    }
+
     GIntBig GetFeatureCount(int bForce) override
     {
         if (!m_poAttrQuery && !m_poFilterGeom)
@@ -494,6 +499,12 @@ class GDALVectorSelectAlgorithmLayer final
                       bool bForce) override
     {
         return m_srcLayer.GetExtent(iGeomField, psExtent, bForce);
+    }
+
+    OGRErr IGetExtent3D(int iGeomField, OGREnvelope3D *psExtent,
+                        bool bForce) override
+    {
+        return m_srcLayer.GetExtent3D(iGeomField, psExtent, bForce);
     }
 
     OGRFeature *GetFeature(GIntBig nFID) override
