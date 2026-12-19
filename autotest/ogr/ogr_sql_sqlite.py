@@ -2554,3 +2554,34 @@ def test_ogr_sql_sqlite_gh_15122(tmp_vsimem):
     with gdal.Open(tmp_vsimem / "polys_filtered.shp") as ds:
         lyr = ds.GetLayer(0)
         assert lyr.GetFeatureCount() == 2
+
+
+###############################################################################
+# Test https://github.com/OSGeo/gdal/issues/15561
+
+
+@pytest.mark.require_driver("SQLite")
+def test_ogr_sql_sqlite_gh_15561(tmp_vsimem):
+
+    if ogrtest.has_spatialite is False:
+        pytest.skip("Spatialite not available")
+
+    ds = gdal.GetDriverByName("MEM").CreateVector("")
+    lyr = ds.CreateLayer("test")
+    f = ogr.Feature(lyr.GetLayerDefn())
+    # Null geometry in first record to prevent automatic detection of
+    # result geometry column
+    lyr.SetFeature(f)
+    f = ogr.Feature(lyr.GetLayerDefn())
+    f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (0 1)"))
+    lyr.SetFeature(f)
+
+    with ds.ExecuteSQL(
+        "SELECT ST_Difference(geometry, BuildMBR(10000,10000,100000,100000)) AS wkt FROM test",
+        dialect="SQLite",
+    ) as sql_lyr:
+        assert sql_lyr.GetLayerDefn().GetFieldDefn(0).GetType() == ogr.OFTString
+        f = sql_lyr.GetNextFeature()
+        assert f["wkt"] is None
+        f = sql_lyr.GetNextFeature()
+        assert f["wkt"] == "POINT (0 1)"
