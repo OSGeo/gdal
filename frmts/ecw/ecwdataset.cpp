@@ -3019,8 +3019,7 @@ GDALDataset *ECWDataset::Open(GDALOpenInfo *poOpenInfo, int bIsJPEG2000)
             }
 
             // Strip off boring OpenJPEG COM content
-            if (STARTS_WITH(osComments.c_str(),
-                            "Created by OpenJPEG version ") &&
+            if (cpl::starts_with(osComments, "Created by OpenJPEG version ") &&
                 !cpl::contains(osComments, '\n'))
             {
                 osComments.clear();

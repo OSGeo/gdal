@@ -530,8 +530,9 @@ bool STACITDataset::SetupDataset(
         std::string osRet;
         if (cpl::starts_with(osFilename, "http"))
         {
-            if (STARTS_WITH(osSTACITFilename.c_str(),
-                            "https://planetarycomputer.microsoft.com/api/"))
+            if (cpl::starts_with(
+                    osSTACITFilename,
+                    "https://planetarycomputer.microsoft.com/api/"))
             {
                 osRet = "/vsicurl?pc_url_signing=yes&pc_collection=";
                 osRet += collection.osName;

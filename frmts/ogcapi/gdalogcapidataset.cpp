@@ -1417,8 +1417,8 @@ bool OGCAPIDataset::InitWithCoverageAPI(GDALOpenInfo *poOpenInfo,
 
         // Strip of time component, as found in
         // OGCAPI:https://maps.ecere.com/ogcapi/collections/blueMarble
-        if (STARTS_WITH(srsName.c_str(),
-                        "http://www.opengis.net/def/crs-compound?1=") &&
+        if (cpl::starts_with(srsName,
+                             "http://www.opengis.net/def/crs-compound?1=") &&
             srsName.find("&2=http://www.opengis.net/def/crs/OGC/0/") !=
                 std::string::npos)
         {

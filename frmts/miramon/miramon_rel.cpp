@@ -1831,8 +1831,8 @@ bool MMRRel::ProcessProcessSection(
                 continue;
 
             // We are in the subsection we are looking for
-            if (!STARTS_WITH(osFinalSection.c_str(),
-                             osKey.substr(0, nPos).c_str()))
+            if (!cpl::starts_with(osFinalSection,
+                                  osKey.substr(0, nPos).c_str()))
             {
                 if (bCloseLastSubSection)
                     AddSectionEnd();

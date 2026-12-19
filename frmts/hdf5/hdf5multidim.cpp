@@ -1326,8 +1326,7 @@ HDF5Array::HDF5Array(const std::string &osParentName, const std::string &osName,
     }
 
     // Special case for S111 nodata value that is typically -9999
-    if (STARTS_WITH(GetFullName().c_str(),
-                    "/SurfaceCurrent/SurfaceCurrent.01/") &&
+    if (cpl::starts_with(GetFullName(), "/SurfaceCurrent/SurfaceCurrent.01/") &&
         GetFullName().find("/values") != std::string::npos &&
         m_dt.GetClass() == GEDTC_COMPOUND &&
         m_dt.GetSize() == 2 * sizeof(float) &&
@@ -1674,8 +1673,8 @@ void HDF5Array::InstantiateDimensions(const std::string &osParentName,
                 return;
         }
         else if (nDims == 2 &&
-                 STARTS_WITH(GetFullName().c_str(),
-                             "/WaterLevel/WaterLevel.01/") &&
+                 cpl::starts_with(GetFullName(),
+                                  "/WaterLevel/WaterLevel.01/") &&
                  GetFullName().find("/values"))
         {
             // S104
@@ -1683,8 +1682,8 @@ void HDF5Array::InstantiateDimensions(const std::string &osParentName,
                 return;
         }
         else if (nDims == 2 &&
-                 STARTS_WITH(GetFullName().c_str(),
-                             "/SurfaceCurrent/SurfaceCurrent.01/") &&
+                 cpl::starts_with(GetFullName(),
+                                  "/SurfaceCurrent/SurfaceCurrent.01/") &&
                  GetFullName().find("/values"))
         {
             // S111

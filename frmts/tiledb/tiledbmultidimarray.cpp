@@ -690,8 +690,8 @@ std::shared_ptr<TileDBArray> TileDBArray::OpenFromDisk(
                 CPLStringList aosGridMappingKeyValues;
                 for (const auto &poGMAttr : poOtherArray->GetAttributes())
                 {
-                    if (STARTS_WITH(poGMAttr->GetName().c_str(),
-                                    osGMPrefix.c_str()))
+                    if (cpl::starts_with(poGMAttr->GetName(),
+                                         osGMPrefix.c_str()))
                     {
                         const std::string osKey =
                             poGMAttr->GetName().c_str() + osGMPrefix.size();

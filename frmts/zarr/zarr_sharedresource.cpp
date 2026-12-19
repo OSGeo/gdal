@@ -348,8 +348,8 @@ void ZarrSharedResource::SetZMetadataItem(const std::string &osFilename,
 
         CPLString osNormalizedFilename(osFilename);
         osNormalizedFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedFilename,
+                                   m_osRootDirectoryName + '/'));
 
         if (m_eConsolidatedMetadataKind == ConsolidatedMetadataKind::INTERNAL)
         {
@@ -385,8 +385,8 @@ void ZarrSharedResource::DeleteZMetadataItemRecursive(
 
         CPLString osNormalizedFilename(osFilename);
         osNormalizedFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedFilename,
+                                   m_osRootDirectoryName + '/'));
 
         if (m_eConsolidatedMetadataKind == ConsolidatedMetadataKind::INTERNAL)
         {
@@ -427,13 +427,13 @@ void ZarrSharedResource::RenameZMetadataRecursive(
 
         CPLString osNormalizedOldFilename(osOldFilename);
         osNormalizedOldFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedOldFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedOldFilename,
+                                   m_osRootDirectoryName + '/'));
 
         CPLString osNormalizedNewFilename(osNewFilename);
         osNormalizedNewFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedNewFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedNewFilename,
+                                   m_osRootDirectoryName + '/'));
 
         m_bConsolidatedMetadataModified = true;
 
