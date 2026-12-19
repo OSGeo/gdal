@@ -4146,6 +4146,41 @@ def test_tiff_read_webp_huge_single_strip():
 
 
 ###############################################################################
+# Test JPEG2000 compression
+
+
+def test_tiff_read_jpeg2000():
+
+    try:
+        ds = gdal.Open("data/gtiff/byte_jpeg2000.tif")
+    except Exception as e:
+        if "missing codec JP2000" in str(e):
+            pytest.skip("no JPEG2000 support")
+        else:
+            raise e
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+    ds = gdal.Open("data/gtiff/rgbsmall_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+
+    ds = gdal.Open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+    ref_data = ds.ReadRaster()
+
+    with gdal.config_option("GDAL_NUM_THREADS", "ALL_CPUS"):
+        ds = gdal.Open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+        assert ds.ReadRaster() == ref_data
+
+
+###############################################################################
 
 
 def test_tiff_read_1bit_2bands():
@@ -4741,8 +4776,8 @@ def test_tiff_read_overprecision_nodata_float32(tmp_vsimem):
 def test_tiff_read_unhandled_codec_known_name():
 
     with pytest.raises(Exception):
-        gdal.Open("data/gtiff/unsupported_codec_jp2000.tif")
-    assert "missing codec JP2000" in gdal.GetLastErrorMsg()
+        gdal.Open("data/gtiff/unsupported_codec_dcs.tif")
+    assert "missing codec DCS" in gdal.GetLastErrorMsg()
 
 
 ###############################################################################

@@ -1541,7 +1541,9 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                          LIBERTIFF_NS::Compression::WEBP ||
                      m_image->compression() == LIBERTIFF_NS::Compression::JXL ||
                      m_image->compression() ==
-                         LIBERTIFF_NS::Compression::JXL_DNG_1_7)
+                         LIBERTIFF_NS::Compression::JXL_DNG_1_7 ||
+                     m_image->compression() ==
+                         LIBERTIFF_NS::Compression::JP2000)
             {
                 size_t blobSize = size;
                 const char *drvName =
@@ -1549,6 +1551,10 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                         ? "JPEG"
                     : m_image->compression() == LIBERTIFF_NS::Compression::WEBP
                         ? "WEBP"
+                    : m_image->compression() ==
+                            LIBERTIFF_NS::Compression::JP2000
+                        ? (GDALGetDriverByName("JP2Grok") ? "JP2Grok"
+                                                          : "JP2OpenJPEG")
                         : "JPEGXL";
                 if (m_image->compression() == LIBERTIFF_NS::Compression::JPEG &&
                     size > 2 && !m_jpegTables.empty())
@@ -2154,6 +2160,19 @@ bool LIBERTIFFDataset::ProcessCompressionMethod()
             return false;
         }
         GDALDataset::SetMetadataItem(GDALMD_COMPRESSION, "JXL",
+                                     GDAL_MDD_IMAGE_STRUCTURE);
+    }
+    else if (m_image->compression() == LIBERTIFF_NS::Compression::JP2000)
+    {
+        if (!GDALGetDriverByName("JP2OpenJPEG") &&
+            !GDALGetDriverByName("JP2Grok"))
+        {
+            ReportError(CE_Failure, CPLE_NotSupported,
+                        "Compression = JP2000 not supported because "
+                        "JP2OpenJPEG/JP2Grok driver missing");
+            return false;
+        }
+        GDALDataset::SetMetadataItem(GDALMD_COMPRESSION, "JP2000",
                                      GDAL_MDD_IMAGE_STRUCTURE);
     }
     else if (m_image->compression() == LIBERTIFF_NS::Compression::LERC)

@@ -527,7 +527,11 @@ static int TIFFSeek(TIFF *tif, uint32_t row, uint16_t sample)
 #ifdef CHUNKY_STRIP_READ_SUPPORT
     whole_strip = TIFFGetStrileByteCount(tif, strip) < 10 || isMapped(tif);
     if (td->td_compression == COMPRESSION_LERC ||
-        td->td_compression == COMPRESSION_JBIG)
+        td->td_compression == COMPRESSION_JBIG ||
+        td->td_compression == COMPRESSION_JP2000 ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_YCBCR ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_UNKNOWN ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_RGB)
     {
         /* Ideally plugins should have a way to declare they don't support
          * chunk strip */
