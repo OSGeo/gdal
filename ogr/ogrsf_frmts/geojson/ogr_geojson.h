@@ -19,6 +19,7 @@
 #include "memdataset.h"
 
 #include <cstdio>
+#include <string>
 #include <vector>  // Used by OGRGeoJSONLayer.
 #include "ogrgeojsonutils.h"
 #include "ogrgeojsonwriter.h"
@@ -298,6 +299,20 @@ class OGRGeoJSONDataSource final : public GDALDataset
         return bOtherPages_;
     }
 
+    /** Return the code of the error object returned by an ESRI service in
+     * place of features, or 0 if there is none (or if it has no code). */
+    int GetServerErrorCode() const
+    {
+        return nServerErrorCode_;
+    }
+
+    /** Return the message describing the error object returned by an ESRI
+     * service in place of features, or an empty string if there is none. */
+    const std::string &GetServerErrorMsg() const
+    {
+        return osServerErrorMsg_;
+    }
+
     bool IsUpdatable() const
     {
         return bUpdatable_;
@@ -344,7 +359,9 @@ class OGRGeoJSONDataSource final : public GDALDataset
     //
     GeometryTranslation flTransGeom_;
     AttributesTranslation flTransAttrs_;
-    bool bOtherPages_;  // ESRI Feature Service specific.
+    bool bOtherPages_;                // ESRI Feature Service specific.
+    int nServerErrorCode_ = 0;        // ESRI Feature Service specific.
+    std::string osServerErrorMsg_{};  // ESRI Feature Service specific.
 
     bool bFpOutputIsSeekable_;
     int nBBOXInsertLocation_;
@@ -367,6 +384,7 @@ class OGRGeoJSONDataSource final : public GDALDataset
     void SetOptionsOnReader(GDALOpenInfo *poOpenInfo,
                             OGRGeoJSONReader *poReader);
     void CheckExceededTransferLimit(json_object *poObj);
+    bool CheckServerError(json_object *poObj);
     void RemoveJSonPStuff();
 
     CPL_DISALLOW_COPY_ASSIGN(OGRGeoJSONDataSource)

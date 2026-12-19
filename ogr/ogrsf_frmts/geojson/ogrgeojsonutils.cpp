@@ -1225,8 +1225,10 @@ GeoJSONHTTPFetchWithContentTypeHeader(const char *pszURL, bool bCanUsePOST,
 
     CPLHTTPResult *pResult = CPLHTTPFetch(osURL.c_str(), aosOptions.List());
 
+    // Do not test CPLGetLastErrorNo(), as CPLHTTPFetch() emits a warning when
+    // it retries a request, including when the retry succeeds.
     if (nullptr == pResult || 0 == pResult->nDataLen ||
-        0 != CPLGetLastErrorNo())
+        CPLGetLastErrorType() >= CE_Failure)
     {
         CPLHTTPDestroyResult(pResult);
         return nullptr;

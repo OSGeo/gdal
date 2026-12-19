@@ -19,6 +19,7 @@
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
+#include "cpl_error_internal.h"
 #include "cpl_http.h"
 #include "cpl_multiproc.h"
 #include "cpl_string.h"
@@ -423,15 +424,53 @@ bool OGRESRIFeatureServiceDataset::LoadPage()
 {
     CPLString osNewURL = CPLURLAddKVP(m_osURL, "resultOffset",
                                       CPLSPrintf(CPL_FRMT_GIB, m_nLastOffset));
-    auto poDS = std::make_unique<OGRGeoJSONDataSource>();
-    GDALOpenInfo oOpenInfo(osNewURL, GA_ReadOnly);
-    if (!poDS->Open(&oOpenInfo, m_nSrcType, m_poCurrent->GetJSonFlavor()) ||
-        poDS->GetLayerCount() == 0)
+
+    // Real HTTP errors are retried by CPLHTTPFetch(). Here we deal with ArcGIS
+    // servers reporting errors in the body of a HTTP 200 response.
+    const CPLStringList aosHTTPOptions(CPLHTTPGetOptionsFromEnv(osNewURL));
+    CPLHTTPRetryContext oRetryContext{CPLHTTPRetryParameters(aosHTTPOptions)};
+
+    while (true)
     {
-        return false;
+        auto poDS = std::make_unique<OGRGeoJSONDataSource>();
+        // Hold errors until we know if that attempt is the last one, as an
+        // error emitted by an attempt that is retried would be turned into an
+        // exception by the Python bindings, even if the retry succeeds.
+        CPLErrorAccumulator oErrorAccumulator;
+        bool bOK;
+        {
+            const auto oContext = oErrorAccumulator.InstallForCurrentScope();
+            GDALOpenInfo oOpenInfo(osNewURL, GA_ReadOnly);
+            bOK = poDS->Open(&oOpenInfo, m_nSrcType,
+                             m_poCurrent->GetJSonFlavor()) &&
+                  poDS->GetLayerCount() != 0;
+        }
+
+        if (bOK)
+        {
+            // Open() may emit errors and reset the error state on success.
+            oErrorAccumulator.ReplayErrors();
+            CPLErrorReset();
+            m_poCurrent = std::move(poDS);
+            return true;
+        }
+
+        // The code is tested against 0, as CanRetry() could accept it,
+        // depending on the value of GDAL_HTTP_RETRY_CODES.
+        const int nCode = poDS->GetServerErrorCode();
+        if (nCode == 0 || !oRetryContext.CanRetry(nCode, nullptr, nullptr))
+        {
+            oErrorAccumulator.ReplayErrors();
+            return false;
+        }
+
+        CPLErrorReset();
+        const double dfDelay = oRetryContext.GetCurrentDelay();
+        CPLError(CE_Warning, CPLE_AppDefined,
+                 "%s (retrying again in %.1f secs)",
+                 poDS->GetServerErrorMsg().c_str(), dfDelay);
+        CPLSleep(dfDelay);
     }
-    m_poCurrent = std::move(poDS);
-    return true;
 }
 
 /************************************************************************/
