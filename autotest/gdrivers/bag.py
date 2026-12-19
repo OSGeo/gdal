@@ -778,6 +778,97 @@ def test_bag_vr_interpolated():
 
 
 ###############################################################################
+# Test MODE=INTERPOLATED when refinement resolution > 0.35 * supergrid resolution
+
+
+def test_bag_vr_interpolated_coarse_refinement(tmp_path):
+
+    h5py = pytest.importorskip("h5py")
+    np = pytest.importorskip("numpy")
+
+    from osgeo import osr
+
+    bag_filename = str(tmp_path / "test_vr_coarse_interp.bag")
+    nrows, ncols = 3, 3
+    supergrid_res = 64.0
+    refinement_res = 64.0
+
+    values = np.arange(1, nrows * ncols + 1, dtype=np.float32).reshape((nrows, ncols))
+
+    mem_ds = gdal.GetDriverByName("MEM").Create("", ncols, nrows, 2, gdal.GDT_Float32)
+    mem_ds.SetGeoTransform(
+        (0.0, supergrid_res, 0.0, nrows * supergrid_res, 0.0, -supergrid_res)
+    )
+    srs = osr.SpatialReference()
+    srs.ImportFromEPSG(32618)
+    mem_ds.SetProjection(srs.ExportToWkt())
+
+    mem_ds.GetRasterBand(1).WriteArray(values)
+    mem_ds.GetRasterBand(2).WriteArray(np.ones((nrows, ncols), dtype=np.float32))
+
+    ds = gdal.GetDriverByName("BAG").CreateCopy(bag_filename, mem_ds)
+    assert ds is not None
+    ds = None
+    mem_ds = None
+
+    meta_dtype = np.dtype(
+        [
+            ("index", "<u4"),
+            ("dimensions_x", "<u4"),
+            ("dimensions_y", "<u4"),
+            ("resolution_x", "<f4"),
+            ("resolution_y", "<f4"),
+            ("sw_corner_x", "<f4"),
+            ("sw_corner_y", "<f4"),
+        ]
+    )
+    vr_meta = np.zeros((nrows, ncols), dtype=meta_dtype)
+    values_bottom_up = np.flipud(values)
+    depths = []
+    for r in range(nrows):
+        for c in range(ncols):
+            vr_meta[r, c] = (
+                len(depths),
+                1,
+                1,
+                refinement_res,
+                refinement_res,
+                16.0,
+                16.0,
+            )
+            depths.append(values_bottom_up[r, c])
+
+    with h5py.File(bag_filename, "r+") as f:
+        bag_root = f["BAG_root"]
+        ds_meta = bag_root.create_dataset("varres_metadata", data=vr_meta)
+        ds_meta.attrs["min_dimensions_x"] = np.uint32(1)
+        ds_meta.attrs["min_dimensions_y"] = np.uint32(1)
+        ds_meta.attrs["max_dimensions_x"] = np.uint32(1)
+        ds_meta.attrs["max_dimensions_y"] = np.uint32(1)
+        ds_meta.attrs["min_resolution_x"] = np.float32(refinement_res)
+        ds_meta.attrs["min_resolution_y"] = np.float32(refinement_res)
+        ds_meta.attrs["max_resolution_x"] = np.float32(refinement_res)
+        ds_meta.attrs["max_resolution_y"] = np.float32(refinement_res)
+
+        ref_dtype = np.dtype([("depth", "<f4"), ("depth_uncrt", "<f4")])
+        vr_refs = np.zeros((1, len(depths)), dtype=ref_dtype)
+        vr_refs[0, :]["depth"] = depths
+        vr_refs[0, :]["depth_uncrt"] = 1.0
+        bag_root.create_dataset("varres_refinements", data=vr_refs)
+
+    ds = gdal.OpenEx(
+        bag_filename, open_options=["MODE=INTERPOLATED", "REPORT_VERTCRS=NO"]
+    )
+    assert ds is not None
+    arr = ds.GetRasterBand(1).ReadAsArray()
+    nd = ds.GetRasterBand(1).GetNoDataValue()
+    ds = None
+
+    assert arr.shape == (3, 3)
+    assert int(np.sum(arr != nd)) == 4
+
+
+###############################################################################
 #
 
 
