@@ -846,7 +846,6 @@ def test_ogr_esrijson_read_from_http_POST():
         webserver.server_stop(webserver_process, webserver_port)
 
 
-###############################################################################
 # Test opening directly the URL of a layer of a feature service
 
 
@@ -955,6 +954,69 @@ def test_ogr_esrijson_not_feature_server_layer_url(http_port, path):
         )
     assert ds is not None
     assert ds.GetDriver().GetDescription() == "GeoJSON"
+
+
+##########################################################################
+# Test errors returned in the body of a HTTP 200 response while paging
+
+
+@pytest.mark.require_curl()
+@pytest.mark.parametrize(
+    "error_code,max_retry,num_errors,success",
+    [
+        pytest.param(504, 1, 1, True, id="retry_succeeds"),
+        pytest.param(504, 1, 2, False, id="retries_exhausted"),
+        pytest.param(504, 0, 1, False, id="retry_disabled"),
+        pytest.param(400, 1, 1, False, id="non_retryable_code"),
+    ],
+)
+def test_ogr_esrijson_paging_error_in_body(
+    http_port, error_code, max_retry, num_errors, success
+):
+
+    import webserver
+
+    error = json.dumps(
+        {"error": {"code": error_code, "message": "Something failed.", "details": []}}
+    ).encode()
+    page1_url = "/query?f=json&resultRecordCount=1&resultOffset=1"
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "GET", "/query?f=json", 200, {}, _feature_server_page([10], exceeded=True)
+    )
+    for _ in range(num_errors):
+        handler.add("GET", page1_url, 200, {}, error)
+    if success:
+        handler.add("GET", page1_url, 200, {}, _feature_server_page([11]))
+
+    error_msg = f"Server returned error {error_code}: Something failed."
+    messages = []
+
+    with webserver.install_http_handler(handler), gdal.config_options(
+        {"GDAL_HTTP_MAX_RETRY": str(max_retry), "GDAL_HTTP_RETRY_DELAY": "0.01"}
+    ), gdaltest.enable_exceptions(), gdaltest.error_handler(
+        lambda err_class, err_no, msg: messages.append((err_class, msg))
+    ):
+        ds = ogr.Open(f"ESRIJSON:http://localhost:{http_port}/query?f=json")
+        lyr = ds.GetLayer(0)
+        assert lyr.GetNextFeature().GetFID() == 10
+        if success:
+            # Check that the error of the first attempt does not cause an
+            # exception
+            assert lyr.GetNextFeature().GetFID() == 11
+            assert lyr.GetNextFeature() is None
+        else:
+            with pytest.raises(RuntimeError) as exc_info:
+                lyr.GetNextFeature()
+            assert str(exc_info.value) == error_msg
+
+    # One warning per retry
+    num_retries = num_errors if success else num_errors - 1
+    assert (
+        messages
+        == [(gdal.CE_Warning, f"{error_msg} (retrying again in 0.0 secs)")]
+        * num_retries
+    )
 
 
 ###############################################################################

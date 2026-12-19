@@ -26,6 +26,15 @@ add a sort clause on a field, typically the OBJECTID with a
 "&orderByFields=OBJECTID+ASC" parameter in the URL, so that the server
 returns the results in a reliable way.
 
+.. versionadded:: 3.14
+
+ArcGIS servers may report an error, such as a timeout, in the body of an
+otherwise successful (HTTP 200) response. While paging, the
+:config:`GDAL_HTTP_MAX_RETRY`, :config:`GDAL_HTTP_RETRY_DELAY` and
+:config:`GDAL_HTTP_RETRY_CODES` configuration options also apply to such
+responses, using the error code found in the body. This does not apply to the
+request of the first page, done when opening the dataset.
+
 Driver capabilities
 -------------------
 
