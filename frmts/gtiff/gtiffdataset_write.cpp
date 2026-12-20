@@ -6743,6 +6743,38 @@ void GTiffDataset::SetJPEGQualityAndTablesModeFromFile(
 }
 
 /************************************************************************/
+/*                      InitFromCreationOptions()                       */
+/************************************************************************/
+
+void GTiffDataset::InitFromCreationOptions()
+{
+    m_nZLevel = GTiffGetZLevel(m_papszCreationOptions);
+    m_nLZMAPreset = GTiffGetLZMAPreset(m_papszCreationOptions);
+    m_nZSTDLevel = GTiffGetZSTDPreset(m_papszCreationOptions);
+    m_nWebPLevel = GTiffGetWebPLevel(m_papszCreationOptions);
+    m_bWebPLossless = GTiffGetWebPLossless(m_papszCreationOptions);
+    if (m_nWebPLevel != 100 && m_bWebPLossless &&
+        CSLFetchNameValue(m_papszCreationOptions, "WEBP_LEVEL"))
+    {
+        CPLError(CE_Warning, CPLE_AppDefined,
+                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
+                 "WEBP_LEVEL will be ignored.");
+    }
+    m_nJpegQuality = GTiffGetJpegQuality(m_papszCreationOptions);
+    m_nJpegTablesMode = GTiffGetJpegTablesMode(m_papszCreationOptions);
+    m_dfMaxZError = GTiffGetLERCMaxZError(m_papszCreationOptions);
+    m_dfMaxZErrorOverview =
+        GTiffGetLERCMaxZErrorOverview(m_papszCreationOptions);
+#if HAVE_JXL
+    m_bJXLLossless = GTiffGetJXLLossless(m_papszCreationOptions);
+    m_nJXLEffort = GTiffGetJXLEffort(m_papszCreationOptions);
+    m_fJXLDistance = GTiffGetJXLDistance(m_papszCreationOptions);
+    m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(m_papszCreationOptions);
+#endif
+    InitCreationOrOpenOptions(true, m_papszCreationOptions);
+}
+
+/************************************************************************/
 /*                               Create()                               */
 /*                                                                      */
 /*      Create a new GeoTIFF or TIFF file.                              */
@@ -6940,29 +6972,7 @@ GDALDataset *GTiffDataset::Create(const char *pszFilename, int nXSize,
     /* -------------------------------------------------------------------- */
     poDS->m_papszCreationOptions = CSLDuplicate(papszParamList);
 
-    poDS->m_nZLevel = GTiffGetZLevel(papszParamList);
-    poDS->m_nLZMAPreset = GTiffGetLZMAPreset(papszParamList);
-    poDS->m_nZSTDLevel = GTiffGetZSTDPreset(papszParamList);
-    poDS->m_nWebPLevel = GTiffGetWebPLevel(papszParamList);
-    poDS->m_bWebPLossless = GTiffGetWebPLossless(papszParamList);
-    if (poDS->m_nWebPLevel != 100 && poDS->m_bWebPLossless &&
-        CSLFetchNameValue(papszParamList, "WEBP_LEVEL"))
-    {
-        CPLError(CE_Warning, CPLE_AppDefined,
-                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
-                 "WEBP_LEVEL will be ignored.");
-    }
-    poDS->m_nJpegQuality = GTiffGetJpegQuality(papszParamList);
-    poDS->m_nJpegTablesMode = GTiffGetJpegTablesMode(papszParamList);
-    poDS->m_dfMaxZError = GTiffGetLERCMaxZError(papszParamList);
-    poDS->m_dfMaxZErrorOverview = GTiffGetLERCMaxZErrorOverview(papszParamList);
-#if HAVE_JXL
-    poDS->m_bJXLLossless = GTiffGetJXLLossless(papszParamList);
-    poDS->m_nJXLEffort = GTiffGetJXLEffort(papszParamList);
-    poDS->m_fJXLDistance = GTiffGetJXLDistance(papszParamList);
-    poDS->m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(papszParamList);
-#endif
-    poDS->InitCreationOrOpenOptions(true, papszParamList);
+    poDS->InitFromCreationOptions();
 
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
@@ -8433,98 +8443,11 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     // Don't try to load external metadata files (#6597).
     poDS->m_bIMDRPCMetadataLoaded = true;
 
-    // We must re-set the compression level at this point, since it has been
-    // lost a few lines above when closing the newly create TIFF file The
-    // TIFFTAG_ZIPQUALITY & TIFFTAG_JPEGQUALITY are not store in the TIFF file.
-    // They are just TIFF session parameters.
-
-    poDS->m_nZLevel = GTiffGetZLevel(papszOptions);
-    poDS->m_nLZMAPreset = GTiffGetLZMAPreset(papszOptions);
-    poDS->m_nZSTDLevel = GTiffGetZSTDPreset(papszOptions);
-    poDS->m_nWebPLevel = GTiffGetWebPLevel(papszOptions);
-    poDS->m_bWebPLossless = GTiffGetWebPLossless(papszOptions);
-    if (poDS->m_nWebPLevel != 100 && poDS->m_bWebPLossless &&
-        CSLFetchNameValue(papszOptions, "WEBP_LEVEL"))
-    {
-        CPLError(CE_Warning, CPLE_AppDefined,
-                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
-                 "WEBP_LEVEL will be ignored.");
-    }
-    poDS->m_nJpegQuality = GTiffGetJpegQuality(papszOptions);
-    poDS->m_nJpegTablesMode = GTiffGetJpegTablesMode(papszOptions);
     poDS->GetDiscardLsbOption(papszOptions);
-    poDS->m_dfMaxZError = GTiffGetLERCMaxZError(papszOptions);
-    poDS->m_dfMaxZErrorOverview = GTiffGetLERCMaxZErrorOverview(papszOptions);
-#if HAVE_JXL
-    poDS->m_bJXLLossless = GTiffGetJXLLossless(papszOptions);
-    poDS->m_nJXLEffort = GTiffGetJXLEffort(papszOptions);
-    poDS->m_fJXLDistance = GTiffGetJXLDistance(papszOptions);
-    poDS->m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(papszOptions);
-#endif
-    poDS->InitCreationOrOpenOptions(true, papszOptions);
 
-    if (l_nCompression == COMPRESSION_ADOBE_DEFLATE ||
-        l_nCompression == COMPRESSION_LERC)
-    {
-        GTiffSetDeflateSubCodec(l_hTIFF);
+    poDS->InitFromCreationOptions();
 
-        if (poDS->m_nZLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_ZIPQUALITY, poDS->m_nZLevel);
-        }
-    }
-    if (l_nCompression == COMPRESSION_JPEG)
-    {
-        if (poDS->m_nJpegQuality != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_JPEGQUALITY, poDS->m_nJpegQuality);
-        }
-        TIFFSetField(l_hTIFF, TIFFTAG_JPEGTABLESMODE, poDS->m_nJpegTablesMode);
-    }
-    if (l_nCompression == COMPRESSION_LZMA)
-    {
-        if (poDS->m_nLZMAPreset != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_LZMAPRESET, poDS->m_nLZMAPreset);
-        }
-    }
-    if (l_nCompression == COMPRESSION_ZSTD ||
-        l_nCompression == COMPRESSION_LERC)
-    {
-        if (poDS->m_nZSTDLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_ZSTD_LEVEL, poDS->m_nZSTDLevel);
-        }
-    }
-    if (l_nCompression == COMPRESSION_LERC)
-    {
-        TIFFSetField(l_hTIFF, TIFFTAG_LERC_MAXZERROR, poDS->m_dfMaxZError);
-    }
-#if HAVE_JXL
-    if (l_nCompression == COMPRESSION_JXL ||
-        l_nCompression == COMPRESSION_JXL_DNG_1_7)
-    {
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_LOSSYNESS,
-                     poDS->m_bJXLLossless ? JXL_LOSSLESS : JXL_LOSSY);
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_EFFORT, poDS->m_nJXLEffort);
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_DISTANCE,
-                     static_cast<double>(poDS->m_fJXLDistance));
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
-                     static_cast<double>(poDS->m_fJXLAlphaDistance));
-    }
-#endif
-    if (l_nCompression == COMPRESSION_WEBP)
-    {
-        if (poDS->m_nWebPLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LEVEL, poDS->m_nWebPLevel);
-        }
-
-        if (poDS->m_bWebPLossless)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LOSSLESS, poDS->m_bWebPLossless);
-        }
-    }
+    poDS->RestoreVolatileParameters(l_hTIFF);
 
     /* -------------------------------------------------------------------- */
     /*      Do we want to ensure all blocks get written out on close to     */
