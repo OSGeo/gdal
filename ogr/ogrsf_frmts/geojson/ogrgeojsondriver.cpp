@@ -44,13 +44,15 @@ class OGRESRIFeatureServiceDataset;
 
 class OGRESRIFeatureServiceLayer final : public OGRLayer
 {
-    OGRESRIFeatureServiceDataset *poDS;
-    OGRFeatureDefn *poFeatureDefn;
-    GIntBig nFeaturesRead;
-    GIntBig nFirstFID;
-    GIntBig nLastFID;
-    bool bOtherPage;
-    bool bUseSequentialFID;
+    OGRESRIFeatureServiceDataset *poDS = nullptr;
+    OGRFeatureDefn *poFeatureDefn = nullptr;
+    GIntBig nFeaturesRead = 0;
+    GIntBig nFirstFID = 0;
+    GIntBig nLastFID = 0;
+    bool bOtherPage = false;
+    bool bUseSequentialFID = false;
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRESRIFeatureServiceLayer)
 
   public:
     explicit OGRESRIFeatureServiceLayer(OGRESRIFeatureServiceDataset *poDS);
@@ -123,8 +125,7 @@ const OGRLayer *OGRESRIFeatureServiceDataset::GetLayer(int nLayer) const
 
 OGRESRIFeatureServiceLayer::OGRESRIFeatureServiceLayer(
     OGRESRIFeatureServiceDataset *poDSIn)
-    : poDS(poDSIn), nFeaturesRead(0), nFirstFID(0), nLastFID(0),
-      bOtherPage(false), bUseSequentialFID(false)
+    : poDS(poDSIn)
 {
     OGRFeatureDefn *poSrcFeatDefn = poDS->GetUnderlyingLayer()->GetLayerDefn();
     poFeatureDefn = new OGRFeatureDefn(poSrcFeatDefn->GetName());
@@ -268,8 +269,8 @@ GIntBig OGRESRIFeatureServiceLayer::GetFeatureCount(int bForce)
         if (pResult != nullptr && pResult->nDataLen != 0 &&
             CPLGetLastErrorNo() == 0 && pResult->nStatus == 0)
         {
-            const char *pszCount =
-                strstr((const char *)pResult->pabyData, "\"count\"");
+            const char *pszCount = strstr(
+                reinterpret_cast<const char *>(pResult->pabyData), "\"count\"");
             if (pszCount)
             {
                 pszCount = strchr(pszCount, ':');
@@ -305,8 +306,8 @@ OGRErr OGRESRIFeatureServiceLayer::IGetExtent(int iGeomField,
     if (pResult != nullptr && pResult->nDataLen != 0 &&
         CPLGetLastErrorNo() == 0 && pResult->nStatus == 0)
     {
-        const char *pszBBox =
-            strstr((const char *)pResult->pabyData, "\"bbox\"");
+        const char *pszBBox = strstr(
+            reinterpret_cast<const char *>(pResult->pabyData), "\"bbox\"");
         if (pszBBox)
         {
             pszBBox = strstr(pszBBox, ":[");

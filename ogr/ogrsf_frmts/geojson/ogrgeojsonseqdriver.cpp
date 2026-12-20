@@ -35,11 +35,13 @@ class OGRGeoJSONSeqDataSource final : public GDALDataset
     friend class OGRGeoJSONSeqLayer;
 
     std::vector<std::unique_ptr<OGRLayer>> m_apoLayers{};
-    CPLString m_osTmpFile;
+    CPLString m_osTmpFile{};
     VSILFILE *m_fp = nullptr;
     bool m_bSupportsRead = true;
     bool m_bAtEOF = false;
     bool m_bIsRSSeparated = false;
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRGeoJSONSeqDataSource)
 
   public:
     OGRGeoJSONSeqDataSource();
@@ -71,12 +73,12 @@ class OGRGeoJSONSeqLayer final : public OGRLayer
     bool m_bLayerDefnEstablished = false;
     bool m_bWriteOnlyLayer = false;
 
-    OGRGeoJSONBaseReader m_oReader;
-    CPLString m_osFIDColumn;
+    OGRGeoJSONBaseReader m_oReader{};
+    CPLString m_osFIDColumn{};
 
     size_t m_nMaxObjectSize = 0;
-    std::string m_osBuffer;
-    std::string m_osFeatureBuffer;
+    std::string m_osBuffer{};
+    std::string m_osFeatureBuffer{};
     size_t m_nPosInBuffer = 0;
     size_t m_nBufferValidSize = 0;
 
@@ -87,10 +89,12 @@ class OGRGeoJSONSeqLayer final : public OGRLayer
     GIntBig m_nNextFID = 0;
 
     std::unique_ptr<OGRCoordinateTransformation> m_poCT{};
-    OGRGeometryFactory::TransformWithOptionsCache m_oTransformCache;
-    OGRGeoJSONWriteOptions m_oWriteOptions;
+    OGRGeometryFactory::TransformWithOptionsCache m_oTransformCache{};
+    OGRGeoJSONWriteOptions m_oWriteOptions{};
 
     json_object *GetNextObject(bool bLooseIdentification);
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRGeoJSONSeqLayer)
 
   public:
     OGRGeoJSONSeqLayer(OGRGeoJSONSeqDataSource *poDS, const char *pszName);
@@ -133,9 +137,7 @@ class OGRGeoJSONSeqLayer final : public OGRLayer
 /*                      OGRGeoJSONSeqDataSource()                       */
 /************************************************************************/
 
-OGRGeoJSONSeqDataSource::OGRGeoJSONSeqDataSource()
-{
-}
+OGRGeoJSONSeqDataSource::OGRGeoJSONSeqDataSource() = default;
 
 /************************************************************************/
 /*                      ~OGRGeoJSONSeqDataSource()                      */

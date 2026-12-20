@@ -102,7 +102,7 @@ class OGRGeoJSONBaseReader
         ForeignMemberProcessing::AUTO;
 
   private:
-    std::set<int> aoSetUndeterminedTypeFields_;
+    std::set<int> aoSetUndeterminedTypeFields_{};
 
     // bFlatten... is a tri-state boolean with -1 being unset.
     int bFlattenGeocouchSpatiallistFormat = -1;
@@ -116,7 +116,7 @@ class OGRGeoJSONBaseReader
     bool m_bNeedFID64 = false;
 
     bool m_bFirstGeometry = true;
-    OGREnvelope3D m_oEnvelope3D;
+    OGREnvelope3D m_oEnvelope3D{};
     // Becomes true when extent has been read from data
     bool m_bExtentRead = false;
     OGRwkbGeometryType m_eLayerGeomType = wkbUnknown;
@@ -172,23 +172,23 @@ class OGRGeoJSONReader : public OGRGeoJSONBaseReader
   private:
     friend class OGRGeoJSONReaderStreamingParser;
 
-    json_object *poGJObject_;
-    OGRGeoJSONReaderStreamingParser *poStreamingParser_;
-    bool bFirstSeg_;
-    bool bJSonPLikeWrapper_;
-    VSILFILE *fp_;
-    bool bCanEasilyAppend_;
-    bool bFCHasBBOX_;
+    json_object *poGJObject_ = nullptr;
+    OGRGeoJSONReaderStreamingParser *poStreamingParser_ = nullptr;
+    bool bFirstSeg_ = false;
+    bool bJSonPLikeWrapper_ = false;
+    VSILFILE *fp_ = nullptr;
+    bool bCanEasilyAppend_ = false;
+    bool bFCHasBBOX_ = false;
     bool bOriginalIdModifiedEmitted_ = false;
 
-    size_t nBufferSize_;
-    GByte *pabyBuffer_;
+    size_t nBufferSize_ = 0;
+    GByte *pabyBuffer_ = nullptr;
 
-    GIntBig nTotalFeatureCount_;
-    GUIntBig nTotalOGRFeatureMemEstimate_;
+    GIntBig nTotalFeatureCount_ = 0;
+    GUIntBig nTotalOGRFeatureMemEstimate_ = 0;
 
     std::map<GIntBig, std::pair<vsi_l_offset, vsi_l_offset>>
-        oMapFIDToOffsetSize_;
+        oMapFIDToOffsetSize_{};
     //
     // Copy operations not supported.
     //

@@ -49,9 +49,7 @@ OGRGeoJSONLayer::OGRGeoJSONLayer(const char *pszName,
                                  OGRwkbGeometryType eGType,
                                  OGRGeoJSONDataSource *poDS,
                                  OGRGeoJSONReader *poReader)
-    : OGRMemLayer(pszName, poSRSIn, eGType), poDS_(poDS), poReader_(poReader),
-      bHasAppendedFeatures_(false), bOriginalIdModified_(false),
-      nTotalFeatureCount_(0)
+    : OGRMemLayer(pszName, poSRSIn, eGType), poDS_(poDS), poReader_(poReader)
 {
     SetAdvertizeUTF8(true);
     SetUpdatable(poDS->IsUpdatable());

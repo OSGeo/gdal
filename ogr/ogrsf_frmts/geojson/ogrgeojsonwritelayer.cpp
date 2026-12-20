@@ -28,10 +28,10 @@ OGRGeoJSONWriteLayer::OGRGeoJSONWriteLayer(const char *pszName,
                                            bool bWriteFC_BBOXIn,
                                            OGRCoordinateTransformation *poCT,
                                            OGRGeoJSONDataSource *poDS)
-    : poDS_(poDS), poFeatureDefn_(new OGRFeatureDefn(pszName)), nOutCounter_(0),
+    : poDS_(poDS), poFeatureDefn_(new OGRFeatureDefn(pszName)),
       bWriteBBOX(CPLTestBool(
           CSLFetchNameValueDef(papszOptions, "WRITE_BBOX", "FALSE"))),
-      bBBOX3D(false), bWriteFC_BBOX(bWriteFC_BBOXIn),
+      bWriteFC_BBOX(bWriteFC_BBOXIn),
       nSignificantFigures_(atoi(
           CSLFetchNameValueDef(papszOptions, "SIGNIFICANT_FIGURES", "-1"))),
       bRFC7946_(

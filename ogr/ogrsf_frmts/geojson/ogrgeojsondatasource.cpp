@@ -50,15 +50,7 @@
 /*                        OGRGeoJSONDataSource()                        */
 /************************************************************************/
 
-OGRGeoJSONDataSource::OGRGeoJSONDataSource()
-    : pszName_(nullptr), pszGeoData_(nullptr), nGeoDataLen_(0),
-      papoLayers_(nullptr), papoLayersWriter_(nullptr), nLayers_(0),
-      fpOut_(nullptr), flTransGeom_(OGRGeoJSONDataSource::eGeometryPreserve),
-      flTransAttrs_(OGRGeoJSONDataSource::eAttributesPreserve),
-      bOtherPages_(false), bFpOutputIsSeekable_(false), nBBOXInsertLocation_(0),
-      bUpdatable_(false)
-{
-}
+OGRGeoJSONDataSource::OGRGeoJSONDataSource() = default;
 
 /************************************************************************/
 /*                       ~OGRGeoJSONDataSource()                        */
@@ -234,8 +226,9 @@ int OGRGeoJSONDataSource::Open(GDALOpenInfo *poOpenInfo,
             const CPLString osTmpFilename =
                 VSIMemGenerateHiddenFilename(CPLSPrintf(
                     "geojson_%s", CPLGetFilename(poOpenInfo->pszFilename)));
-            VSIFCloseL(VSIFileFromMemBuffer(osTmpFilename, (GByte *)pszGeoData_,
-                                            nGeoDataLen_, TRUE));
+            VSIFCloseL(VSIFileFromMemBuffer(
+                osTmpFilename, reinterpret_cast<GByte *>(pszGeoData_),
+                nGeoDataLen_, TRUE));
             pszGeoData_ = nullptr;
             if (GDALIdentifyDriver(osTmpFilename, nullptr))
                 bEmitError = false;

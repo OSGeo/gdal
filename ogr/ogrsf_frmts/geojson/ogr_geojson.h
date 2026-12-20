@@ -139,18 +139,18 @@ class OGRGeoJSONLayer final : public OGRMemLayer
     }
 
   private:
-    OGRGeoJSONDataSource *poDS_;
-    OGRGeoJSONReader *poReader_;
-    bool bHasAppendedFeatures_;
-    CPLString sFIDColumn_;
-    bool bOriginalIdModified_;
-    GIntBig nTotalFeatureCount_;
+    OGRGeoJSONDataSource *poDS_ = nullptr;
+    OGRGeoJSONReader *poReader_ = nullptr;
+    bool bHasAppendedFeatures_ = false;
+    CPLString sFIDColumn_{};
+    bool bOriginalIdModified_ = false;
+    GIntBig nTotalFeatureCount_ = 0;
     GIntBig nFeatureReadSinceReset_ = 0;
     bool m_bSupportsMGeometries = false;
     bool m_bSupportsZGeometries = true;
 
     //! Write options used by ICreateFeature() in append scenarios
-    OGRGeoJSONWriteOptions oWriteOptions_;
+    OGRGeoJSONWriteOptions oWriteOptions_{};
 
     bool IngestAll();
     void TerminateAppendSession();
@@ -208,27 +208,27 @@ class OGRGeoJSONWriteLayer final : public OGRLayer
     GDALDataset *GetDataset() override;
 
   private:
-    OGRGeoJSONDataSource *poDS_;
-    OGRFeatureDefn *poFeatureDefn_;
-    int nOutCounter_;
+    OGRGeoJSONDataSource *poDS_ = nullptr;
+    OGRFeatureDefn *poFeatureDefn_ = nullptr;
+    int nOutCounter_ = 0;
     /** Offset at which the '] }' terminating sequence has already been
      * written by SyncToDisk(). 0 if it has not been written.
      */
     vsi_l_offset m_nPositionBeforeFCClosed = 0;
 
-    bool bWriteBBOX;
-    bool bBBOX3D;
-    bool bWriteFC_BBOX;
-    OGREnvelope3D sEnvelopeLayer;
+    bool bWriteBBOX = false;
+    bool bBBOX3D = false;
+    bool bWriteFC_BBOX = false;
+    OGREnvelope3D sEnvelopeLayer{};
 
-    int nSignificantFigures_;
+    int nSignificantFigures_ = 0;
 
-    bool bRFC7946_;
+    bool bRFC7946_ = false;
     bool bWrapDateLine_ = false;
     std::string osForeignMembers_{};
-    OGRCoordinateTransformation *poCT_;
-    OGRGeometryFactory::TransformWithOptionsCache oTransformCache_;
-    OGRGeoJSONWriteOptions oWriteOptions_;
+    OGRCoordinateTransformation *poCT_ = nullptr;
+    OGRGeometryFactory::TransformWithOptionsCache oTransformCache_{};
+    OGRGeoJSONWriteOptions oWriteOptions_{};
 
     CPL_DISALLOW_COPY_ASSIGN(OGRGeoJSONWriteLayer)
 
@@ -346,29 +346,30 @@ class OGRGeoJSONDataSource final : public GDALDataset
     //
     // Private data members
     //
-    char *pszName_;
-    char *pszGeoData_;
-    vsi_l_offset nGeoDataLen_;
-    OGRGeoJSONLayer **papoLayers_;
-    OGRGeoJSONWriteLayer **papoLayersWriter_;
-    int nLayers_;
-    VSILFILE *fpOut_;
+    char *pszName_ = nullptr;
+    char *pszGeoData_ = nullptr;
+    vsi_l_offset nGeoDataLen_ = 0;
+    OGRGeoJSONLayer **papoLayers_ = nullptr;
+    OGRGeoJSONWriteLayer **papoLayersWriter_ = nullptr;
+    int nLayers_ = 0;
+    VSILFILE *fpOut_ = nullptr;
 
     //
     // Translation/Creation control flags
     //
-    GeometryTranslation flTransGeom_;
-    AttributesTranslation flTransAttrs_;
-    bool bOtherPages_;                // ESRI Feature Service specific.
+    GeometryTranslation flTransGeom_ = OGRGeoJSONDataSource::eGeometryPreserve;
+    AttributesTranslation flTransAttrs_ =
+        OGRGeoJSONDataSource::eAttributesPreserve;
+    bool bOtherPages_ = false;        // ESRI Feature Service specific.
     int nServerErrorCode_ = 0;        // ESRI Feature Service specific.
     std::string osServerErrorMsg_{};  // ESRI Feature Service specific.
 
-    bool bFpOutputIsSeekable_;
-    int nBBOXInsertLocation_;
+    bool bFpOutputIsSeekable_ = false;
+    int nBBOXInsertLocation_ = 0;
 
-    bool bUpdatable_;
+    bool bUpdatable_ = false;
 
-    CPLString osJSonFlavor_;
+    CPLString osJSonFlavor_{};
 
     bool m_bSupportsMGeometries = false;
     bool m_bSupportsZGeometries = true;
