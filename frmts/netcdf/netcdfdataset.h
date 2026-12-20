@@ -765,8 +765,7 @@ class netCDFLayer final : public OGRLayer
     const OGRFeatureDefn *GetLayerDefn() const override;
 
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
-    virtual OGRErr CreateField(const OGRFieldDefn *poFieldDefn,
-                               int bApproxOK) override;
+    OGRErr CreateField(const OGRFieldDefn *poFieldDefn, int bApproxOK) override;
 
     GDALDataset *GetDataset() override;
 };

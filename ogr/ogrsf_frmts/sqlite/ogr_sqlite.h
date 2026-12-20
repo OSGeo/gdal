@@ -385,14 +385,14 @@ class OGRSQLiteTableLayer final : public OGRSQLiteLayer
     OGRErr DeleteFeature(GIntBig nFID) override;
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
+                           int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iField) override;
     OGRErr ReorderFields(int *panMap) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
     OGRErr AddForeignKeysToTable(const char *pszKeys);
 
     OGRFeature *GetNextFeature() override;

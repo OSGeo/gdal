@@ -225,15 +225,15 @@ class OGRCSVLayer final : public IOGRCSVLayer, public OGRLayer
 
     bool TestCapability(const char *) const override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     static OGRCSVCreateFieldAction
     PreCreateField(OGRFeatureDefn *poFeatureDefn,
                    const std::set<CPLString> &oSetFields,
                    const OGRFieldDefn *poNewField, int bApproxOK);
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
+                           int bApproxOK = TRUE) override;
 
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
 

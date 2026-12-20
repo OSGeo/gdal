@@ -131,8 +131,8 @@ class OGRXLSXLayer final : public OGRMemLayer
         return OGRMemLayer::GetFeatureCount(bForce);
     }
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     OGRErr DeleteField(int iField) override
     {
@@ -148,8 +148,8 @@ class OGRXLSXLayer final : public OGRMemLayer
         return OGRMemLayer::ReorderFields(panMap);
     }
 
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlagsIn) override
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlagsIn) override
     {
         Init();
         SetUpdated();

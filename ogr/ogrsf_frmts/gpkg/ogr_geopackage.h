@@ -865,9 +865,8 @@ class OGRGeoPackageTableLayer final : public OGRGeoPackageLayer
     OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
                            int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iFieldToDelete) override;
-    virtual OGRErr AlterFieldDefn(int iFieldToAlter,
-                                  OGRFieldDefn *poNewFieldDefn,
-                                  int nFlagsIn) override;
+    OGRErr AlterFieldDefn(int iFieldToAlter, OGRFieldDefn *poNewFieldDefn,
+                          int nFlagsIn) override;
     virtual OGRErr
     AlterGeomFieldDefn(int iGeomFieldToAlter,
                        const OGRGeomFieldDefn *poNewGeomFieldDefn,

@@ -283,12 +283,10 @@ class OGROpenFileGDBLayer final : public OGRLayer
 
     OGRErr Rename(const char *pszNewName) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK) override;
+    OGRErr CreateField(const OGRFieldDefn *poField, int bApproxOK) override;
     OGRErr DeleteField(int iFieldToDelete) override;
-    virtual OGRErr AlterFieldDefn(int iFieldToAlter,
-                                  OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iFieldToAlter, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
     virtual OGRErr
     AlterGeomFieldDefn(int iGeomFieldToAlter,
                        const OGRGeomFieldDefn *poNewGeomFieldDefn,

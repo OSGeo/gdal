@@ -171,10 +171,9 @@ class OGRElasticLayer final : public OGRLayer
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
     OGRErr ISetFeature(OGRFeature *poFeature) override;
     OGRErr IUpsertFeature(OGRFeature *poFeature) override;
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poField,
-                                   int bApproxOK) override;
+    OGRErr CreateField(const OGRFieldDefn *poField, int bApproxOK) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poField,
+                           int bApproxOK) override;
 
     const char *GetName() const override
     {

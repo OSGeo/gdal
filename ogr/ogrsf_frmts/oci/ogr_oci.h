@@ -336,8 +336,8 @@ class OGROCIWritableLayer CPL_NON_FINAL : public OGROCILayer
         return poSRS.get();
     }
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
     virtual int FindFieldIndex(const char *pszFieldName,
                                int bExactMatch) override;
 

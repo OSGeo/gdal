@@ -107,8 +107,8 @@ class OGRODSLayer final : public OGRMemLayer
     OGRErr ICreateFeatureUniqPtr(std::unique_ptr<OGRFeature> poFeature,
                                  GIntBig *pnFID) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override
     {
         SetUpdated();
         return OGRMemLayer::CreateField(poField, bApproxOK);
@@ -126,8 +126,8 @@ class OGRODSLayer final : public OGRMemLayer
         return OGRMemLayer::ReorderFields(panMap);
     }
 
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlagsIn) override
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlagsIn) override
     {
         SetUpdated();
         return OGRMemLayer::AlterFieldDefn(iField, poNewFieldDefn, nFlagsIn);

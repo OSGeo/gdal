@@ -182,8 +182,8 @@ class OGRMySQLTableLayer final : public OGRMySQLLayer
     OGRErr DeleteFeature(GIntBig nFID) override;
     OGRErr ISetFeature(OGRFeature *poFeature) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     void SetLaunderFlag(int bFlag)
     {

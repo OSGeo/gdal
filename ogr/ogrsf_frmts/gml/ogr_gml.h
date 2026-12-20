@@ -81,10 +81,10 @@ class OGRGMLLayer final : public OGRLayer
         return poFeatureDefn.get();
     }
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poField,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poField,
+                           int bApproxOK = TRUE) override;
 
     bool TestCapability(const char *) const override;
 };

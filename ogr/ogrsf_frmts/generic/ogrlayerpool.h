@@ -154,12 +154,12 @@ class CPL_DLL OGRProxiedLayer : public OGRAbstractProxiedLayer
 
     bool TestCapability(const char *) const override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iField) override;
     OGRErr ReorderFields(int *panMap) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
     virtual OGRErr
     AlterGeomFieldDefn(int iGeomField,
                        const OGRGeomFieldDefn *poNewGeomFieldDefn,

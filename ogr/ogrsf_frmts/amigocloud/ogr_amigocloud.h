@@ -174,8 +174,8 @@ class OGRAmigoCloudTableLayer final : public OGRAmigoCloudLayer
 
     bool TestCapability(const char *) const override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     OGRFeature *GetNextRawFeature() override;
 

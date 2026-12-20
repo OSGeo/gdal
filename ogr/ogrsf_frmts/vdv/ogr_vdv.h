@@ -169,8 +169,8 @@ class OGRVDVWriterLayer final : public OGRLayer
     }
 
     bool TestCapability(const char *pszCap) const override;
-    virtual OGRErr CreateField(const OGRFieldDefn *poFieldDefn,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poFieldDefn,
+                       int bApproxOK = TRUE) override;
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
     GIntBig GetFeatureCount(int bForce = TRUE) override;
 

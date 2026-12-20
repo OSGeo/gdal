@@ -316,18 +316,17 @@ class CPL_DLL OGRMemLayer CPL_NON_FINAL : public OGRLayer
 
     GIntBig GetFeatureCount(int = true) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iField) override;
     OGRErr ReorderFields(int *panMap) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
-    virtual OGRErr
-    AlterGeomFieldDefn(int iGeomField,
-                       const OGRGeomFieldDefn *poNewGeomFieldDefn,
-                       int nFlagsIn) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
-                                   int bApproxOK = TRUE) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
+    OGRErr AlterGeomFieldDefn(int iGeomField,
+                              const OGRGeomFieldDefn *poNewGeomFieldDefn,
+                              int nFlagsIn) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
+                           int bApproxOK = TRUE) override;
 
     bool TestCapability(const char *) const override;
 
