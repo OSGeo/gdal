@@ -440,8 +440,9 @@ static int setTransferFunction(TIFF *tif, va_list ap, uint32_t count)
  * TransferFunction require three channels, warns and cancels it: every
  * curve is freed, the recorded length is cleared, and FIELD_TRANSFERFUNCTION
  * is unset. Replaces the owned
- * sample-info copy destructively; copy allocation failure is not reflected in
- * the return value.
+ * sample-info copy destructively; if the copy cannot be allocated, the old
+ * value is already freed, so the count is reset to zero and
+ * FIELD_EXTRASAMPLES is cleared (#1206).
  *
  * @param[in,out] tif Non-NULL live TIFF handle; accessed without internal
  * locking.
@@ -449,9 +450,9 @@ static int setTransferFunction(TIFF *tif, va_list ap, uint32_t count)
  * array pointer.
  * @param[out] v Non-NULL slot receiving the truncated uint16_t count for
  * the caller diagnostic.
- * @return One after accepted values/copy attempt; zero for excessive count,
- * missing nonempty array, or invalid interpretation. Earlier repairs are
- * retained.
+ * @return One after accepted values are installed; zero for excessive
+ * count, missing nonempty array, or invalid interpretation; -1 if the copy
+ * could not be allocated, already diagnosed. Earlier repairs are retained.
  */
 static int setExtraSamples(TIFF *tif, va_list ap, uint32_t *v)
 {
@@ -507,6 +508,14 @@ static int setExtraSamples(TIFF *tif, va_list ap, uint32_t *v)
 
     td->td_extrasamples = (uint16_t)*v;
     _TIFFsetShortArrayExt(tif, &td->td_sampleinfo, va, td->td_extrasamples);
+    if (td->td_extrasamples > 0 && td->td_sampleinfo == NULL)
+    {
+        /* Allocation failure: the old value is already freed, and a count
+         * without values must not be left for the getter (#1206). */
+        td->td_extrasamples = 0;
+        TIFFClrFieldBit(tif, FIELD_EXTRASAMPLES);
+        return -1;
+    }
     return 1;
 
 #undef EXTRASAMPLE_COREL_UNASSALPHA
@@ -1373,17 +1382,31 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
             }
             break;
         case TIFFTAG_EXTRASAMPLES:
-            if (!setExtraSamples(tif, ap, &v))
+        {
+            const int r = setExtraSamples(tif, ap, &v);
+            if (r == 0)
             {
                 goto badvalue;
             }
+            if (r < 0)
+            {
+                status = 0;
+            }
             break;
+        }
         case TIFFTAG_MATTEING:
             td->td_extrasamples = (((uint16_t)va_arg(ap, uint16_vap)) != 0);
             if (td->td_extrasamples)
             {
                 uint16_t sv = EXTRASAMPLE_ASSOCALPHA;
                 _TIFFsetShortArrayExt(tif, &td->td_sampleinfo, &sv, 1);
+                if (td->td_sampleinfo == NULL)
+                {
+                    /* Allocation failure: as for ExtraSamples (#1206). */
+                    td->td_extrasamples = 0;
+                    TIFFClrFieldBit(tif, FIELD_EXTRASAMPLES);
+                    status = 0;
+                }
             }
             break;
         case TIFFTAG_TILEWIDTH:
@@ -1476,10 +1499,26 @@ static int _TIFFVSetField(TIFF *tif, uint32_t tag, va_list ap)
         case TIFFTAG_SUBIFD:
             if ((tif->tif_flags & TIFF_INSUBIFD) == 0)
             {
-                td->td_nsubifd = (uint16_t)va_arg(ap, uint16_vap);
-                _TIFFsetLong8Array(tif, &td->td_subifd,
-                                   (uint64_t *)va_arg(ap, uint64_t *),
-                                   (uint32_t)td->td_nsubifd);
+                const uint16_t n = (uint16_t)va_arg(ap, uint16_vap);
+                const uint64_t *offsets = va_arg(ap, uint64_t *);
+                if (n > 0 && offsets == NULL)
+                {
+                    TIFFErrorExtR(tif, module, "%s: NULL value for \"%s\" tag",
+                                  tif->tif_name, fip->field_name);
+                    status = 0;
+                    break;
+                }
+                td->td_nsubifd = n;
+                _TIFFsetLong8Array(tif, &td->td_subifd, offsets, n);
+                if (n > 0 && td->td_subifd == NULL)
+                {
+                    /* Allocation failure: the old value is already freed,
+                     * and a count without offsets must not be left for the
+                     * getter or the directory writer (#1207). */
+                    td->td_nsubifd = 0;
+                    TIFFClrFieldBit(tif, FIELD_SUBIFD);
+                    status = 0;
+                }
             }
             else
             {

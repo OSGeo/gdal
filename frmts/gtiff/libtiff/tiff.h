@@ -379,25 +379,34 @@ typedef enum
 /** @brief Kodak DCS encoding. */
 #define COMPRESSION_DCS 32947
 /**
- * @brief Leica Aperio JPEG 2000 with YCbCr components and subsampled chroma.
+ * @brief Leica Aperio JPEG 2000 from Aperio's MIL encoder.
  *
- * Private value; decoding is not yet supported.
+ * Private value, Aperio's type code 3, which Aperio's ImageDescription
+ * calls J2K/YUV16. The value names the encoder, not a colour model. Aperio
+ * stores YCbCr with 4:2:2 chroma under Photometric RGB. Read, like
+ * COMPRESSION_APERIO_JP2000_KAKADU, with the photometric inferred from the
+ * codestream, but not written.
  */
-#define COMPRESSION_APERIO_JP2000_YCBCR 33003
+#define COMPRESSION_APERIO_JP2000_MIL 33003
 /**
- * @brief JPEG 2000 of undocumented meaning, used with the Aperio values.
+ * @brief JPEG 2000 written by Bio-Formats, QuPath and libvips.
  *
- * Private value; read like 34712 but not written. Bio-Formats and libvips
- * write raw J2K codestreams with it.
+ * Private value; read like 34712 but not written. Bio-Formats calls it
+ * lossy JPEG 2000. Aperio assigns the same value, its type code 4, to JPEG
+ * with YCbCr ("JPEG / YCC"), but no such files are known, and JPEG data
+ * under this value is refused.
  */
-#define COMPRESSION_APERIO_JP2000_UNKNOWN 33004
+#define COMPRESSION_JP2000_BIOFORMATS 33004
 /**
- * @brief Leica Aperio JPEG 2000 with RGB components and a multi-component
- * transform.
+ * @brief Leica Aperio JPEG 2000 from Aperio's Kakadu encoder.
  *
- * Private value; written only when set explicitly, for 8-bit RGB images.
+ * Private value, Aperio's type code 5, which Aperio's ImageDescription
+ * calls J2K/KDU. The value names the encoder, not a colour model. Aperio
+ * stores RGB with a multi-component transform. Read, like
+ * COMPRESSION_APERIO_JP2000_MIL, with the photometric inferred from the
+ * codestream. Written only when set explicitly, for 8-bit RGB images.
  */
-#define COMPRESSION_APERIO_JP2000_RGB 33005
+#define COMPRESSION_APERIO_JP2000_KAKADU 33005
 /** @brief ISO JBIG. */
 #define COMPRESSION_JBIG 34661
 /** @brief SGI Log Luminance RLE. */
@@ -1689,10 +1698,26 @@ typedef enum
 #define PERSAMPLE_MULTI 1
 /** @brief Pseudo-tag: ZSTD compression level. */
 #define TIFFTAG_ZSTD_LEVEL 65564
-/** @brief Pseudo-tag: LERC version. */
+/**
+ * @brief Pseudo-tag: Lerc2 codec version to write (int).
+ *
+ * 2 to 6, for Lerc2 v2.2 to v2.6, where the liblerc in use can write it;
+ * LERC_VERSION_2_4 by default. Versions 2 and 3 store one value per pixel,
+ * so a strip or tile that needs several is refused. Version 2.6 does not
+ * keep the sign of a negative zero. See @ref lerc.
+ */
 #define TIFFTAG_LERC_VERSION 65565
-/** @brief Select the LERC 2.4-compatible bitstream format. */
+/** @brief Select the LERC 2.4-compatible bitstream format (the default). */
 #define LERC_VERSION_2_4 4
+/** @brief Select the Lerc2 v2.5 bitstream format (liblerc 2.1 or later). */
+#define LERC_VERSION_2_5 5
+/**
+ * @brief Select the Lerc2 v2.6 bitstream format (liblerc 4.0 or later).
+ *
+ * Compresses lossless floating-point data, which earlier versions store
+ * at about its raw size. Reading it needs liblerc 4.0 or later.
+ */
+#define LERC_VERSION_2_6 6
 /** @brief Pseudo-tag: LERC additional compression. */
 #define TIFFTAG_LERC_ADD_COMPRESSION 65566
 /** @brief No additional compression around the LERC bitstream. */
@@ -1701,7 +1726,16 @@ typedef enum
 #define LERC_ADD_COMPRESSION_DEFLATE 1
 /** @brief Zstandard compression around the LERC bitstream. */
 #define LERC_ADD_COMPRESSION_ZSTD 2
-/** @brief Pseudo-tag: LERC maximum error. */
+/**
+ * @brief Pseudo-tag: LERC maximum error (double).
+ *
+ * The largest absolute error allowed per sample. With 0, the default, every
+ * sample is stored exactly as a number, though the sign of a zero may be
+ * lost. NaN samples are stored as invalid, and read back as a quiet NaN,
+ * without their sign or payload. Binary unassociated alpha is stored as the
+ * LERC validity mask only when that loses nothing; see @ref lerc. NaN,
+ * negative and infinite values are rejected.
+ */
 #define TIFFTAG_LERC_MAXZERROR 65567
 /** @brief Pseudo-tag: WebP quality setting. */
 #define TIFFTAG_WEBP_LEVEL 65568
@@ -1728,6 +1762,10 @@ typedef enum
 #define DEFLATE_SUBCODEC_ZLIB 0
 /** @brief Select the libdeflate Deflate implementation. */
 #define DEFLATE_SUBCODEC_LIBDEFLATE 1
+/** @brief Pseudo-tag: JPEG 2000 target PSNR in dB; 0 for lossless. */
+#define TIFFTAG_JPEG2000_PSNR 65572
+/** @brief Pseudo-tag: JPEG 2000 target compression ratio; 0 for lossless. */
+#define TIFFTAG_JPEG2000_RATIO 65573
 
 /*
  * EXIF tags

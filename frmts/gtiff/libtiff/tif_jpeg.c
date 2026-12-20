@@ -3646,9 +3646,10 @@ static int JPEGDecodeRaw(TIFF *tif, uint8_t *buf, tmsize_t cc, uint16_t s)
     nrows = sp->cinfo.d.image_height;
     /* For last strip, limit number of rows to its truncated height */
     /* even if the codestream height is larger (which is not compliant, */
-    /* but that we tolerate) */
-    if ((uint32_t)nrows > td->td_imagelength - tif->tif_dir.td_row &&
-        !isTiled(tif))
+    /* but that we tolerate).  Test for tiles first: TIFFStartTile() */
+    /* sets td_row from the tile column, which can exceed the length. */
+    if (!isTiled(tif) &&
+        (uint32_t)nrows > td->td_imagelength - tif->tif_dir.td_row)
     {
         nrows = td->td_imagelength - tif->tif_dir.td_row;
     }
