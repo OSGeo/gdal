@@ -649,8 +649,9 @@ constexpr CompressionType Deflate =
     8; /* Deflate compression, as recognized by Adobe */
 constexpr CompressionType PackBits = 32773;
 constexpr CompressionType LegacyDeflate =
-    32946;                              /* Deflate compression, legacy tag */
-constexpr CompressionType JBIG = 34661; /* ISO JBIG */
+    32946;                                /* Deflate compression, legacy tag */
+constexpr CompressionType JBIG = 34661;   /* ISO JBIG */
+constexpr CompressionType JP2000 = 34712; /* JPEG2000 raw */
 constexpr CompressionType LERC =
     34887; /* ESRI Lerc codec: https://github.com/Esri/lerc */
 constexpr CompressionType LZMA = 34925; /* LZMA2 */

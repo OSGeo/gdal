@@ -317,18 +317,22 @@ typedef struct
  * @brief Hold lookup-table pointers for 8-bit YCbCr-to-RGB conversion.
  * @ingroup libtiff_public_data
  *
- * TIFFYCbCrToRGBInit() lays out the tables in caller-provided storage after
- * this structure. Allocating sizeof(TIFFYCbCrToRGB) alone is insufficient. The
- * required byte capacity is:
+ * TIFFYCbCrToRGBInit() places its lookup tables in the same allocation, after
+ * this structure, so the structure must not be declared as a variable or
+ * allocated with sizeof(TIFFYCbCrToRGB). Allocate it with
+ * TIFFYCbCrToRGBAlloc() and release it with TIFFYCbCrToRGBFree().
+ *
+ * Code that allocates the block itself remains supported. The block must be
+ * suitably aligned for any object, for example from _TIFFmalloc(), and hold
+ * at least this many bytes:
  * @code
- * TIFFroundup_32(sizeof(TIFFYCbCrToRGB), sizeof(long)) +
+ * (sizeof(TIFFYCbCrToRGB) + sizeof(long) - 1) / sizeof(long) * sizeof(long) +
  *     4 * 256 * sizeof(TIFFRGBValue) + 2 * 256 * sizeof(int) +
  *     3 * 256 * sizeof(int32_t)
  * @endcode
- * The rounding helper is private; external callers must provide equivalent
- * alignment and capacity. Table pointers borrow storage within the same block;
- * they must not be freed separately. Keep the block valid for every conversion
- * and release it through its matching allocator after the last use.
+ * Table pointers borrow storage within the same block; they must not be freed
+ * separately. Keep the block valid for every conversion and release it through
+ * its matching allocator after the last use.
  */
 typedef struct
 { /* YCbCr->RGB support */
@@ -589,7 +593,10 @@ struct _TIFFRGBAImage
     uint32_t **BWmap;
     /** @brief Reader-owned palette expansion tables, or NULL. */
     uint32_t **PALmap;
-    /** @brief Reader-owned YCbCr conversion block, or NULL. */
+    /**
+     * @brief Reader-owned YCbCr conversion block, or NULL; allocated and
+     * released by the reader, do not replace.
+     */
     TIFFYCbCrToRGB *ycbcr;
     /** @brief Reader-owned CIE L*a*b* conversion state, or NULL. */
     TIFFCIELabToRGB *cielab;
@@ -5829,20 +5836,56 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
                              uint32_t *r, uint32_t *g, uint32_t *b);
 
     /**
+     * @brief Release a YCbCr conversion block from TIFFYCbCrToRGBAlloc().
+     * @ingroup libtiff_public_conversion
+     *
+     * Frees the structure and the lookup tables in the same block; the table
+     * pointers must not be freed separately. Accepts NULL as a no-op. Use only
+     * with blocks from TIFFYCbCrToRGBAlloc(). No diagnostics.
+     *
+     * @param[in,out] ycbcr Block from TIFFYCbCrToRGBAlloc(), or NULL; invalid
+     * after the call.
+     */
+    extern void TIFFYCbCrToRGBFree(TIFFYCbCrToRGB *ycbcr);
+    /**
+     * @brief Allocate a YCbCr conversion block with room for its lookup
+     * tables.
+     * @ingroup libtiff_public_conversion
+     *
+     * Returns zeroed storage for the structure and the tables
+     * TIFFYCbCrToRGBInit() places after it. The block is uninitialised: call
+     * TIFFYCbCrToRGBInit() before converting, and again whenever the
+     * coefficients change. Allocation failure is reported only by NULL; this
+     * function does not emit a library diagnostic, and per-handle allocation
+     * limits do not apply.
+     *
+     * @return An owned block, or NULL if allocation fails. Release it with
+     * TIFFYCbCrToRGBFree().
+     * @see TIFFYCbCrToRGBInit
+     */
+    extern TIFFYCbCrToRGB *TIFFYCbCrToRGBAlloc(void) TIFF_ATTRIBUTE_MALLOC
+        TIFF_ATTRIBUTE_DEALLOC(TIFFYCbCrToRGBFree, 1);
+
+    /**
      * @brief Initialise caller-allocated 8-bit YCbCr conversion tables.
      * @ingroup libtiff_public_conversion
      *
      * Lays out biased clamp and contribution tables after the structure in the
-     * same allocation. See TIFFYCbCrToRGB for the required extra capacity and
-     * alignment; sizeof the structure alone is insufficient. Copies
+     * same allocation. Use a block from TIFFYCbCrToRGBAlloc(), or see
+     * TIFFYCbCrToRGB for the extra capacity and alignment a caller allocation
+     * needs; sizeof the structure alone is insufficient. A block may be
+     * initialised again. A refused initialisation returns before writing
+     * anything: the block still belongs to the caller, and a block that was
+     * initialised before keeps its tables and can still be used. Copies
      * coefficients into computed tables without retaining input pointers.
      * Requires finite usable coefficients/reference endpoints; clamps
      * contribution ranges but does not provide comprehensive validation. No
      * allocation, I/O, diagnostics, or ownership transfer. Do not free
      * individual table pointers.
      *
-     * @param[out] ycbcr Non-NULL suitably aligned writable structure plus all
-     * trailing table storage, disjoint from inputs.
+     * @param[out] ycbcr Non-NULL block from TIFFYCbCrToRGBAlloc(), or a caller
+     * allocation of the size documented at TIFFYCbCrToRGB, disjoint from
+     * inputs; may be initialised again.
      * @param[in] luma Borrowed three-float red/green/blue luma weights; green
      * must support finite division.
      * @param[in] refBlackWhite Borrowed six-float Y/Cb/Cr black-white endpoint
