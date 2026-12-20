@@ -6522,11 +6522,8 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
 %feature("pythonappend") IsLineOfSightVisible %{
     is_visible, col_intersection, row_intersection = val
     import collections
-    tuple = collections.namedtuple('IsLineOfSightVisibleResult', ['is_visible', 'col_intersection', 'row_intersection'])
-    tuple.is_visible = is_visible
-    tuple.col_intersection = col_intersection
-    tuple.row_intersection = row_intersection
-    val = tuple
+    IsLineOfSightVisibleResult = collections.namedtuple('IsLineOfSightVisibleResult', ['is_visible', 'col_intersection', 'row_intersection'])
+    val = IsLineOfSightVisibleResult(is_visible, col_intersection, row_intersection)
 %}
 
 
@@ -6534,7 +6531,7 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
     if val:
         non_sequential_upload_supported, parallel_upload_supported, abort_supported, min_part_size, max_part_size, max_part_count = val
         import collections
-        tuple = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
+        MultipartUploadGetCapabilitiesResult = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
             ['non_sequential_upload_supported',
              'parallel_upload_supported',
              'abort_supported',
@@ -6542,13 +6539,12 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
              'max_part_size',
              'max_part_count',
              ])
-        tuple.non_sequential_upload_supported = non_sequential_upload_supported
-        tuple.parallel_upload_supported = parallel_upload_supported
-        tuple.abort_supported = abort_supported
-        tuple.min_part_size = min_part_size
-        tuple.max_part_size = max_part_size
-        tuple.max_part_count = max_part_count
-        val = tuple
+        val = MultipartUploadGetCapabilitiesResult(non_sequential_upload_supported,
+                                                   parallel_upload_supported,
+                                                   abort_supported,
+                                                   min_part_size,
+                                                   max_part_size,
+                                                   max_part_count)
 %}
 
 %feature("shadow") InterpolateAtPoint %{
@@ -6686,7 +6682,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
         return None
 
     import collections
-    tuple = collections.namedtuple('ComputeMinMaxLocationResult',
+    ComputeMinMaxLocationResult = collections.namedtuple('ComputeMinMaxLocationResult',
             ['min',
              'max',
              'minX',
@@ -6694,13 +6690,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
              'maxX',
              'maxY',
              ])
-    tuple.min = ret[1]
-    tuple.max = ret[2]
-    tuple.minX = ret[3]
-    tuple.minY = ret[4]
-    tuple.maxX = ret[5]
-    tuple.maxY = ret[6]
-    return tuple
+    return ComputeMinMaxLocationResult(*ret[1:7])
 %}
 
 %pythoncode %{
