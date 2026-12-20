@@ -554,8 +554,6 @@ char **VSISwiftFSHandler::GetFileList(const char *pszDirname, int nMaxFiles,
     const CPLStringList aosHTTPOptions(CPLHTTPGetOptionsFromEnv(pszDirname));
     const CPLHTTPRetryParameters oRetryParameters(aosHTTPOptions);
 
-    // Make sure CURL run thread is started.
-    RunThreadUser threadUser(*this);
     while (true)
     {
         CPLHTTPRetryContext oRetryContext(oRetryParameters);
