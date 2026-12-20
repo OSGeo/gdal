@@ -15,7 +15,7 @@
 
 #include <algorithm>
 #include "gdal_priv.h"
-#include "cpl_float.h"  // CPLFloatToHalf()
+#include "cpl_float.h"  // CPLTripleToFloat
 #include "gtiffdataset.h"
 #include "tiffio.h"
 
@@ -61,15 +61,6 @@ CPLErr GTiffOddBitsBand::IWriteBlock(int nBlockXOff, int nBlockYOff,
     {
         // Report as an error if a previously loaded block couldn't be written
         // correctly.
-        return CE_Failure;
-    }
-
-    if (eDataType == GDT_Float32 && m_poGDS->m_nBitsPerSample != 16)
-    {
-        ReportError(
-            CE_Failure, CPLE_NotSupported,
-            "Writing float data with nBitsPerSample = %d is unsupported",
-            m_poGDS->m_nBitsPerSample);
         return CE_Failure;
     }
 
@@ -142,24 +133,6 @@ CPLErr GTiffOddBitsBand::IWriteBlock(int nBlockXOff, int nBlockYOff,
                     m_poGDS->m_pabyBlockBuf[iBitOffset >> 3] =
                         static_cast<GByte>(nRes);
                 }
-            }
-
-            m_poGDS->m_bLoadedBlockDirty = true;
-
-            return CE_None;
-        }
-
-        if (eDataType == GDT_Float32 && m_poGDS->m_nBitsPerSample == 16)
-        {
-            for (; iPixel < static_cast<GPtrDiff_t>(nBlockYSize) * nBlockXSize;
-                 iPixel++)
-            {
-                GUInt32 nInWord = static_cast<GUInt32 *>(pImage)[iPixel];
-                bool bClipWarn = m_poGDS->m_bClipWarn;
-                GUInt16 nHalf = CPLFloatToHalf(nInWord, bClipWarn);
-                m_poGDS->m_bClipWarn = bClipWarn;
-                reinterpret_cast<GUInt16 *>(m_poGDS->m_pabyBlockBuf)[iPixel] =
-                    nHalf;
             }
 
             m_poGDS->m_bLoadedBlockDirty = true;
@@ -411,29 +384,6 @@ CPLErr GTiffOddBitsBand::IWriteBlock(int nBlockXOff, int nBlockYOff,
 
         GPtrDiff_t iPixel = 0;
 
-        if (eDataType == GDT_Float32 && m_poGDS->m_nBitsPerSample == 16)
-        {
-            for (; iPixel < static_cast<GPtrDiff_t>(nBlockYSize) * nBlockXSize;
-                 iPixel++)
-            {
-                GUInt32 nInWord =
-                    reinterpret_cast<const GUInt32 *>(pabyThisImage)[iPixel];
-                bool bClipWarn = m_poGDS->m_bClipWarn;
-                GUInt16 nHalf = CPLFloatToHalf(nInWord, bClipWarn);
-                m_poGDS->m_bClipWarn = bClipWarn;
-                reinterpret_cast<GUInt16 *>(
-                    m_poGDS->m_pabyBlockBuf)[iPixel * m_poGDS->nBands + iBand] =
-                    nHalf;
-            }
-
-            if (poBlock != nullptr)
-            {
-                poBlock->MarkClean();
-                poBlock->DropLock();
-            }
-            continue;
-        }
-
         for (int iY = 0; iY < nBlockYSize; ++iY)
         {
             GInt64 iBitOffset = iBandBitOffset + iY * nBitsPerLine;
@@ -649,7 +599,7 @@ CPLErr GTiffOddBitsBand::IReadBlock(int nBlockXOff, int nBlockYOff,
         }
     }
     /* -------------------------------------------------------------------- */
-    /*      Handle the case of 16- and 24-bit floating point data as per    */
+    /*      Handle the case of 24-bit floating point data as per            */
     /*      TIFF Technical Note 3.                                          */
     /* -------------------------------------------------------------------- */
     else if (eDataType == GDT_Float32)
@@ -667,16 +617,7 @@ CPLErr GTiffOddBitsBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
         const auto nBlockPixels =
             static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
-        if (m_poGDS->m_nBitsPerSample == 16)
-        {
-            for (GPtrDiff_t i = 0; i < nBlockPixels; ++i)
-            {
-                static_cast<GUInt32 *>(pImage)[i] = CPLHalfToFloat(
-                    *reinterpret_cast<const GUInt16 *>(pabyImage));
-                pabyImage += iSkipBytes;
-            }
-        }
-        else if (m_poGDS->m_nBitsPerSample == 24)
+        if (m_poGDS->m_nBitsPerSample == 24)
         {
             for (GPtrDiff_t i = 0; i < nBlockPixels; ++i)
             {
