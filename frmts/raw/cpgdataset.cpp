@@ -55,9 +55,9 @@ class CPGDataset final : public RawDataset
 #ifdef notdef
     static int FindType3(const char *pszWorkname);
 #endif
-    static GDALDataset *InitializeType1Or2Dataset(const char *pszWorkname);
+    static CPGDataset *InitializeType1Or2Dataset(const char *pszWorkname);
 #ifdef notdef
-    static GDALDataset *InitializeType3Dataset(const char *pszWorkname);
+    static CPGDataset *InitializeType3Dataset(const char *pszWorkname);
 #endif
     CPLErr LoadStokesLine(int iLine, int bNativeOrder);
 
@@ -358,8 +358,8 @@ CPLErr CPGDataset::LoadStokesLine(int iLine, int bNativeOrder)
     /* -------------------------------------------------------------------- */
     if (padfStokesMatrix == nullptr)
     {
-        padfStokesMatrix = reinterpret_cast<float *>(
-            CPLMalloc(sizeof(float) * nRasterXSize * 16));
+        padfStokesMatrix =
+            static_cast<float *>(CPLMalloc(sizeof(float) * nRasterXSize * 16));
     }
 
     /* -------------------------------------------------------------------- */
@@ -458,7 +458,7 @@ CPLErr CPGDataset::LoadStokesLine(int iLine, int bNativeOrder)
 /*       Returns dataset if successful; NULL if there was a problem.    */
 /************************************************************************/
 
-GDALDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
+CPGDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
 {
 
     /* -------------------------------------------------------------------- */
@@ -745,7 +745,7 @@ GDALDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
         double dfgcpLine, dfgcpPixel, dfgcpX, dfgcpY, dftemp;
 
         poDS->nGCPCount = 16;
-        poDS->pasGCPList = reinterpret_cast<GDAL_GCP *>(
+        poDS->pasGCPList = static_cast<GDAL_GCP *>(
             CPLCalloc(sizeof(GDAL_GCP), poDS->nGCPCount));
         GDALInitGCPs(poDS->nGCPCount, poDS->pasGCPList);
 
@@ -809,7 +809,7 @@ GDALDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
 }
 
 #ifdef notdef
-GDALDataset *CPGDataset::InitializeType3Dataset(const char *pszFilename)
+CPGDataset *CPGDataset::InitializeType3Dataset(const char *pszFilename)
 {
     int iBytesPerPixel = 0;
     Interleave::eInterleave = Interleave::BSQ;
@@ -1155,12 +1155,10 @@ GDALDataset *CPGDataset::Open(GDALOpenInfo *poOpenInfo)
 #ifdef notdef
     if (CPGType < 3)
 #endif
-        CPGDataset *poDS = reinterpret_cast<CPGDataset *>(
-            InitializeType1Or2Dataset(poOpenInfo->pszFilename));
+        CPGDataset *poDS = InitializeType1Or2Dataset(poOpenInfo->pszFilename);
 #ifdef notdef
     else
-        poDS = reinterpret_cast<CPGDataset *>(
-            InitializeType3Dataset(poOpenInfo->pszFilename));
+        poDS = InitializeType3Dataset(poOpenInfo->pszFilename);
 #endif
     if (poDS == nullptr)
         return nullptr;

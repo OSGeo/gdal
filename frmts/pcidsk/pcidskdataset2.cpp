@@ -176,8 +176,8 @@ char **PCIDSK2Band::GetCategoryNames()
         std::vector<std::string> aosMDKeys = poChannel->GetMetadataKeys();
         int nClassCount = 0;
         constexpr int nMaxClasses = 10000;
-        papszCategoryNames = reinterpret_cast<char **>(
-            CPLCalloc(nMaxClasses + 1, sizeof(char *)));
+        papszCategoryNames =
+            static_cast<char **>(CPLCalloc(nMaxClasses + 1, sizeof(char *)));
 
         for (size_t i = 0; i < aosMDKeys.size(); i++)
         {
@@ -528,7 +528,7 @@ CPLErr PCIDSK2Band::IReadBlock(int iBlockX, int iBlockY, void *pData)
         // Do we need to upsample 1bit to 8bit?
         if (poChannel->GetType() == CHN_BIT)
         {
-            GByte *pabyData = reinterpret_cast<GByte *>(pData);
+            GByte *pabyData = static_cast<GByte *>(pData);
 
             for (int ii = nBlockXSize * nBlockYSize - 1; ii >= 0; ii--)
             {
@@ -1533,7 +1533,7 @@ CPLErr PCIDSK2Dataset::IBuildOverviews(
 
 {
     PCIDSK2Band *poBand =
-        reinterpret_cast<PCIDSK2Band *>(GetRasterBand(panBandList[0]));
+        cpl::down_cast<PCIDSK2Band *>(GetRasterBand(panBandList[0]));
 
     /* -------------------------------------------------------------------- */
     /*      If RRD overviews requested, then invoke generic handling.       */
@@ -1642,8 +1642,8 @@ CPLErr PCIDSK2Dataset::IBuildOverviews(
     for (int iBand = 0; iBand < nListBands; iBand++)
     {
         poBand =
-            reinterpret_cast<PCIDSK2Band *>(GetRasterBand(panBandList[iBand]));
-        reinterpret_cast<PCIDSK2Band *>(poBand)->RefreshOverviewList();
+            cpl::down_cast<PCIDSK2Band *>(GetRasterBand(panBandList[iBand]));
+        cpl::down_cast<PCIDSK2Band *>(poBand)->RefreshOverviewList();
     }
 
     /* -------------------------------------------------------------------- */
@@ -1652,15 +1652,15 @@ CPLErr PCIDSK2Dataset::IBuildOverviews(
     CPLErr eErr = CE_None;
     std::vector<int> anRegenLevels;
 
-    GDALRasterBand **papoOverviewBands = reinterpret_cast<GDALRasterBand **>(
-        CPLCalloc(sizeof(void *), nOverviews));
+    GDALRasterBand **papoOverviewBands =
+        static_cast<GDALRasterBand **>(CPLCalloc(sizeof(void *), nOverviews));
 
     for (int iBand = 0; iBand < nListBands && eErr == CE_None; iBand++)
     {
         nNewOverviews = 0;
 
         poBand =
-            reinterpret_cast<PCIDSK2Band *>(GetRasterBand(panBandList[iBand]));
+            cpl::down_cast<PCIDSK2Band *>(GetRasterBand(panBandList[iBand]));
 
         for (int i = 0; i < nOverviews && poBand != nullptr; i++)
         {

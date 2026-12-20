@@ -1881,7 +1881,7 @@ GDALDAASRasterBand::PrefetchBlocks(int nXOff, int nYOff, int nXSize, int nYSize,
                 GDALRasterBlock *poBlock = nullptr;
                 GDALDAASRasterBand *poIterBand;
                 if (iBand > 0 && iBand <= poGDS->GetRasterCount())
-                    poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                    poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                         poGDS->GetRasterBand(iBand));
                 else
                     poIterBand = poGDS->m_poMaskBand;
@@ -2228,7 +2228,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
                     }
                     else
                     {
-                        poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                        poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                             poGDS->GetRasterBand(iBand));
                     }
 
@@ -2491,7 +2491,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
                 }
                 else
                 {
-                    poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                    poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                         poGDS->GetRasterBand(iBand));
                 }
 

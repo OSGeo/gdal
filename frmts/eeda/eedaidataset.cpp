@@ -337,7 +337,7 @@ bool GDALEEDAIRasterBand::DecodeNPYArray(const GByte *pabyData, int nDataLen,
                          (i == nBand && pDstBuffer == nullptr))
                 {
                     GDALEEDAIRasterBand *poOtherBand =
-                        reinterpret_cast<GDALEEDAIRasterBand *>(
+                        cpl::down_cast<GDALEEDAIRasterBand *>(
                             poGDS->GetRasterBand(i));
                     poBlock = poOtherBand->TryGetLockedBlockRef(
                         nBlockXOff + iXBlock, nBlockYOff + iYBlock);
@@ -455,7 +455,7 @@ bool GDALEEDAIRasterBand::DecodeGDALDataset(const GByte *pabyData, int nDataLen,
                          (i == nBand && pDstBuffer == nullptr))
                 {
                     GDALEEDAIRasterBand *poOtherBand =
-                        reinterpret_cast<GDALEEDAIRasterBand *>(
+                        cpl::down_cast<GDALEEDAIRasterBand *>(
                             poGDS->GetRasterBand(i));
                     poBlock = poOtherBand->TryGetLockedBlockRef(
                         nBlockXOff + iXBlock, nBlockYOff + iYBlock);
@@ -708,7 +708,7 @@ GUInt32 GDALEEDAIRasterBand::PrefetchBlocks(int nXOff, int nYOff, int nXSize,
                 if (bQueryAllBands || i == nBand)
                 {
                     GDALEEDAIRasterBand *poOtherBand =
-                        reinterpret_cast<GDALEEDAIRasterBand *>(
+                        cpl::down_cast<GDALEEDAIRasterBand *>(
                             poGDS->GetRasterBand(i));
                     poBlock = poOtherBand->TryGetLockedBlockRef(
                         nBlockXOff + iXBlock, nBlockYOff + iYBlock);

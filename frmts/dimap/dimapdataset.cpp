@@ -863,7 +863,7 @@ int DIMAPDataset::ReadImageInformation()
             poImageDS->GetRasterBand(iBand + 1)->GetRasterDataType(), nullptr);
 
         VRTSourcedRasterBand *poVRTBand =
-            reinterpret_cast<VRTSourcedRasterBand *>(
+            cpl::down_cast<VRTSourcedRasterBand *>(
                 poVRTDS->GetRasterBand(iBand + 1));
 
         poVRTBand->AddSimpleSource(osImageFilename, iBand + 1, 0, 0,
@@ -1319,7 +1319,7 @@ int DIMAPDataset::ReadImageInformation2()
                          aosAddBandOptions.List());
 
         VRTSourcedRasterBand *poVRTBand =
-            reinterpret_cast<VRTSourcedRasterBand *>(
+            cpl::down_cast<VRTSourcedRasterBand *>(
                 poVRTDS->GetRasterBand(iBand + 1));
         if (nBits > 0 && nBits != 8 && nBits != 16)
         {

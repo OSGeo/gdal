@@ -828,7 +828,7 @@ CPLErr GRIBRasterBand::LoadData()
                          nMinCacheSize);
                 for (int i = 0; i < poGDS->nBands; i++)
                 {
-                    reinterpret_cast<GRIBRasterBand *>(
+                    cpl::down_cast<GRIBRasterBand *>(
                         poGDS->GetRasterBand(i + 1))
                         ->UncacheData();
                 }

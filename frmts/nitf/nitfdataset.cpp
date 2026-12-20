@@ -623,7 +623,7 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
             if (poDS->poJ2KDataset->GetMOFlags() & GMO_PAM_CLASS)
             {
                 cpl::down_cast<GDALPamDataset *>(poDS->poJ2KDataset.get())
-                    ->SetPamFlags(reinterpret_cast<GDALPamDataset *>(
+                    ->SetPamFlags(cpl::down_cast<GDALPamDataset *>(
                                       poDS->poJ2KDataset.get())
                                       ->GetPamFlags() |
                                   GPF_NOSAVE);
@@ -750,7 +750,7 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
         if (poDS->poJPEGDataset->GetMOFlags() & GMO_PAM_CLASS)
         {
             (cpl::down_cast<GDALPamDataset *>(poDS->poJPEGDataset.get()))
-                ->SetPamFlags((reinterpret_cast<GDALPamDataset *>(
+                ->SetPamFlags((cpl::down_cast<GDALPamDataset *>(
                                    poDS->poJPEGDataset.get()))
                                   ->GetPamFlags() |
                               GPF_NOSAVE);
@@ -1191,8 +1191,8 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
     {
         nGCPCount = 4;
 
-        psGCPs = reinterpret_cast<GDAL_GCP *>(
-            CPLMalloc(sizeof(GDAL_GCP) * nGCPCount));
+        psGCPs =
+            static_cast<GDAL_GCP *>(CPLMalloc(sizeof(GDAL_GCP) * nGCPCount));
         GDALInitGCPs(nGCPCount, psGCPs);
 
         if (psImage->bIsBoxCenterOfPixel)
@@ -1810,7 +1810,7 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
     /* overviews (in case of monoblock C3) */
     if (poDS->GetRasterCount() > 0 && poDS->GetRasterBand(1) != nullptr)
         poDS->bExposeUnderlyingJPEGDatasetOverviews =
-            (reinterpret_cast<GDALPamRasterBand *>(poDS->GetRasterBand(1)))
+            (cpl::down_cast<GDALPamRasterBand *>(poDS->GetRasterBand(1)))
                 ->GDALPamRasterBand::GetOverviewCount() == 0;
 
     if (CPLFetchBool(poOpenInfo->papszOpenOptions, "VALIDATE", false))

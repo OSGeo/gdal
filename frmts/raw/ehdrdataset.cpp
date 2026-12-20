@@ -709,8 +709,7 @@ CPLErr EHdrDataset::RewriteSTX() const
     bool bOK = true;
     for (int i = 0; bOK && i < nBands; ++i)
     {
-        EHdrRasterBand *poBand =
-            reinterpret_cast<EHdrRasterBand *>(papoBands[i]);
+        EHdrRasterBand *poBand = cpl::down_cast<EHdrRasterBand *>(papoBands[i]);
         bOK &= VSIFPrintfL(fp, "%d %.10f %.10f ", i + 1, poBand->dfMin,
                            poBand->dfMax) >= 0;
         if (poBand->minmaxmeanstddev & HAS_MEAN_FLAG)
@@ -757,7 +756,7 @@ CPLErr EHdrDataset::ReadSTX() const
             if (i > 0 && i <= nBands)
             {
                 EHdrRasterBand *poBand =
-                    reinterpret_cast<EHdrRasterBand *>(papoBands[i - 1]);
+                    cpl::down_cast<EHdrRasterBand *>(papoBands[i - 1]);
                 poBand->dfMin = CPLAtof(papszTokens[1]);
                 poBand->dfMax = CPLAtof(papszTokens[2]);
 

@@ -790,7 +790,7 @@ CPLErr MRFDataset::LevelInit(const int l)
 
     // Add the bands, copy constructor so they can be closed independently
     for (int i = 1; i <= nBands; i++)
-        SetBand(i, new MRFLRasterBand(reinterpret_cast<MRFRasterBand *>(
+        SetBand(i, new MRFLRasterBand(cpl::down_cast<MRFRasterBand *>(
                        cds->GetRasterBand(i)->GetOverview(l))));
     return CE_None;
 }
@@ -1728,7 +1728,7 @@ GIntBig MRFDataset::AddOverviews(int scaleIn)
         for (int i = 1; i <= nBands; i++)
         {
             MRFRasterBand *b =
-                reinterpret_cast<MRFRasterBand *>(GetRasterBand(i));
+                cpl::down_cast<MRFRasterBand *>(GetRasterBand(i));
             if (!(b->GetOverview(l - 1)))
                 b->AddOverview(newMRFRasterBand(this, img, i, l));
         }
@@ -1793,7 +1793,7 @@ GDALDataset *MRFDataset::CreateCopy(const char *pszFilename,
     MRFDataset *poDS = nullptr;
     try
     {
-        poDS = reinterpret_cast<MRFDataset *>(
+        poDS = cpl::down_cast<MRFDataset *>(
             Create(pszFilename, x, y, nBands, dt, options));
 
         if (poDS == nullptr || poDS->bCrystalized)

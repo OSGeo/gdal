@@ -209,7 +209,7 @@ class PNGRasterBand final : public GDALPamRasterBand
 
     void reset_band_provision_flags()
     {
-        PNGDataset &ds = *reinterpret_cast<PNGDataset *>(poDS);
+        PNGDataset &ds = *cpl::down_cast<PNGDataset *>(poDS);
 
         for (size_t i = 0; i < static_cast<size_t>(ds.nBands); i++)
             m_bBandProvided[i] = FALSE;

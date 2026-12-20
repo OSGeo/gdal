@@ -514,33 +514,33 @@ static void RemapNoData(GDALDataType eDataType, void *pBuffer, int nItems,
 {
     if (eDataType == GDT_UInt8)
     {
-        RemapNoDataT(reinterpret_cast<GByte *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GByte *>(pBuffer), nItems,
                      static_cast<GByte>(dfSrcNoData),
                      static_cast<GByte>(dfDstNoData));
     }
     else if (eDataType == GDT_UInt16)
     {
-        RemapNoDataT(reinterpret_cast<GUInt16 *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GUInt16 *>(pBuffer), nItems,
                      static_cast<GUInt16>(dfSrcNoData),
                      static_cast<GUInt16>(dfDstNoData));
     }
     else if (eDataType == GDT_Int16)
     {
-        RemapNoDataT(reinterpret_cast<GInt16 *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GInt16 *>(pBuffer), nItems,
                      static_cast<GInt16>(dfSrcNoData),
                      static_cast<GInt16>(dfDstNoData));
     }
     else if (eDataType == GDT_Float32)
     {
         CPLAssert(eDataType == GDT_Float32);
-        RemapNoDataT(reinterpret_cast<float *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<float *>(pBuffer), nItems,
                      static_cast<float>(dfSrcNoData),
                      static_cast<float>(dfDstNoData));
     }
     else
     {
         CPLAssert(eDataType == GDT_Float64);
-        RemapNoDataT(reinterpret_cast<double *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<double *>(pBuffer), nItems,
                      static_cast<double>(dfSrcNoData),
                      static_cast<double>(dfDstNoData));
     }
@@ -785,8 +785,8 @@ CPLErr ISIS3RawRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
         }
         else
         {
-            const GByte *pabySrc = reinterpret_cast<GByte *>(pData);
-            GByte *pabyTemp = reinterpret_cast<GByte *>(
+            const GByte *pabySrc = static_cast<GByte *>(pData);
+            GByte *pabyTemp = static_cast<GByte *>(
                 VSI_MALLOC3_VERBOSE(nDTSize, nBufXSize, nBufYSize));
             for (int i = 0; i < nBufYSize; i++)
             {
@@ -1126,8 +1126,8 @@ CPLErr ISIS3WrapperRasterBand::IRasterIO(
         }
         else
         {
-            const GByte *pabySrc = reinterpret_cast<GByte *>(pData);
-            GByte *pabyTemp = reinterpret_cast<GByte *>(
+            const GByte *pabySrc = static_cast<GByte *>(pData);
+            GByte *pabyTemp = static_cast<GByte *>(
                 VSI_MALLOC3_VERBOSE(nDTSize, nBufXSize, nBufYSize));
             for (int i = 0; i < nBufYSize; i++)
             {
@@ -3411,7 +3411,7 @@ void ISIS3Dataset::WriteLabel()
             for (int i = 0; i < nBands; i++)
             {
                 ISISTiledBand *poBand =
-                    reinterpret_cast<ISISTiledBand *>(GetRasterBand(i + 1));
+                    cpl::down_cast<ISISTiledBand *>(GetRasterBand(i + 1));
                 poBand->m_nFirstTileOffset += nLabelSize;
             }
         }
@@ -3420,8 +3420,7 @@ void ISIS3Dataset::WriteLabel()
             for (int i = 0; i < nBands; i++)
             {
                 ISIS3RawRasterBand *poBand =
-                    reinterpret_cast<ISIS3RawRasterBand *>(
-                        GetRasterBand(i + 1));
+                    cpl::down_cast<ISIS3RawRasterBand *>(GetRasterBand(i + 1));
                 poBand->nImgOffset += nLabelSize;
             }
         }
@@ -4223,7 +4222,7 @@ GDALDataset *ISIS3Dataset::CreateCopy(const char *pszFilename,
     const int nYSize = poSrcDS->GetRasterYSize();
     const int nBands = poSrcDS->GetRasterCount();
     GDALDataType eType = poSrcDS->GetRasterBand(1)->GetRasterDataType();
-    ISIS3Dataset *poDS = reinterpret_cast<ISIS3Dataset *>(
+    ISIS3Dataset *poDS = cpl::down_cast<ISIS3Dataset *>(
         Create(pszFilename, nXSize, nYSize, nBands, eType, papszOptions));
     if (poDS == nullptr)
         return nullptr;

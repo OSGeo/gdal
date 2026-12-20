@@ -875,7 +875,7 @@ CPLErr HDF4ImageDataset::FlushCache(bool bAtClosing)
     for (int iBand = 1; iBand <= nBands; iBand++)
     {
         HDF4ImageRasterBand *poBand =
-            reinterpret_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
+            cpl::down_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
 
         if (poBand->bNoDataSet)
         {
@@ -900,7 +900,7 @@ CPLErr HDF4ImageDataset::FlushCache(bool bAtClosing)
     for (int iBand = 1; iBand <= nBands; iBand++)
     {
         HDF4ImageRasterBand *poBand =
-            reinterpret_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
+            cpl::down_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
 
         char *pszName = CPLStrdup(CPLSPrintf("BandDesc%d", iBand));
         pszValue = poBand->GetDescription();
