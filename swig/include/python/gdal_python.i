@@ -6686,7 +6686,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
         return None
 
     import collections
-    tuple = collections.namedtuple('ComputeMinMaxLocationResult',
+    ComputeMinMaxLocationResult = collections.namedtuple('ComputeMinMaxLocationResult',
             ['min',
              'max',
              'minX',
@@ -6694,13 +6694,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
              'maxX',
              'maxY',
              ])
-    tuple.min = ret[1]
-    tuple.max = ret[2]
-    tuple.minX = ret[3]
-    tuple.minY = ret[4]
-    tuple.maxX = ret[5]
-    tuple.maxY = ret[6]
-    return tuple
+    return ComputeMinMaxLocationResult(*ret[1:7])
 %}
 
 %pythoncode %{

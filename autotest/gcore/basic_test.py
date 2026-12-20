@@ -1154,6 +1154,7 @@ def test_ComputeMinMaxLocation():
         and ret.maxX == 2
         and ret.maxY == 18
     )
+    assert ret == (74, 255, 9, 17, 2, 18)
 
 
 @pytest.mark.parametrize(
