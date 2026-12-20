@@ -6531,7 +6531,7 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
     if val:
         non_sequential_upload_supported, parallel_upload_supported, abort_supported, min_part_size, max_part_size, max_part_count = val
         import collections
-        tuple = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
+        MultipartUploadGetCapabilitiesResult = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
             ['non_sequential_upload_supported',
              'parallel_upload_supported',
              'abort_supported',
@@ -6539,13 +6539,12 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
              'max_part_size',
              'max_part_count',
              ])
-        tuple.non_sequential_upload_supported = non_sequential_upload_supported
-        tuple.parallel_upload_supported = parallel_upload_supported
-        tuple.abort_supported = abort_supported
-        tuple.min_part_size = min_part_size
-        tuple.max_part_size = max_part_size
-        tuple.max_part_count = max_part_count
-        val = tuple
+        val = MultipartUploadGetCapabilitiesResult(non_sequential_upload_supported,
+                                                   parallel_upload_supported,
+                                                   abort_supported,
+                                                   min_part_size,
+                                                   max_part_size,
+                                                   max_part_count)
 %}
 
 %feature("shadow") InterpolateAtPoint %{
