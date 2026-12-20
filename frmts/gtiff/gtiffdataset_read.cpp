@@ -5804,6 +5804,9 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
 #endif
     }
 
+    if (eAccess == GA_Update && m_nCompression != COMPRESSION_NONE)
+        RestoreVolatileParameters(m_hTIFF);
+
     if (GTIFFSupportsPredictor(m_nCompression))
     {
         uint16_t nPredictor = 0;
