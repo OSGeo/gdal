@@ -144,6 +144,11 @@ static float GTiffGetJXLAlphaDistance(CSLConstList papszOptions,
 
 #endif
 
+static double GTiffGetJPEG2000Ratio(CSLConstList papszOptions)
+{
+    return CPLAtof(CSLFetchNameValueDef(papszOptions, "JPEG2000_RATIO", "0"));
+}
+
 /************************************************************************/
 /*                           FillEmptyTiles()                           */
 /************************************************************************/
@@ -1365,7 +1370,8 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
                                 m_nCompression == COMPRESSION_JXL ||
                                 m_nCompression == COMPRESSION_JXL_DNG_1_7 ||
                                 m_nCompression == COMPRESSION_WEBP ||
-                                m_nCompression == COMPRESSION_JPEG))
+                                m_nCompression == COMPRESSION_JPEG ||
+                                m_nCompression == COMPRESSION_JP2000))
     {
         if (m_bBlockOrderRowMajor || m_bLeaderSizeAsUInt4 ||
             m_bTrailerRepeatedLast4BytesRepeated)
@@ -2563,6 +2569,13 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     }
 #endif
 
+    double dfJPEG2000Ratio = 0;
+    if (const char *opt =
+            GetOptionValue("JPEG2000_RATIO", "JPEG2000_RATIO_OVERVIEW"))
+    {
+        dfJPEG2000Ratio = CPLAtof(opt);
+    }
+
     auto poODS = std::make_shared<GTiffDataset>();
     poODS->ShareLockWithParentDataset(this);
     poODS->eAccess = GA_Update;
@@ -2596,6 +2609,7 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     poODS->m_fJXLAlphaDistance = fJXLAlphaDistance;
     poODS->m_nJXLEffort = nJXLEffort;
 #endif
+    poODS->m_dfJPEG2000Ratio = dfJPEG2000Ratio;
 
     if (poODS->OpenOffset(VSI_TIFFOpenChild(m_hTIFF), nOverviewOffset,
                           GA_Update) != CE_None)
@@ -4685,6 +4699,13 @@ bool GTiffDataset::WriteMetadata(GDALDataset *poSrcDS, TIFF *l_hTIFF,
                 nullptr, GDAL_MDD_IMAGE_STRUCTURE);
         }
 #endif
+        else if (pszCompress && EQUAL(pszCompress, "JPEG2000"))
+        {
+            AppendMetadataItem(
+                &psRoot, &psTail, "JPEG2000_RATIO",
+                CPLSPrintf("%f", GTiffGetJPEG2000Ratio(papszCreationOptions)),
+                0, nullptr, GDAL_MDD_IMAGE_STRUCTURE);
+        }
     }
 
     if (!CPLTestBool(CPLGetConfigOption("GTIFF_WRITE_RAT_TO_PAM", "NO")))
@@ -5782,6 +5803,8 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
                     bJXLLosslessSpecified ? "(explicit)" : "(implicit)");
     }
 #endif
+    const double l_dfJPEG2000Ratio = GTiffGetJPEG2000Ratio(papszParamList);
+
     /* -------------------------------------------------------------------- */
     /*      Streaming related code                                          */
     /* -------------------------------------------------------------------- */
@@ -6343,6 +6366,12 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
         TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LEVEL, l_nWebPLevel);
     if (l_nCompression == COMPRESSION_WEBP && l_bWebPLossless)
         TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LOSSLESS, 1);
+    if (l_nCompression == COMPRESSION_JP2000 && l_dfJPEG2000Ratio > 0)
+    {
+#ifdef TIFFTAG_JPEG2000_RATIO
+        TIFFSetField(l_hTIFF, TIFFTAG_JPEG2000_RATIO, l_dfJPEG2000Ratio);
+#endif
+    }
 
     if (l_nCompression == COMPRESSION_JPEG)
         TIFFSetField(l_hTIFF, TIFFTAG_JPEGTABLESMODE, l_nJpegTablesMode);

@@ -1013,6 +1013,12 @@ void GTiffDataset::RestoreVolatileParameters(TIFF *hTIFF)
                          static_cast<double>(m_fJXLAlphaDistance));
         }
 #endif
+#ifdef TIFFTAG_JPEG2000_RATIO
+        if (m_nCompression == COMPRESSION_JP2000)
+        {
+            TIFFSetField(hTIFF, TIFFTAG_JPEG2000_RATIO, m_dfJPEG2000Ratio);
+        }
+#endif
     }
 }
 
@@ -1202,6 +1208,8 @@ void GTiffDataset::ScanDirectories()
                     poODS->m_fJXLAlphaDistance = m_fJXLAlphaDistance;
                     poODS->m_nJXLEffort = m_nJXLEffort;
 #endif
+                    poODS->m_dfJPEG2000Ratio = m_dfJPEG2000Ratio;
+
                     // Those ones are not serialized currently..
                     // poODS->m_nZLevel = m_nZLevel;
                     // poODS->m_nLZMAPreset = m_nLZMAPreset;

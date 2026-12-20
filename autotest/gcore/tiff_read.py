@@ -4154,7 +4154,7 @@ def test_tiff_read_jpeg2000():
     try:
         ds = gdal.Open("data/gtiff/byte_jpeg2000.tif")
     except Exception as e:
-        if "missing codec JP2000" in str(e):
+        if "missing codec JPEG2000" in str(e):
             pytest.skip("no JPEG2000 support")
         else:
             raise e

@@ -118,6 +118,7 @@ class GTiffDataset final : public GDALPamDataset
     friend void GTIFFSetJXLAlphaDistance(GDALDatasetH hGTIFFDS,
                                          float fAlphaDistance);
 #endif
+    friend void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio);
 
     TIFF *m_hTIFF = nullptr;
     VSILFILE *m_fpL = nullptr;
@@ -171,6 +172,8 @@ class GTiffDataset final : public GDALPamDataset
     float m_fJXLAlphaDistance = -1.0f;  // -1 = same as non-alpha channel
     uint32_t m_nJXLEffort = 5;
 #endif
+    double m_dfJPEG2000Ratio = 0;  // lossless
+
     double m_dfNoDataValue = DEFAULT_NODATA_VALUE;
     int64_t m_nNoDataValueInt64 = GDAL_PAM_DEFAULT_NODATA_VALUE_INT64;
     uint64_t m_nNoDataValueUInt64 = GDAL_PAM_DEFAULT_NODATA_VALUE_UINT64;

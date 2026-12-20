@@ -44,6 +44,7 @@ void GTIFFSetJXLEffort(GDALDatasetH hGTIFFDS, int nEffort);
 void GTIFFSetJXLDistance(GDALDatasetH hGTIFFDS, float fDistance);
 void GTIFFSetJXLAlphaDistance(GDALDatasetH hGTIFFDS, float fAlphaDistance);
 #endif
+void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio);
 const char *GTIFFGetCompressionMethodName(int nCompressionCode);
 int GTIFFGetCompressionMethod(const char *pszValue,
                               const char *pszVariableName);
@@ -73,7 +74,8 @@ bool GTIFFIsStandardColorInterpretation(GDALDatasetH hSrcDS,
 CPLString CPL_DLL GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
                                          bool &bHasLZMA, bool &bHasZSTD,
                                          bool &bHasJPEG, bool &bHasWebP,
-                                         bool &bHasLERC, bool bForCOG);
+                                         bool &bHasLERC, bool &bHasJPEG2000,
+                                         bool bForCOG);
 
 int &GTIFFGetThreadLocalLibtiffError();
 

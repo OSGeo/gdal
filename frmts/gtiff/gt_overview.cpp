@@ -1095,6 +1095,24 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     }
 #endif
 
+#ifdef TIFFTAG_JPEG2000_RATIO
+    if (nCompression == COMPRESSION_JP2000)
+    {
+        const char *pszJPEG2000Ratio =
+            GetOptionValue("JPEG2000_RATIO", "JPEG2000_RATIO_OVERVIEW");
+        if (pszJPEG2000Ratio != nullptr)
+        {
+            const double dfJPEG2000Ratio = CPLAtof(pszJPEG2000Ratio);
+            if (dfJPEG2000Ratio >= 0)
+            {
+                TIFFSetField(hTIFF, TIFFTAG_JPEG2000_RATIO, dfJPEG2000Ratio);
+                GTIFFSetJPEG2000Ratio(GDALDataset::ToHandle(hODS),
+                                      dfJPEG2000Ratio);
+            }
+        }
+    }
+#endif
+
     /* -------------------------------------------------------------------- */
     /*      Loop writing overview data.                                     */
     /* -------------------------------------------------------------------- */
