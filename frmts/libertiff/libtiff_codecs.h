@@ -12,6 +12,7 @@
 
 #include <cinttypes>
 
+#include "../gtiff/libtiff/tif_config.h"
 #include "tiff_common.h"
 
 // Use code from internal libtiff for LZW, PackBits and LERC codecs
@@ -22,6 +23,7 @@
 #define _TIFFreallocExt LIBERTIFF_TIFFreallocExt
 #define _TIFFcallocExt LIBERTIFF_TIFFcallocExt
 #define _TIFFfreeExt LIBERTIFF_TIFFfreeExt
+#define _TIFFCheckMalloc LIBERTIFF__TIFFCheckMalloc
 #define _TIFFmemset LIBERTIFF_TIFFmemset
 #define _TIFFmemcpy LIBERTIFF_TIFFmemcpy
 #define TIFFPredictorInit LIBERTIFF_TIFFPredictorInit
@@ -36,6 +38,7 @@
 #define _TIFFMergeFields LIBERTIFF_TIFFMergeFields_dummy
 #define _TIFFMultiply32 LIBERTIFF__TIFFMultiply32
 #define _TIFFMultiply32Ext LIBERTIFF__TIFFMultiply32Ext
+#define TIFFScanlineSize64 LIBERTIFF_TIFFScanlineSize64
 #define register
 extern "C"
 {
@@ -69,6 +72,9 @@ extern "C"
 #pragma GCC diagnostic pop
 #endif
 
+#undef TIFF_TMSIZE_T_MAX
+#define TIFF_TMSIZE_T_MAX static_cast<tmsize_t>(SIZE_MAX >> 1)
+
     void *LIBERTIFF_TIFFmallocExt(TIFF *, tmsize_t s)
     {
         return malloc(s);
@@ -87,6 +93,74 @@ extern "C"
     void LIBERTIFF_TIFFfreeExt(TIFF *, void *ptr)
     {
         free(ptr);
+    }
+
+    static tmsize_t LIBERTIFF__TIFFMultiplySSize(TIFF *tif, tmsize_t first,
+                                                 tmsize_t second,
+                                                 const char *where)
+    {
+        /* A zero operand is usually a size that has already failed and been
+         * reported, so return 0 silently, as _TIFFMultiply32/64() do. */
+        if (first == 0 || second == 0)
+        {
+            return 0;
+        }
+        if (first < 0 || second < 0)
+        {
+            if (tif != NULL && where != NULL)
+            {
+                LIBERTIFF_TIFFErrorExtR(
+                    tif, where,
+                    "Invalid argument to _TIFFMultiplySSize() in %s", where);
+            }
+            return 0;
+        }
+
+        if (first > TIFF_TMSIZE_T_MAX / second)
+        {
+            if (tif != NULL && where != NULL)
+            {
+                LIBERTIFF_TIFFErrorExtR(tif, where, "Integer overflow in %s",
+                                        where);
+            }
+            return 0;
+        }
+        return first * second;
+    }
+
+    static void *LIBERTIFF__TIFFCheckRealloc(TIFF *tif, void *buffer,
+                                             tmsize_t nmemb, tmsize_t elem_size,
+                                             const char *what)
+    {
+        static const char module[] = "_TIFFCheckRealloc";
+        void *cp = NULL;
+        tmsize_t count =
+            LIBERTIFF__TIFFMultiplySSize(tif, nmemb, elem_size, NULL);
+        /*
+         * Check for integer overflow.
+         */
+        if (count != 0)
+        {
+            cp = LIBERTIFF_TIFFreallocExt(tif, buffer, count);
+        }
+
+        if (cp == NULL)
+        {
+            LIBERTIFF_TIFFErrorExtR(tif, module,
+                                    "%s: Failed to allocate memory for %s "
+                                    "(%" TIFF_SSIZE_FORMAT
+                                    " elements of %" TIFF_SSIZE_FORMAT
+                                    " bytes each)",
+                                    tif->tif_name, what, nmemb, elem_size);
+        }
+
+        return cp;
+    }
+
+    void *LIBERTIFF__TIFFCheckMalloc(TIFF *tif, tmsize_t nmemb,
+                                     tmsize_t elem_size, const char *what)
+    {
+        return LIBERTIFF__TIFFCheckRealloc(tif, NULL, nmemb, elem_size, what);
     }
 
     void LIBERTIFF_TIFFmemset(void *ptr, int v, tmsize_t s)
@@ -166,6 +240,15 @@ extern "C"
         }
 
         return first * second;
+    }
+
+    uint64_t LIBERTIFF_TIFFScanlineSize64(TIFF *tif)
+    {
+        TIFFDirectory *td = &tif->tif_dir;
+        return (static_cast<uint64_t>(td->td_imagewidth) *
+                    td->td_bitspersample +
+                7) /
+               8;
     }
 }
 #undef isTiled

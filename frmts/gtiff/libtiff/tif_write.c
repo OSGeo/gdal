@@ -129,13 +129,13 @@ static void TIFFRefuseScanlineRow(TIFF *tif, uint32_t strip, uint32_t row,
  * (tif_curoff is zero).  The raw cursor moves to the row; the raw byte
  * count stays the extent of the rows held, which DumpModeEncode() only
  * grows.  A compressed strip cannot go back to a row its encoder has
- * already taken, and moving forward is left to the codec's seek method,
- * which refuses for the built-in codecs.
+ * already taken, or skip rows: no codec can skip rows while encoding, and
+ * a codec's seek method, where it has one, only decodes.
  *
  * TIFFWriteScanline() calls this before it extends ImageLength or the
  * strip arrays, so a refused row leaves them unchanged.  Nothing changes
- * on failure.  The error is reported through TIFFErrorExtR(), or by the
- * codec's seek method.
+ * on failure.  The error is reported through TIFFErrorExtR(), or through
+ * _TIFFNoSeek() for a skipped compressed row.
  *
  * @param[in,out] tif Non-NULL live handle whose current strip is strip, with
  * its encoder ready for rows and nonzero RowsPerStrip; serialise access
@@ -164,7 +164,9 @@ static int TIFFSeekScanlineWrite(TIFF *tif, uint32_t strip, uint32_t row,
                           tif->tif_name, row, strip);
             return (0);
         }
-        return ((*tif->tif_seek)(tif, row - td->td_row));
+        /* No codec can skip rows while encoding; see TIFFWriteScanline(). */
+        (void)_TIFFNoSeek(tif, row - td->td_row);
+        return (0);
     }
     if (tif->tif_curoff != 0)
     {
@@ -340,7 +342,10 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
             TIFFRefuseScanlineRow(tif, strip, row, module);
             return (-1);
         }
-        if (skip != 0 && tif->tif_seek == _TIFFNoSeek)
+        /* No codec can skip rows while encoding. A codec's tif_seek, where
+         * it has one, only decodes, and a handle opened for reading keeps
+         * it when TIFFSetMode() switches it to writing. */
+        if (skip != 0)
         {
             (void)_TIFFNoSeek(tif, skip);
             return (-1);
@@ -414,8 +419,11 @@ int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
         tif->tif_flags |= TIFF_POSTENCODE | TIFF_SCANLINESTRIP;
     }
     /*
-     * A codec with its own seek method can start a new strip further in;
-     * the built-in codecs cannot, and were refused above.
+     * A strip is started only at its first row, which td_row now holds: no
+     * codec can skip rows while encoding, and uncompressed data cannot
+     * leave a gap, so a later row was refused above.  A row of the current
+     * strip was moved to above.  So row is td_row here; this only guards
+     * that.
      */
     if (row != tif->tif_dir.td_row)
     {

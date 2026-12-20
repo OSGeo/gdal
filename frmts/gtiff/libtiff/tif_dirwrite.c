@@ -2086,13 +2086,75 @@ static uint32_t TIFFClampDoubleToUInt32(double val)
 }
 
 /**
+ * @brief Clamp a double to the range of int64, keeping it a double.
+ * @ingroup libtiff_private_ifd_writing
+ *
+ * For integer samples wider than 32 bits, whose sample values are written as
+ * DOUBLE. Clamps out-of-range values to the int64 bounds as doubles: -2^63,
+ * and 2^63, the double that INT64_MAX rounds to. No double lies between
+ * INT64_MAX and 2^63, so 2^63 is the only one that bounds INT64_MAX from
+ * above; it does not convert to int64. Truncates finite in-range values
+ * toward zero, which gives a valid bound for integer samples. NaN maps to the
+ * signed minimum. No allocation, diagnostic, handle state, or ownership
+ * effects.
+ *
+ * @param[in] val Input double, including infinities or NaN.
+ * @return An integral double in [-2^63, 2^63].
+ */
+static double TIFFClampDoubleToInt64Range(double val)
+{
+    if (isnan(val) || val < -9223372036854775808.0)
+    {
+        return -9223372036854775808.0;
+    }
+    if (val >= 9223372036854775808.0)
+    {
+        return 9223372036854775808.0;
+    }
+    return (double)(int64_t)val;
+}
+
+/**
+ * @brief Clamp a double to the range of uint64, keeping it a double.
+ * @ingroup libtiff_private_ifd_writing
+ *
+ * For integer samples wider than 32 bits, whose sample values are written as
+ * DOUBLE. Clamps out-of-range values to the uint64 bounds as doubles: 0, and
+ * 2^64, the double that UINT64_MAX rounds to. No double lies between
+ * UINT64_MAX and 2^64, so 2^64 is the only one that bounds UINT64_MAX from
+ * above; it does not convert to uint64. Truncates finite in-range values
+ * toward zero, which gives a valid bound for integer samples. NaN maps to the
+ * unsigned maximum. No allocation, diagnostic, handle state, or ownership
+ * effects.
+ *
+ * @param[in] val Input double, including infinities or NaN.
+ * @return An integral double in [0, 2^64].
+ */
+static double TIFFClampDoubleToUInt64Range(double val)
+{
+    if (isnan(val) || val >= 18446744073709551616.0)
+    {
+        return 18446744073709551616.0;
+    }
+    if (val < 0)
+    {
+        return 0;
+    }
+    return (double)(uint64_t)val;
+}
+
+/**
  * @brief Account for or emit Sampleformat array tag data.
  * @ingroup libtiff_private_ifd_writing
  *
  * Converts value to the directory's SampleFormat and BitsPerSample in a
  * temporary buffer (allocated in both passes) and writes it as
  * SBYTE/SSHORT/SLONG, BYTE/SHORT/LONG or FLOAT, clamping out-of-range values
- * (NaN becomes the signed minimum or the unsigned maximum). IEEE floating point
+ * (NaN becomes the signed minimum or the unsigned maximum). Integer samples
+ * wider than 32 bits, which no 32-bit type holds, are clamped in the same way
+ * to the int64 or uint64 range as doubles (up to 2^63 or 2^64, the doubles
+ * that INT64_MAX and UINT64_MAX round to), truncated, and written as
+ * DOUBLE, in classic TIFF and BigTIFF alike. IEEE floating point
  * samples wider than 32 bits are written as DOUBLE directly from value, which
  * the emission pass then byte-swaps in place when TIFF_SWAB is set. Any other
  * SampleFormat returns zero without a diagnostic. Sizing pass (dir NULL): adds
@@ -2167,7 +2229,7 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
                 ok = TIFFWriteDirectoryTagSshortArray(tif, ndir, dir, tag,
                                                       count, (int16_t *)conv);
             }
-            else
+            else if (tif->tif_dir.td_bitspersample <= 32)
             {
                 for (i = 0; i < count; ++i)
                 {
@@ -2175,6 +2237,20 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
                 }
                 ok = TIFFWriteDirectoryTagSlongArray(tif, ndir, dir, tag, count,
                                                      (int32_t *)conv);
+            }
+            else
+            {
+                /* Wider integer samples: no 32-bit type holds their values,
+                 * and classic TIFF has no 64-bit integer type, so write the
+                 * values as DOUBLE, in either format, clamped to the range of
+                 * int64.  From conv, which the emission pass may byte-swap in
+                 * place. */
+                for (i = 0; i < count; ++i)
+                {
+                    ((double *)conv)[i] = TIFFClampDoubleToInt64Range(value[i]);
+                }
+                ok = TIFFWriteDirectoryTagDoubleArray(tif, ndir, dir, tag,
+                                                      count, (double *)conv);
             }
             break;
         case SAMPLEFORMAT_UINT:
@@ -2196,7 +2272,7 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
                 ok = TIFFWriteDirectoryTagShortArray(tif, ndir, dir, tag, count,
                                                      (uint16_t *)conv);
             }
-            else
+            else if (tif->tif_dir.td_bitspersample <= 32)
             {
                 for (i = 0; i < count; ++i)
                 {
@@ -2204,6 +2280,17 @@ static int TIFFWriteDirectoryTagSampleformatArray(TIFF *tif, uint32_t *ndir,
                 }
                 ok = TIFFWriteDirectoryTagLongArray(tif, ndir, dir, tag, count,
                                                     (uint32_t *)conv);
+            }
+            else
+            {
+                /* As for SAMPLEFORMAT_INT, with the range of uint64. */
+                for (i = 0; i < count; ++i)
+                {
+                    ((double *)conv)[i] =
+                        TIFFClampDoubleToUInt64Range(value[i]);
+                }
+                ok = TIFFWriteDirectoryTagDoubleArray(tif, ndir, dir, tag,
+                                                      count, (double *)conv);
             }
             break;
         default:

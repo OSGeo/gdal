@@ -3509,6 +3509,46 @@ extern "C"
      * @return One unconditionally.
      */
     extern int TIFFInitThunderScan(TIFF *tif, int scheme);
+    /**
+     * @brief Whether a ThunderScan run fits the rest of a row.
+     * @ingroup libtiff_private_basic_codecs
+     *
+     * Compares the run with the pixels left instead of adding it to the
+     * count, so that no sum can overflow tmsize_t, also for a row of
+     * TIFF_TMSIZE_T_MAX pixels (#1214).  No side effects.
+     *
+     * @param[in] npixels Pixels already decoded in the row, at most
+     * maxpixels.
+     * @param[in] maxpixels Nonnegative pixels in the row.
+     * @param[in] n Pixels in the run.
+     * @return One if npixels + n is at most maxpixels, zero otherwise.
+     */
+    extern int _TIFFThunderRunFits(tmsize_t npixels, tmsize_t maxpixels,
+                                   unsigned int n);
+    /**
+     * @brief Bytes of a packed four-bit ThunderScan row.
+     * @ingroup libtiff_private_basic_codecs
+     *
+     * Rounds up without computing maxpixels + 1, which overflows for a row
+     * of TIFF_TMSIZE_T_MAX pixels (#1214).  No side effects.
+     *
+     * @param[in] maxpixels Nonnegative pixels in the row.
+     * @return ceil(maxpixels / 2).
+     */
+    extern tmsize_t _TIFFThunderPackedRowSize(tmsize_t maxpixels);
+    /**
+     * @brief Whether an ImageWidth can be decoded as a ThunderScan row.
+     * @ingroup libtiff_private_basic_codecs
+     *
+     * The decoder counts the pixels of a row in tmsize_t, which with a 32-bit
+     * tmsize_t cannot hold every 32-bit ImageWidth (#1214).  The width is
+     * taken as uint64_t so that the comparison is meaningful whatever the
+     * size of tmsize_t.  No side effects.
+     *
+     * @param[in] width Image width in pixels.
+     * @return One if width is at most TIFF_TMSIZE_T_MAX, zero otherwise.
+     */
+    extern int _TIFFThunderWidthFits(uint64_t width);
 #endif
 #ifdef NEXT_SUPPORT
     /**
@@ -3769,8 +3809,8 @@ extern "C"
      * @brief Install the OpenJPEG strip, tile and scanline codec.
      * @ingroup libtiff_private_jpeg2000
      * @param[in,out] tif TIFF handle with default compression callbacks.
-     * @param[in] scheme COMPRESSION_JP2000, COMPRESSION_APERIO_JP2000_RGB,
-     * COMPRESSION_APERIO_JP2000_UNKNOWN or COMPRESSION_APERIO_JP2000_YCBCR.
+     * @param[in] scheme COMPRESSION_JP2000, COMPRESSION_APERIO_JP2000_KAKADU,
+     * COMPRESSION_JP2000_BIOFORMATS or COMPRESSION_APERIO_JP2000_MIL.
      * @return 1 on success or 0 if the codec state could not be allocated.
      */
     extern int TIFFInitJPEG2000(TIFF *tif, int scheme);

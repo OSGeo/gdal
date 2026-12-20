@@ -529,9 +529,9 @@ static int TIFFSeek(TIFF *tif, uint32_t row, uint16_t sample)
     if (td->td_compression == COMPRESSION_LERC ||
         td->td_compression == COMPRESSION_JBIG ||
         td->td_compression == COMPRESSION_JP2000 ||
-        td->td_compression == COMPRESSION_APERIO_JP2000_YCBCR ||
-        td->td_compression == COMPRESSION_APERIO_JP2000_UNKNOWN ||
-        td->td_compression == COMPRESSION_APERIO_JP2000_RGB)
+        td->td_compression == COMPRESSION_APERIO_JP2000_MIL ||
+        td->td_compression == COMPRESSION_JP2000_BIOFORMATS ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_KAKADU)
     {
         /* Ideally plugins should have a way to declare they don't support
          * chunk strip */

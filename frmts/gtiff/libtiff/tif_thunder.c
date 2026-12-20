@@ -177,6 +177,24 @@ static int ThunderSetupDecode(TIFF *tif)
     return (1);
 }
 
+/* Documented in tiffiop.h. */
+int _TIFFThunderRunFits(tmsize_t npixels, tmsize_t maxpixels, unsigned int n)
+{
+    return (uint64_t)n <= (uint64_t)(maxpixels - npixels);
+}
+
+/* Documented in tiffiop.h. */
+tmsize_t _TIFFThunderPackedRowSize(tmsize_t maxpixels)
+{
+    return maxpixels / 2 + (maxpixels & 1);
+}
+
+/* Documented in tiffiop.h. */
+int _TIFFThunderWidthFits(uint64_t width)
+{
+    return width <= (uint64_t)TIFF_TMSIZE_T_MAX;
+}
+
 /**
  * @brief Expand one ThunderScan row into packed four-bit samples.
  * @ingroup libtiff_private_basic_codecs
@@ -191,25 +209,27 @@ static int ThunderSetupDecode(TIFF *tif)
  * consumed and updated; serialise access.
  * @param[out] op0 Borrowed writable packed four-bit output for maxpixels
  * pixels.
- * @param[in] maxpixels Nonnegative target pixel count with representable
- * rounded packed size.
+ * @param[in] maxpixels Nonnegative target pixel count.
+ * @param[in] row Image row being decoded, for the diagnostic.
  * @return One for exact pixel count, zero on mismatch; decoded pixels
  * before the mismatch remain and the rest of the row is zeroed.
  */
-static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
+static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels,
+                         uint32_t row)
 {
     static const char module[] = "ThunderDecode";
     unsigned char *bp;
     tmsize_t cc;
     unsigned int lastpixel;
     tmsize_t npixels;
+    uint64_t toomuch = 0; /* pixel count reached by a run that overflows */
     uint8_t *op = op0;
 
     bp = (unsigned char *)tif->tif_rawcp;
     cc = tif->tif_rawcc;
     lastpixel = 0;
     npixels = 0;
-    while (cc > 0 && npixels < maxpixels)
+    while (cc > 0 && npixels < maxpixels && toomuch == 0)
     {
         int n, delta;
 
@@ -237,11 +257,14 @@ static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
                 {
                     lastpixel |= lastpixel << 4;
                 }
-                npixels += n;
-                if (npixels > maxpixels)
+                /* Compare before adding: with a 32-bit tmsize_t and a row
+                 * near INT32_MAX pixels, the sum can overflow (#1214). */
+                if (!_TIFFThunderRunFits(npixels, maxpixels, (unsigned int)n))
                 {
+                    toomuch = (uint64_t)npixels + (uint64_t)n;
                     break;
                 }
+                npixels += n;
                 for (; n > 0; n -= 2)
                 {
                     *op++ = (uint8_t)lastpixel;
@@ -295,15 +318,15 @@ static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
     }
     tif->tif_rawcp = (uint8_t *)bp;
     tif->tif_rawcc = cc;
-    if (npixels != maxpixels)
+    if (npixels != maxpixels || toomuch != 0)
     {
-        uint8_t *op_end = op0 + (maxpixels + 1) / 2;
+        uint8_t *op_end = op0 + _TIFFThunderPackedRowSize(maxpixels);
         memset(op, 0, (size_t)(op_end - op));
-        TIFFErrorExtR(tif, module,
-                      "%s data at scanline %lu (%" PRIu64 " != %" PRIu64 ")",
-                      npixels < maxpixels ? "Not enough" : "Too much",
-                      (unsigned long)tif->tif_dir.td_row, (uint64_t)npixels,
-                      (uint64_t)maxpixels);
+        TIFFErrorExtR(
+            tif, module,
+            "%s data at scanline %" PRIu32 " (%" PRIu64 " != %" PRIu64 ")",
+            toomuch == 0 ? "Not enough" : "Too much", row,
+            toomuch == 0 ? (uint64_t)npixels : toomuch, (uint64_t)maxpixels);
         return (0);
     }
 
@@ -315,7 +338,9 @@ static int ThunderDecode(TIFF *tif, uint8_t *op0, tmsize_t maxpixels)
  * @ingroup libtiff_private_basic_codecs
  *
  * Requires positive cached scanline size, nonnegative extent divisible by
- * it, and validated four-bit geometry. Calls ThunderDecode per row. On a
+ * it, and validated four-bit geometry; rejects an ImageWidth that does not
+ * fit tmsize_t (#1214). Calls ThunderDecode per row, numbering rows from
+ * td_row for its diagnostics (#1237). On a
  * failed row clears that entire row and the remaining requested output,
  * leaving earlier rows and raw progress. No allocation/client I/O or
  * ownership transfer.
@@ -332,6 +357,7 @@ static int ThunderDecodeRow(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     static const char module[] = "ThunderDecodeRow";
     uint8_t *row = buf;
+    uint32_t rowIndex = tif->tif_dir.td_row;
 
     (void)s;
     if (occ % tif->tif_dir.td_scanlinesize)
@@ -339,9 +365,16 @@ static int ThunderDecodeRow(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         TIFFErrorExtR(tif, module, "Fractional scanlines cannot be read");
         return (0);
     }
+    if (!_TIFFThunderWidthFits(tif->tif_dir.td_imagewidth))
+    {
+        TIFFErrorExtR(tif, module, "Image width %" PRIu32 " is too large",
+                      tif->tif_dir.td_imagewidth);
+        return (0);
+    }
     while (occ > 0)
     {
-        if (!ThunderDecode(tif, row, tif->tif_dir.td_imagewidth))
+        if (!ThunderDecode(tif, row, (tmsize_t)tif->tif_dir.td_imagewidth,
+                           rowIndex))
         {
             /*
              * ThunderDecode only clears the tail of the scanline it was
@@ -354,6 +387,7 @@ static int ThunderDecodeRow(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
         }
         occ -= tif->tif_dir.td_scanlinesize;
         row += tif->tif_dir.td_scanlinesize;
+        rowIndex++;
     }
     return (1);
 }

@@ -55,13 +55,21 @@ static int gtStripSeparate(TIFFRGBAImage *, uint32_t *, uint32_t, uint32_t);
  * handle, and the strile cache a later read may reuse, keep the caller's
  * order.
  *
+ * Callers pass the byte count the strile read returned, not the count they
+ * asked for: the reader delivers no more than the strile holds, and the
+ * request can be larger, so reversing the requested count would run past
+ * the buffer (#1201).  A failed read (-1) delivered nothing, and nothing is
+ * reversed.
+ *
  * @param[in] tif Non-NULL open TIFF handle with a current directory.
- * @param[in,out] buf Non-NULL delivered strile bytes, converted in place.
- * @param[in] size Non-negative byte count to convert.
+ * @param[in,out] buf Delivered strile bytes, converted in place.  Not
+ * accessed when @p size is not positive.
+ * @param[in] size Byte count delivered by the strile read, or -1 if it
+ * failed.
  */
 static void gtBitRev(TIFF *tif, unsigned char *buf, tmsize_t size)
 {
-    if (!isFillOrder(tif, FILLORDER_MSB2LSB) &&
+    if (size > 0 && !isFillOrder(tif, FILLORDER_MSB2LSB) &&
         (tif->tif_dir.td_compression == COMPRESSION_NONE ||
          tif->tif_dir.td_bitspersample < 8))
     {
@@ -113,6 +121,7 @@ static const char photoTag[] = "PhotometricInterpretation";
 #define EMSG_BUF_SIZE 1024
 
 static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE]);
+static int jpegYCbCrNeedsNativeConversion(TIFF *tif);
 
 /*
  * Color conversion constants. We will define display types here.
@@ -602,20 +611,32 @@ int TIFFRGBAImageBegin(TIFFRGBAImage *img, TIFF *tif, int stop,
             /* The layout was checked by TIFFRGBAImageOK() above. */
             if (planarconfig == PLANARCONFIG_CONTIG)
             {
-                /* can rely on libjpeg to convert to RGB */
-                /* XXX should restore current state on exit */
+                /* The JPEG colour mode is left set on exit (see the
+                 * documentation of TIFFRGBAImageBegin()). */
                 switch (compress)
                 {
                     case COMPRESSION_JPEG:
                         /*
-                         * TODO: when complete tests verify complete
-                         * desubsampling and YCbCr handling, remove use of
-                         * TIFFTAG_JPEGCOLORMODE in favor of tif_getimage.c
-                         * native handling
+                         * libjpeg converts with the JFIF equations, which
+                         * ignore ReferenceBlackWhite and YCbCrCoefficients,
+                         * so it is used only when those are JFIF's: its
+                         * chroma interpolation is then closer on natural
+                         * images than the put routines' replication, and
+                         * it is faster.  Otherwise the samples are read
+                         * raw and converted here, as for the other codecs
+                         * (#1225).
                          */
-                        TIFFSetField(tif, TIFFTAG_JPEGCOLORMODE,
-                                     JPEGCOLORMODE_RGB);
-                        img->photometric = PHOTOMETRIC_RGB;
+                        if (jpegYCbCrNeedsNativeConversion(tif))
+                        {
+                            TIFFSetField(tif, TIFFTAG_JPEGCOLORMODE,
+                                         JPEGCOLORMODE_RAW);
+                        }
+                        else
+                        {
+                            TIFFSetField(tif, TIFFTAG_JPEGCOLORMODE,
+                                         JPEGCOLORMODE_RGB);
+                            img->photometric = PHOTOMETRIC_RGB;
+                        }
                         break;
                     default:
                         /* do nothing */;
@@ -1291,7 +1312,7 @@ static int gtTileContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                 ret = 0;
                 break;
             }
-            gtBitRev(tif, buf, bufsize);
+            gtBitRev(tif, buf, nread);
             /* Compute the tile-internal start offset in 64-bit so that it
              * cannot wrap on 32-bit builds, and reject a start offset that
              * lies outside the tile buffer. This only validates where the
@@ -1520,10 +1541,11 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         /* wcpy: only write imagewidth if raster is bigger. */
         while (tocol < wcpy)
         {
+            tmsize_t nread;
             if (buf == NULL)
             {
                 void *vbuf = NULL;
-                const tmsize_t nread = _TIFFReadTileAndAllocBuffer(
+                nread = _TIFFReadTileAndAllocBuffer(
                     tif, &vbuf, bufsize, col, (row + (uint32_t)img->row_offset),
                     0, 0);
                 buf = (unsigned char *)vbuf;
@@ -1545,47 +1567,49 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
                     pa = (alpha ? (p2 + tilesize) : NULL);
                 }
             }
-            else if (TIFFReadTile(tif, p0, col,
-                                  (row + (uint32_t)img->row_offset), 0,
-                                  0) == (tmsize_t)(-1) &&
-                     img->stoponerr)
+            else
             {
-                ret = 0;
-                break;
+                nread = TIFFReadTile(tif, p0, col,
+                                     (row + (uint32_t)img->row_offset), 0, 0);
+                if (nread == (tmsize_t)(-1) && img->stoponerr)
+                {
+                    ret = 0;
+                    break;
+                }
             }
-            gtBitRev(tif, p0, tilesize);
-            if (colorchannels > 1 &&
-                TIFFReadTile(tif, p1, col, (row + (uint32_t)img->row_offset), 0,
-                             (uint16_t)1) == (tmsize_t)(-1) &&
-                img->stoponerr)
-            {
-                ret = 0;
-                break;
-            }
-            if (colorchannels > 1 &&
-                TIFFReadTile(tif, p2, col, (row + (uint32_t)img->row_offset), 0,
-                             (uint16_t)2) == (tmsize_t)(-1) &&
-                img->stoponerr)
-            {
-                ret = 0;
-                break;
-            }
+            gtBitRev(tif, p0, nread);
             if (colorchannels > 1)
             {
-                gtBitRev(tif, p1, tilesize);
-                gtBitRev(tif, p2, tilesize);
-            }
-            if (alpha &&
-                TIFFReadTile(tif, pa, col, (row + (uint32_t)img->row_offset), 0,
-                             colorchannels) == (tmsize_t)(-1) &&
-                img->stoponerr)
-            {
-                ret = 0;
-                break;
+                nread = TIFFReadTile(tif, p1, col,
+                                     (row + (uint32_t)img->row_offset), 0,
+                                     (uint16_t)1);
+                if (nread == (tmsize_t)(-1) && img->stoponerr)
+                {
+                    ret = 0;
+                    break;
+                }
+                gtBitRev(tif, p1, nread);
+                nread = TIFFReadTile(tif, p2, col,
+                                     (row + (uint32_t)img->row_offset), 0,
+                                     (uint16_t)2);
+                if (nread == (tmsize_t)(-1) && img->stoponerr)
+                {
+                    ret = 0;
+                    break;
+                }
+                gtBitRev(tif, p2, nread);
             }
             if (alpha)
             {
-                gtBitRev(tif, pa, tilesize);
+                nread = TIFFReadTile(tif, pa, col,
+                                     (row + (uint32_t)img->row_offset), 0,
+                                     colorchannels);
+                if (nread == (tmsize_t)(-1) && img->stoponerr)
+                {
+                    ret = 0;
+                    break;
+                }
+                gtBitRev(tif, pa, nread);
             }
 
             /* For SEPARATE the pos-offset is per sample and should not be
@@ -1697,7 +1721,10 @@ static int gtTileSeparate(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
  * the codec does not upsample, the read offset within a strip is computed in
  * whole subsampling blocks, so cropped or offset reads stay within the
  * decoded strip; a column offset that is not a multiple of the horizontal
- * subsampling is diagnosed and rejected. Each strip read requests
+ * subsampling is diagnosed and rejected. When the raster is narrower than
+ * the image, the put routine skips the blocks of each row of blocks that
+ * it does not convert; a skip too large for the int32_t skew is diagnosed
+ * and rejected. Each strip read requests
  * TIFFVStripSize() of the rows needed, which accounts for subsampled
  * YCbCr packing. Temporary storage is released on normal completion and
  * read-error exits, but rejection of an invalid per-strip read size returns
@@ -1804,6 +1831,23 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
         return 0;
     }
     fromskew = (int32_t)(wcpy < img->width ? img->width - wcpy : 0);
+    if (ycbcr_subsampled)
+    {
+        /* The put routines skip fromskew / subsamplinghor whole blocks
+         * after each row of blocks: skip the blocks of the row that were
+         * not converted, which the pixel difference undercounts when the
+         * image width is not a multiple of the block width. */
+        const uint32_t skipblocks =
+            ycbcr_bpr - TIFFhowmany_32(wcpy, subsamplinghor);
+        if (skipblocks > (uint32_t)INT32_MAX / subsamplinghor)
+        {
+            TIFFErrorExtR(tif, module,
+                          "%s: Too large fromskew value (width=%" PRIu32 ")",
+                          TIFFFileName(tif), img->width);
+            return 0;
+        }
+        fromskew = (int32_t)(skipblocks * subsamplinghor);
+    }
 
     for (row = 0; row < hcpy; row += nrow)
     {
@@ -1842,7 +1886,7 @@ static int gtStripContig(TIFFRGBAImage *img, uint32_t *raster, uint32_t rwidth,
             ret = 0;
             break;
         }
-        gtBitRev(tif, buf, size_to_read);
+        gtBitRev(tif, buf, nread);
         /* pos = read offset into strip-buffer where to start reading.
          * Compute it in 64-bit so that it cannot wrap on 32-bit builds, and
          * reject a start offset that lies outside the strip buffer. This
@@ -2039,10 +2083,11 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
                           TIFFFileName(tif));
             return 0;
         }
+        tmsize_t nread;
         if (buf == NULL)
         {
             void *vbuf = NULL;
-            const tmsize_t nread = _TIFFReadEncodedStripAndAllocBuffer(
+            nread = _TIFFReadEncodedStripAndAllocBuffer(
                 tif, TIFFComputeStrip(tif, offset_row, 0), &vbuf, bufsize,
                 temp * scanline);
             buf = (unsigned char *)vbuf;
@@ -2064,47 +2109,47 @@ static int gtStripSeparate(TIFFRGBAImage *img, uint32_t *raster,
                 pa = (alpha ? (p2 + stripsize) : NULL);
             }
         }
-        else if (TIFFReadEncodedStrip(tif, TIFFComputeStrip(tif, offset_row, 0),
-                                      p0, temp * scanline) == (tmsize_t)(-1) &&
-                 img->stoponerr)
+        else
         {
-            ret = 0;
-            break;
+            nread = TIFFReadEncodedStrip(
+                tif, TIFFComputeStrip(tif, offset_row, 0), p0, temp * scanline);
+            if (nread == (tmsize_t)(-1) && img->stoponerr)
+            {
+                ret = 0;
+                break;
+            }
         }
-        gtBitRev(tif, p0, temp * scanline);
-        if (colorchannels > 1 &&
-            TIFFReadEncodedStrip(tif, TIFFComputeStrip(tif, offset_row, 1), p1,
-                                 temp * scanline) == (tmsize_t)(-1) &&
-            img->stoponerr)
-        {
-            ret = 0;
-            break;
-        }
-        if (colorchannels > 1 &&
-            TIFFReadEncodedStrip(tif, TIFFComputeStrip(tif, offset_row, 2), p2,
-                                 temp * scanline) == (tmsize_t)(-1) &&
-            img->stoponerr)
-        {
-            ret = 0;
-            break;
-        }
+        gtBitRev(tif, p0, nread);
         if (colorchannels > 1)
         {
-            gtBitRev(tif, p1, temp * scanline);
-            gtBitRev(tif, p2, temp * scanline);
-        }
-        if (alpha &&
-            TIFFReadEncodedStrip(
-                tif, TIFFComputeStrip(tif, offset_row, colorchannels), pa,
-                temp * scanline) == (tmsize_t)(-1) &&
-            img->stoponerr)
-        {
-            ret = 0;
-            break;
+            nread = TIFFReadEncodedStrip(
+                tif, TIFFComputeStrip(tif, offset_row, 1), p1, temp * scanline);
+            if (nread == (tmsize_t)(-1) && img->stoponerr)
+            {
+                ret = 0;
+                break;
+            }
+            gtBitRev(tif, p1, nread);
+            nread = TIFFReadEncodedStrip(
+                tif, TIFFComputeStrip(tif, offset_row, 2), p2, temp * scanline);
+            if (nread == (tmsize_t)(-1) && img->stoponerr)
+            {
+                ret = 0;
+                break;
+            }
+            gtBitRev(tif, p2, nread);
         }
         if (alpha)
         {
-            gtBitRev(tif, pa, temp * scanline);
+            nread = TIFFReadEncodedStrip(
+                tif, TIFFComputeStrip(tif, offset_row, colorchannels), pa,
+                temp * scanline);
+            if (nread == (tmsize_t)(-1) && img->stoponerr)
+            {
+                ret = 0;
+                break;
+            }
+            gtBitRev(tif, pa, nread);
         }
 
         /* For SEPARATE the pos-offset is per sample and should not be
@@ -5570,17 +5615,108 @@ static tileSeparateRoutine ycbcrSeparatePutRoutine(uint16_t hor, uint16_t ver)
 }
 
 /**
+ * @brief Decide whether JPEG-compressed YCbCr needs the RGBA conversion.
+ * @ingroup libtiff_private_rgba
+ *
+ * libjpeg's YCbCr to RGB conversion (JPEGCOLORMODE_RGB) uses the JFIF
+ * equations: the luma coefficients 0.299, 0.587 and 0.114, and full-range
+ * samples, that is ReferenceBlackWhite 0, 255, 128, 255, 128, 255, which is
+ * also the default for YCbCr.  An image whose YCbCrCoefficients differ from
+ * those by more than 0.0005, or whose ReferenceBlackWhite differs by more
+ * than 0.5, must instead be read raw (JPEGCOLORMODE_RAW) and converted by
+ * the put routines, which apply the tags.  Those tolerances are tiff2pdf's,
+ * which passes data within them to DCTDecode as JFIF; within them, the
+ * RGB differs from that of the literal tags by about one level at most.
+ *
+ * Only contiguous JPEG-compressed data with 8-bit samples, three samples
+ * per pixel and a subsampling that has a put routine qualifies, and only
+ * with tags that TIFFYCbCrToRGBInit() accepts: finite coefficients with a
+ * positive green coefficient, and ReferenceBlackWhite values within its
+ * range.  Anything else is left to libjpeg, which ignores the tags, as
+ * before, so that no image which could be read becomes unreadable.  Reads
+ * directory fields only; no allocation, I/O or diagnostics.
+ *
+ * @param[in] tif Non-NULL open handle whose current directory has YCbCr
+ * photometric interpretation.
+ * @return One if the RGBA interface must convert the image itself, zero if
+ * libjpeg may convert it.
+ */
+static int jpegYCbCrNeedsNativeConversion(TIFF *tif)
+{
+    static const float jfifLuma[3] = {0.299f, 0.587f, 0.114f};
+    static const float jfifRefBlackWhite[6] = {0.0f,   255.0f, 128.0f,
+                                               255.0f, 128.0f, 255.0f};
+    TIFFDirectory *td = &tif->tif_dir;
+    float *luma = NULL;
+    float *refBlackWhite = NULL;
+    uint16_t hor = 0;
+    uint16_t ver = 0;
+    int i;
+
+    if (td->td_compression != COMPRESSION_JPEG ||
+        td->td_planarconfig != PLANARCONFIG_CONTIG ||
+        td->td_bitspersample != 8 || td->td_samplesperpixel != 3)
+    {
+        return 0;
+    }
+    TIFFGetFieldDefaulted(tif, TIFFTAG_YCBCRSUBSAMPLING, &hor, &ver);
+    if (ycbcrContigPutRoutine(hor, ver) == NULL)
+    {
+        return 0;
+    }
+    if (!TIFFGetFieldDefaulted(tif, TIFFTAG_YCBCRCOEFFICIENTS, &luma) ||
+        !TIFFGetFieldDefaulted(tif, TIFFTAG_REFERENCEBLACKWHITE,
+                               &refBlackWhite) ||
+        luma == NULL || refBlackWhite == NULL)
+    {
+        return 0;
+    }
+    /* The checks of TIFFYCbCrToRGBInit(); the range check also rejects
+     * NaN and infinities. */
+    if (!isfinite(luma[0]) || !isfinite(luma[1]) || !isfinite(luma[2]) ||
+        !(luma[1] > 0.0f))
+    {
+        return 0;
+    }
+    for (i = 0; i < 6; i++)
+    {
+        if (!isInRefBlackWhiteRange(refBlackWhite[i]))
+        {
+            return 0;
+        }
+    }
+    for (i = 0; i < 3; i++)
+    {
+        if (fabsf(luma[i] - jfifLuma[i]) > 0.0005f)
+        {
+            return 1;
+        }
+    }
+    for (i = 0; i < 6; i++)
+    {
+        if (fabsf(refBlackWhite[i] - jfifRefBlackWhite[i]) > 0.5f)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/**
  * @brief Check whether the RGBA interface can convert a YCbCr image.
  * @ingroup libtiff_private_rgba
  *
  * Called by TIFFRGBAImageOK(), and so also by TIFFRGBAImageBegin(), so
  * that OK predicts the put routine selection made by PickContigCase() and
- * PickSeparateCase().  Contiguous JPEG-compressed data is
- * accepted without further checks, because Begin has libjpeg convert it to
- * RGB.  Otherwise the image must have 8-bit samples and three samples per
- * pixel, its subsampling must have a put routine for its planar
- * configuration, and, for contiguous data, the image must be at least as
- * large as one subsampling block.  The YCbCr coefficient and
+ * PickSeparateCase().  Contiguous JPEG-compressed data that libjpeg may
+ * convert (see jpegYCbCrNeedsNativeConversion()) is accepted without
+ * further checks, because Begin has libjpeg convert it to RGB; such data
+ * with other colour tags is read raw, and checked as the other codecs'
+ * data is.  Otherwise the image must have 8-bit samples and three samples per
+ * pixel, and its subsampling must have a put routine for its planar
+ * configuration.  An image smaller than one subsampling block is accepted:
+ * Technical Note #2 does not constrain the image size, and its samples are
+ * padded to whole blocks.  The YCbCr coefficient and
  * ReferenceBlackWhite values are validated later, when the conversion
  * tables are built.  Reads directory fields only; no allocation, I/O or
  * diagnostics through the error handler.
@@ -5599,7 +5735,8 @@ static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE])
     int isContig;
 
     if (td->td_planarconfig == PLANARCONFIG_CONTIG &&
-        td->td_compression == COMPRESSION_JPEG)
+        td->td_compression == COMPRESSION_JPEG &&
+        !jpegYCbCrNeedsNativeConversion(tif))
     {
         return 1;
     }
@@ -5623,14 +5760,6 @@ static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE])
                  hor, ver, "Planarconfiguration", td->td_planarconfig);
         return 0;
     }
-    if (isContig && (td->td_imagewidth < hor || td->td_imagelength < ver))
-    {
-        snprintf(emsg, EMSG_BUF_SIZE,
-                 "YCbCr subsampling (%" PRIu16 ",%" PRIu16
-                 ") incompatible with image size %" PRIu32 "x%" PRIu32,
-                 hor, ver, td->td_imagewidth, td->td_imagelength);
-        return 0;
-    }
     return 1;
 }
 
@@ -5643,9 +5772,9 @@ static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE])
  *
  * Examines photometric, channel count, depth, alpha and YCbCr subsampling;
  * can build reader-owned maps/conversion state and diagnose failure.
- * Supports enumerated subsampling pairs and rejects image extents smaller
- * than their sampling block. Updates callbacks before returning; partial
- * allocations remain for End. No pixel reads.
+ * Supports enumerated subsampling pairs, at any image size. Updates
+ * callbacks before returning; partial allocations remain for End. No pixel
+ * reads.
  *
  * @param[in,out] img Non-NULL caller-owned RGBA state; its borrowed handle
  * must remain live.
@@ -5654,7 +5783,6 @@ static int checkYCbCrSupport(TIFF *tif, char emsg[EMSG_BUF_SIZE])
  */
 static int PickContigCase(TIFFRGBAImage *img)
 {
-    static const char module[] = "PickContigCase";
     img->get = TIFFIsTiled(img->tif) ? gtTileContig : gtStripContig;
     img->put.contig = NULL;
     switch (img->photometric)
@@ -5785,20 +5913,6 @@ static int PickContigCase(TIFFRGBAImage *img)
                 uint16_t SubsamplingVer;
                 TIFFGetFieldDefaulted(img->tif, TIFFTAG_YCBCRSUBSAMPLING,
                                       &SubsamplingHor, &SubsamplingVer);
-                /* Validate that the image dimensions are compatible with
-                the subsampling block. All putcontig8bitYCbCrXYtile routines
-                assume width >= X and height >= Y. checkYCbCrSupport()
-                has already rejected such images via TIFFRGBAImageOK();
-                this check is retained as a safeguard. */
-                if (img->width < SubsamplingHor || img->height < SubsamplingVer)
-                {
-                    TIFFErrorExtR(img->tif, module,
-                                  "%s: YCbCr subsampling (%u,%u) incompatible "
-                                  "with image size %ux%u",
-                                  TIFFFileName(img->tif), SubsamplingHor,
-                                  SubsamplingVer, img->width, img->height);
-                    return 0;
-                }
                 img->put.contig =
                     ycbcrContigPutRoutine(SubsamplingHor, SubsamplingVer);
             }
