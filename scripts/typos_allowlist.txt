@@ -125,7 +125,7 @@ collinsb	Benjamin Collins        collinsb at mitre.org		gdal
                         oSRS.SetLinearUnits("kilometre", 1000.0);
 float32*gridwidth offset in arcseconds (or in metres for geoids)
 // name=foo,transpose=[1,0],view=[0],dstname=bar,ot=Float32
-        else if (STARTS_WITH(token.c_str(), "ot="))
+        else if (cpl::starts_with(token, "ot="))
             auto outputTypeStr = token.substr(strlen("ot="));
         // On Mach, the default limit is 256 files per process
     grep -v "frmts/jpeg/libjpeg/jdphuff.c:493,error,shiftNegative,Shifting a negative value is undefined behaviour" | \
