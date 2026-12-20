@@ -223,8 +223,6 @@ class VSICurlFilesystemHandlerBase : public VSIFilesystemHandler
         std::string osData{};
     };
 
-    std::mutex m_useMutex{};  // Protects the use count
-    int m_useCount = 0;       // Count of users of the run thread.
     std::atomic<bool> m_stop{false};
     std::condition_variable m_runCv{};
     std::unique_ptr<std::thread> m_runThread{};
@@ -440,9 +438,6 @@ class VSICurlHandle /* non final*/ : public VSIVirtualHandle
     bool m_bUseHead = false;
     bool m_bUseRedirectURLIfNoQueryStringParams = false;
     bool m_bInterrupt = false;
-    // Makes sure the FilesystemHandler run thread is started on construction and
-    // torn down at last use.
-    RunThreadUser m_runThreadUser;
 
     // Specific to Planetary Computer signing:
     // https://planetarycomputer.microsoft.com/docs/concepts/sas/

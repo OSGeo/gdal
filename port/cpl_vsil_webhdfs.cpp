@@ -185,7 +185,6 @@ class VSIWebHDFSWriteHandle final : public VSIAppendWriteHandle
     std::string m_osUsernameParam{};
     std::string m_osDelegationParam{};
     CPLStringList m_aosHTTPOptions{};
-    RunThreadUser m_threadUser;
 
     bool Send(bool bIsLastBlock) override;
     bool CreateFile();
@@ -231,8 +230,7 @@ VSIWebHDFSWriteHandle::VSIWebHDFSWriteHandle(VSIWebHDFSFSHandler *poFS,
                            GetWebHDFSBufferSize()),
       m_osURL(pszFilename + poFS->GetFSPrefix().size()),
       m_osDataNodeHost(GetWebHDFSDataNodeHost(pszFilename)),
-      m_aosHTTPOptions(CPLHTTPGetOptionsFromEnv(pszFilename)),
-      m_threadUser(*poFS)
+      m_aosHTTPOptions(CPLHTTPGetOptionsFromEnv(pszFilename))
 {
     // cppcheck-suppress useInitializationList
     m_osUsernameParam =
@@ -319,7 +317,6 @@ bool VSIWebHDFSWriteHandle::CreateFile()
 
     bool bInRedirect = false;
 
-    RunThreadUser runThreadUser(*m_poFS);
 retry:
     CURL *hCurlHandle = curl_easy_init();
 
@@ -397,8 +394,6 @@ retry:
 
 bool VSIWebHDFSWriteHandle::Append()
 {
-    RunThreadUser threadUser(*m_poFS);
-
     NetworkStatisticsFileSystem oContextFS(m_poFS->GetFSPrefix().c_str());
     NetworkStatisticsFile oContextFile(m_osFilename.c_str());
     NetworkStatisticsAction oContextAction("Write");
@@ -584,9 +579,6 @@ char **VSIWebHDFSFSHandler::GetFileList(const char *pszDirname,
     if (!osBaseURL.empty() && osBaseURL.back() != '/')
         osBaseURL += '/';
 
-    //RAII for CURL run thread.
-    RunThreadUser threadUser(*this);
-
     std::string osUsernameParam =
         VSIGetPathSpecificOption(pszDirname, "WEBHDFS_USERNAME", "");
     if (!osUsernameParam.empty())
@@ -696,8 +688,6 @@ int VSIWebHDFSFSHandler::Unlink(const char *pszFilename)
     NetworkStatisticsAction oContextAction("Unlink");
 
     std::string osBaseURL = GetURLFromFilename(pszFilename);
-
-    RunThreadUser threadUser(*this);
 
     std::string osUsernameParam =
         VSIGetPathSpecificOption(pszFilename, "WEBHDFS_USERNAME", "");
@@ -814,9 +804,6 @@ int VSIWebHDFSFSHandler::Mkdir(const char *pszDirname, long nMode)
     NetworkStatisticsAction oContextAction("Mkdir");
 
     std::string osBaseURL = GetURLFromFilename(osDirnameWithoutEndSlash);
-
-    // RAII for CURL perform thread.
-    RunThreadUser threadUser(*this);
 
     std::string osUsernameParam =
         VSIGetPathSpecificOption(pszDirname, "WEBHDFS_USERNAME", "");

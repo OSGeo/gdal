@@ -2278,3 +2278,43 @@ def test_vsicurl_GDAL_USE_CURL_disabled_runtime(server):
                     )
                     is None
                 )
+
+
+###############################################################################
+
+
+@pytest.mark.network
+@pytest.mark.skipif(
+    "CI" in os.environ,
+    reason="too dependent on curl version",
+)
+def test_vsicurl_reuse_existing_connection():
+
+    gdal.VSICurlClearCache()
+
+    class MyHandler:
+        def __init__(self):
+            self.found_reuse = False
+
+        def handler(self, err_type, err_no, err_msg):
+            # FIXME: make that work with more curl versions...
+            if (
+                "Re-using existing connection with host raw.githubusercontent.com"
+                in err_msg
+            ):
+                self.found_reuse = True
+
+    handler = MyHandler()
+
+    with gdaltest.config_options(
+        {"CPL_DEBUG": "YES", "CPL_CURL_VERBOSE": "YES"}
+    ), gdaltest.error_handler(handler.handler):
+
+        gdal.VSIStatL(
+            "/vsicurl/https://raw.githubusercontent.com/OSGeo/gdal/refs/heads/release/3.13/CITATION"
+        )
+        gdal.VSIStatL(
+            "/vsicurl/https://raw.githubusercontent.com/OSGeo/gdal/refs/heads/release/3.13/CITATION.cff"
+        )
+
+    assert handler.found_reuse

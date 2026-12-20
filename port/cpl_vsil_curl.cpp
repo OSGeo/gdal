@@ -130,19 +130,6 @@ void VSICurlAuthParametersChanged()
 static int N_MAX_REGIONS_DO_NOT_USE_DIRECTLY = 0;
 static int DOWNLOAD_CHUNK_SIZE_DO_NOT_USE_DIRECTLY = 0;
 
-// RAII to potentially start/stop run thread. The run thread needs to running
-// for Perform() to succeed.
-cpl::RunThreadUser::RunThreadUser(VSICurlFilesystemHandlerBase &handler)
-    : m_handler(handler)
-{
-    m_handler.IncUseCount();
-}
-
-cpl::RunThreadUser::~RunThreadUser()
-{
-    m_handler.DecUseCount();
-}
-
 /************************************************************************/
 /*                          VSICURLMultiInit()                          */
 /************************************************************************/
@@ -645,8 +632,7 @@ VSICurlHandle::VSICurlHandle(VSICurlFilesystemHandlerBase *poFSIn,
       m_aosHTTPOptions(CPLHTTPGetOptionsFromEnv(pszFilename)),
       m_oRetryParameters(m_aosHTTPOptions),
       m_bUseHead(
-          CPLTestBool(CPLGetConfigOption("CPL_VSIL_CURL_USE_HEAD", "YES"))),
-      m_runThreadUser(*poFSIn)
+          CPLTestBool(CPLGetConfigOption("CPL_VSIL_CURL_USE_HEAD", "YES")))
 {
     if (pszURLIn)
     {
@@ -1053,26 +1039,6 @@ void VSICurlFilesystemHandlerBase::StopRunThread()
     m_multi = nullptr;
 }
 
-// Increment the handle count. If this is the first handle, start the run loop.
-void VSICurlFilesystemHandlerBase::IncUseCount()
-{
-    std::lock_guard l(m_useMutex);
-
-    if (m_useCount == 0)
-        StartRunThread();
-    m_useCount++;
-}
-
-// Decrement the handle count. If this is the last handle, stop and join the run loop.
-void VSICurlFilesystemHandlerBase::DecUseCount()
-{
-    std::lock_guard l(m_useMutex);
-
-    m_useCount--;
-    if (m_useCount == 0)
-        StopRunThread();
-}
-
 // Must be called under lock.
 void VSICurlFilesystemHandlerBase::HandleDebug(CURL *easyHandle)
 {
@@ -1118,6 +1084,8 @@ void VSICurlFilesystemHandlerBase::Perform(CURL *easyHandle)
 
     std::unique_lock l(m_runMutex);
 
+    StartRunThread();
+
     m_handles.push_back(Handle(easyHandle));
     curl_multi_wakeup(m_multi);
 
@@ -1138,6 +1106,8 @@ void VSICurlFilesystemHandlerBase::Perform(
         return;
 
     std::unique_lock l(m_runMutex);
+
+    StartRunThread();
 
     for (CURL *easyHandle : easyHandles)
         m_handles.push_back(Handle(easyHandle));
@@ -5704,9 +5674,6 @@ char **VSICurlFilesystemHandlerBase::GetFileList(const char *pszDirname,
 
     if (STARTS_WITH(osURL.c_str(), "ftp://"))
     {
-        // Start Run thread if necessary.
-        RunThreadUser threadUser(*this);
-
         WriteFuncStruct sWriteFuncData;
         sWriteFuncData.pBuffer = nullptr;
 
@@ -5891,8 +5858,6 @@ char **VSICurlFilesystemHandlerBase::GetFileList(const char *pszDirname,
     else if (STARTS_WITH(osURL.c_str(), "http://") ||
              STARTS_WITH(osURL.c_str(), "https://"))
     {
-        RunThreadUser threadUser(*this);
-
         std::string osDirname(std::move(osURL));
         osDirname += '/';
 
@@ -6434,8 +6399,6 @@ long CurlRequestHelper::perform(CURL *hCurlHandle, struct curl_slist *headers,
         curl_slist_free_all(headers);
         return 0;
     }
-
-    RunThreadUser threadUser(*poFS);
 
     unchecked_curl_easy_setopt(hCurlHandle, CURLOPT_HTTPHEADER, headers);
 
