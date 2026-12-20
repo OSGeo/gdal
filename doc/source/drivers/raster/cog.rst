@@ -165,7 +165,7 @@ General creation options
       into account, unless the COMPRESS creation option is specified.
 
 -  .. co:: COMPRESS
-      :choices: NONE, LZW, JPEG, DEFLATE, ZSTD, WEBP, LERC, LERC_DEFLATE, LERC_ZSTD, LZMA
+      :choices: NONE, LZW, JPEG, DEFLATE, ZSTD, WEBP, LERC, LERC_DEFLATE, LERC_ZSTD, LZMA, JXL
       :default: LZW
 
       Set the compression to use.
