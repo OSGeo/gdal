@@ -3199,16 +3199,15 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
 
         // Add res box if needed
         GDALJP2Box *poRes = nullptr;
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") != nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes && pszYRes && pszResUnit)
         {
-            double dfXRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-            double dfYRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-            int nResUnit =
-                atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT"));
+            double dfXRes = CPLAtof(pszXRes);
+            double dfYRes = CPLAtof(pszYRes);
+            int nResUnit = atoi(pszResUnit);
 #define PIXELS_PER_INCH 2
 #define PIXELS_PER_CM 3
 

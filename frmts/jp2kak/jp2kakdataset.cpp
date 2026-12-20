@@ -2665,17 +2665,17 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
         }
 
         // Resolution.
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") != nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes && pszYRes && pszResUnit)
         {
             jp2_resolution res = jp2_out.access_resolution();
-            double dfXRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-            double dfYRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-
-            if (atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT")) == 2)
+            double dfXRes = CPLAtof(pszXRes);
+            double dfYRes = CPLAtof(pszYRes);
+            int nResUnit = atoi(pszResUnit);
+            if (nResUnit == 2)
             {
                 // Convert pixels per inch to pixels per cm.
                 // TODO(schwehr): Change this to 1.0 / 2.54 if correct.

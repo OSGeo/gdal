@@ -7408,15 +7408,15 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     /* -------------------------------------------------------------------- */
     char **papszCreateOptions = CSLDuplicate(papszOptions);
 
-    if (poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE) !=
-            nullptr &&
-        atoi(poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE)) >
-            0 &&
-        CSLFetchNameValue(papszCreateOptions, GDALMD_NBITS) == nullptr)
+    if (const char *pszNBits =
+            poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE))
     {
-        papszCreateOptions = CSLSetNameValue(
-            papszCreateOptions, GDALMD_NBITS,
-            poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE));
+        if (atoi(pszNBits) > 0 &&
+            CSLFetchNameValue(papszCreateOptions, GDALMD_NBITS) == nullptr)
+        {
+            papszCreateOptions =
+                CSLSetNameValue(papszCreateOptions, GDALMD_NBITS, pszNBits);
+        }
     }
 
     if (CSLFetchNameValue(papszOptions, "PIXELTYPE") == nullptr &&

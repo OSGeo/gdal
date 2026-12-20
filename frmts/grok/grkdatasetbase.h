@@ -1231,16 +1231,16 @@ struct GRKCodecWrapper
 
     void setupResolution(GDALDataset *poSrcDS)
     {
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") == nullptr ||
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") == nullptr ||
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") == nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes == nullptr || pszYRes == nullptr || pszResUnit == nullptr)
             return;
 
-        double dfXRes =
-            CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-        double dfYRes =
-            CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-        int nResUnit = atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT"));
+        double dfXRes = CPLAtof(pszXRes);
+        double dfYRes = CPLAtof(pszYRes);
+        int nResUnit = atoi(pszResUnit);
         if (nResUnit == 2)
         {
             dfXRes = dfXRes * 39.37 / 100.0;
