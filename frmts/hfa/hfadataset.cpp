@@ -2956,14 +2956,13 @@ CPLErr HFARasterBand::GetDefaultHistogram(double *pdfMin, double *pdfMax,
                                           void *pProgressData)
 
 {
-    if (GetMetadataItem("STATISTICS_HISTOBINVALUES") != nullptr &&
-        GetMetadataItem("STATISTICS_HISTOMIN") != nullptr &&
-        GetMetadataItem("STATISTICS_HISTOMAX") != nullptr)
+    const char *pszBinValues = GetMetadataItem("STATISTICS_HISTOBINVALUES");
+    const char *pszMin = GetMetadataItem("STATISTICS_HISTOMIN");
+    const char *pszMax = GetMetadataItem("STATISTICS_HISTOMAX");
+    if (pszBinValues && pszMin && pszMax)
     {
-        const char *pszBinValues = GetMetadataItem("STATISTICS_HISTOBINVALUES");
-
-        *pdfMin = CPLAtof(GetMetadataItem("STATISTICS_HISTOMIN"));
-        *pdfMax = CPLAtof(GetMetadataItem("STATISTICS_HISTOMAX"));
+        *pdfMin = CPLAtof(pszMin);
+        *pdfMax = CPLAtof(pszMax);
 
         *pnBuckets = 0;
         for (int i = 0; pszBinValues[i] != '\0'; i++)
