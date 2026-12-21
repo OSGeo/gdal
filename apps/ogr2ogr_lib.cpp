@@ -898,6 +898,9 @@ bool OGRSplitListFieldLayer::BuildLayerDefn(GDALProgressFunc pfnProgress,
                     case OFTIntegerList:
                         nCount = psField->IntegerList.nCount;
                         break;
+                    case OFTInteger64List:
+                        nCount = psField->Integer64List.nCount;
+                        break;
                     case OFTRealList:
                         nCount = psField->RealList.nCount;
                         break;
@@ -1010,7 +1013,7 @@ std::unique_ptr<OGRFeature> OGRSplitListFieldLayer::TranslateFeature(
     {
         poFeature->SetGeomFieldDirectly(i, poSrcFeature->StealGeometry(i));
     }
-    poFeature->SetStyleString(poFeature->GetStyleString());
+    poFeature->SetStyleString(poSrcFeature->GetStyleString());
 
     const OGRFeatureDefn *poSrcFieldDefn = poSrcLayer->GetLayerDefn();
     const int nSrcFields = poSrcFeature->GetFieldCount();
