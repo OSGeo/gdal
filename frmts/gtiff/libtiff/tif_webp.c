@@ -626,9 +626,9 @@ static int TWebPSetupDecode(TIFF *tif)
  * @ingroup libtiff_private_webp
  *
  * Computes tile or truncated-strip dimensions and rejects either above
- * 16383. Attempts setup without directly checking its status, deletes any
- * previous dependency decoder/buffer descriptor and clears read_error.
- * Requires positive valid geometry and successful setup from the caller.
+ * 16383. Runs decode setup when needed, returning zero and clearing
+ * TIFF_CODERSETUP on failure, deletes any previous dependency decoder/buffer
+ * descriptor and clears read_error. Requires positive valid geometry.
  * Invalidates borrowed decoder views; retains codec staging allocation for
  * reuse. No pixel I/O.
  *
@@ -655,9 +655,10 @@ static int TWebPPreDecode(TIFF *tif, uint16_t s)
         return 0;
     }
 
-    if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    if ((sp->state & LSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
     {
-        tif->tif_setupdecode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     if (sp->psDecoder != NULL)
@@ -679,7 +680,8 @@ static int TWebPPreDecode(TIFF *tif, uint16_t s)
  * Requires unsigned eight-bit RGB or ABI-supported RGBA; separate
  * PlanarConfig is diagnosed and rejected, since the dependency encodes
  * interleaved pixels only. Ends
- * decoder mode, initialises dependency picture/config at cached quality
+ * decoder mode, releasing the decoder if a strile started decoding,
+ * initialises dependency picture/config at cached quality
  * (or at 100 in lossless mode, without changing the stored WEBP_LEVEL),
  * applies supported lossless/exact settings and validates config. Errors
  * diagnose after some mode/config state can change. Dependency picture
@@ -741,9 +743,14 @@ static int TWebPSetupEncode(TIFF *tif)
 
     if (sp->state & LSTATE_INIT_DECODE)
     {
-        WebPIDelete(sp->psDecoder);
-        WebPFreeDecBuffer(&sp->sDecBuffer);
-        sp->psDecoder = NULL;
+        /* The decoder and its buffer exist only once a strile has started
+         * decoding: a read that failed before then left neither (#1196). */
+        if (sp->psDecoder != NULL)
+        {
+            WebPIDelete(sp->psDecoder);
+            WebPFreeDecBuffer(&sp->sDecBuffer);
+            sp->psDecoder = NULL;
+        }
         sp->last_y = 0;
         sp->state = 0;
     }
@@ -824,6 +831,7 @@ static int TWebPPreEncode(TIFF *tif, uint16_t s)
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
     {
+        tif->tif_flags &= ~TIFF_CODERSETUP;
         return 0;
     }
 
@@ -1200,7 +1208,7 @@ int TIFFInitWebP(TIFF *tif, int scheme)
     /*
      * Allocate state block so tag methods have storage to record values.
      */
-    tif->tif_data = _TIFFmallocExt(tif, sizeof(WebPState));
+    tif->tif_data = _TIFFcallocExt(tif, 1, sizeof(WebPState));
     if (tif->tif_data == NULL)
     {
         goto bad;

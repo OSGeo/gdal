@@ -228,12 +228,11 @@ static inline uInt TIFF_CLAMP_UINT64_TO_INT32_MAX(uint64_t v)
  * @brief Reset zlib decoding and per-strile backend selection.
  * @ingroup libtiff_private_deflate
  *
- * Attempts setup when needed without checking that return directly,
- * attaches raw input, caps its initial dependency extent and resets
- * inflate. Resets libdeflate selection to undecided when compiled and
- * clears read_error only on reset success. Requires successful setup and
- * coherent nonnegative raw counts. No pixel I/O or output ownership
- * transfer.
+ * Runs decode setup when needed, returning zero and clearing TIFF_CODERSETUP
+ * on failure, attaches raw input, caps its initial dependency extent and
+ * resets inflate. Resets libdeflate selection to undecided when compiled and
+ * clears read_error only on reset success. Requires coherent nonnegative raw
+ * counts. No pixel I/O or output ownership transfer.
  *
  * @param[in,out] tif Non-NULL live Deflate handle with predictor-prefixed
  * state and coherent raw buffers; serialise operations.
@@ -247,9 +246,10 @@ static int ZIPPreDecode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
 
-    if ((sp->state & ZSTATE_INIT_DECODE) == 0)
+    if ((sp->state & ZSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
     {
-        tif->tif_setupdecode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
 #ifdef LIBDEFLATE_SUPPORT
@@ -481,9 +481,10 @@ static int ZIPDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
  * @ingroup libtiff_private_deflate
  *
  * Ends previous decode state, caps quality above Z_BEST_COMPRESSION and
- * calls deflateInit using handle allocators. Requires no unreleased active
- * encoder initialisation. Diagnoses dependency errors; state changes are
- * not rolled back. No payload I/O.
+ * calls deflateInit using handle allocators unless encode state is already
+ * initialised (so repeated calls from PredictorSetupEncode() when
+ * PredictorSetup() fails do not leak an active stream). Diagnoses dependency
+ * errors; state changes are not rolled back. No payload I/O.
  *
  * @param[in,out] tif Non-NULL live Deflate handle with predictor-prefixed
  * state and coherent raw buffers; serialise operations.
@@ -508,7 +509,11 @@ static int ZIPSetupEncode(TIFF *tif)
         cappedQuality = Z_BEST_COMPRESSION;
     }
 
-    if (deflateInit(&sp->stream, cappedQuality) != Z_OK)
+    /* This function can possibly be called several times by */
+    /* PredictorSetupEncode() if this function succeeds but */
+    /* PredictorSetup() fails */
+    if ((sp->state & ZSTATE_INIT_ENCODE) == 0 &&
+        deflateInit(&sp->stream, cappedQuality) != Z_OK)
     {
         TIFFErrorExtR(tif, module, "%s", SAFE_MSG(sp));
         return (0);
@@ -527,10 +532,11 @@ static int ZIPSetupEncode(TIFF *tif)
  * @brief Reset zlib encoding and per-strile backend selection.
  * @ingroup libtiff_private_deflate
  *
- * Attempts setup when mode differs without checking its status directly,
- * attaches raw output with a 32-bit bounded extent and calls deflateReset.
- * Marks optional backend selection undecided. Requires successful setup and
- * positive usable raw capacity. No payload flush or ownership transfer.
+ * Runs encode setup when mode differs, returning zero and clearing
+ * TIFF_CODERSETUP on failure, attaches raw output with a 32-bit bounded
+ * extent and calls deflateReset. Marks optional backend selection undecided.
+ * Requires positive usable raw capacity. No payload flush or ownership
+ * transfer.
  *
  * @param[in,out] tif Non-NULL live Deflate handle with predictor-prefixed
  * state and coherent raw buffers; serialise operations.
@@ -543,9 +549,10 @@ static int ZIPPreEncode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    if (sp->state != ZSTATE_INIT_ENCODE)
+    if (sp->state != ZSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
     {
-        tif->tif_setupencode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
 #ifdef LIBDEFLATE_SUPPORT

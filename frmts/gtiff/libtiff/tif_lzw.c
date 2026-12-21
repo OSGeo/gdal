@@ -375,9 +375,10 @@ static int LZWSetupDecode(TIFF *tif)
  * choice is not revisited for later striles: a later strile with the other code
  * order keeps the decoder chosen first (and the warning is not repeated).
  * Without LZW_COMPAT, old-style data fails on every strile but is diagnosed
- * only the first time. The setup statuses are ignored. Clears restart/error
- * state and resets code pointers/bit cache. Does not allocate output or read
- * client bytes directly; setup can allocate/diagnose.
+ * only the first time. Propagates setup failures and clears TIFF_CODERSETUP
+ * on failure. Clears restart/error state and resets code pointers/bit cache.
+ * Does not allocate output or read client bytes directly; setup can
+ * allocate/diagnose.
  *
  * @param[in,out] tif Non-NULL live LZW handle with valid state, raw-buffer
  * cursors and matching geometry; serialise access.
@@ -395,9 +396,9 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
     assert(sp != NULL);
     if (sp->dec_codetab == NULL)
     {
-        tif->tif_setupdecode(tif);
-        if (sp->dec_codetab == NULL)
+        if (!tif->tif_setupdecode(tif) || sp->dec_codetab == NULL)
         {
+            tif->tif_flags &= ~TIFF_CODERSETUP;
             return (0);
         }
     }
@@ -422,13 +423,19 @@ static int LZWPreDecode(TIFF *tif, uint16_t s)
             tif->tif_decoderow = LZWDecodeCompat;
             tif->tif_decodestrip = LZWDecodeCompat;
             tif->tif_decodetile = LZWDecodeCompat;
+            /* Recorded before the setup below, so that the state matches
+             * the methods just installed even if the setup fails. */
+            sp->dec_decode = LZWDecodeCompat;
             /*
              * If doing horizontal differencing, must
              * re-setup the predictor logic since we
              * switched the basic decoder methods...
              */
-            (*tif->tif_setupdecode)(tif);
-            sp->dec_decode = LZWDecodeCompat;
+            if (!(*tif->tif_setupdecode)(tif))
+            {
+                tif->tif_flags &= ~TIFF_CODERSETUP;
+                return (0);
+            }
         }
         sp->lzw_maxcode = MAXCODE(BITS_MIN);
 #else  /* !LZW_COMPAT */
@@ -1299,9 +1306,10 @@ static void cl_hash(LZWCodecState *);
  * @brief Allocate the LZW encoder hash table.
  * @ingroup libtiff_private_lzw
  *
- * Requires existing codec state and no previous unreleased encoder table;
- * assigns a new handle-owned HSIZE allocation. Diagnoses allocation
- * failure; no pixel I/O. Cleanup releases the table.
+ * Requires existing codec state; lazily allocates a handle-owned HSIZE
+ * table so repeated calls (for example when PredictorSetupEncode() retries
+ * after PredictorSetup() fails) do not leak an existing table. Diagnoses
+ * allocation failure; no pixel I/O. Cleanup releases the table.
  *
  * @param[in,out] tif Non-NULL live LZW handle with valid state, raw-buffer
  * cursors and matching geometry; serialise access.
@@ -1313,11 +1321,17 @@ static int LZWSetupEncode(TIFF *tif)
     LZWCodecState *sp = LZWEncoderState(tif);
 
     assert(sp != NULL);
-    sp->enc_hashtab = (hash_t *)_TIFFmallocExt(tif, HSIZE * sizeof(hash_t));
+    /* This function can possibly be called several times by */
+    /* PredictorSetupEncode() if this function succeeds but */
+    /* PredictorSetup() fails. */
     if (sp->enc_hashtab == NULL)
     {
-        TIFFErrorExtR(tif, module, "No space for LZW hash table");
-        return (0);
+        sp->enc_hashtab = (hash_t *)_TIFFmallocExt(tif, HSIZE * sizeof(hash_t));
+        if (sp->enc_hashtab == NULL)
+        {
+            TIFFErrorExtR(tif, module, "No space for LZW hash table");
+            return (0);
+        }
     }
     return (1);
 }
@@ -1331,19 +1345,18 @@ static int LZWSetupEncode(TIFF *tif)
  *
  * Requires valid outer state and an allocated hash table. A raw output
  * buffer smaller than five bytes, the most LZWEncode() and LZWPostEncode()
- * write after their room checks, is diagnosed and rejected. If table is
- * NULL it
- * invokes setup but does not check its return before clearing the table;
- * caller must ensure setup succeeds. Resets code widths, checkpoint,
- * pending code and output limit. Does not emit payload directly; setup can
- * allocate/diagnose.
+ * write after their room checks, is diagnosed and rejected. If the hash
+ * table is NULL it invokes setup and returns zero (clearing TIFF_CODERSETUP)
+ * on setup or allocation failure before clearing the table. Resets code
+ * widths, checkpoint, pending code and output limit. Does not emit payload
+ * directly; setup can allocate/diagnose.
  *
  * @param[in,out] tif Non-NULL live LZW handle with valid state, raw-buffer
  * cursors and matching geometry; serialise access.
  * @param[in] s Unused sample plane; predictor wrappers manage channel
  * stride.
- * @return One after reset, zero for a raw buffer smaller than five bytes;
- * not independent validation of setup success.
+ * @return One after reset, zero for a raw buffer smaller than five bytes or
+ * setup/allocation failure.
  */
 static int LZWPreEncode(TIFF *tif, uint16_t s)
 {
@@ -1370,7 +1383,11 @@ static int LZWPreEncode(TIFF *tif, uint16_t s)
 
     if (sp->enc_hashtab == NULL)
     {
-        tif->tif_setupencode(tif);
+        if (!tif->tif_setupencode(tif) || sp->enc_hashtab == NULL)
+        {
+            tif->tif_flags &= ~TIFF_CODERSETUP;
+            return (0);
+        }
     }
 
     sp->lzw_nbits = BITS_MIN;

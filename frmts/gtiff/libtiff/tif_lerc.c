@@ -995,12 +995,10 @@ static int LERCPreDecode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    if (sp->state != LSTATE_INIT_DECODE)
+    if (sp->state != LSTATE_INIT_DECODE && !tif->tif_setupdecode(tif))
     {
-        if (!tif->tif_setupdecode(tif))
-        {
-            return 0;
-        }
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     /* Normally checked by the setup; the directory may have changed. */
@@ -1778,12 +1776,10 @@ static int LERCPreEncode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    if (sp->state != LSTATE_INIT_ENCODE)
+    if (sp->state != LSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
     {
-        if (!tif->tif_setupencode(tif))
-        {
-            return 0;
-        }
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     /* Normally checked by the setup; the directory may have changed. */

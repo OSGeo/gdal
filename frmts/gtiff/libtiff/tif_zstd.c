@@ -164,9 +164,10 @@ static int ZSTDPreDecode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
 
-    if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    if ((sp->state & LSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
     {
-        tif->tif_setupdecode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     if (sp->dstream == NULL)
@@ -321,9 +322,10 @@ static int ZSTDPreEncode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    if (sp->state != LSTATE_INIT_ENCODE)
+    if (sp->state != LSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
     {
-        tif->tif_setupencode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     if (sp->cstream == NULL)

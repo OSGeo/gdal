@@ -1344,6 +1344,7 @@ static int PixarLogPreDecode(TIFF *tif, uint16_t s)
      * on the same handle. */
     if ((sp->state & PLSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
     {
+        tif->tif_flags &= ~TIFF_CODERSETUP;
         return (0);
     }
     sp->stream.next_in = tif->tif_rawdata;
@@ -1726,6 +1727,7 @@ static int PixarLogPreEncode(TIFF *tif, uint16_t s)
      * on the same handle. */
     if ((sp->state & PLSTATE_INIT_ENCODE) == 0 && !tif->tif_setupencode(tif))
     {
+        tif->tif_flags &= ~TIFF_CODERSETUP;
         return (0);
     }
     sp->stream.next_out = tif->tif_rawdata;

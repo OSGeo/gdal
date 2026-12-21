@@ -227,9 +227,10 @@ static int LZMAPreDecode(TIFF *tif, uint16_t s)
     (void)s;
     assert(sp != NULL);
 
-    if ((sp->state & LSTATE_INIT_DECODE) == 0)
+    if ((sp->state & LSTATE_INIT_DECODE) == 0 && !tif->tif_setupdecode(tif))
     {
-        tif->tif_setupdecode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     sp->stream.next_in = tif->tif_rawdata;
@@ -435,9 +436,10 @@ static int LZMAPreEncode(TIFF *tif, uint16_t s)
 
     (void)s;
     assert(sp != NULL);
-    if (sp->state != LSTATE_INIT_ENCODE)
+    if (sp->state != LSTATE_INIT_ENCODE && !tif->tif_setupencode(tif))
     {
-        tif->tif_setupencode(tif);
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        return 0;
     }
 
     sp->stream.next_out = tif->tif_rawdata;
