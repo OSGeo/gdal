@@ -1045,7 +1045,7 @@ static bool OGRWKBFixupCounterClockWiseExternalRingInternal(
         for (uint32_t k = 0; k < nParts; k++)
         {
             if (!OGRWKBFixupCounterClockWiseExternalRingInternal(
-                    data, size, iOffsetInOut, nRec, isCCW))
+                    data, size, iOffsetInOut, nRec + 1, isCCW))
             {
                 return false;
             }
