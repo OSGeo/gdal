@@ -8938,8 +8938,7 @@ int OGRGeoPackageTableLayer::GetNextArrowArray(struct ArrowArrayStream *stream,
             auto poOtherLayer = dynamic_cast<OGRGeoPackageTableLayer *>(
                 task->m_poDS->GetLayerByName(GetName()));
             if (poOtherLayer == nullptr ||
-                poOtherLayer->GetLayerDefn()->GetFieldCount() !=
-                    m_poFeatureDefn->GetFieldCount())
+                !poOtherLayer->GetLayerDefn()->IsSame(m_poFeatureDefn))
             {
                 break;
             }
