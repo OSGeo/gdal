@@ -3439,3 +3439,99 @@ def test_vrt_read_multithreaded_non_integer_coordinates_nearest_two_sources(tmp_
                 ds.GetMetadataItem("MULTI_THREADED_RASTERIO_LAST_USED", "__DEBUG__")
                 == "0"
             )
+
+
+################################################################################
+
+
+@gdaltest.enable_exceptions()
+def test_vrt_read_gdal_vrt_enable_open_is_no(tmp_vsimem):
+
+    inline_xml = """<VRTDataset rasterXSize="1" rasterYSize="1">
+      <VRTRasterBand dataType="Byte" band="1">
+        <SimpleSource>
+        <SourceFilename>data/byte.tif</SourceFilename>
+        </SimpleSource>
+      </VRTRasterBand>
+    </VRTDataset>"""
+
+    vrt_path = tmp_vsimem / "test.vrt"
+    gdal.FileFromMemBuffer(vrt_path, inline_xml)
+
+    with gdal.Open(vrt_path) as ds:
+        assert ds is not None
+    with gdal.Open(inline_xml) as ds:
+        assert ds is not None
+
+    for falsy_value in ("NO", "FALSE", "OFF", "0"):
+        with gdaltest.config_option("GDAL_VRT_ENABLE_OPEN", falsy_value):
+            with pytest.raises(Exception):
+                gdal.Open(vrt_path)
+            with pytest.raises(Exception):
+                gdal.OpenEx(vrt_path, gdal.OF_READONLY)
+            with pytest.raises(Exception):
+                gdal.Open("vrt://data/byte.tif")
+            with pytest.raises(Exception):
+                gdal.Open(inline_xml)
+
+
+################################################################################
+
+
+@gdaltest.enable_exceptions()
+def test_vrt_ovr_sidecar_gdal_vrt_enable_open_is_no(tmp_vsimem):
+
+    tif_path = tmp_vsimem / "test.tif"
+    with gdal.Translate(tif_path, "data/byte.tif"):
+        pass
+
+    inline_xml = """<VRTDataset rasterXSize="10" rasterYSize="10">
+      <VRTRasterBand dataType="Byte" band="1">
+        <SimpleSource>
+          <SourceFilename relativeToVRT="1">test.tif</SourceFilename>
+          <SourceBand>1</SourceBand>
+        </SimpleSource>
+      </VRTRasterBand>
+    </VRTDataset>"""
+
+    gdal.FileFromMemBuffer(tmp_vsimem / "test.tif.ovr", inline_xml)
+
+    with gdal.Open(tif_path) as ds:
+        assert ds.GetRasterBand(1).GetOverviewCount() == 1
+
+    with gdaltest.config_option("GDAL_VRT_ENABLE_OPEN", "NO"):
+        with gdal.Open(tif_path) as ds:
+            assert ds.GetRasterBand(1).GetOverviewCount() == 0
+
+
+################################################################################
+
+
+@gdaltest.enable_exceptions()
+def test_vrt_copy_gdal_vrt_enable_open_is_no(tmp_vsimem):
+
+    driver = gdal.GetDriverByName("VRT")
+    src_ds = driver.Create("", 2, 2, 1)
+    dst_vrt = tmp_vsimem / "copy.vrt"
+
+    with gdaltest.config_option("GDAL_VRT_ENABLE_OPEN", "NO"):
+        with pytest.raises(Exception):
+            driver.CreateCopy(dst_vrt, src_ds)
+
+        assert gdal.VSIStatL(dst_vrt) is None
+
+
+################################################################################
+
+
+@gdaltest.enable_exceptions()
+def test_vrt_create_and_translate_gdal_vrt_enable_open_is_no(tmp_vsimem):
+
+    with gdaltest.config_option("GDAL_VRT_ENABLE_OPEN", "NO"):
+        with gdal.GetDriverByName("VRT").Create("", 2, 2, 1) as ds:
+            assert ds is not None
+
+        with gdal.Translate(tmp_vsimem / "out.tif", "data/byte.tif") as ds:
+            assert ds is not None
+            cs = ds.GetRasterBand(1).Checksum()
+            assert cs == 4672

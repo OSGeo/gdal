@@ -801,6 +801,9 @@ CPLErr VRTDataset::SetMetadataItem(const char *pszName, const char *pszValue,
 int VRTDataset::Identify(GDALOpenInfo *poOpenInfo)
 
 {
+    if (!CPLTestBool(CPLGetConfigOption("GDAL_VRT_ENABLE_OPEN", "YES")))
+        return FALSE;
+
     if (poOpenInfo->nHeaderBytes > 20 &&
         strstr(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                "<VRTDataset") != nullptr)

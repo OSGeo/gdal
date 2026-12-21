@@ -236,9 +236,17 @@ static GDALDataset *VRTCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
                 bRet = false;
 
             if (bRet)
+            {
+                /* Ensure errors are recorded when GDAL_VRT_ENABLE_OPEN=NO */
+                /* so an exception is raised if those are enabled.         */
                 pCopyDS = GDALDataset::Open(
-                    pszFilename,
-                    GDAL_OF_RASTER | GDAL_OF_MULTIDIM_RASTER | GDAL_OF_UPDATE);
+                    pszFilename, GDAL_OF_RASTER | GDAL_OF_MULTIDIM_RASTER |
+                                     GDAL_OF_UPDATE | GDAL_OF_VERBOSE_ERROR);
+
+                /* Avoid stray .vrt files on disk if GDAL_VRT_ENABLE_OPEN=NO. */
+                if (pCopyDS == nullptr)
+                    CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
+            }
         }
         else
         {
