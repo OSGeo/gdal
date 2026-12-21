@@ -379,7 +379,8 @@ VSISubFileFilesystemHandler::Open(const char *pszFilename,
     // In read-only mode validate (offset, size) against underlying file size
     if (strchr(pszAccess, 'r') != nullptr &&
         strchr(pszAccess, '+') == nullptr &&
-        CPLTestConfigOption("CPL_VSIL_SUBFILE_OFFSET_SIZE_CHECK"))
+        CPLTestBool(
+            CPLGetConfigOption("CPL_VSIL_SUBFILE_OFFSET_SIZE_CHECK", "YES")))
     {
         if (VSIFSeekL(poHandle->fp, 0, SEEK_END) != 0)
         {
