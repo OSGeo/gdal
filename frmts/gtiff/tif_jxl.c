@@ -173,15 +173,16 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
             sp->segment_height = td->td_rowsperstrip;
     }
 
-    JxlDataType dtype = GetJXLDataType(tif);
-    if (dtype < 0)
+    const int dtypeAsInt = GetJXLDataType(tif);
+    if (dtypeAsInt < 0)
     {
         _TIFFfreeExt(tif, sp->uncompressed_buffer);
         sp->uncompressed_buffer = 0;
         sp->uncompressed_alloc = 0;
         return 0;
     }
-    int nBytesPerSample = GetJXLDataTypeSize(dtype);
+    const JxlDataType dtype = (JxlDataType)dtypeAsInt;
+    const int nBytesPerSample = GetJXLDataTypeSize(dtype);
     new_size_64 =
         (uint64_t)sp->segment_width * sp->segment_height * nBytesPerSample;
     if (td->td_planarconfig == PLANARCONFIG_CONTIG)
@@ -689,9 +690,12 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
                 outOff -= fullPixSize;
             }
         }
+
+        const int nLastIterations =
+            kThreshold < nNumPixels ? kThreshold : nNumPixels;
         /* Last iterations need memmove() because of overlapping between */
         /* source and target regions. */
-        for (unsigned int k = kThreshold; k > 1;)
+        for (unsigned int k = nLastIterations; k > 1;)
         {
             --k;
             memmove(sp->uncompressed_buffer + outOff,
@@ -991,6 +995,7 @@ static int JXLPostEncode(TIFF *tif)
                 tif, module,
                 "JXL: INTERLEAVE=PIXEL does not support this combination of "
                 "bands. Please upgrade libjxl to 0.8+");
+            JxlEncoderDestroy(enc);
             return 0;
         }
 #endif
@@ -1069,7 +1074,10 @@ static int JXLPostEncode(TIFF *tif)
         main_size *= nMainChannels;
         main_buffer = _TIFFmallocExt(tif, main_size);
         if (main_buffer == NULL)
+        {
+            JxlEncoderDestroy(enc);
             return 0;
+        }
         int outChunkSize = nBytesPerSample * nMainChannels;
         int inStep = nBytesPerSample * td->td_samplesperpixel;
         uint8_t *cur_outbuffer = main_buffer;
@@ -1173,7 +1181,10 @@ static int JXLPostEncode(TIFF *tif)
             (sp->uncompressed_size / td->td_samplesperpixel);
         uint8_t *extra_channel_buffer = _TIFFmallocExt(tif, extra_channel_size);
         if (extra_channel_buffer == NULL)
+        {
+            JxlEncoderDestroy(enc);
             return 0;
+        }
         int inStep = nBytesPerSample * td->td_samplesperpixel;
         int outStep = nBytesPerSample;
         for (int iChannel = nMainChannels; iChannel < td->td_samplesperpixel;
