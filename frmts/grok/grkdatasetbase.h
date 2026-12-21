@@ -179,10 +179,13 @@ using RowCopyFunc = std::function<CPLErr(PostPreload &)>;
 
 static void JP2_WarningCallback(const char *pszMsg, CPL_UNUSED void *unused)
 {
-    std::string osMsg(pszMsg);
-    if (!osMsg.empty() && osMsg.back() == '\n')
-        osMsg.resize(osMsg.size() - 1);
-    CPLError(CE_Warning, CPLE_AppDefined, "%s", osMsg.c_str());
+    if (strstr(pszMsg, "Empty COM segment") == nullptr)
+    {
+        std::string osMsg(pszMsg);
+        if (!osMsg.empty() && osMsg.back() == '\n')
+            osMsg.resize(osMsg.size() - 1);
+        CPLError(CE_Warning, CPLE_AppDefined, "%s", osMsg.c_str());
+    }
 }
 
 /************************************************************************/
