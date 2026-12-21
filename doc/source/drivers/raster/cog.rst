@@ -286,8 +286,10 @@ General creation options
       :default: 0 (lossless)
       :since: 3.14
 
-      JPEG2000 compression ratio. 0 for lossless, or greater than one for lossy compression.
-      Values of 10 or more are typical for lossy compression.
+      JPEG2000 compression ratio, that is the factor such that
+      ``compressed_size`` = ``uncompressed_size`` / ratio.
+      0 for lossless, or greater than one for lossy compression.
+      Values of 5 to 10 are typical for lossy compression of aerial images.
 
 -  .. co:: NUM_THREADS
       :choices: <number_of_threads>, ALL_CPUS
