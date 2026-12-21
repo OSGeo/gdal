@@ -1586,8 +1586,8 @@ int GDALGeoPackageDataset::Open(GDALOpenInfo *poOpenInfo,
                 "xmin, 0 AS ymin, 0 AS xmax, 0 AS ymax, 0 AS "
                 "is_in_gpkg_contents, type AS object_type "
                 "FROM sqlite_master WHERE type IN ('table', 'view') "
-                "AND name <> 'gpkgext_relations' "
                 "AND name NOT LIKE 'gpkg\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'gpkgext\\_%' ESCAPE '\\' "
                 "AND name NOT LIKE 'vgpkg\\_%' ESCAPE '\\' "
                 "AND name NOT LIKE 'rtree\\_%' ESCAPE '\\' "
                 "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' "
@@ -6644,12 +6644,12 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
             return nullptr;
         }
 
-        /* Avoiding gpkg prefixes is not an official requirement, but seems wise
-         */
-        if (cpl::starts_with(osTableName, "gpkg"))
+        // Avoiding gpkg_ prefixes is not an official requirement, but seems
+        //
+        if (cpl::starts_with(osTableName, "gpkg_"))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
-                     "The layer name may not begin with 'gpkg' as it is a "
+                     "The layer name may not begin with 'gpkg_' as it is a "
                      "reserved geopackage prefix");
             return nullptr;
         }
