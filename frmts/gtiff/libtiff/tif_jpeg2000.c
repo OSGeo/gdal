@@ -1484,6 +1484,7 @@ static int JPEG2000PostEncode(TIFF *tif)
     opj_cparameters_t parameters;
     uint32_t short_side;
     int ok = 0;
+    char emptyStr[] = "";
 
     if (!JPEG2000WriteLayout(tif, &layout))
     {
@@ -1575,6 +1576,8 @@ static int JPEG2000PostEncode(TIFF *tif)
     parameters.tcp_rates[0] = 0;
     parameters.cp_disto_alloc = 1;
     parameters.irreversible = 0;
+    parameters.cp_comment = emptyStr;
+
     if (state->strile_psnr > 0.0)
     {
         parameters.irreversible = 1;
