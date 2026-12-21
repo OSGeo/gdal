@@ -1278,6 +1278,14 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
         }
     }
 
+    if (cpl::equals_ci(osCompress, "JPEG2000"))
+    {
+        constexpr const char *pszKey = "JPEG2000_RATIO";
+        const char *pszValue = CSLFetchNameValue(papszOptions, pszKey);
+        if (pszValue)
+            aosOptions.SetNameValue(pszKey, pszValue);
+    }
+
     aosOptions.SetNameValue("BIGTIFF",
                             CSLFetchNameValue(papszOptions, "BIGTIFF"));
     aosOptions.SetNameValue("NUM_THREADS",
@@ -1585,9 +1593,10 @@ static GDALDataset *COGCreate(const char *pszFilename, int nXSize, int nYSize,
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
-    CPL_IGNORE_RET_VAL(GTiffGetCompressValues(bHasLZW, bHasDEFLATE, bHasLZMA,
-                                              bHasZSTD, bHasJPEG, bHasWebP,
-                                              bHasLERC, true /* bForCOG */));
+    bool bHasJPEG2000 = false;
+    CPL_IGNORE_RET_VAL(GTiffGetCompressValues(
+        bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
+        bHasJPEG2000, true /* bForCOG */));
     aosOptions.SetNameValue("COMPRESS", bHasZSTD ? "ZSTD" : "LZW");
 
     auto poGTiffTmpDS = std::unique_ptr<GDALDataset>(GTiffDataset::Create(
@@ -1617,6 +1626,7 @@ class GDALCOGDriver final : public GDALDriver
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
+    bool bHasJPEG2000 = false;
     std::string osCompressValues{};
 
     void InitializeCreationOptionList();
@@ -1641,9 +1651,9 @@ GDALCOGDriver::GDALCOGDriver()
     // released libtiff versions where there was a bug (now fixed) in
     // TIFFGetConfiguredCODECs(), this wouldn't work properly if the LERC codec
     // had been registered in between
-    osCompressValues = GTiffGetCompressValues(bHasLZW, bHasDEFLATE, bHasLZMA,
-                                              bHasZSTD, bHasJPEG, bHasWebP,
-                                              bHasLERC, true /* bForCOG */);
+    osCompressValues = GTiffGetCompressValues(
+        bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
+        bHasJPEG2000, true /* bForCOG */);
     gbHasLZW = bHasLZW;
 }
 
@@ -1749,6 +1759,12 @@ void GDALCOGDriver::InitializeCreationOptionList()
                  "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
 #endif
+    if (bHasJPEG2000)
+    {
+        osOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                     "description='Compression ratio (0=lossless)' min='0' "
+                     "default='0'/>";
+    }
     osOptions +=
         "   <Option name='NUM_THREADS' type='string' "
         "description='Number of worker threads for compression. "

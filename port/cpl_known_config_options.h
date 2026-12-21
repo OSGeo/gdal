@@ -586,6 +586,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "JP2KAK_USE_STRIPE_COMPRESSOR", // from jp2kakdataset.cpp
    "JP2OPENJPEG_PROMOTE_1BIT_ALPHA_AS_8BIT", // from jp2opjlikedataset.cpp
    "JP2OPENJPEG_USE_THREADED_IO", // from jp2opjlikedataset.cpp
+   "JPEG2000_RATIO_OVERVIEW", // from gt_overview.cpp
    "JPEG_FORCE_INTERNAL_OVERVIEWS", // from jpgdataset.cpp
    "JPEG_MASK_BIT_ORDER", // from jpgdataset.cpp
    "JPEG_QUALITY_OVERVIEW", // from gt_overview.cpp

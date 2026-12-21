@@ -148,7 +148,7 @@ suffix to the option name, but this is now considered a legacy behavior.
         is selected.
 
 -  .. oco:: COMPRESS
-      :choices: JPEG, LZW, PACKBITS, DEFLATE, CCITTRLE, CCITTFAX3, CCITTFAX4, LZMA, ZSTD, LERC, LERC_DEFLATE, LERC_ZSTD, WEBP, JXL, NONE
+      :choices: JPEG, LZW, PACKBITS, DEFLATE, CCITTRLE, CCITTFAX3, CCITTFAX4, LZMA, ZSTD, LERC, LERC_DEFLATE, LERC_ZSTD, WEBP, JXL, JPEG2000, NONE
 
       Set the compression to use. By default, ``NONE``, unless the dataset
       to update is a (Geo)TIFF file, in which case the compression method
@@ -167,6 +167,9 @@ suffix to the option name, but this is now considered a legacy behavior.
       * ``LERC`` and ``LERC_DEFLATE`` available for GDAL builds (or libtiff when using external liblerc) against liblerc.
 
       * ``LERC_ZSTD`` is available when ``LERC`` and ``ZSTD`` are available.
+
+      * ``JPEG2000`` (GDAL >= 3.14) is available in GDAL builds against openjpeg
+        when using internal libtiff, or libtiff with JPEG2000 support when using external libtiff.
 
       * ``JXL`` is for JPEG-XL, and is only available when using internal libtiff and building GDAL against
         https://github.com/libjxl/libjxl . Supported data types are ``Byte``,
@@ -285,6 +288,13 @@ suffix to the option name, but this is now considered a legacy behavior.
       :since: 3.4.1
 
       Maximum error threshold on values for LERC/LERC_DEFLATE/LERC_ZSTD compression.
+
+-  .. oco:: JPEG2000_RATIO
+      :default: 0 (lossless)
+      :since: 3.14
+
+      JPEG2000 compression ratio. 0 for lossless, or greater than one for lossy compression.
+      Values of 10 or more are typical for lossy compression.
 
 -  .. oco:: JXL_LOSSLESS
       :choices: YES, NO

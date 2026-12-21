@@ -266,6 +266,28 @@ void GTIFFSetMaxZError(GDALDatasetH hGTIFFDS, double dfMaxZError)
     }
 }
 
+/************************************************************************/
+/*                        GTIFFSetJPEG2000Ratio()                       */
+/* Called by GTIFFBuildOverviews() to set the JPEG2000 compression      */
+/* ratio on the IFD of the .ovr file.                                   */
+/************************************************************************/
+
+void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio)
+{
+    CPLAssert(
+        EQUAL(GDALGetDriverShortName(GDALGetDatasetDriver(hGTIFFDS)), "GTIFF"));
+
+    GTiffDataset *const poDS = static_cast<GTiffDataset *>(hGTIFFDS);
+    poDS->m_dfJPEG2000Ratio = dfRatio;
+
+    poDS->ScanDirectories();
+
+    for (auto &poOvrDS : poDS->m_apoOverviewDS)
+    {
+        poOvrDS->m_dfJPEG2000Ratio = poDS->m_dfJPEG2000Ratio;
+    }
+}
+
 #if HAVE_JXL
 
 /************************************************************************/
@@ -970,6 +992,7 @@ static const struct
     {COMPRESSION_JXL_DNG_1_7, "JXL", true},
     {COMPRESSION_JXL, "JXL",
      true},  // deprecated. No longer used for writing since GDAL 3.11
+    {COMPRESSION_JP2000, "JPEG2000", true},
 
     // Compression methods in read-only
     COMPRESSION_ENTRY(OJPEG, false),
@@ -983,7 +1006,6 @@ static const struct
     COMPRESSION_ENTRY(JBIG, false),
     COMPRESSION_ENTRY(SGILOG, false),
     COMPRESSION_ENTRY(SGILOG24, false),
-    COMPRESSION_ENTRY(JP2000, false),
 };
 
 /************************************************************************/
@@ -1045,7 +1067,8 @@ int GTIFFGetCompressionMethod(const char *pszValue, const char *pszVariableName)
 
 CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
                                  bool &bHasLZMA, bool &bHasZSTD, bool &bHasJPEG,
-                                 bool &bHasWebP, bool &bHasLERC, bool bForCOG)
+                                 bool &bHasWebP, bool &bHasLERC,
+                                 bool &bHasJPEG2000, bool bForCOG)
 {
     bHasLZW = false;
     bHasDEFLATE = false;
@@ -1054,6 +1077,7 @@ CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
     bHasJPEG = false;
     bHasWebP = false;
     bHasLERC = false;
+    bHasJPEG2000 = false;
 
     /* -------------------------------------------------------------------- */
     /*      Determine which compression codecs are available that we        */
@@ -1115,6 +1139,11 @@ CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
         else if (c->scheme == COMPRESSION_LERC)
         {
             bHasLERC = true;
+        }
+        else if (c->scheme == COMPRESSION_JP2000)
+        {
+            bHasJPEG2000 = true;
+            osCompressValues += "       <Value>JPEG2000</Value>";
         }
     }
     if (bHasLERC)
@@ -1229,9 +1258,10 @@ void GDALRegister_GTiff()
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
+    bool bHasJPEG2000 = false;
     CPLString osCompressValues(GTiffGetCompressValues(
         bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
-        false /* bForCOG */));
+        bHasJPEG2000, false /* bForCOG */));
 
     GDALDriver *poDriver = new GDALDriver();
 
@@ -1337,6 +1367,12 @@ void GDALRegister_GTiff()
                  "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
 #endif
+    if (bHasJPEG2000)
+    {
+        osOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                     "description='Compression ratio (0=lossless)' min='0' "
+                     "default='0'/>";
+    }
     osOptions +=
         ""
         "   <Option name='NUM_THREADS' type='string' description='Number of "
@@ -1543,6 +1579,12 @@ void GDALRegister_GTiff()
                     "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
 #endif
+    if (bHasJPEG2000)
+    {
+        osOvrOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                        "description='Compression ratio (0=lossless)' min='0' "
+                        "default='0'/>";
+    }
     osOvrOptions +=
         "   <Option name='INTERLEAVE' type='string-select' default='PIXEL'>"
         "       <Value>BAND</Value>"

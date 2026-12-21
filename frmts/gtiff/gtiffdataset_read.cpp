@@ -5620,6 +5620,19 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                     }
                 }
 #endif
+                else if (m_nCompression == COMPRESSION_JP2000 &&
+                         EQUAL(pszKey, "JPEG2000_RATIO"))
+                {
+                    const double dfJPEG2000Ratio = CPLAtof(pszValue);
+                    if (dfJPEG2000Ratio >= 0)
+                    {
+                        m_dfJPEG2000Ratio = dfJPEG2000Ratio;
+                        m_oGTiffMDMD.SetMetadataItem(
+                            "COMPRESSION_REVERSIBILITY",
+                            dfJPEG2000Ratio > 0 ? "LOSSY" : "LOSSLESS",
+                            GDAL_MDD_IMAGE_STRUCTURE);
+                    }
+                }
                 else
                 {
                     continue;

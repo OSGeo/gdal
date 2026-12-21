@@ -12642,3 +12642,92 @@ def test_tiff_write_12bit_clip_last_pixel_of_odd_width(tmp_vsimem):
     with gdal.Open(fname) as ds:
         read = ds.GetRasterBand(1).ReadAsArray().flatten()
     assert list(read) == [0, 1, 4095]
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_default_lossless(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/byte.tif")
+    gdaltest.tiff_drv.CreateCopy(fname, src_ds, options=["COMPRESS=JPEG2000"])
+
+    size = gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+        assert (
+            ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE")
+            == "LOSSLESS"
+        )
+        assert ds.GetRasterBand(1).Checksum() == src_ds.GetRasterBand(1).Checksum()
+        ds.WriteRaster(0, 0, 20, 20, src_ds.ReadRaster())
+
+    assert size == gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        ds.BuildOverviews("NEAR", [2])
+
+    ref_ds = gdaltest.tiff_drv.CreateCopy(tmp_vsimem / "test2.tif", src_ds)
+    ref_ds.BuildOverviews("NEAR", [2])
+
+    with gdal.Open(fname) as ds:
+        assert (
+            ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+            == ref_ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+        )
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_rgb_default_lossless(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/rgbsmall.tif")
+    gdaltest.tiff_drv.CreateCopy(fname, src_ds, options=["COMPRESS=JPEG2000"])
+    ds = gdal.Open(fname)
+    assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+    assert (
+        ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE") == "LOSSLESS"
+    )
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        src_ds.GetRasterBand(i + 1).Checksum() for i in range(3)
+    ]
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_lossy(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/byte.tif")
+    gdaltest.tiff_drv.CreateCopy(
+        fname, src_ds, options=["COMPRESS=JPEG2000", "JPEG2000_RATIO=10"]
+    )
+
+    size = gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+        assert (
+            ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE")
+            == "LOSSY"
+        )
+        assert ds.GetMetadataItem("JPEG2000_RATIO", "IMAGE_STRUCTURE") == "10.000000"
+        cs = ds.GetRasterBand(1).Checksum()
+        assert cs != src_ds.GetRasterBand(1).Checksum()
+        ds.WriteRaster(0, 0, 20, 20, src_ds.ReadRaster())
+
+    assert size == gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname) as ds:
+        assert ds.GetRasterBand(1).Checksum() == cs
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        ds.BuildOverviews("NEAR", [2])
+
+    ref_ds = gdaltest.tiff_drv.CreateCopy(tmp_vsimem / "test2.tif", src_ds)
+    ref_ds.BuildOverviews("NEAR", [2])
+
+    with gdal.Open(fname) as ds:
+        assert (
+            ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+            != ref_ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+        )
