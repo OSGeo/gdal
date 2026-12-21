@@ -944,7 +944,7 @@ static bool OGRWKBIsClockwiseRing(const GByte *data, const uint32_t nPoints,
 
     dfSum += GetX(data, nPoints - 1, nDim, bNeedSwap) *
              (GetY(data, 0, nDim, bNeedSwap) -
-              GetX(data, nPoints - 2, nDim, bNeedSwap));
+              GetY(data, nPoints - 2, nDim, bNeedSwap));
 
     return dfSum < 0;
 }
