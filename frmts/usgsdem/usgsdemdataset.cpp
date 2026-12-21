@@ -92,6 +92,7 @@ typedef struct
 
 static void USGSDEMRefillBuffer(Buffer *psBuffer)
 {
+    CPLAssert(psBuffer->cur_index <= psBuffer->buffer_size);
     memmove(psBuffer->buffer, psBuffer->buffer + psBuffer->cur_index,
             psBuffer->buffer_size - psBuffer->cur_index);
 
@@ -142,10 +143,10 @@ static int USGSDEMReadIntFromBuffer(Buffer *psBuffer, int *pbSuccess = nullptr)
 
     while (true)
     {
-        if (psBuffer->cur_index >= psBuffer->buffer_size)
+        if (psBuffer->cur_index == psBuffer->buffer_size)
         {
             USGSDEMRefillBuffer(psBuffer);
-            if (psBuffer->cur_index >= psBuffer->buffer_size)
+            if (psBuffer->cur_index == psBuffer->buffer_size)
             {
                 if (pbSuccess)
                     *pbSuccess = FALSE;
@@ -176,10 +177,10 @@ static int USGSDEMReadIntFromBuffer(Buffer *psBuffer, int *pbSuccess = nullptr)
 
     while (true)
     {
-        if (psBuffer->cur_index >= psBuffer->buffer_size)
+        if (psBuffer->cur_index == psBuffer->buffer_size)
         {
             USGSDEMRefillBuffer(psBuffer);
-            if (psBuffer->cur_index >= psBuffer->buffer_size)
+            if (psBuffer->cur_index == psBuffer->buffer_size)
             {
                 if (pbSuccess)
                     *pbSuccess = TRUE;
