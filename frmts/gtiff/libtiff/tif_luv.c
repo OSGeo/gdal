@@ -2490,6 +2490,9 @@ static int LogL16GuessDataFmt(TIFFDirectory *td)
     return (SGILOGDATAFMT_UNKNOWN);
 }
 
+#ifndef multiply_ms_defined
+#define multiply_ms_defined
+
 /**
  * @brief Multiply translation-buffer extents with signed-size checking.
  * @ingroup libtiff_private_sgilog
@@ -2509,6 +2512,8 @@ static tmsize_t multiply_ms(TIFF *tif, const char *module, tmsize_t m1,
 {
     return _TIFFMultiplySSize(tif, m1, m2, module);
 }
+
+#endif /* multiply_ms_defined */
 
 /**
  * @brief Validate grayscale SGILog format and allocate translation pixels.
