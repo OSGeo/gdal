@@ -4983,7 +4983,8 @@ VSICurlFilesystemHandlerBase::Open(const char *pszFilename,
     if (!bGotFileList || bForceExistsCheck)
     {
         // If we didn't get a filelist, check that the file really exists.
-        if (!poHandle->Exists(bSetError))
+        if (CPLTestConfigOption("CPL_VSIL_CURL_EXIST_TEST") &&
+            !poHandle->Exists(bSetError))
         {
             return nullptr;
         }

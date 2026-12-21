@@ -99,6 +99,7 @@ class VSIIcechunkFileSystem final : public VSIFilesystemHandler
         uint64_t nOffset = 0;
         uint64_t nSize = 0;
         const void *pabyData = nullptr;
+        uint32_t nChecksumLastModified = 0;
 
         // To keep pabyData alive
         std::shared_ptr<IcechunkFile> dataOwner{};
@@ -464,42 +465,11 @@ VSIIcechunkFileSystem::GetFileInfo(const char *pszFilename)
                                 GetChunkFilename(*repo, *manifest, *chunkRef);
                             if (!info.osFilename.empty())
                             {
-                                if (!ref.ignoreTimestampEtag &&
-                                    chunkRef->checksumLastModified > 0)
-                                {
-                                    VSIStatBufL sStat;
-                                    if (VSIStatL(info.osFilename.c_str(),
-                                                 &sStat) != 0)
-                                    {
-                                        CPLError(CE_Failure, CPLE_AppDefined,
-                                                 "Stat() on %s failed",
-                                                 info.osFilename.c_str());
-                                        return {};
-                                    }
-                                    if (static_cast<int64_t>(sStat.st_mtime) >
-                                        static_cast<int64_t>(
-                                            chunkRef->checksumLastModified))
-                                    {
-                                        CPLError(
-                                            CE_Failure, CPLE_AppDefined,
-                                            "Last modified timestamp "
-                                            "verification on %s failed: got "
-                                            "%" PRId64
-                                            ", expected it to be <= %u. "
-                                            "If you want to "
-                                            "ignore this check, append "
-                                            "'?ignore-timestamp-etag=yes' to "
-                                            "the connection string",
-                                            info.osFilename.c_str(),
-                                            static_cast<int64_t>(
-                                                sStat.st_mtime),
-                                            chunkRef->checksumLastModified);
-                                        return {};
-                                    }
-                                }
-
                                 info.nOffset = chunkRef->offset;
                                 info.nSize = chunkRef->length;
+                                if (!ref.ignoreTimestampEtag)
+                                    info.nChecksumLastModified =
+                                        chunkRef->checksumLastModified;
                             }
                         }
                         else
@@ -563,8 +533,12 @@ VSIIcechunkFileSystem::Open(const char *pszFilename, const char *pszAccess,
     auto info = GetFileInfo(pszFilename);
     if (!info.osFilename.empty())
     {
+        const bool bIsLocal = VSIIsLocal(info.osFilename.c_str());
         CPLConfigOptionSetter oSetter("GDAL_DISABLE_READDIR_ON_OPEN",
                                       "EMPTY_DIR", false);
+        CPLConfigOptionSetter oSetter2("CPL_VSIL_CURL_EXIST_TEST", "NO", false);
+        CPLConfigOptionSetter oSetter3("CPL_VSIL_SUBFILE_OFFSET_SIZE_CHECK",
+                                       bIsLocal ? "YES" : "NO", false);
 
         const std::string osSubfileName =
             CPLSPrintf("/vsisubfile/%" PRIu64 "_%" PRIu64 ",%s", info.nOffset,
@@ -573,14 +547,29 @@ VSIIcechunkFileSystem::Open(const char *pszFilename, const char *pszAccess,
         if (fp)
         {
             VSIStatBufL sStat;
-            if (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
-                info.nOffset + info.nSize >
-                    static_cast<uint64_t>(sStat.st_size))
+            if (bIsLocal && (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
+                             info.nOffset + info.nSize >
+                                 static_cast<uint64_t>(sStat.st_size)))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "(offset,length)=(%" PRIu64 ",%" PRIu64
                          ") beyond %s size",
                          info.nOffset, info.nSize, info.osFilename.c_str());
+            }
+            else if (info.nChecksumLastModified > 0 &&
+                     (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
+                      static_cast<int64_t>(sStat.st_mtime) >
+                          static_cast<int64_t>(info.nChecksumLastModified)))
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "Last modified timestamp verification on %s failed: got "
+                    "%" PRId64 ", expected it to be <= %u. "
+                    "If you want to ignore this check, append "
+                    "'?ignore-timestamp-etag=yes' to the connection string",
+                    info.osFilename.c_str(),
+                    static_cast<int64_t>(sStat.st_mtime),
+                    info.nChecksumLastModified);
             }
             else
             {
@@ -640,6 +629,21 @@ int VSIIcechunkFileSystem::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
                          "(offset,length)=(%" PRIu64 ",%" PRIu64
                          ") beyond %s size",
                          info.nOffset, info.nSize, info.osFilename.c_str());
+                nRet = -1;
+            }
+            else if (info.nChecksumLastModified > 0 &&
+                     static_cast<int64_t>(pStatBuf->st_mtime) >
+                         static_cast<int64_t>(info.nChecksumLastModified))
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "Last modified timestamp verification on %s failed: got "
+                    "%" PRId64 ", expected it to be <= %u. "
+                    "If you want to ignore this check, append "
+                    "'?ignore-timestamp-etag=yes' to the connection string",
+                    info.osFilename.c_str(),
+                    static_cast<int64_t>(pStatBuf->st_mtime),
+                    info.nChecksumLastModified);
                 nRet = -1;
             }
             else

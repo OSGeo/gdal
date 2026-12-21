@@ -2312,7 +2312,7 @@ def test_icechunk_manifest_chunk_ref_location_uncompressed_beyond_file_size(tmp_
 
     with pytest.raises(
         Exception,
-        match=r"\(offset,length\)=\(4,1\) beyond /vsicurl/https://s3-us-west-2.amazonaws.com/cdn.proj.org/test_dummy/foo size",
+        match="Could not read tile",
     ):
         ar.Read()
 
@@ -2946,9 +2946,7 @@ def test_icechunk_remote_missing_virtual_ref():
     ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
-    with pytest.raises(
-        Exception, match="Cannot open /vsis3/icechunk-public-data/does-not-exist"
-    ):
+    with pytest.raises(Exception, match="Could not read"):
         ar.Read()
 
 
@@ -2987,9 +2985,7 @@ def test_icechunk_remote_missing_virtual_ref_vcc():
     ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
-    with pytest.raises(
-        Exception, match="Cannot open /vsis3/icechunk-public-data/does-not-exist"
-    ):
+    with pytest.raises(Exception, match="Could not read"):
         ar.Read()
 
 
@@ -3191,3 +3187,93 @@ def test_icechunk_http_403_on_get_manifest(server):
             match=f"/vsicurl/http://localhost:{server.port}/scalar_array/manifests/NMKV5N90188RFJSGTY7G: cannot ingest file: HTTP response code: 403",
         ):
             ar.Read()
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_chunks(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/physical_chunks/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
+        open("data/icechunk/physical_chunks/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/physical_chunks/snapshots/8WH6451JVVCDX5FQE840",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks/snapshots/8WH6451JVVCDX5FQE840",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840"
+            ).st_size
+        },
+        open(
+            "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840", "rb"
+        ).read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/physical_chunks/repo",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G"
+            ).st_size
+        },
+        open(
+            "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G", "rb"
+        ).read(),
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks/chunks/Q3FTWG07FG2G6Z0JJESG",
+        206,
+        {"Content-Length": "2", "Content-Range": "bytes 0-1/2"},
+        open("data/icechunk/physical_chunks/chunks/Q3FTWG07FG2G6Z0JJESG", "rb").read(),
+        expected_headers={"Range": "bytes=0-16383"},
+    )
+    with webserver.install_http_handler(handler):
+        ar.Read(array_start_idx=[0], count=[1])
