@@ -3484,9 +3484,10 @@ bool OGRPGDataSource::HasWritePermissionsOnMetadataTable()
 /*                        GetFieldDomainNames()                         */
 /************************************************************************/
 
-std::vector<std::string>
-OGRPGDataSource::GetFieldDomainNames(CSLConstList papszOptions) const
+std::vector<std::string> OGRPGDataSource::GetFieldDomainNames(
+    [[maybe_unused]] CSLConstList papszOptions) const
 {
+
     std::vector<std::string> ret;
 
     // Search for ENUM types in PG
