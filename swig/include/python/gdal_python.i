@@ -5125,6 +5125,8 @@ def GridOptions(options=None, format=None,
             new_options += ['-txe', _strHighPrec(outputBounds[0]), _strHighPrec(outputBounds[2]), '-tye', _strHighPrec(outputBounds[1]), _strHighPrec(outputBounds[3])]
         if outputSRS is not None:
             new_options += ['-a_srs', str(outputSRS)]
+        if noData is not None:
+            algorithm = (algorithm or 'invdist') + ':nodata=' + _strHighPrec(noData)
         if algorithm is not None:
             new_options += ['-a', algorithm]
         if layers is not None:
