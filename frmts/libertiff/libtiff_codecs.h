@@ -11,6 +11,7 @@
  ****************************************************************************/
 
 #include <cinttypes>
+#include <cmath>
 
 #include "../gtiff/libtiff/tif_config.h"
 #include "tiff_common.h"
@@ -40,6 +41,12 @@
 #define _TIFFMultiply32Ext LIBERTIFF__TIFFMultiply32Ext
 #define TIFFScanlineSize64 LIBERTIFF_TIFFScanlineSize64
 #define register
+
+#ifdef isinf
+#undef isinf
+#endif
+#define isinf std::isinf
+
 extern "C"
 {
 #if defined(__GNUC__)
@@ -252,3 +259,4 @@ extern "C"
     }
 }
 #undef isTiled
+#undef isinf
