@@ -2250,8 +2250,17 @@ CPLErr VRTSourcedRasterBand::GetHistogram(double dfMin, double dfMax,
     if (m_papoSources.size() != 1 ||
         !IsMosaicOfNonOverlappingSimpleSourcesOfFullRasterNoResAndTypeChange(
             /*bAllowMaxValAdjustment = */ false) ||
-        GetMaskFlags() != GMF_ALL_VALID ||
-        m_papoSources[0]->GetRasterBand()->GetMaskFlags() != GMF_ALL_VALID)
+        GetMaskFlags() != GMF_ALL_VALID)
+    {
+        return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
+                                           bIncludeOutOfRange, bApproxOK,
+                                           pfnProgress, pProgressData);
+    }
+
+    auto poSimpleSource =
+        dynamic_cast<VRTSimpleSource *>(m_papoSources[0].get());
+    if (poSimpleSource &&
+        poSimpleSource->GetRasterBand()->GetMaskFlags() != GMF_ALL_VALID)
     {
         return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
                                            bIncludeOutOfRange, bApproxOK,
