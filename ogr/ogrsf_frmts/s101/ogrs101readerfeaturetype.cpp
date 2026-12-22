@@ -340,15 +340,23 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
         auto poFDefn =
             OGRFeatureDefnRefCountedPtr::makeInstance(osName.c_str());
         poFDefn->SetGeomType(eGeomType);
+
+        const auto ArePointersEqual = [](const char *a, const char *b)
+        {
+            return reinterpret_cast<uintptr_t>(a) ==
+                   reinterpret_cast<uintptr_t>(b);
+        };
+
         for (const char *pszOGRFieldName :
              {OGR_FIELD_NAME_RECORD_ID, OGR_FIELD_NAME_RECORD_VERSION,
               OGR_FIELD_NAME_AGEN, OGR_FIELD_NAME_FIDN, OGR_FIELD_NAME_FIDS})
         {
             OGRFieldDefn oFieldDefn(
-                pszOGRFieldName, (pszOGRFieldName == OGR_FIELD_NAME_RECORD_ID ||
-                                  pszOGRFieldName == OGR_FIELD_NAME_FIDN)
-                                     ? OFTInteger64
-                                     : OFTInteger);
+                pszOGRFieldName,
+                (ArePointersEqual(pszOGRFieldName, OGR_FIELD_NAME_RECORD_ID) ||
+                 ArePointersEqual(pszOGRFieldName, OGR_FIELD_NAME_FIDN))
+                    ? OFTInteger64
+                    : OFTInteger);
             poFDefn->AddFieldDefn(&oFieldDefn);
         }
 
