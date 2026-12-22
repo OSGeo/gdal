@@ -2251,12 +2251,12 @@ CPLErr VRTSourcedRasterBand::GetHistogram(double dfMin, double dfMax,
         !IsMosaicOfNonOverlappingSimpleSourcesOfFullRasterNoResAndTypeChange(
             /*bAllowMaxValAdjustment = */ false) ||
         GetMaskFlags() != GMF_ALL_VALID ||
-        cpl::down_cast<VRTSimpleSource *>(m_papoSources[0].get())
-                ->GetRasterBand()
-                ->GetMaskFlags() != GMF_ALL_VALID)
+        m_papoSources[0]->GetRasterBand()->GetMaskFlags() != GMF_ALL_VALID)
+    {
         return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
                                            bIncludeOutOfRange, bApproxOK,
                                            pfnProgress, pProgressData);
+    }
 
     if (pfnProgress == nullptr)
         pfnProgress = GDALDummyProgress;
