@@ -667,3 +667,39 @@ def test_ogr_odbc_ogrsf_numeric(ogrsf_path):
     ret = gdaltest.runexternal(ogrsf_path + " data/mdb/numeric.mdb")
 
     assert ret.find("INFO") != -1 and ret.find("ERROR") == -1
+
+
+###############################################################################
+#
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_odbc_driver_by_filename():
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
+    ):
+        ogr.Open(f"ODBC:x=y;Driver={__file__}")
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
+    ):
+        ogr.Open(f"ODBC:x=y;Driver={__file__};z=w")
+
+    with gdal.config_option("OGR_ODBC_ALLOW_DRIVER_FILENAME", "NO"):
+        with pytest.raises(
+            Exception,
+            match=r"Cannot load ODBC driver specified with a filename \(disabled by OGR_ODBC_ALLOW_DRIVER_FILENAME configuration option\)",
+        ):
+            ogr.Open(f"ODBC:x=y;Driver={__file__}")
+
+    with gdal.config_option("OGR_ODBC_ALLOW_DRIVER_FILENAME", "YES"):
+        exception_raised = False
+        try:
+            ogr.Open(f"ODBC:x=y;Driver={__file__}")
+        except Exception as e:
+            exception_raised = True
+            assert "OGR_ODBC_ALLOW_DRIVER_FILENAME" not in str(e)
+        assert exception_raised

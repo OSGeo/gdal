@@ -789,6 +789,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "OGR_MVT_REMOVE_TEMP_FILE", // from ogrmvtdataset.cpp
    "OGR_MVT_REUSE_TEMP_FILE", // from ogrmvtdataset.cpp
    "OGR_OAPIF_ALLOW_CQL_TEXT", // from ogroapifdriver.cpp
+   "OGR_ODBC_ALLOW_DRIVER_FILENAME", // from ogrodbcdatasource.cpp
    "OGR_ODS_FIELD_TYPES", // from ogrodsdatasource.cpp
    "OGR_ODS_HEADERS", // from ogrodsdatasource.cpp
    "OGR_ODS_MAX_FIELD_COUNT", // from ogrodsdatasource.cpp

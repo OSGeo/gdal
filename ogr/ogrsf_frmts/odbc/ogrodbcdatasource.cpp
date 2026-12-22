@@ -200,6 +200,37 @@ int OGRODBCDataSource::Open(GDALOpenInfo *poOpenInfo)
     char *pszSRTextCol = nullptr;
     char *pszDelimiter = nullptr;
 
+    CPLString osWrkName(pszWrkName);
+    const size_t nDriverPos = osWrkName.ifind("DRIVER=");
+    if (nDriverPos != std::string::npos)
+    {
+        const size_t nSemiColPos = osWrkName.find(';', nDriverPos);
+        const size_t nDriverNamePos = nDriverPos + strlen("DRIVER=");
+        const std::string osDriverName =
+            osWrkName.substr(nDriverNamePos, (nSemiColPos != std::string::npos
+                                                  ? nSemiColPos
+                                                  : osWrkName.size()) -
+                                                 nDriverNamePos);
+        VSIStatBufL sStatBuf;
+        if (VSIStatL(osDriverName.c_str(), &sStatBuf) == 0)
+        {
+            const char *pszAllow =
+                CPLGetConfigOption("OGR_ODBC_ALLOW_DRIVER_FILENAME", nullptr);
+            if (!pszAllow || !CPLTestBool(pszAllow))
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Cannot load ODBC driver specified with a filename%s",
+                         pszAllow
+                             ? " (disabled by OGR_ODBC_ALLOW_DRIVER_FILENAME "
+                               "configuration option)"
+                             : ". Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES "
+                               "configuration option to allow it.");
+                CPLFree(pszWrkName);
+                return false;
+            }
+        }
+    }
+
     if ((pszDelimiter = strrchr(pszWrkName, ':')) != nullptr)
     {
         char *pszOBracket = strchr(pszDelimiter + 1, '(');
