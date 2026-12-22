@@ -836,7 +836,7 @@ char **GDALWMSDataset::GetMetadataDomainList()
 const char *GDALWMSDataset::GetMetadataItem(const char *pszName,
                                             const char *pszDomain)
 {
-    if (pszName != nullptr && EQUAL(pszName, "XML") && pszDomain != nullptr &&
+    if (EQUAL(pszName, "XML") && pszDomain != nullptr &&
         EQUAL(pszDomain, "WMS"))
     {
         return (m_osXML.size()) ? m_osXML.c_str() : nullptr;

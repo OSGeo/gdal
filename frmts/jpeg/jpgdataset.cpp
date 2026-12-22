@@ -5481,7 +5481,7 @@ const char *GDALJPGDriver::GetMetadataItem(const char *pszName,
 {
     std::lock_guard oLock(m_oMutex);
 
-    if (pszName != nullptr && EQUAL(pszName, GDAL_DMD_CREATIONOPTIONLIST) &&
+    if (EQUAL(pszName, GDAL_DMD_CREATIONOPTIONLIST) &&
         (pszDomain == nullptr || EQUAL(pszDomain, "")))
     {
         InitializeMetadata();

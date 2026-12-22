@@ -337,8 +337,8 @@ const char *WMTSBand::GetMetadataItem(const char *pszName,
     /*      LocationInfo handling.                                          */
     /* ==================================================================== */
     if (pszDomain != nullptr && EQUAL(pszDomain, "LocationInfo") &&
-        pszName != nullptr && STARTS_WITH_CI(pszName, "Pixel_") &&
-        !poGDS->oTMS.aoTM.empty() && !poGDS->osURLFeatureInfoTemplate.empty())
+        STARTS_WITH_CI(pszName, "Pixel_") && !poGDS->oTMS.aoTM.empty() &&
+        !poGDS->osURLFeatureInfoTemplate.empty())
     {
         int iPixel, iLine;
 
@@ -527,7 +527,7 @@ static CPLString WMTSEscapeXML(const char *pszUnescapedXML)
 const char *WMTSDataset::GetMetadataItem(const char *pszName,
                                          const char *pszDomain)
 {
-    if (pszName != nullptr && EQUAL(pszName, "XML") && pszDomain != nullptr &&
+    if (EQUAL(pszName, "XML") && pszDomain != nullptr &&
         EQUAL(pszDomain, "WMTS"))
     {
         return osXML.c_str();

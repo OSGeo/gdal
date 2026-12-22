@@ -230,7 +230,7 @@ char **ERSDataset::GetMetadataDomainList()
 const char *ERSDataset::GetMetadataItem(const char *pszName,
                                         const char *pszDomain)
 {
-    if (pszDomain != nullptr && EQUAL(pszDomain, "ERS") && pszName != nullptr)
+    if (pszDomain != nullptr && EQUAL(pszDomain, "ERS"))
     {
         if (EQUAL(pszName, "PROJ"))
             return osProj.size() ? osProj.c_str() : nullptr;

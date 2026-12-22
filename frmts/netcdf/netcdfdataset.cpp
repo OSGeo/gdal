@@ -4060,12 +4060,14 @@ void netCDFDataset::SetProjectionFromVar(
             char *pszProj4Str2 = nullptr;
             oSRS2.exportToProj4(&pszProj4Str2);
 
+            if (pszProj4Str1)
             {
                 char *pszTmp = strstr(pszProj4Str1, "+datum=");
                 if (pszTmp)
                     memcpy(pszTmp, "+ellps=", strlen("+ellps="));
             }
 
+            if (pszProj4Str2)
             {
                 char *pszTmp = strstr(pszProj4Str2, "+datum=");
                 if (pszTmp)

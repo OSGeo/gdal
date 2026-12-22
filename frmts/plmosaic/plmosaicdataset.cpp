@@ -244,7 +244,7 @@ const char *PLMosaicRasterBand::GetMetadataItem(const char *pszName,
 {
     PLMosaicDataset *poMOSDS = cpl::down_cast<PLMosaicDataset *>(poDS);
     int nPixel, nLine;
-    if (poMOSDS->bQuadDownload && pszName != nullptr && pszDomain != nullptr &&
+    if (poMOSDS->bQuadDownload && pszDomain != nullptr &&
         EQUAL(pszDomain, "LocationInfo") &&
         sscanf(pszName, "Pixel_%d_%d", &nPixel, &nLine) == 2)
     {

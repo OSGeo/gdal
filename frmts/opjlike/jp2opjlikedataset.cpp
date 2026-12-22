@@ -1724,7 +1724,8 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::Open(GDALOpenInfo *poOpenInfo)
                         /* Check if there's an alpha channel or odd channel
                          * attribution */
                         else if (EQUAL(oSubBox.GetType(), "cdef") &&
-                                 nDataLength == 2 + poDS->nBands * 6)
+                                 nDataLength ==
+                                     2 + static_cast<GIntBig>(poDS->nBands) * 6)
                         {
                             GByte *pabyContent = oSubBox.ReadBoxData();
                             if (pabyContent != nullptr)

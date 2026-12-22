@@ -567,7 +567,7 @@ const char *LIBERTIFFBand::GetMetadataItem(const char *pszName,
                                            const char *pszDomain)
 {
 
-    if (pszName != nullptr && pszDomain != nullptr && EQUAL(pszDomain, "TIFF"))
+    if (pszDomain != nullptr && EQUAL(pszDomain, "TIFF"))
     {
         int nBlockXOff = 0;
         int nBlockYOff = 0;

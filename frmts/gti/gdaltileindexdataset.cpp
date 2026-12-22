@@ -2742,7 +2742,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
 const char *GDALTileIndexDataset::GetMetadataItem(const char *pszName,
                                                   const char *pszDomain)
 {
-    if (pszName && pszDomain && EQUAL(pszDomain, "__DEBUG__"))
+    if (pszDomain && EQUAL(pszDomain, "__DEBUG__"))
     {
         if (EQUAL(pszName, "SCANNED_ONE_FEATURE_AT_OPENING"))
         {

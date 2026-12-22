@@ -3250,8 +3250,7 @@ char **ECWDataset::GetMetadataDomainList()
 const char *ECWDataset::GetMetadataItem(const char *pszName,
                                         const char *pszDomain)
 {
-    if (!bIsJPEG2000 && pszDomain != nullptr && EQUAL(pszDomain, "ECW") &&
-        pszName != nullptr)
+    if (!bIsJPEG2000 && pszDomain != nullptr && EQUAL(pszDomain, "ECW"))
     {
         if (EQUAL(pszName, "PROJ"))
             return m_osProjCode.size() ? m_osProjCode.c_str() : "RAW";
