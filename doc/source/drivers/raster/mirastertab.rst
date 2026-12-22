@@ -1,10 +1,11 @@
+:orphan:
 .. _raster.mirastertab:
 
 ================================================================================
 TAB -- MapInfo TAB File
 ================================================================================
 
-A TAB file that georefences a raster image is a plain ASCII text file.
+A TAB file that georeferences a raster image is a plain ASCII text file.
 An example of the format is:
 
 .. code-block::

@@ -1104,6 +1104,7 @@ georaster
 georef
 Georef
 georeference
+georeferences
 Georeference
 georeferenced
 georeferencing

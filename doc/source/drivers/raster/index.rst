@@ -123,6 +123,7 @@ Raster drivers
    mff
    mff2
    miramon
+   mirastertab
    mrsid
    msg
    msgn

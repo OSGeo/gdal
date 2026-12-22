@@ -22,7 +22,8 @@ resampled to 8 bit.
 
 If an ESRI world file exists with the .bpw, .bmpw or .wld extension, it
 will be read and used to establish the geotransform for the image.  If
-available a MapInfo .tab file will also be used for georeferencing.
+available a :ref:`MapInfo .tab file <raster.mirastertab>` will also be used
+for georeferencing.
 
 Driver capabilities
 -------------------
