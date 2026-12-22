@@ -1723,6 +1723,10 @@ def test_cog_write_jpegxl_alpha(tmp_vsimem):
 )  # "libjxl > 0.8.1 required"
 def test_cog_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     drv = gdal.GetDriverByName("COG")
 
     src_ds = gdal.Open("data/stefan_full_rgba.tif")

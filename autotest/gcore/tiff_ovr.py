@@ -2988,6 +2988,10 @@ def test_tiff_ovr_JXL_DISTANCE_OVERVIEW(tmp_vsimem):
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_ovr_JXL_ALPHA_DISTANCE_OVERVIEW(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     tmpfilename = str(tmp_vsimem / "test_tiff_ovr_JXL_ALPHA_DISTANCE_OVERVIEW.tif")
     gdal.Translate(tmpfilename, "data/stefan_full_rgba.tif")
     ds = gdal.Open(tmpfilename)

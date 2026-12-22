@@ -9748,6 +9748,10 @@ def test_tiff_write_jpegxl_distance_warning(tmp_vsimem):
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     drv = gdal.GetDriverByName("GTiff")
 
     src_ds = gdal.Open("data/stefan_full_rgba.tif")
@@ -9782,6 +9786,10 @@ def test_tiff_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_five_bands_lossy(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     outfilename = str(tmp_vsimem / "test_tiff_write_jpegxl_five_bands_lossy.tif")
 
     gdal.Translate(
@@ -9800,6 +9808,10 @@ def test_tiff_write_jpegxl_five_bands_lossy(tmp_vsimem):
 
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_five_bands_lossless(tmp_vsimem):
+
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
 
     outfilename = str(tmp_vsimem / "test_tiff_write_jpegxl_five_bands_lossy.tif")
     gdal.Translate(

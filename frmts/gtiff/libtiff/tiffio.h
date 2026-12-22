@@ -4102,7 +4102,9 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * The positive limit is applied to the initial handle/name allocation and
      * requests through the handle-aware allocation helpers. It does not limit
      * direct calls to _TIFFmalloc() or _TIFFrealloc(), caller storage, or
-     * allocations outside those checked paths.
+     * allocations outside those checked paths. As an exception, a multi-scan
+     * JPEG strip or tile is not decoded if libjpeg would need a larger single
+     * buffer for the whole strip or tile.
      *
      * @param[in,out] opts Non-NULL open-options object.
      * @param[in] max_single_mem_alloc Byte limit; positive enables checking,
@@ -4125,7 +4127,10 @@ extern int TIFFReadRGBAImageOriented(TIFF *tif, uint32_t rwidth,
      * allocation helpers, not total process memory. The initial handle/name
      * allocation is checked against this limit separately, but is not added to
      * that tracked total. Direct _TIFFmalloc()/_TIFFrealloc() calls, mappings,
-     * caller storage, and other untracked allocations are not covered.
+     * caller storage, and other untracked allocations are not covered. As an
+     * exception, a multi-scan JPEG strip or tile is not decoded if the estimate
+     * of the memory that libjpeg needs for it exceeds what remains of the
+     * limit; that memory is not added to the tracked total.
      *
      * @param[in,out] opts Non-NULL open-options object.
      * @param[in] max_cumulated_mem_alloc Byte limit; positive enables checking,

@@ -779,8 +779,9 @@ int _TIFFFieldC0CountsAreValid(const TIFFField *fip)
  * reads it at the width of its field type, so the two must agree (#1158).
  * Rationals may be stored as float or double and IFD offsets as 32 or 64
  * bits; a set/get type of UNDEFINED is stored at the field type's width.
- * OTHER is refused: it names a value with dedicated handling, which neither
- * the generic setter nor the directory reader provides for a custom field.
+ * OTHER and C0_ASCII are refused: OTHER names a value with dedicated
+ * handling, and C0_ASCII is rejected by the directory reader (fixed-count
+ * ASCII fields use TIFF_SETGET_ASCII).
  * A numeric C0 (array without count) set/get type passes no count: it
  * needs the pass-count flag clear, a fixed write count above one and an
  * equal read count. The directory reader passes such a value as an array
@@ -811,12 +812,13 @@ static int customFieldIsConsistent(TIFF *tif, const TIFFField *fip,
     {
         return 1;
     }
-    if (sg == TIFF_SETGET_OTHER)
+    if (sg == TIFF_SETGET_OTHER || sg == TIFF_SETGET_C0_ASCII)
     {
         TIFFErrorExtR(tif, module,
                       "Definition of tag %" PRIu32 " (\"%s\") has set/get "
-                      "type OTHER, which a custom field cannot use",
-                      fip->field_tag, fip->field_name);
+                      "type %s, which a custom field cannot use",
+                      fip->field_tag, fip->field_name,
+                      sg == TIFF_SETGET_OTHER ? "OTHER" : "C0_ASCII");
         return 0;
     }
     size = TIFFFieldSetGetSize(fip);
@@ -1542,7 +1544,7 @@ static TIFFSetGetFieldType _TIFFSetGetType(TIFFDataType type, short count,
             case TIFF_UNDEFINED:
                 return TIFF_SETGET_C0_UINT8;
             case TIFF_ASCII:
-                return TIFF_SETGET_C0_ASCII;
+                return TIFF_SETGET_ASCII;
             case TIFF_SHORT:
                 return TIFF_SETGET_C0_UINT16;
             case TIFF_LONG:

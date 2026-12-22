@@ -1767,6 +1767,28 @@ typedef enum
 /** @brief Pseudo-tag: JPEG 2000 target compression ratio; 0 for lossless. */
 #define TIFFTAG_JPEG2000_RATIO 65573
 
+/* Pseudo tags for JPEG-XL codec */
+
+/** \brief Whether the compression should be lossless (default) or lossy */
+#define TIFFTAG_JXL_LOSSYNESS 65565 
+/** \brief Value of TIFFTAG_JXL_LOSSYNESS indicating lossless compression */
+#define JXL_LOSSLESS 0
+/** \brief Value of TIFFTAG_JXL_LOSSYNESS indicating lossy compression */
+#define JXL_LOSSY 1
+/** \brief Level of effort for JXL compressor: 1:lightning 2: thunder 3:falcon
+ * 4:cheetah 5:hare 6:wombat 7:squirrel 8:kitten 9:tortoise. Default
+ * is 5
+ */
+#define TIFFTAG_JXL_EFFORT  65536
+/** \brief Sets the distance level for lossy compression: target max
+ *  butteraugli distance, lower = higher quality. Range: 0 .. 15.
+ */
+#define TIFFTAG_JXL_DISTANCE 65537
+/** \brief Sets the distance level for compression of alpha channel: target
+   max butteraugli distance, lower = higher quality. Range: 0 .. 15.
+ */
+#define TIFFTAG_JXL_ALPHA_DISTANCE 65538
+
 /*
  * EXIF tags
  */

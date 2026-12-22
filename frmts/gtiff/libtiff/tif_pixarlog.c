@@ -1122,7 +1122,13 @@ static int PixarLogGuessDataFmt(TIFFDirectory *td)
 }
 
 #ifndef multiply_ms_defined
+
+/** @brief prevents duplicated definition in CMake unity builds */
 #define multiply_ms_defined
+
+/* to make -Wunused-macros happy... */
+#ifdef multiply_ms_defined
+#endif
 
 /**
  * @brief Multiply positive buffer extents with signed-size checking.

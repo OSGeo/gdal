@@ -171,9 +171,9 @@ suffix to the option name, but this is now considered a legacy behavior.
       * ``JPEG2000`` (GDAL >= 3.14) is available in GDAL builds against openjpeg
         when using internal libtiff, or libtiff with JPEG2000 support when using external libtiff.
 
-      * ``JXL`` is for JPEG-XL, and is only available when using internal libtiff and building GDAL against
-        https://github.com/libjxl/libjxl . Supported data types are ``Byte``,
-        ``UInt16`` and ``Float32`` only.
+      * ``JXL`` is for JPEG-XL, and is available when using internal libtiff and building GDAL against
+        https://github.com/libjxl/libjxl, or libtiff with JXL support when using external libtiff.
+        Supported data types are ``Byte``, ``UInt16`` and ``Float32`` only.
 
 -  .. oco:: BLOCKSIZE
       :choices: <integer>
