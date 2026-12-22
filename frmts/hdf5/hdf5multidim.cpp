@@ -1675,7 +1675,7 @@ void HDF5Array::InstantiateDimensions(const std::string &osParentName,
         else if (nDims == 2 &&
                  cpl::starts_with(GetFullName(),
                                   "/WaterLevel/WaterLevel.01/") &&
-                 GetFullName().find("/values"))
+                 cpl::contains(GetFullName(), "/values"))
         {
             // S104
             if (SpecialCaseS100("/WaterLevel/WaterLevel.01"))
@@ -1684,7 +1684,7 @@ void HDF5Array::InstantiateDimensions(const std::string &osParentName,
         else if (nDims == 2 &&
                  cpl::starts_with(GetFullName(),
                                   "/SurfaceCurrent/SurfaceCurrent.01/") &&
-                 GetFullName().find("/values"))
+                 cpl::contains(GetFullName(), "/values"))
         {
             // S111
             if (SpecialCaseS100("/SurfaceCurrent/SurfaceCurrent.01"))
