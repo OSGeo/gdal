@@ -22,7 +22,7 @@ check_function_exists(JxlEncoderSetFrameDistance HAVE_JxlEncoderSetFrameDistance
 check_function_exists(JxlEncoderSetFrameLossless HAVE_JxlEncoderSetFrameLossless)
 check_function_exists(JxlEncoderSetCodestreamLevel HAVE_JxlEncoderSetCodestreamLevel)
 check_function_exists(JxlEncoderInitExtraChannelInfo HAVE_JxlEncoderInitExtraChannelInfo)
-check_function_exists(JxlDecoderSetDecompressBoxes HAVE_JXL_BOX_API)
+check_function_exists(JxlDecoderSetDecompressBoxes HAVE_JxlDecoderSetDecompressBoxes)
 check_function_exists(JxlEncoderSetExtraChannelDistance HAVE_JxlEncoderSetExtraChannelDistance)
 
 # This function has been removed per https://github.com/libjxl/libjxl/commit/b08a704978d5aeaf6fd1e2aee3ae5907a89e1f96
@@ -49,7 +49,7 @@ endif ()
 if (HAVE_JxlEncoderInitExtraChannelInfo)
   declare_def(-DHAVE_JxlEncoderInitExtraChannelInfo)
 endif ()
-if (HAVE_JXL_BOX_API)
+if (HAVE_JxlDecoderSetDecompressBoxes)
   declare_def(-DHAVE_JXL_BOX_API)
 else()
   message(WARNING "This version of libjxl lacks the box API used for EXIF, XMP and georeferencing support. Consider using libjxl from its main branch, post 0.6.1 release.")
