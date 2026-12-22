@@ -1336,7 +1336,7 @@ const OGRSpatialReference *PNGDataset::GetSpatialRef() const
 
 {
     const_cast<PNGDataset *>(this)->LoadWorldFile();
-    if (!m_oSRS.IsEmpty())
+    if (!m_oSRS.IsEmpty() && nGCPCount == 0)
         return &m_oSRS;
 
     return GDALPamDataset::GetSpatialRef();

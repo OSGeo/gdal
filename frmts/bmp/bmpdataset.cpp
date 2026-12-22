@@ -232,6 +232,7 @@ class BMPDataset final : public GDALPamDataset
     mutable OGRSpatialReference m_oSRS{};
     bool m_bNewFile = false;
     vsi_l_offset m_nFileSize = 0;
+    std::string m_osWldFilename{};
 
     char *pszFilename;
     VSILFILE *fp;
@@ -259,6 +260,7 @@ class BMPDataset final : public GDALPamDataset
     const OGRSpatialReference *GetGCPSpatialRef() const override;
     const GDAL_GCP *GetGCPs() override;
     const OGRSpatialReference *GetSpatialRef() const override;
+    char **GetFileList() override;
 };
 
 /************************************************************************/
@@ -1099,10 +1101,28 @@ const GDAL_GCP *BMPDataset::GetGCPs()
 const OGRSpatialReference *BMPDataset::GetSpatialRef() const
 
 {
-    if (!m_oSRS.IsEmpty())
+    if (!m_oSRS.IsEmpty() && nGCPCount == 0)
         return &m_oSRS;
 
     return GDALPamDataset::GetSpatialRef();
+}
+
+/************************************************************************/
+/*                            GetFileList()                             */
+/************************************************************************/
+
+char **BMPDataset::GetFileList()
+
+{
+    char **papszFileList = GDALPamDataset::GetFileList();
+
+    if (!m_osWldFilename.empty() &&
+        CSLFindString(papszFileList, m_osWldFilename.c_str()) == -1)
+    {
+        papszFileList = CSLAddString(papszFileList, m_osWldFilename.c_str());
+    }
+
+    return papszFileList;
 }
 
 /************************************************************************/
@@ -1482,6 +1502,8 @@ GDALDataset *BMPDataset::Open(GDALOpenInfo *poOpenInfo)
         if (pszProjection)
             poDS->m_oSRS.importFromWkt(pszProjection);
         CPLFree(pszProjection);
+        if (pszWldFilename)
+            poDS->m_osWldFilename = pszWldFilename;
         CPLFree(pszWldFilename);
 
         if (bTabFileOK && poDS->nGCPCount == 0)

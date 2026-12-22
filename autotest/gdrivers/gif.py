@@ -199,8 +199,9 @@ def test_gif_10():
 @pytest.mark.require_driver("MapInfo File")
 def test_gif_11(tmp_path):
 
-    ds = gdal.GetDriverByName("GIF").Create(tmp_path / "gif_read_from_tab.gif", 1, 1)
-    ds = None
+    gdal.GetDriverByName("GIF").CreateCopy(
+        tmp_path / "gif_read_from_tab.gif", gdal.Open("data/byte.tif")
+    )
 
     f = open(tmp_path / "gif_read_from_tab.tab", "wt")
     f.write("""!table

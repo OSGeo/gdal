@@ -628,8 +628,9 @@ def test_png_close(tmp_path):
 @pytest.mark.require_driver("MapInfo File")
 def test_png_read_from_tab(tmp_path):
 
-    ds = gdal.GetDriverByName("PNG").Create(tmp_path / "png_read_from_tab.png", 1, 1)
-    ds = None
+    gdal.GetDriverByName("PNG").CreateCopy(
+        tmp_path / "png_read_from_tab.png", gdal.Open("data/byte.tif")
+    )
 
     f = open(tmp_path / "png_read_from_tab.tab", "wt")
     f.write("""!table

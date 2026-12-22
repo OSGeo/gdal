@@ -129,7 +129,7 @@ Definition Table
     wkt = ds.GetProjectionRef()
     ds = None
 
-    gdal.GetDriverByName("GTiff").Delete(tmp_path / "bmp_read_from_tab.bmp")
+    gdal.GetDriverByName("BMP").Delete(tmp_path / "bmp_read_from_tab.bmp")
 
     assert not os.path.exists(tmp_path / "bmp_read_from_tab.tab")
 

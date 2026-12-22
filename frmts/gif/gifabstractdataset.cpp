@@ -282,7 +282,7 @@ char **GIFAbstractDataset::GetFileList()
 const OGRSpatialReference *GIFAbstractDataset::GetSpatialRef() const
 
 {
-    if (!m_oSRS.IsEmpty())
+    if (!m_oSRS.IsEmpty() && nGCPCount == 0)
         return &m_oSRS;
 
     return GDALPamDataset::GetSpatialRef();
