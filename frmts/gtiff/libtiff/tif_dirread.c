@@ -305,7 +305,8 @@ static void MissingRequired(TIFF *, const char *);
 static int CheckDirCount(TIFF *, TIFFDirEntry *, uint32_t);
 static uint16_t TIFFFetchDirectory(TIFF *tif, uint64_t diroff,
                                    TIFFDirEntry **pdir, uint64_t *nextdiroff);
-static int TIFFFetchNormalTag(TIFF *, TIFFDirEntry *, int recover);
+static int TIFFFetchNormalTag(TIFF *, TIFFDirEntry *, int recover,
+                              int countEnforced);
 static int TIFFFetchStripThing(TIFF *tif, TIFFDirEntry *dir, uint32_t nstrips,
                                uint64_t **lpp);
 static int TIFFFetchSubjectDistance(TIFF *, TIFFDirEntry *);
@@ -6755,7 +6756,7 @@ int TIFFReadDirectory(TIFF *tif)
         TIFFReadDirectoryFindEntry(tif, dir, dircount, TIFFTAG_SAMPLESPERPIXEL);
     if (dp)
     {
-        if (!TIFFFetchNormalTag(tif, dp, 0))
+        if (!TIFFFetchNormalTag(tif, dp, 0, FALSE))
         {
             goto bad;
         }
@@ -6858,7 +6859,7 @@ int TIFFReadDirectory(TIFF *tif)
                     case TIFFTAG_PLANARCONFIG:
                     case TIFFTAG_ROWSPERSTRIP:
                     case TIFFTAG_EXTRASAMPLES:
-                        if (!TIFFFetchNormalTag(tif, dp, 0))
+                        if (!TIFFFetchNormalTag(tif, dp, 0, FALSE))
                         {
                             goto bad;
                         }
@@ -7211,7 +7212,7 @@ int TIFFReadDirectory(TIFF *tif)
                         }
                         break;
                         case TIFF_ASCII:
-                            (void)TIFFFetchNormalTag(tif, dp, TRUE);
+                            (void)TIFFFetchNormalTag(tif, dp, TRUE, FALSE);
                             break;
                         default:
                             fip = TIFFFieldWithTag(tif, dp->tdir_tag);
@@ -7225,7 +7226,7 @@ int TIFFReadDirectory(TIFF *tif)
                     break;
 #endif
                 default:
-                    (void)TIFFFetchNormalTag(tif, dp, TRUE);
+                    (void)TIFFFetchNormalTag(tif, dp, TRUE, FALSE);
                     break;
             } /* -- switch (dp->tdir_tag) -- */
         } /* -- if (!dp->tdir_ignore) */
@@ -8087,11 +8088,11 @@ int TIFFReadCustomDirectory(TIFF *tif, toff_t diroff,
                         }
                         else
                         {
-                            (void)TIFFFetchNormalTag(tif, dp, TRUE);
+                            (void)TIFFFetchNormalTag(tif, dp, TRUE, TRUE);
                         }
                         break;
                     default:
-                        (void)TIFFFetchNormalTag(tif, dp, TRUE);
+                        (void)TIFFFetchNormalTag(tif, dp, TRUE, TRUE);
                         break;
                 }
             } /*-- if (!dp->tdir_ignore) */
@@ -8724,13 +8725,18 @@ int _TIFFRemoveEntryFromDirectoryListByOffset(TIFF *tif, uint64_t diroff)
  *
  * A short entry warns and fails without trimming. An excessive count warns,
  * is reduced in the parsed entry, and succeeds. Exact counts succeed
- * silently. Does not fetch data, allocate, or transfer ownership.
+ * silently. The readers decide from the count whether the entry holds the
+ * value or its offset. If only the trimmed value fits in the entry, its raw
+ * bytes are therefore read from the file and replace the offset; a failure
+ * to read them warns and fails. Does not allocate or transfer ownership.
  *
  * @param[in,out] tif Non-NULL live handle with matching schema/state;
  * serialise access externally.
- * @param[in,out] dir Non-NULL parsed entry whose count may be reduced.
+ * @param[in,out] dir Non-NULL parsed entry whose count may be reduced, and
+ * whose offset may be replaced by the value.
  * @param[in] count Expected element count.
- * @return One for exact/trimmed counts, zero for insufficient count.
+ * @return One for exact/trimmed counts, zero for insufficient count or
+ * unreadable value.
  */
 static int CheckDirCount(TIFF *tif, TIFFDirEntry *dir, uint32_t count)
 {
@@ -8755,6 +8761,46 @@ static int CheckDirCount(TIFF *tif, TIFFDirEntry *dir, uint32_t count)
                         tif->tif_name,
                         fip ? fip->field_name : "unknown tagname",
                         dir->tdir_count, count);
+        const uint64_t slotsize = (tif->tif_flags & TIFF_BIGTIFF) ? 8U : 4U;
+        const uint64_t width =
+            (uint64_t)TIFFDataWidth((TIFFDataType)dir->tdir_type);
+        if (count > 0 && width > 0 && dir->tdir_count > slotsize / width &&
+            count <= slotsize / width)
+        {
+            /* The entry holds the offset of the value, but would be taken to
+             * hold the trimmed value itself. Make it do so. */
+            enum TIFFReadDirEntryErr err;
+            UInt64Aligned_t value;
+            uint64_t offset;
+            if (tif->tif_flags & TIFF_BIGTIFF)
+            {
+                offset = dir->tdir_offset.toff_long8;
+                if (tif->tif_flags & TIFF_SWAB)
+                {
+                    TIFFSwabLong8(&offset);
+                }
+            }
+            else
+            {
+                uint32_t offset32 = dir->tdir_offset.toff_long;
+                if (tif->tif_flags & TIFF_SWAB)
+                {
+                    TIFFSwabLong(&offset32);
+                }
+                offset = offset32;
+            }
+            value.l = 0;
+            err = TIFFReadDirEntryData(tif, offset, (tmsize_t)(count * width),
+                                       value.c);
+            if (err != TIFFReadDirEntryErrOk)
+            {
+                TIFFReadDirEntryOutputErr(
+                    tif, err, module, fip ? fip->field_name : "unknown tagname",
+                    TRUE);
+                return (0);
+            }
+            dir->tdir_offset.toff_long8 = value.l;
+        }
         dir->tdir_count = count;
         return (1);
     }
@@ -9153,7 +9199,9 @@ static uint16_t TIFFFetchDirectory(TIFF *tif, uint64_t diroff,
  * Requires a matching descriptor and representation/count/passcount
  * invariants; OTHER, INT, and C0_ASCII are not generic stored-tag cases.
  * Allocates conversion buffers, can repair/terminate ASCII, then calls
- * TIFFSetField() with representation-specific arguments. Temporary arrays
+ * TIFFSetField() with representation-specific arguments. The count of a
+ * fixed-count ASCII value holding several strings is recorded in the handle
+ * for that call, so that the setter stores all of them. Temporary arrays
  * are released after dispatch; setters must copy rather than retain them.
  * Changes values/codec/dirty state without rollback. recover selects
  * warning severity but conversion failure still returns zero; the parent
@@ -9167,11 +9215,16 @@ static uint16_t TIFFFetchDirectory(TIFF *tif, uint64_t diroff,
  * selected representation.
  * @param[in] recover Nonzero for ignored-tag warning severity, zero for
  * error severity; does not change failed conversion to success.
+ * @param[in] countEnforced Nonzero if the caller holds the count of a
+ * fixed-count tag to its definition, as TIFFReadCustomDirectory() does. A
+ * missing terminator of an ASCII value holding several strings then replaces
+ * its last byte; otherwise, it is added.
  * @return One after accepted dispatch, or after diagnosed
  * UNDEFINED-representation skip; zero on conversion,
  * schema/count/allocation, or setter failure, even with recover nonzero.
  */
-static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
+static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover,
+                              int countEnforced)
 {
     static const char module[] = "TIFFFetchNormalTag";
     enum TIFFReadDirEntryErr err;
@@ -9227,6 +9280,8 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
             {
                 size_t mb = 0;
                 int n;
+                int keepAll;
+                uint32_t count = (uint32_t)dp->tdir_count;
                 if (data != NULL)
                 {
                     if (dp->tdir_count > 0 && data[dp->tdir_count - 1] == 0)
@@ -9260,7 +9315,13 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                     }
                     return (0);
                 }
-                if (mb + 1 < (uint32_t)dp->tdir_count)
+                /* An ASCII value can hold several strings. TIFFSetField()
+                 * takes no count, and so only the first, unless the handle
+                 * records the count, as below for a fixed-count tag. */
+                keepAll = fip->field_bit == FIELD_CUSTOM &&
+                          fip->field_readcount > 1 &&
+                          mb + 1 < (uint32_t)dp->tdir_count;
+                if (!keepAll && mb + 1 < (uint32_t)dp->tdir_count)
                 {
                     TIFFWarningExtR(
                         tif, module,
@@ -9269,7 +9330,20 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                         "to implementation limitations",
                         fip->field_name);
                 }
-                else if (mb + 1 > (uint32_t)dp->tdir_count)
+                else if (keepAll && countEnforced &&
+                         data[dp->tdir_count - 1] != 0)
+                {
+                    /* With one more byte, the next read would trim the value
+                     * and repair it again. */
+                    TIFFWarningExtR(tif, module,
+                                    "ASCII value for tag \"%s\" does not end "
+                                    "in null byte. Replacing its last byte "
+                                    "with null",
+                                    fip->field_name);
+                    data[dp->tdir_count - 1] = 0;
+                }
+                else if (mb + 1 > (uint32_t)dp->tdir_count ||
+                         (keepAll && data[dp->tdir_count - 1] != 0))
                 {
                     TIFFWarningExtR(tif, module,
                                     "ASCII value for tag \"%s\" does not end "
@@ -9298,8 +9372,16 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                         _TIFFfreeExt(tif, data);
                     }
                     data = o;
+                    count++;
                 }
-                n = TIFFSetField(tif, dp->tdir_tag, data);
+                if (keepAll)
+                {
+                    tif->tif_readascii = (const char *)data;
+                    tif->tif_readasciitag = dp->tdir_tag;
+                    tif->tif_readasciicount = count;
+                }
+                n = TIFFSetField(tif, dp->tdir_tag, (const char *)data);
+                tif->tif_readascii = NULL;
                 if (data != 0)
                 {
                     _TIFFfreeExt(tif, data);
@@ -9990,6 +10072,18 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                     if (data != 0 && dp->tdir_count > 0 &&
                         data[dp->tdir_count - 1] != '\0')
                     {
+                        if (dp->tdir_count >= 0xFFFF)
+                        {
+                            TIFFWarningExtR(
+                                tif, module,
+                                "ASCII value for ASCII array tag \"%s\" does "
+                                "not end in null byte and exceeds maximum "
+                                "16-bit count",
+                                fip->field_name);
+                            _TIFFfreeExt(tif, data);
+                            err = TIFFReadDirEntryErrCount;
+                            break;
+                        }
                         TIFFWarningExtR(tif, module,
                                         "ASCII value for ASCII array tag "
                                         "\"%s\" does not end in null "
@@ -10018,8 +10112,20 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                         }
                         data = o;
                     }
-                    m = TIFFSetField(tif, dp->tdir_tag,
-                                     (uint16_t)(dp->tdir_count), data);
+                    if (dp->tdir_tag == TIFFTAG_INKNAMES)
+                    {
+                        /* The setter of this tag reads char *, and that of
+                         * other ASCII tags const char *. */
+                        char *names = (char *)data;
+                        m = TIFFSetField(tif, dp->tdir_tag,
+                                         (uint16_t)(dp->tdir_count), names);
+                    }
+                    else
+                    {
+                        m = TIFFSetField(tif, dp->tdir_tag,
+                                         (uint16_t)(dp->tdir_count),
+                                         (const char *)data);
+                    }
                     if (data != 0)
                     {
                         _TIFFfreeExt(tif, data);
@@ -10459,6 +10565,18 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                 if (data != 0 && dp->tdir_count > 0 &&
                     data[dp->tdir_count - 1] != '\0')
                 {
+                    if (dp->tdir_count >= 0x7FFFFFFFU)
+                    {
+                        TIFFWarningExtR(
+                            tif, module,
+                            "ASCII value for ASCII array tag \"%s\" does not "
+                            "end in null byte and exceeds maximum supported "
+                            "count",
+                            fip->field_name);
+                        _TIFFfreeExt(tif, data);
+                        err = TIFFReadDirEntryErrCount;
+                        break;
+                    }
                     TIFFWarningExtR(
                         tif, module,
                         "ASCII value for ASCII array tag \"%s\" does not end "
@@ -10488,7 +10606,7 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
                     data = o;
                 }
                 m = TIFFSetField(tif, dp->tdir_tag, (uint32_t)(dp->tdir_count),
-                                 data);
+                                 (const char *)data);
                 if (data != 0)
                 {
                     _TIFFfreeExt(tif, data);

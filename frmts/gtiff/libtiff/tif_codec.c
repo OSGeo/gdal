@@ -87,6 +87,10 @@ static int NotConfigured(TIFF *, int);
 #ifndef JPEG2000_SUPPORT
 #define TIFFInitJPEG2000 NotConfigured
 #endif
+#ifndef JXL_SUPPORT
+/** \brief Dummy initialisation for JPEG-XL */
+#define TIFFInitJXL NotConfigured
+#endif
 
 /*
  * Compression schemes statically built into the library.
@@ -120,6 +124,8 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
     {"Bio-Formats JPEG2000", COMPRESSION_JP2000_BIOFORMATS, TIFFInitJPEG2000},
     {"Aperio JPEG2000 Kakadu", COMPRESSION_APERIO_JP2000_KAKADU,
      TIFFInitJPEG2000},
+    {"JXL", COMPRESSION_JXL_DNG_1_7, TIFFInitJXL},
+    {"JXL (pre DNG 1.7)", COMPRESSION_JXL, TIFFInitJXL},
     {NULL, 0, NULL}};
 
 /**

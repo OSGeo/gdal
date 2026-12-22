@@ -34,7 +34,6 @@
 #include "tiff.h"
 #include "tiffvers.h"
 #include "tifvsi.h"
-#include "tif_jxl.h"
 #include "xtiffio.h"
 
 // TODO(schwehr): Explain why 128 and not 127.
@@ -1054,7 +1053,6 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         }
     }
 
-#if HAVE_JXL
     if (nCompression == COMPRESSION_JXL ||
         nCompression == COMPRESSION_JXL_DNG_1_7)
     {
@@ -1093,7 +1091,6 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                                      fJXLAlphaDistance);
         }
     }
-#endif
 
 #ifdef TIFFTAG_JPEG2000_RATIO
     if (nCompression == COMPRESSION_JP2000)

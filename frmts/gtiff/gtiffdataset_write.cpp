@@ -46,7 +46,6 @@
 #include "gt_overview.h"  // GTIFFBuildOverviewMetadata()
 #include "quant_table_md5sum.h"
 #include "quant_table_md5sum_jpeg9e.h"
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -109,7 +108,6 @@ static double GTiffGetLERCMaxZErrorOverview(CSLConstList papszOptions)
         CSLFetchNameValueDef(papszOptions, "MAX_Z_ERROR", "0.0")));
 }
 
-#if HAVE_JXL
 static bool GTiffGetJXLLossless(CSLConstList papszOptions,
                                 bool *pbIsSpecified = nullptr)
 {
@@ -141,8 +139,6 @@ static float GTiffGetJXLAlphaDistance(CSLConstList papszOptions,
         *pbIsSpecified = pszVal != nullptr;
     return pszVal == nullptr ? -1.0f : static_cast<float>(CPLAtof(pszVal));
 }
-
-#endif
 
 static double GTiffGetJPEG2000Ratio(CSLConstList papszOptions)
 {
@@ -2540,7 +2536,6 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
         nJpegTablesMode = static_cast<signed char>(atoi(opt));
     }
 
-#ifdef HAVE_JXL
     bool bJXLLossless = m_bJXLLossless;
     if (const char *opt =
             GetOptionValue("JXL_LOSSLESS", "JXL_LOSSLESS_OVERVIEW"))
@@ -2567,7 +2562,6 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     {
         nJXLEffort = atoi(opt);
     }
-#endif
 
     double dfJPEG2000Ratio = 0;
     if (const char *opt =
@@ -2603,12 +2597,10 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     memcpy(poODS->m_anLercAddCompressionAndVersion,
            m_anLercAddCompressionAndVersion,
            sizeof(m_anLercAddCompressionAndVersion));
-#ifdef HAVE_JXL
     poODS->m_bJXLLossless = bJXLLossless;
     poODS->m_fJXLDistance = fJXLDistance;
     poODS->m_fJXLAlphaDistance = fJXLAlphaDistance;
     poODS->m_nJXLEffort = nJXLEffort;
-#endif
     poODS->m_dfJPEG2000Ratio = dfJPEG2000Ratio;
 
     if (poODS->OpenOffset(VSI_TIFFOpenChild(m_hTIFF), nOverviewOffset,
@@ -4666,7 +4658,6 @@ bool GTiffDataset::WriteMetadata(GDALDataset *poSrcDS, TIFF *l_hTIFF,
                 }
             }
         }
-#if HAVE_JXL
         else if (pszCompress && EQUAL(pszCompress, "JXL"))
         {
             float fDistance = 0.0f;
@@ -4698,7 +4689,6 @@ bool GTiffDataset::WriteMetadata(GDALDataset *poSrcDS, TIFF *l_hTIFF,
                 CPLSPrintf("%d", GTiffGetJXLEffort(papszCreationOptions)), 0,
                 nullptr, GDAL_MDD_IMAGE_STRUCTURE);
         }
-#endif
         else if (pszCompress && EQUAL(pszCompress, "JPEG2000"))
         {
             AppendMetadataItem(
@@ -5642,7 +5632,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
         }
     }
 
-#ifdef HAVE_JXL
     if ((l_nCompression == COMPRESSION_JXL ||
          l_nCompression == COMPRESSION_JXL_DNG_1_7) &&
         eType != GDT_Float16 && eType != GDT_Float32)
@@ -5681,7 +5670,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
             }
         }
     }
-#endif
 
     int nPredictor = PREDICTOR_NONE;
     const char *pszPredictor = CSLFetchNameValue(papszParamList, "PREDICTOR");
@@ -5777,7 +5765,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     const int l_nJpegQuality = GTiffGetJpegQuality(papszParamList);
     const int l_nJpegTablesMode = GTiffGetJpegTablesMode(papszParamList);
     const double l_dfMaxZError = GTiffGetLERCMaxZError(papszParamList);
-#if HAVE_JXL
     bool bJXLLosslessSpecified = false;
     const bool l_bJXLLossless =
         GTiffGetJXLLossless(papszParamList, &bJXLLosslessSpecified);
@@ -5802,7 +5789,7 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
                     "JXL_LOSSLESS=YES",
                     bJXLLosslessSpecified ? "(explicit)" : "(implicit)");
     }
-#endif
+
     const double l_dfJPEG2000Ratio = GTiffGetJPEG2000Ratio(papszParamList);
 
     /* -------------------------------------------------------------------- */
@@ -6349,7 +6336,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     {
         TIFFSetField(l_hTIFF, TIFFTAG_LERC_MAXZERROR, l_dfMaxZError);
     }
-#if HAVE_JXL
     if (l_nCompression == COMPRESSION_JXL ||
         l_nCompression == COMPRESSION_JXL_DNG_1_7)
     {
@@ -6361,7 +6347,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
         TIFFSetField(l_hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
                      static_cast<double>(l_fJXLAlphaDistance));
     }
-#endif
     if (l_nCompression == COMPRESSION_WEBP)
         TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LEVEL, l_nWebPLevel);
     if (l_nCompression == COMPRESSION_WEBP && l_bWebPLossless)
@@ -6794,12 +6779,10 @@ void GTiffDataset::InitFromCreationOptions()
     m_dfMaxZError = GTiffGetLERCMaxZError(m_papszCreationOptions);
     m_dfMaxZErrorOverview =
         GTiffGetLERCMaxZErrorOverview(m_papszCreationOptions);
-#if HAVE_JXL
     m_bJXLLossless = GTiffGetJXLLossless(m_papszCreationOptions);
     m_nJXLEffort = GTiffGetJXLEffort(m_papszCreationOptions);
     m_fJXLDistance = GTiffGetJXLDistance(m_papszCreationOptions);
     m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(m_papszCreationOptions);
-#endif
     InitCreationOrOpenOptions(true, m_papszCreationOptions);
 }
 

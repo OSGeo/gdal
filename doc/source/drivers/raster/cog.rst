@@ -197,8 +197,10 @@ General creation options
       * ``JPEG2000`` (GDAL >= 3.14) is available in GDAL builds against openjpeg
         when using internal libtiff, or libtiff with JPEG2000 support when using external libtiff.
 
-      * ``JXL`` is for JPEG-XL, and is only available when using internal libtiff and building GDAL against
-        https://github.com/libjxl/libjxl . JXL compression may only be used on datasets with 4 bands or less.
+      * ``JXL`` is for JPEG-XL, and is available when using internal libtiff and building GDAL against
+        https://github.com/libjxl/libjxl, or libtiff with JXL support when using external libtiff.
+        JXL compression may only be used on datasets with 4 bands or less.
+        Supported data types are ``Byte``, ``UInt16`` and ``Float32`` only.
         Option added in GDAL 3.4
 
 -  .. co:: LEVEL

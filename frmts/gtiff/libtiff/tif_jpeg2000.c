@@ -465,6 +465,65 @@ static int JPEG2000IsJP2(const uint8_t *data, tmsize_t size)
            memcmp(data, signature, sizeof(signature)) == 0;
 }
 
+/** @brief Look for a palette box in a JP2 file.
+ *  @ingroup libtiff_private_jpeg2000
+ *
+ *  A JP2 file is a sequence of boxes, each with a big-endian 32-bit length,
+ *  which includes this header, and a four-character type. A length of 1 is
+ *  followed by the length in 64 bits. The palette box ("pclr") belongs in
+ *  the JP2 header box ("jp2h"), a box that holds other boxes, but some
+ *  decoders also read one outside it. Search both, by stepping over every
+ *  box but the header box, and into that. The codestream box ("jp2c") ends
+ *  the search, but not one inside the header box: it means nothing there,
+ *  and OpenJPEG skips it and reads the boxes after it.
+ *
+ *  @param[in] data JP2 file.
+ *  @param[in] size Length of @p data.
+ *  @return 1 if there is a palette box, or if a box does not fit in the file
+ *  or the header box that holds it, which OpenJPEG refuses when it reads the
+ *  header, or 0 otherwise.
+ */
+static int JPEG2000HasPalette(const uint8_t *data, size_t size)
+{
+    uint64_t inside = 0; /* bytes left of the header box, or 0 outside it */
+    while (size >= 8 && (inside > 0 || memcmp(data + 4, "jp2c", 4) != 0))
+    {
+        size_t header = 8;
+        uint64_t length = 0;
+        size_t i;
+        for (i = 0; i < 4; ++i)
+        {
+            length = (length << 8) | data[i];
+        }
+        if (length == 1 && size >= 16)
+        {
+            header = 16;
+            length = 0;
+            for (i = 8; i < 16; ++i)
+            {
+                length = (length << 8) | data[i];
+            }
+        }
+        if (memcmp(data + 4, "pclr", 4) == 0 || length < header ||
+            length > (inside > 0 ? inside : (uint64_t)size))
+        {
+            return 1;
+        }
+        if (inside > 0)
+        {
+            inside -= length;
+        }
+        else if (memcmp(data + 4, "jp2h", 4) == 0)
+        {
+            inside = length - header;
+            length = header;
+        }
+        data += (size_t)length;
+        size -= (size_t)length;
+    }
+    return 0;
+}
+
 /** @brief Check a JP2 colour specification against the TIFF photometric.
  *  @ingroup libtiff_private_jpeg2000
  *
@@ -522,6 +581,11 @@ static int JPEG2000CheckColour(TIFF *tif, const opj_image_t *image,
  *  origin, so that each chroma sample covers the luma samples of one TIFF
  *  data unit.
  *
+ *  Each component's precision may be lower than BitsPerSample, such as
+ *  12-bit data in 16-bit samples; its values are stored unscaled. Its
+ *  signedness must match SampleFormat. Conversion of Aperio YCbCr to RGB
+ *  needs the three components to have the same precision.
+ *
  *  @param[in] tif TIFF handle.
  *  @param[in] image JPEG 2000 image.
  *  @param[in] layout Expected dimensions, sample count and subsampling.
@@ -547,7 +611,9 @@ static int JPEG2000CheckImage(TIFF *tif, const opj_image_t *image,
                 comp->dy != (chroma ? layout->sub_y : 1U) ||
                 comp->w != (chroma ? layout->chroma_width : layout->width) ||
                 comp->h != (chroma ? layout->chroma_height : layout->height) ||
-                comp->prec != td->td_bitspersample ||
+                comp->prec < 1 || comp->prec > td->td_bitspersample ||
+                (layout->mode == JPEG2000_YCBCR_TO_RGB &&
+                 comp->prec != image->comps[0].prec) ||
                 comp->sgnd !=
                     (OPJ_UINT32)(td->td_sampleformat == SAMPLEFORMAT_INT) ||
                 (decoded && comp->data == NULL))
@@ -744,8 +810,9 @@ static int64_t JPEG2000FloorDiv65536(int64_t value)
  *
  *  Pixel (x, y) takes chroma sample (x / sub_x, y / sub_y), so chroma is
  *  replicated, as OpenSlide and libvips do. The conversion is full-range
- *  BT.601 as in JFIF, with offset = 2^(p - 1) for p bits per sample,
- *  Cb' = Cb - offset and Cr' = Cr - offset:
+ *  BT.601 as in JFIF, with offset = 2^(p - 1) for p bits of codestream
+ *  precision, which all three components share and which may be lower than
+ *  BitsPerSample, Cb' = Cb - offset and Cr' = Cr - offset:
  *
  *  - R = Y + 1.402 Cr'
  *  - G = Y - 0.344136 Cb' - 0.714136 Cr'
@@ -764,8 +831,9 @@ static void JPEG2000StoreYCbCrAsRgb(const opj_image_t *image,
                                     const JPEG2000Layout *layout, uint8_t *out)
 {
     const tmsize_t bytes = layout->bytes_per_sample;
-    const int64_t offset = (int64_t)1 << (bytes * 8 - 1);
-    const int64_t max = ((int64_t)1 << (bytes * 8)) - 1;
+    const OPJ_UINT32 prec = image->comps[0].prec;
+    const int64_t offset = (int64_t)1 << (prec - 1);
+    const int64_t max = ((int64_t)1 << prec) - 1;
     const OPJ_INT32 *luma = image->comps[0].data;
     const OPJ_INT32 *cb = image->comps[1].data;
     const OPJ_INT32 *cr = image->comps[2].data;
@@ -860,6 +928,14 @@ static int JPEG2000PreDecode(TIFF *tif, uint16_t sample)
         !opj_decoder_set_strict_mode(codec, OPJ_TRUE) ||
         !opj_read_header(stream, codec, &image))
     {
+        goto cleanup;
+    }
+    /* OpenJPEG would replace the components with the palette's channels, up
+     * to 255 of them, and allocate them outside libtiff's limits. */
+    if (jp2 && JPEG2000HasPalette(input.data, (size_t)input.size))
+    {
+        TIFFErrorExtR(tif, jpeg2000_module,
+                      "JP2 files with a palette are not supported");
         goto cleanup;
     }
     if (((tif->tif_dir.td_compression == COMPRESSION_APERIO_JP2000_MIL ||

@@ -1186,6 +1186,27 @@ static int TIFFjpeg_has_multiple_scans(JPEGState *sp)
 }
 
 /**
+ * @brief Compute the dimensions that the dependency will decode to.
+ * @ingroup libtiff_private_jpeg
+ *
+ * Runs the libjpeg call under CALLJPEG()/CALLVJPEG(), which set a jump point on
+ * sp->exit_jmpbuf. A fatal libjpeg error is reported by TIFFjpeg_error_exit(),
+ * which aborts the libjpeg object and longjmps back here.
+ * Requires a parsed decompression header, and the output parameters (colour
+ * spaces, raw data, up-sampling) to be set. libjpeg does the same when
+ * decompression starts, and allows it to be done twice.
+ *
+ * @param[in,out] sp Borrowed live JPEGState with cinfo at offset zero,
+ * valid dependency mode and saved handle context.
+ * @return One if the dependency call returns without a fatal longjmp, zero
+ * on trapped failure.
+ */
+static int TIFFjpeg_calc_output_dimensions(JPEGState *sp)
+{
+    return CALLVJPEG(sp, jpeg_calc_output_dimensions(&sp->cinfo.d));
+}
+
+/**
  * @brief Start the dependency decompressor and progress monitor.
  * @ingroup libtiff_private_jpeg
  *
@@ -2843,6 +2864,210 @@ static int JPEGComputeStrileWidthHeightBytesPerLine(TIFF *tif, uint16_t s)
     return 1;
 }
 
+/**
+ * @brief Get the width and height in samples of a JPEG stream's data unit.
+ * @ingroup libtiff_private_jpeg
+ *
+ * libjpeg gives the dimensions of components and MCUs in data units ("blocks"):
+ * DCT blocks, or single samples in the lossless mode of libjpeg-turbo 3.0 and
+ * later. No allocation, I/O or diagnostic.
+ *
+ * @param[in] sp Non-NULL JPEG state whose decompressor has read the header of
+ * the stream, and has not started decompression, which can change the scaled
+ * sizes that identify lossless mode.
+ * @return 1 for a lossless stream, otherwise DCTSIZE.
+ */
+static uint32_t JPEGDataUnitSize(const JPEGState *sp)
+{
+#if defined(LIBJPEG_TURBO_VERSION_NUMBER) &&                                   \
+    LIBJPEG_TURBO_VERSION_NUMBER >= 3000000
+#if JPEG_LIB_VERSION >= 70
+    if (sp->cinfo.d.min_DCT_v_scaled_size == 1)
+#else
+    if (sp->cinfo.d.min_DCT_scaled_size == 1)
+#endif
+    {
+        return 1;
+    }
+#else
+    (void)sp;
+#endif
+    return DCTSIZE;
+}
+
+/**
+ * @def JPEG_SAMPLE_ROW_ALIGNMENT
+ * @brief Alignment in bytes of the rows of libjpeg's sample arrays.
+ * @ingroup libtiff_private_jpeg
+ *
+ * libjpeg-turbo rounds the size of each row up to 2 * ALIGN_SIZE bytes, which
+ * is private to it: 64 when it is built with SIMD, and otherwise less.
+ */
+#define JPEG_SAMPLE_ROW_ALIGNMENT 64
+
+/**
+ * @def JPEG_ALLOC_OVERHEAD
+ * @brief Allowance in bytes for the overhead of a large libjpeg allocation.
+ * @ingroup libtiff_private_jpeg
+ *
+ * libjpeg adds a header, and space to align the data, to each allocation: 55
+ * bytes in a 64-bit build of libjpeg-turbo with SIMD, and otherwise less.
+ */
+#define JPEG_ALLOC_OVERHEAD 64
+
+/**
+ * @brief Estimate the memory that libjpeg allocates for an array of rows.
+ * @ingroup libtiff_private_jpeg
+ *
+ * libjpeg allocates the rows in chunks of as many whole rows as fit in
+ * max_alloc_chunk bytes, header included, and a table of row pointers. No
+ * allocation, I/O or diagnostic.
+ *
+ * @param[in] row_size Size of a row in bytes, including its alignment.
+ * @param[in] rows Number of rows.
+ * @param[in] max_chunk Largest single allocation in bytes that libjpeg makes.
+ * @return Size in bytes of the rows, the row pointers, and the overhead of each
+ * allocation.
+ */
+static uint64_t JPEGArrayMemory(uint64_t row_size, uint64_t rows,
+                                uint64_t max_chunk)
+{
+    uint64_t chunks = 1;
+
+    if (row_size > 0 && max_chunk > JPEG_ALLOC_OVERHEAD)
+    {
+        const uint64_t rows_per_chunk =
+            (max_chunk - JPEG_ALLOC_OVERHEAD) / row_size;
+        if (rows_per_chunk > 0 && rows_per_chunk < rows)
+        {
+            chunks = TIFFhowmany_64(rows, rows_per_chunk);
+        }
+    }
+    return rows * (row_size + sizeof(void *)) +
+           (chunks + 1) * JPEG_ALLOC_OVERHEAD;
+}
+
+/**
+ * @brief Estimate the memory that libjpeg needs to decode a multi-scan stream.
+ * @ingroup libtiff_private_jpeg
+ *
+ * For a multi-scan stream, libjpeg allocates a whole-image array for each
+ * component, when decompression starts: of coefficient blocks, or of samples in
+ * lossless mode. The dimensions in data units are rounded up to multiples of
+ * the component's sampling factors, and rows of samples are also aligned.
+ *
+ * Its working memory grows with the width of the image. For each component,
+ * this counts the rows that a row of MCUs is decoded to, in the block size that
+ * libjpeg selected (the IJG's libjpeg 7 and later can decode subsampled
+ * components to larger blocks rather than up-sample them); unless the output is
+ * raw data, the two extra row groups that smooth up-sampling needs, which
+ * lossless mode does not have, and the up-sampled rows; and the two arrays of
+ * differences of the lossless predictor. libjpeg does not allocate all of these
+ * for every stream, so this is an upper bound; so are the alignment of rows and
+ * the overhead of each allocation, which libjpeg does not publish. Memory whose
+ * size is fixed, such as tables, is not counted. No allocation, I/O or
+ * diagnostic.
+ *
+ * @param[in] sp Non-NULL JPEG state whose decompressor has read the header of
+ * the stream, and has not started decompression, after
+ * TIFFjpeg_calc_output_dimensions().
+ * @param[out] largest_alloc Non-NULL; receives an upper bound in bytes for the
+ * largest single allocation for the whole-image arrays. libjpeg makes no
+ * allocation larger than max_alloc_chunk, but how close to it a chunk comes
+ * depends on the alignment of rows.
+ * @return Estimated size in bytes of the whole-image arrays and of the working
+ * memory that depends on the width.
+ */
+static uint64_t JPEGMultiScanMemory(const JPEGState *sp,
+                                    uint64_t *largest_alloc)
+{
+    const long max_alloc_chunk = sp->cinfo.d.mem->max_alloc_chunk;
+    const uint64_t max_chunk =
+        max_alloc_chunk > 0 ? (uint64_t)max_alloc_chunk : UINT64_MAX;
+    const int lossless = JPEGDataUnitSize(sp) == 1;
+    const int raw = sp->cinfo.d.raw_data_out ? 1 : 0;
+#if JPEG_LIB_VERSION >= 70
+    const int min_block_height = sp->cinfo.d.min_DCT_v_scaled_size;
+#else
+    const int min_block_height = sp->cinfo.d.min_DCT_scaled_size;
+#endif
+    const uint64_t sample_size = sp->cinfo.d.data_precision > 8 ? 2 : 1;
+    uint64_t total = 0;
+
+    *largest_alloc = 0;
+    if (sp->cinfo.d.max_h_samp_factor <= 0 ||
+        sp->cinfo.d.max_v_samp_factor <= 0 || min_block_height <= 0)
+    {
+        return 0;
+    }
+    const uint64_t full_row_size =
+        TIFFroundup_64(TIFFroundup_64((uint64_t)sp->cinfo.d.output_width,
+                                      (uint64_t)sp->cinfo.d.max_h_samp_factor) *
+                           sample_size,
+                       JPEG_SAMPLE_ROW_ALIGNMENT);
+
+    for (int ci = 0; ci < sp->cinfo.d.num_components; ci++)
+    {
+        const jpeg_component_info *compptr = &(sp->cinfo.d.comp_info[ci]);
+
+        if (compptr->h_samp_factor <= 0 || compptr->v_samp_factor <= 0)
+        {
+            continue;
+        }
+#if JPEG_LIB_VERSION >= 70
+        const uint64_t block_width = (uint64_t)compptr->DCT_h_scaled_size;
+        const uint64_t block_height = (uint64_t)compptr->DCT_v_scaled_size;
+#else
+        const uint64_t block_width = (uint64_t)compptr->DCT_scaled_size;
+        const uint64_t block_height = block_width;
+#endif
+        const uint64_t v_samp = (uint64_t)compptr->v_samp_factor;
+        const uint64_t units =
+            TIFFroundup_64((uint64_t)compptr->width_in_blocks,
+                           (uint64_t)compptr->h_samp_factor);
+        const uint64_t rows =
+            TIFFroundup_64((uint64_t)compptr->height_in_blocks, v_samp);
+        const uint64_t sample_row_size = TIFFroundup_64(
+            units * block_width * sample_size, JPEG_SAMPLE_ROW_ALIGNMENT);
+        const uint64_t row_size =
+            lossless ? sample_row_size : units * sizeof(JBLOCK);
+
+        /* The whole-image array */
+        const uint64_t alloc =
+            TIFFmin(rows * row_size + JPEG_ALLOC_OVERHEAD, max_chunk);
+        if (alloc > *largest_alloc)
+        {
+            *largest_alloc = alloc;
+        }
+        total += JPEGArrayMemory(row_size, rows, max_chunk);
+
+        /* The rows that a row of MCUs is decoded to: one group of rows for
+         * each row of the smallest block */
+        const uint64_t group_rows =
+            TIFFhowmany_64(v_samp * block_height, min_block_height);
+        const uint64_t groups =
+            (uint64_t)min_block_height + (lossless || raw ? 0 : 2);
+        total +=
+            JPEGArrayMemory(sample_row_size, group_rows * groups, max_chunk);
+        if (!raw)
+        {
+            /* The up-sampled rows */
+            total += JPEGArrayMemory(full_row_size,
+                                     (uint64_t)sp->cinfo.d.max_v_samp_factor,
+                                     max_chunk);
+        }
+        if (lossless)
+        {
+            /* The differences, before and after prediction is undone */
+            total +=
+                2 * JPEGArrayMemory(TIFFroundup_64(units * sizeof(int),
+                                                   JPEG_SAMPLE_ROW_ALIGNMENT),
+                                    v_samp, max_chunk);
+        }
+    }
+    return total;
+}
+
 /*
  * Set up for decoding a strip or tile.
  */
@@ -2861,11 +3086,16 @@ static int JPEGComputeStrileWidthHeightBytesPerLine(TIFF *tif, uint16_t s)
               * Validates precision, component count, expected dimensions and
               * sampling; smaller images warn, and an oversized-height last
               * strip is tolerated under the specific truncated-strip recovery
-              * case. Progressive input warns once and checks estimated
-              * coefficient memory against the dependency limit unless the
-              * environment override is present. Selects RGB conversion or raw
-              * downsampled transfer; raw mode disables scanline access and
-              * allocates image-pool component rows. Setup/validation/longjmp
+              * case, for a multi-scan stream only up to the image length
+              * rounded up to a whole MCU row. Progressive input warns once.
+              * Selects RGB conversion or raw downsampled transfer; raw mode
+              * disables scanline access and allocates image-pool component
+              * rows. For a multi-scan stream, then checks libjpeg's largest
+              * whole-image buffer against the single allocation limit of the
+              * open options, and the estimate of its total memory for the
+              * selected output against their cumulated limit and, unless the
+              * environment override is present, against the dependency limit,
+              * before starting decompression. Setup/validation/longjmp
               * failures can leave changed state, caches and borrowed dependency
               * views invalidated. No caller ownership transfer.
               *
@@ -2965,6 +3195,35 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
         max_strip_height =
             TIFFhowmany_32_maxuint_compat(max_strip_height, sp->v_sampling);
     }
+    if (TIFFjpeg_has_multiple_scans(sp))
+    {
+        /*
+         * libjpeg buffers the coefficients of a whole multi-scan stream
+         * before it outputs a row, so its memory grows with the stream's
+         * height.  A RowsPerStrip larger than the image does not make a
+         * taller stream plausible: bound it by the image length too,
+         * rounded up to a whole MCU row (#1189), which is a single row of
+         * samples in a lossless stream.  A baseline stream is decoded row by
+         * row, and keeps the tolerance above.
+         */
+        uint32_t plane_length = td->td_imagelength;
+        const uint32_t mcu_height =
+            (uint32_t)sp->cinfo.d.max_v_samp_factor * JPEGDataUnitSize(sp);
+        if (td->td_planarconfig == PLANARCONFIG_SEPARATE && s > 0)
+        {
+            plane_length =
+                TIFFhowmany_32_maxuint_compat(plane_length, sp->v_sampling);
+        }
+        if (mcu_height > 0)
+        {
+            const uint64_t padded = ((uint64_t)plane_length + mcu_height - 1) /
+                                    mcu_height * mcu_height;
+            if (padded < max_strip_height)
+            {
+                max_strip_height = (uint32_t)padded;
+            }
+        }
+    }
     if (sp->cinfo.d.image_width == sp->strile_width &&
         sp->cinfo.d.image_height > sp->strile_height &&
         sp->cinfo.d.image_height <= max_strip_height &&
@@ -3044,55 +3303,6 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
                         "libtiff should be able to decode it, but it might "
                         "cause compatibility issues with other readers");
         sp->otherSettings.has_warned_about_progressive_mode = TRUE;
-    }
-
-    /* In some cases, libjpeg needs to allocate a lot of memory */
-    /* http://www.libjpeg-turbo.org/pmwiki/uploads/About/TwoIssueswiththeJPEGStandard.pdf
-     */
-    if (TIFFjpeg_has_multiple_scans(sp))
-    {
-        /* In this case libjpeg will need to allocate memory or backing */
-        /* store for all coefficients */
-        /* See call to jinit_d_coef_controller() from master_selection() */
-        /* in libjpeg */
-
-        /* 1 MB for regular libjpeg usage */
-        toff_t nRequiredMemory = 1024 * 1024;
-
-        for (ci = 0; ci < sp->cinfo.d.num_components; ci++)
-        {
-            const jpeg_component_info *compptr = &(sp->cinfo.d.comp_info[ci]);
-            if (compptr->h_samp_factor > 0 && compptr->v_samp_factor > 0)
-            {
-                nRequiredMemory +=
-                    (toff_t)((JDIMENSION)(((int)compptr->width_in_blocks +
-                                           compptr->h_samp_factor - 1) /
-                                          compptr->h_samp_factor)) *
-                    (JDIMENSION)(((int)compptr->height_in_blocks +
-                                  compptr->v_samp_factor - 1) /
-                                 compptr->v_samp_factor) *
-                    sizeof(JBLOCK);
-            }
-        }
-
-        if (sp->cinfo.d.mem->max_memory_to_use > 0 &&
-            nRequiredMemory > (toff_t)(sp->cinfo.d.mem->max_memory_to_use) &&
-            getenv("LIBTIFF_ALLOW_LARGE_LIBJPEG_MEM_ALLOC") == NULL)
-        {
-            TIFFErrorExtR(
-                tif, module,
-                "Reading this image would require libjpeg to allocate "
-                "at least %" PRIu64 " bytes. "
-                "This is disabled since above the %ld threshold. "
-                "You may override this restriction by defining the "
-                "LIBTIFF_ALLOW_LARGE_LIBJPEG_MEM_ALLOC environment variable, "
-                "or setting the JPEGMEM environment variable to a value "
-                "greater "
-                "or equal to '%" PRIu64 "M'",
-                nRequiredMemory, sp->cinfo.d.mem->max_memory_to_use,
-                (nRequiredMemory + 1000000u - 1u) / 1000000u);
-            return 0;
-        }
     }
 
     if (td->td_planarconfig == PLANARCONFIG_CONTIG)
@@ -3206,6 +3416,80 @@ static int JPEGPreDecode(TIFF *tif, uint16_t s)
         tif->tif_decodestrip = JPEGDecode;
         tif->tif_decodetile = JPEGDecode;
     }
+    /* In some cases, libjpeg needs to allocate a lot of memory */
+    /* http://www.libjpeg-turbo.org/pmwiki/uploads/About/TwoIssueswiththeJPEGStandard.pdf
+     */
+    if (TIFFjpeg_has_multiple_scans(sp))
+    {
+        /* In this case libjpeg will need to allocate memory or backing */
+        /* store for all coefficients */
+        /* See call to jinit_d_coef_controller() from master_selection() */
+        /* in libjpeg */
+
+        /* 1 MB for regular libjpeg usage whose size does not depend on the
+         * image, such as tables */
+        toff_t nRequiredMemory = 1024 * 1024;
+        uint64_t largest_alloc = 0;
+
+        /* What libjpeg allocates depends on the output selected above. */
+        if (!TIFFjpeg_calc_output_dimensions(sp))
+        {
+            return 0;
+        }
+        nRequiredMemory += JPEGMultiScanMemory(sp, &largest_alloc);
+
+        /*
+         * libjpeg's allocations are not counted against the limits of the
+         * open options, and libjpeg-turbo sets no max_memory_to_use of its
+         * own, so check them against those limits too (#1189).  The single
+         * limit applies to each allocation, so compare it with the largest
+         * one, and the cumulated limit with the estimate of the total.
+         */
+        if (tif->tif_max_single_mem_alloc > 0 &&
+            largest_alloc > (uint64_t)tif->tif_max_single_mem_alloc)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Reading this image would require libjpeg to "
+                          "allocate about %" PRIu64 " bytes at once, more "
+                          "than the single allocation limit of %" PRIu64
+                          " bytes defined in open options",
+                          largest_alloc,
+                          (uint64_t)tif->tif_max_single_mem_alloc);
+            return 0;
+        }
+        if (tif->tif_max_cumulated_mem_alloc > 0 &&
+            nRequiredMemory > (toff_t)(tif->tif_max_cumulated_mem_alloc -
+                                       tif->tif_cur_cumulated_mem_alloc))
+        {
+            TIFFErrorExtR(tif, module,
+                          "Reading this image would require libjpeg to "
+                          "allocate about %" PRIu64 " bytes, beyond the "
+                          "%" PRIu64
+                          " cumulated byte limit defined in open options",
+                          (uint64_t)nRequiredMemory,
+                          (uint64_t)tif->tif_max_cumulated_mem_alloc);
+            return 0;
+        }
+        if (sp->cinfo.d.mem->max_memory_to_use > 0 &&
+            nRequiredMemory > (toff_t)(sp->cinfo.d.mem->max_memory_to_use) &&
+            getenv("LIBTIFF_ALLOW_LARGE_LIBJPEG_MEM_ALLOC") == NULL)
+        {
+            TIFFErrorExtR(
+                tif, module,
+                "Reading this image would require libjpeg to allocate "
+                "at least %" PRIu64 " bytes. "
+                "This is disabled since above the %ld threshold. "
+                "You may override this restriction by defining the "
+                "LIBTIFF_ALLOW_LARGE_LIBJPEG_MEM_ALLOC environment variable, "
+                "or setting the JPEGMEM environment variable to a value "
+                "greater "
+                "or equal to '%" PRIu64 "M'",
+                nRequiredMemory, sp->cinfo.d.mem->max_memory_to_use,
+                (nRequiredMemory + 1000000u - 1u) / 1000000u);
+            return 0;
+        }
+    }
+
     /* Start JPEG decompressor */
     if (!TIFFjpeg_start_decompress(sp))
     {

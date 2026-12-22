@@ -2491,7 +2491,13 @@ static int LogL16GuessDataFmt(TIFFDirectory *td)
 }
 
 #ifndef multiply_ms_defined
+
+/** @brief prevents duplicated definition in CMake unity builds */
 #define multiply_ms_defined
+
+/* to make -Wunused-macros happy... */
+#ifdef multiply_ms_defined
+#endif
 
 /**
  * @brief Multiply translation-buffer extents with signed-size checking.

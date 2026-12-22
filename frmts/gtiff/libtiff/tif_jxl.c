@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021, Airbus DS Intelligence
+ * Copyright (c) 2021-2026, Airbus DS Intelligence
  * Author: <even.rouault at spatialys.com>
  *
  * Permission to use, copy, modify, distribute, and sell this software and
@@ -22,8 +22,15 @@
  * OF THIS SOFTWARE.
  */
 
+/**
+ * @file
+ * @brief Strip and tile compression with JPEG-XL codestreams.
+ * @ingroup libtiff_private_jxl
+ */
+
 #include "tiffiop.h"
-#include "tif_jxl.h"
+
+#ifdef JXL_SUPPORT
 
 #include <jxl/decode.h>
 #include <jxl/encode.h>
@@ -34,6 +41,10 @@
 
 #define LSTATE_INIT_DECODE 0x01
 #define LSTATE_INIT_ENCODE 0x02
+
+#ifdef HAVE_JxlEncoderInitExtraChannelInfo
+#define HAVE_JxlExtraChannels
+#endif
 
 /*
  * State block for each open TIFF file using JXL compression/decompression.
@@ -61,9 +72,9 @@ typedef struct
     TIFFVSetMethod vsetparent; /* super-class method */
 } JXLState;
 
-#define LState(tif) ((JXLState *)(tif)->tif_data)
-#define DecoderState(tif) LState(tif)
-#define EncoderState(tif) LState(tif)
+#define GetJXLState(tif) ((JXLState *)(tif)->tif_data)
+#define JXLDecoderState(tif) GetJXLState(tif)
+#define JXLEncoderState(tif) GetJXLState(tif)
 
 static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s);
 static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s);
@@ -136,7 +147,7 @@ static int JXLFixupTags(TIFF *tif)
 
 static int JXLSetupDecode(TIFF *tif)
 {
-    JXLState *sp = DecoderState(tif);
+    JXLState *sp = JXLDecoderState(tif);
 
     assert(sp != NULL);
 
@@ -170,7 +181,9 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
         sp->segment_width = td->td_imagewidth;
         sp->segment_height = td->td_imagelength - td->td_row;
         if (sp->segment_height > td->td_rowsperstrip)
+        {
             sp->segment_height = td->td_rowsperstrip;
+        }
     }
 
     const int dtypeAsInt = GetJXLDataType(tif);
@@ -183,8 +196,8 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
     }
     const JxlDataType dtype = (JxlDataType)dtypeAsInt;
     const int nBytesPerSample = GetJXLDataTypeSize(dtype);
-    new_size_64 =
-        (uint64_t)sp->segment_width * sp->segment_height * nBytesPerSample;
+    new_size_64 = (uint64_t)sp->segment_width * sp->segment_height *
+                  (uint64_t)nBytesPerSample;
     if (td->td_planarconfig == PLANARCONFIG_CONTIG)
     {
         new_size_64 *= td->td_samplesperpixel;
@@ -208,7 +221,7 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
     if (sp->uncompressed_alloc < new_alloc)
     {
         _TIFFfreeExt(tif, sp->uncompressed_buffer);
-        sp->uncompressed_buffer = _TIFFmallocExt(tif, new_alloc);
+        sp->uncompressed_buffer = (uint8_t *)_TIFFmallocExt(tif, new_alloc);
         if (!sp->uncompressed_buffer)
         {
             TIFFErrorExtR(tif, module, "Cannot allocate buffer");
@@ -229,20 +242,26 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
 static int JXLPreDecode(TIFF *tif, uint16_t s)
 {
     static const char module[] = "JXLPreDecode";
-    JXLState *sp = DecoderState(tif);
+    JXLState *sp = JXLDecoderState(tif);
     TIFFDirectory *td = &tif->tif_dir;
 
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_DECODE)
+    {
         tif->tif_setupdecode(tif);
+    }
 
     const int jxlDataType = GetJXLDataType(tif);
     if (jxlDataType < 0)
+    {
         return 0;
+    }
 
     if (!SetupUncompressedBuffer(tif, sp, module))
+    {
         return 0;
+    }
 
     if (sp->decoder == NULL)
     {
@@ -271,7 +290,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
                                 (size_t)tif->tif_rawcc);
     if (status != JXL_DEC_SUCCESS)
     {
-        TIFFErrorExtR(tif, module, "JxlDecoderSetInput() failed with %d",
+        TIFFErrorExtR(tif, module, "JxlDecoderSetInput() failed with %u",
                       status);
         return 0;
     }
@@ -279,7 +298,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     status = JxlDecoderProcessInput(sp->decoder);
     if (status != JXL_DEC_BASIC_INFO)
     {
-        TIFFErrorExtR(tif, module, "JxlDecoderProcessInput() failed with %d",
+        TIFFErrorExtR(tif, module, "JxlDecoderProcessInput() failed with %u",
                       status);
         JxlDecoderReleaseInput(sp->decoder);
         return 0;
@@ -289,7 +308,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     status = JxlDecoderGetBasicInfo(sp->decoder, &info);
     if (status != JXL_DEC_SUCCESS)
     {
-        TIFFErrorExtR(tif, module, "JxlDecoderGetBasicInfo() failed with %d",
+        TIFFErrorExtR(tif, module, "JxlDecoderGetBasicInfo() failed with %u",
                       status);
         JxlDecoderReleaseInput(sp->decoder);
         return 0;
@@ -298,7 +317,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     if (sp->segment_width != info.xsize)
     {
         TIFFErrorExtR(tif, module,
-                      "JXL basic info xsize = %d, whereas %u was expected",
+                      "JXL basic info xsize = %u, whereas %u was expected",
                       info.xsize, sp->segment_width);
         JxlDecoderReleaseInput(sp->decoder);
         return 0;
@@ -307,7 +326,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     if (sp->segment_height != info.ysize)
     {
         TIFFErrorExtR(tif, module,
-                      "JXL basic info ysize = %d, whereas %u was expected",
+                      "JXL basic info ysize = %u, whereas %u was expected",
                       info.ysize, sp->segment_height);
         JxlDecoderReleaseInput(sp->decoder);
         return 0;
@@ -317,7 +336,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     {
         TIFFErrorExtR(
             tif, module,
-            "JXL basic info bits_per_sample = %d, whereas %d was expected",
+            "JXL basic info bits_per_sample = %u, whereas %d was expected",
             info.bits_per_sample, td->td_bitspersample);
         JxlDecoderReleaseInput(sp->decoder);
         return 0;
@@ -338,14 +357,14 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
 
     if (td->td_planarconfig == PLANARCONFIG_CONTIG)
     {
-        if (info.num_color_channels + info.num_extra_channels +
+        if ((int)(info.num_color_channels + info.num_extra_channels) +
                 bAlphaStripped !=
             td->td_samplesperpixel)
         {
             TIFFErrorExtR(
                 tif, module,
                 "JXL basic info channels = %d, whereas %d was expected",
-                info.num_color_channels + info.num_extra_channels,
+                (int)(info.num_color_channels + info.num_extra_channels),
                 td->td_samplesperpixel);
             JxlDecoderReleaseInput(sp->decoder);
             return 0;
@@ -375,7 +394,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     }
 
     JxlPixelFormat format = {0};
-    format.data_type = jxlDataType;
+    format.data_type = (JxlDataType)jxlDataType;
     format.endianness = JXL_NATIVE_ENDIAN;
     format.align = 0;
     // alpha_bits is set even for a gray, gray, Alpha, gray, gray
@@ -417,18 +436,20 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     if (nFirstExtraChannel < info.num_extra_channels)
     {
         int nExtraChannelsToExtract =
-            info.num_extra_channels - nFirstExtraChannel;
+            (int)(info.num_extra_channels - nFirstExtraChannel);
         format.num_channels = 1;
         main_buffer_size =
             channel_size * (info.num_color_channels + (bAlphaEmbedded ? 1 : 0));
-        extra_channel_buffer =
-            _TIFFmallocExt(tif, channel_size * nExtraChannelsToExtract);
+        extra_channel_buffer = (uint8_t *)_TIFFmallocExt(
+            tif, (tmsize_t)channel_size * nExtraChannelsToExtract);
         if (extra_channel_buffer == NULL)
+        {
             return 0;
+        }
         for (int i = 0; i < nExtraChannelsToExtract; ++i)
         {
             size_t buffer_size;
-            const int iCorrectedIdx = i + nFirstExtraChannel;
+            const uint32_t iCorrectedIdx = (uint32_t)i + nFirstExtraChannel;
 
             if (JxlDecoderExtraChannelBufferSize(sp->decoder, &format,
                                                  &buffer_size, iCorrectedIdx) !=
@@ -449,63 +470,82 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
                 return 0;
             }
 
-#if 0
-                // Check consistency of JXL codestream header regarding
-                // extra alpha channels and TIFF ExtraSamples tag
-                JxlExtraChannelInfo extra_channel_info;
-                memset(&extra_channel_info, 0, sizeof(extra_channel_info));
-                if( JxlDecoderGetExtraChannelInfo(sp->decoder, iCorrectedIdx, &extra_channel_info) == JXL_DEC_SUCCESS )
+#ifdef CHECK_CONSISTENCY
+            // Check consistency of JXL codestream header regarding
+            // extra alpha channels and TIFF ExtraSamples tag
+            JxlExtraChannelInfo extra_channel_info;
+            memset(&extra_channel_info, 0, sizeof(extra_channel_info));
+            if (JxlDecoderGetExtraChannelInfo(sp->decoder, iCorrectedIdx,
+                                              &extra_channel_info) ==
+                JXL_DEC_SUCCESS)
+            {
+                if (extra_channel_info.type == JXL_CHANNEL_ALPHA &&
+                    !extra_channel_info.alpha_premultiplied)
                 {
-                    if( extra_channel_info.type == JXL_CHANNEL_ALPHA &&
-                        !extra_channel_info.alpha_premultiplied )
+                    if (iCorrectedIdx < td->td_extrasamples &&
+                        td->td_sampleinfo[iCorrectedIdx] ==
+                            EXTRASAMPLE_UNASSALPHA)
                     {
-                        if( iCorrectedIdx < td->td_extrasamples &&
-                            td->td_sampleinfo[iCorrectedIdx] == EXTRASAMPLE_UNASSALPHA )
-                        {
-                            // ok
-                        }
-                        else
-                        {
-                            TIFFWarningExtR(tif, module,
-                                           "Unpremultiplied alpha channel expected from JXL codestream "
-                                           "in extra channel %d, but other value found in ExtraSamples tag", iCorrectedIdx);
-                        }
+                        // ok
                     }
-                    else if( extra_channel_info.type == JXL_CHANNEL_ALPHA &&
-                             extra_channel_info.alpha_premultiplied )
-                    {
-                        if( iCorrectedIdx < td->td_extrasamples &&
-                            td->td_sampleinfo[iCorrectedIdx] == EXTRASAMPLE_ASSOCALPHA )
-                        {
-                            // ok
-                        }
-                        else
-                        {
-                            TIFFWarningExtR(tif, module,
-                                           "Premultiplied alpha channel expected from JXL codestream "
-                                           "in extra channel %d, but other value found in ExtraSamples tag", iCorrectedIdx);
-                        }
-                    }
-                    else if( iCorrectedIdx < td->td_extrasamples &&
-                             td->td_sampleinfo[iCorrectedIdx] == EXTRASAMPLE_UNASSALPHA )
+                    else
                     {
                         TIFFWarningExtR(tif, module,
-                                       "Unpremultiplied alpha channel expected from ExtraSamples tag "
-                                       "in extra channel %d, but other value found in JXL codestream", iCorrectedIdx);
-                    }
-                    else if( iCorrectedIdx < td->td_extrasamples &&
-                             td->td_sampleinfo[iCorrectedIdx] == EXTRASAMPLE_ASSOCALPHA )
-                    {
-                        TIFFWarningExtR(tif, module,
-                                       "Premultiplied alpha channel expected from ExtraSamples tag "
-                                       "in extra channel %d, but other value found in JXL codestream", iCorrectedIdx);
+                                        "Unpremultiplied alpha channel "
+                                        "expected from JXL codestream "
+                                        "in extra channel %d, but other value "
+                                        "found in ExtraSamples tag",
+                                        iCorrectedIdx);
                     }
                 }
+                else if (extra_channel_info.type == JXL_CHANNEL_ALPHA &&
+                         extra_channel_info.alpha_premultiplied)
+                {
+                    if (iCorrectedIdx < td->td_extrasamples &&
+                        td->td_sampleinfo[iCorrectedIdx] ==
+                            EXTRASAMPLE_ASSOCALPHA)
+                    {
+                        // ok
+                    }
+                    else
+                    {
+                        TIFFWarningExtR(tif, module,
+                                        "Premultiplied alpha channel expected "
+                                        "from JXL codestream "
+                                        "in extra channel %u, but other value "
+                                        "found in ExtraSamples tag",
+                                        iCorrectedIdx);
+                    }
+                }
+                else if (iCorrectedIdx < td->td_extrasamples &&
+                         td->td_sampleinfo[iCorrectedIdx] ==
+                             EXTRASAMPLE_UNASSALPHA)
+                {
+                    TIFFWarningExtR(tif, module,
+                                    "Unpremultiplied alpha channel expected "
+                                    "from ExtraSamples tag "
+                                    "in extra channel %u, but other value "
+                                    "found in JXL codestream",
+                                    iCorrectedIdx);
+                }
+                else if (iCorrectedIdx < td->td_extrasamples &&
+                         td->td_sampleinfo[iCorrectedIdx] ==
+                             EXTRASAMPLE_ASSOCALPHA)
+                {
+                    TIFFWarningExtR(tif, module,
+                                    "Premultiplied alpha channel expected from "
+                                    "ExtraSamples tag "
+                                    "in extra channel %u, but other value "
+                                    "found in JXL codestream",
+                                    iCorrectedIdx);
+                }
+            }
 #endif
             if (JxlDecoderSetExtraChannelBuffer(
                     sp->decoder, &format,
-                    extra_channel_buffer + i * channel_size, channel_size,
-                    i + nFirstExtraChannel) != JXL_DEC_SUCCESS)
+                    extra_channel_buffer + (size_t)i * channel_size,
+                    channel_size,
+                    (uint32_t)i + nFirstExtraChannel) != JXL_DEC_SUCCESS)
             {
                 TIFFErrorExtR(tif, module,
                               "JxlDecoderSetExtraChannelBuffer failed()");
@@ -517,15 +557,19 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
 
     format.num_channels = info.num_color_channels;
     if (bAlphaEmbedded)
+    {
         format.num_channels++;
+    }
     if (bAlphaStripped)
+    {
         main_buffer_size = channel_size * info.num_color_channels;
+    }
 
     status = JxlDecoderProcessInput(sp->decoder);
     if (status != JXL_DEC_NEED_IMAGE_OUT_BUFFER)
     {
         TIFFErrorExtR(tif, module,
-                      "JxlDecoderProcessInput() (second call) failed with %d",
+                      "JxlDecoderProcessInput() (second call) failed with %u",
                       status);
         JxlDecoderReleaseInput(sp->decoder);
         _TIFFfreeExt(tif, extra_channel_buffer);
@@ -537,7 +581,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     if (status != JXL_DEC_SUCCESS)
     {
         TIFFErrorExtR(tif, module,
-                      "JxlDecoderSetImageOutBuffer() failed with %d", status);
+                      "JxlDecoderSetImageOutBuffer() failed with %u", status);
         JxlDecoderReleaseInput(sp->decoder);
         _TIFFfreeExt(tif, extra_channel_buffer);
         return 0;
@@ -547,7 +591,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     if (status != JXL_DEC_FULL_IMAGE)
     {
         TIFFErrorExtR(tif, module,
-                      "JxlDecoderProcessInput() (third call) failed with %d",
+                      "JxlDecoderProcessInput() (third call) failed with %u",
                       status);
         JxlDecoderReleaseInput(sp->decoder);
         _TIFFfreeExt(tif, extra_channel_buffer);
@@ -594,25 +638,29 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
         {
             --k;
             uint8_t *pabyDst =
-                sp->uncompressed_buffer + k * nColorPlusAlphaSize;
-            memmove(pabyDst, sp->uncompressed_buffer + k * nColorSize,
+                sp->uncompressed_buffer + (size_t)k * nColorPlusAlphaSize;
+            memmove(pabyDst, sp->uncompressed_buffer + (size_t)k * nColorSize,
                     nColorSize);
-            memcpy(pabyDst + nColorSize, abyOpaque, nBytesPerSample);
+            memcpy(pabyDst + nColorSize, abyOpaque, (size_t)nBytesPerSample);
         }
     }
     if (nFirstExtraChannel < info.num_extra_channels)
     {
         // first reorder the main buffer
-        const int nMainChannels = bAlphaEmbedded ? info.num_color_channels + 1
-                                                 : info.num_color_channels;
-        const unsigned int mainPixSize = nMainChannels * nBytesPerSample;
+        const int nMainChannels = bAlphaEmbedded
+                                      ? (int)(info.num_color_channels + 1)
+                                      : (int)info.num_color_channels;
+        const unsigned int mainPixSize =
+            (unsigned)nMainChannels * (unsigned)nBytesPerSample;
         const unsigned int fullPixSize =
-            td->td_samplesperpixel * nBytesPerSample;
+            (unsigned)td->td_samplesperpixel * (unsigned)nBytesPerSample;
         assert(fullPixSize > mainPixSize);
 
-        /* Find min value of k such that k * fullPixSize >= (k + 1) * mainPixSize:
+        /* Find min value of k such that k * fullPixSize >= (k + 1) *
+         * mainPixSize:
          * ==> k = ceil(mainPixSize / (fullPixSize - mainPixSize))
-         * ==> k = (mainPixSize + (fullPixSize - mainPixSize) - 1) / (fullPixSize - mainPixSize)
+         * ==> k = (mainPixSize + (fullPixSize - mainPixSize) - 1) /
+         * (fullPixSize - mainPixSize)
          * ==> k = (fullPixSize - 1) / (fullPixSize - mainPixSize)
          */
         const unsigned int nNumPixels = info.xsize * info.ysize;
@@ -691,7 +739,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
             }
         }
 
-        const int nLastIterations =
+        const unsigned nLastIterations =
             kThreshold < nNumPixels ? kThreshold : nNumPixels;
         /* Last iterations need memmove() because of overlapping between */
         /* source and target regions. */
@@ -703,13 +751,15 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
             inOff -= mainPixSize;
             outOff -= fullPixSize;
         }
+
         // then copy over the data from the extra_channel_buffer
         const int nExtraChannelsToExtract =
-            info.num_extra_channels - nFirstExtraChannel;
+            (int)(info.num_extra_channels - nFirstExtraChannel);
         for (int i = 0; i < nExtraChannelsToExtract; ++i)
         {
-            outOff = (i + nMainChannels) * nBytesPerSample;
-            uint8_t *channel_buffer = extra_channel_buffer + i * channel_size;
+            outOff = (unsigned)(i + nMainChannels) * (unsigned)nBytesPerSample;
+            uint8_t *channel_buffer =
+                extra_channel_buffer + (size_t)i * channel_size;
             if (nBytesPerSample == 1)
             {
                 for (; outOff < sp->uncompressed_size;
@@ -737,7 +787,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
                      outOff += fullPixSize, channel_buffer += nBytesPerSample)
                 {
                     memcpy(sp->uncompressed_buffer + outOff, channel_buffer,
-                           nBytesPerSample);
+                           (size_t)nBytesPerSample);
                 }
             }
         }
@@ -761,7 +811,7 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
 static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 {
     static const char module[] = "JXLDecode";
-    JXLState *sp = DecoderState(tif);
+    JXLState *sp = JXLDecoderState(tif);
 
     (void)s;
     assert(sp != NULL);
@@ -780,7 +830,7 @@ static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
         return 0;
     }
 
-    memcpy(op, sp->uncompressed_buffer + sp->uncompressed_offset, occ);
+    memcpy(op, sp->uncompressed_buffer + sp->uncompressed_offset, (size_t)occ);
     sp->uncompressed_offset += (unsigned)occ;
 
     return 1;
@@ -788,7 +838,7 @@ static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 
 static int JXLSetupEncode(TIFF *tif)
 {
-    JXLState *sp = EncoderState(tif);
+    JXLState *sp = JXLEncoderState(tif);
 
     assert(sp != NULL);
     if (sp->state & LSTATE_INIT_DECODE)
@@ -797,7 +847,9 @@ static int JXLSetupEncode(TIFF *tif)
     }
 
     if (GetJXLDataType(tif) < 0)
+    {
         return 0;
+    }
 
     sp->state |= LSTATE_INIT_ENCODE;
 
@@ -810,15 +862,19 @@ static int JXLSetupEncode(TIFF *tif)
 static int JXLPreEncode(TIFF *tif, uint16_t s)
 {
     static const char module[] = "JXLPreEncode";
-    JXLState *sp = EncoderState(tif);
+    JXLState *sp = JXLEncoderState(tif);
 
     (void)s;
     assert(sp != NULL);
     if (sp->state != LSTATE_INIT_ENCODE)
+    {
         tif->tif_setupencode(tif);
+    }
 
     if (!SetupUncompressedBuffer(tif, sp, module))
+    {
         return 0;
+    }
 
     return 1;
 }
@@ -829,7 +885,7 @@ static int JXLPreEncode(TIFF *tif, uint16_t s)
 static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "JXLEncode";
-    JXLState *sp = EncoderState(tif);
+    JXLState *sp = JXLEncoderState(tif);
 
     (void)s;
     assert(sp != NULL);
@@ -842,7 +898,7 @@ static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
         return 0;
     }
 
-    memcpy(sp->uncompressed_buffer + sp->uncompressed_offset, bp, cc);
+    memcpy(sp->uncompressed_buffer + sp->uncompressed_offset, bp, (size_t)cc);
     sp->uncompressed_offset += (unsigned)cc;
 
     return 1;
@@ -854,7 +910,7 @@ static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 static int JXLPostEncode(TIFF *tif)
 {
     static const char module[] = "JXLPostEncode";
-    JXLState *sp = EncoderState(tif);
+    JXLState *sp = JXLEncoderState(tif);
     TIFFDirectory *td = &tif->tif_dir;
 
     if (sp->uncompressed_offset != sp->uncompressed_size)
@@ -884,7 +940,8 @@ static int JXLPostEncode(TIFF *tif)
     }
 
     JxlPixelFormat format = {0};
-    format.data_type = GetJXLDataType(tif);
+    memset(&format, 0, sizeof(format));
+    format.data_type = (JxlDataType)GetJXLDataType(tif);
     format.endianness = JXL_NATIVE_ENDIAN;
     format.align = 0;
 
@@ -894,7 +951,8 @@ static int JXLPostEncode(TIFF *tif)
         JxlEncoderSetCodestreamLevel(enc, 10);
     }
 #endif
-    JxlBasicInfo basic_info = {0};
+    JxlBasicInfo basic_info;
+    memset(&basic_info, 0, sizeof(basic_info));
     JxlEncoderInitBasicInfo(&basic_info);
     basic_info.xsize = sp->segment_width;
     basic_info.ysize = sp->segment_height;
@@ -903,9 +961,13 @@ static int JXLPostEncode(TIFF *tif)
     if (td->td_sampleformat == SAMPLEFORMAT_IEEEFP)
     {
         if (td->td_bitspersample == 32)
+        {
             basic_info.exponent_bits_per_sample = 8;
+        }
         else
+        {
             basic_info.exponent_bits_per_sample = 5;
+        }
     }
     else
     {
@@ -916,7 +978,7 @@ static int JXLPostEncode(TIFF *tif)
     const int bAlphaDistanceSameAsMainChannel =
         (sp->alpha_distance < 0.0f) ||
         ((sp->lossless && sp->alpha_distance == 0.0f) ||
-         (!sp->lossless && sp->alpha_distance == sp->distance));
+         (!sp->lossless && sp->alpha_distance - sp->distance == 0.0f));
 #ifndef HAVE_JxlEncoderSetExtraChannelDistance
     if (!bAlphaDistanceSameAsMainChannel)
     {
@@ -942,7 +1004,7 @@ static int JXLPostEncode(TIFF *tif)
             td->td_extrasamples == td->td_samplesperpixel - 1 &&
             td->td_sampleinfo[0] == EXTRASAMPLE_UNASSALPHA &&
             bAlphaDistanceSameAsMainChannel)
-        {  // gray with alpha
+        { // gray with alpha
             format.num_channels = 2;
             basic_info.num_color_channels = 1;
             basic_info.num_extra_channels = td->td_extrasamples;
@@ -956,7 +1018,7 @@ static int JXLPostEncode(TIFF *tif)
                  td->td_extrasamples == td->td_samplesperpixel - 3 &&
                  td->td_sampleinfo[0] == EXTRASAMPLE_UNASSALPHA &&
                  bAlphaDistanceSameAsMainChannel)
-        {  // rgb with alpha, and same distance for alpha vs non-alpha channels
+        { // rgb with alpha, and same distance for alpha vs non-alpha channels
             format.num_channels = 4;
             basic_info.num_color_channels = 3;
             basic_info.num_extra_channels = td->td_samplesperpixel - 3;
@@ -971,7 +1033,7 @@ static int JXLPostEncode(TIFF *tif)
                    td->td_extrasamples == td->td_samplesperpixel - 3 &&
                    (td->td_sampleinfo[0] != EXTRASAMPLE_UNASSALPHA ||
                     !bAlphaDistanceSameAsMainChannel))))
-        {  // rgb without alpha, or different distance for alpha vs non-alpha
+        { // rgb without alpha, or different distance for alpha vs non-alpha
             // channels
             format.num_channels = 3;
             basic_info.num_color_channels = 3;
@@ -980,7 +1042,7 @@ static int JXLPostEncode(TIFF *tif)
             basic_info.alpha_exponent_bits = 0;
         }
         else
-        {  // fallback to gray without alpha and with eventual extra channels
+        { // fallback to gray without alpha and with eventual extra channels
             format.num_channels = 1;
             basic_info.num_color_channels = 1;
             basic_info.num_extra_channels = td->td_samplesperpixel - 1;
@@ -1047,7 +1109,8 @@ static int JXLPostEncode(TIFF *tif)
         return 0;
     }
 
-    JxlColorEncoding color_encoding = {0};
+    JxlColorEncoding color_encoding;
+    memset(&color_encoding, 0, sizeof(color_encoding));
     JxlColorEncodingSetToSRGB(&color_encoding, /*is_gray*/
                               (td->td_planarconfig == PLANARCONFIG_SEPARATE ||
                                basic_info.num_color_channels == 1));
@@ -1068,11 +1131,13 @@ static int JXLPostEncode(TIFF *tif)
          (basic_info.num_extra_channels == 1 && !bAlphaEmbedded)))
     {
         main_size = (sp->uncompressed_size / td->td_samplesperpixel);
-        int nMainChannels = basic_info.num_color_channels;
+        int nMainChannels = (int)basic_info.num_color_channels;
         if (bAlphaEmbedded)
+        {
             nMainChannels++;
-        main_size *= nMainChannels;
-        main_buffer = _TIFFmallocExt(tif, main_size);
+        }
+        main_size *= (unsigned)nMainChannels;
+        main_buffer = (uint8_t *)_TIFFmallocExt(tif, main_size);
         if (main_buffer == NULL)
         {
             JxlEncoderDestroy(enc);
@@ -1085,13 +1150,13 @@ static int JXLPostEncode(TIFF *tif)
         for (; (size_t)(cur_outbuffer - main_buffer) < main_size;
              cur_outbuffer += outChunkSize, cur_inbuffer += inStep)
         {
-            memcpy(cur_outbuffer, cur_inbuffer, outChunkSize);
+            memcpy(cur_outbuffer, cur_inbuffer, (size_t)outChunkSize);
         }
         for (int iChannel = nMainChannels; iChannel < td->td_samplesperpixel;
              iChannel++)
         {
             JxlExtraChannelInfo extra_channel_info;
-            int channelType = JXL_CHANNEL_OPTIONAL;
+            JxlExtraChannelType channelType = JXL_CHANNEL_OPTIONAL;
             const int iExtraChannel = iChannel - nMainChannels + bAlphaEmbedded;
             if (iExtraChannel < td->td_extrasamples &&
                 (td->td_sampleinfo[iExtraChannel] == EXTRASAMPLE_UNASSALPHA ||
@@ -1109,8 +1174,9 @@ static int JXLPostEncode(TIFF *tif)
                 extra_channel_info.alpha_premultiplied = JXL_TRUE;
             }
 
-            if (JXL_ENC_SUCCESS != JxlEncoderSetExtraChannelInfo(
-                                       enc, iExtraChannel, &extra_channel_info))
+            if (JXL_ENC_SUCCESS !=
+                JxlEncoderSetExtraChannelInfo(enc, (uint32_t)iExtraChannel,
+                                              &extra_channel_info))
             {
                 TIFFErrorExtR(tif, module,
                               "JxlEncoderSetExtraChannelInfo(%d) failed",
@@ -1123,8 +1189,8 @@ static int JXLPostEncode(TIFF *tif)
             if (channelType == JXL_CHANNEL_ALPHA && sp->alpha_distance >= 0.0f)
             {
                 if (JXL_ENC_SUCCESS !=
-                    JxlEncoderSetExtraChannelDistance(opts, iExtraChannel,
-                                                      sp->alpha_distance))
+                    JxlEncoderSetExtraChannelDistance(
+                        opts, (uint32_t)iExtraChannel, sp->alpha_distance))
                 {
                     TIFFErrorExtR(
                         tif, module,
@@ -1137,9 +1203,11 @@ static int JXLPostEncode(TIFF *tif)
             }
             else if (!(sp->lossless))
             {
-                // By default libjxl applies lossless encoding for extra channels
-                if (JXL_ENC_SUCCESS != JxlEncoderSetExtraChannelDistance(
-                                           opts, iExtraChannel, sp->distance))
+                // By default libjxl applies lossless encoding for extra
+                // channels
+                if (JXL_ENC_SUCCESS !=
+                    JxlEncoderSetExtraChannelDistance(
+                        opts, (uint32_t)iExtraChannel, sp->distance))
                 {
                     TIFFErrorExtR(
                         tif, module,
@@ -1156,7 +1224,7 @@ static int JXLPostEncode(TIFF *tif)
 #endif
 
     int retCode =
-        JxlEncoderAddImageFrame(opts, &format, main_buffer, main_size);
+        (int)JxlEncoderAddImageFrame(opts, &format, main_buffer, main_size);
     // cleanup now
     if (main_buffer != sp->uncompressed_buffer)
     {
@@ -1174,12 +1242,15 @@ static int JXLPostEncode(TIFF *tif)
         (basic_info.num_extra_channels > 1 ||
          (basic_info.num_extra_channels == 1 && !bAlphaEmbedded)))
     {
-        int nMainChannels = basic_info.num_color_channels;
+        int nMainChannels = (int)basic_info.num_color_channels;
         if (bAlphaEmbedded)
+        {
             nMainChannels++;
+        }
         int extra_channel_size =
-            (sp->uncompressed_size / td->td_samplesperpixel);
-        uint8_t *extra_channel_buffer = _TIFFmallocExt(tif, extra_channel_size);
+            (int)(sp->uncompressed_size / td->td_samplesperpixel);
+        uint8_t *extra_channel_buffer =
+            (uint8_t *)_TIFFmallocExt(tif, extra_channel_size);
         if (extra_channel_buffer == NULL)
         {
             JxlEncoderDestroy(enc);
@@ -1192,17 +1263,18 @@ static int JXLPostEncode(TIFF *tif)
         {
             uint8_t *cur_outbuffer = extra_channel_buffer;
             uint8_t *cur_inbuffer =
-                sp->uncompressed_buffer + iChannel * outStep;
+                sp->uncompressed_buffer + (size_t)iChannel * (unsigned)outStep;
             for (; cur_outbuffer - extra_channel_buffer < extra_channel_size;
                  cur_outbuffer += outStep, cur_inbuffer += inStep)
             {
-                memcpy(cur_outbuffer, cur_inbuffer, outStep);
+                memcpy(cur_outbuffer, cur_inbuffer, (size_t)outStep);
             }
             if (JxlEncoderSetExtraChannelBuffer(
-                    opts, &format, extra_channel_buffer, extra_channel_size,
-                    (bAlphaEmbedded)
-                        ? iChannel - nMainChannels + 1
-                        : iChannel - nMainChannels) != JXL_ENC_SUCCESS)
+                    opts, &format, extra_channel_buffer,
+                    (size_t)extra_channel_size,
+                    (bAlphaEmbedded) ? (uint32_t)(iChannel - nMainChannels + 1)
+                                     : (uint32_t)(iChannel - nMainChannels)) !=
+                JXL_ENC_SUCCESS)
             {
                 TIFFErrorExtR(tif, module,
                               "JxlEncoderSetExtraChannelBuffer() failed");
@@ -1220,7 +1292,7 @@ static int JXLPostEncode(TIFF *tif)
     while (TRUE)
     {
         size_t len = (size_t)tif->tif_rawdatasize;
-        uint8_t *buf = (uint8_t *)tif->tif_rawdata;
+        uint8_t *buf = tif->tif_rawdata;
         JxlEncoderStatus process_result =
             JxlEncoderProcessOutput(enc, &buf, &len);
         if (process_result == JXL_ENC_ERROR)
@@ -1229,14 +1301,16 @@ static int JXLPostEncode(TIFF *tif)
             JxlEncoderDestroy(enc);
             return 0;
         }
-        tif->tif_rawcc = tif->tif_rawdatasize - len;
+        tif->tif_rawcc = tif->tif_rawdatasize - (tmsize_t)len;
         if (!TIFFFlushData1(tif))
         {
             JxlEncoderDestroy(enc);
             return 0;
         }
         if (process_result != JXL_ENC_NEED_MORE_OUTPUT)
+        {
             break;
+        }
     }
 
     JxlEncoderDestroy(enc);
@@ -1245,7 +1319,7 @@ static int JXLPostEncode(TIFF *tif)
 
 static void JXLCleanup(TIFF *tif)
 {
-    JXLState *sp = LState(tif);
+    JXLState *sp = GetJXLState(tif);
 
     assert(sp != 0);
 
@@ -1255,7 +1329,9 @@ static void JXLCleanup(TIFF *tif)
     _TIFFfreeExt(tif, sp->uncompressed_buffer);
 
     if (sp->decoder)
+    {
         JxlDecoderDestroy(sp->decoder);
+    }
 
     _TIFFfreeExt(tif, sp);
     tif->tif_data = NULL;
@@ -1277,7 +1353,7 @@ static const TIFFField JXLFields[] = {
 static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     static const char module[] = "JXLVSetField";
-    JXLState *sp = LState(tif);
+    JXLState *sp = GetJXLState(tif);
 
     switch (tag)
     {
@@ -1285,9 +1361,13 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
         {
             uint32_t lossyness = va_arg(ap, uint32_t);
             if (lossyness == JXL_LOSSLESS)
+            {
                 sp->lossless = TRUE;
+            }
             else if (lossyness == JXL_LOSSY)
+            {
                 sp->lossless = FALSE;
+            }
             else
             {
                 TIFFErrorExtR(tif, module, "Invalid value for Lossyness: %u",
@@ -1306,7 +1386,7 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
                               effort);
                 return 0;
             }
-            sp->effort = effort;
+            sp->effort = (int)effort;
             return 1;
         }
 
@@ -1328,7 +1408,7 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
         {
             const double dfAlphaDistance = va_arg(ap, double);
             const float alpha_distance = (float)dfAlphaDistance;
-            if (alpha_distance != -1 &&
+            if (alpha_distance - (-1.0f) != 0.0f &&
                 (alpha_distance < 0 || alpha_distance > 15))
             {
                 TIFFErrorExtR(tif, module,
@@ -1350,7 +1430,7 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
 
 static int JXLVGetField(TIFF *tif, uint32_t tag, va_list ap)
 {
-    JXLState *sp = LState(tif);
+    JXLState *sp = GetJXLState(tif);
 
     switch (tag)
     {
@@ -1358,7 +1438,7 @@ static int JXLVGetField(TIFF *tif, uint32_t tag, va_list ap)
             *va_arg(ap, uint32_t *) = sp->lossless ? JXL_LOSSLESS : JXL_LOSSY;
             break;
         case TIFFTAG_JXL_EFFORT:
-            *va_arg(ap, uint32_t *) = sp->effort;
+            *va_arg(ap, uint32_t *) = (uint32_t)sp->effort;
             break;
         case TIFFTAG_JXL_DISTANCE:
             *va_arg(ap, float *) = sp->distance;
@@ -1412,8 +1492,10 @@ int TIFFInitJXL(TIFF *tif, int scheme)
      */
     tif->tif_data = (uint8_t *)_TIFFcallocExt(tif, 1, sizeof(JXLState));
     if (tif->tif_data == NULL)
+    {
         goto bad;
-    sp = LState(tif);
+    }
+    sp = GetJXLState(tif);
 
     /*
      * Override parent get/set field methods.
@@ -1447,11 +1529,13 @@ int TIFFInitJXL(TIFF *tif, int scheme)
     sp->state = 0;
     sp->lossless = TRUE;
     sp->effort = 5;
-    sp->distance = 1.0;
-    sp->alpha_distance = -1.0;
+    sp->distance = 1.0f;
+    sp->alpha_distance = -1.0f;
 
     return 1;
 bad:
     TIFFErrorExtR(tif, module, "No space for JXL state block");
     return 0;
 }
+
+#endif /* JXL_SUPPORT */

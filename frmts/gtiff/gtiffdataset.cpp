@@ -31,7 +31,6 @@
 #include "cpl_worker_thread_pool.h"
 #include "gdal_priv.h"
 #include "ogr_proj_p.h"  // OSRGetProjTLSContext()
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -1000,7 +999,6 @@ void GTiffDataset::RestoreVolatileParameters(TIFF *hTIFF)
             TIFFSetField(hTIFF, TIFFTAG_WEBP_LEVEL, m_nWebPLevel);
         if (m_bWebPLossless && m_nCompression == COMPRESSION_WEBP)
             TIFFSetField(hTIFF, TIFFTAG_WEBP_LOSSLESS, 1);
-#ifdef HAVE_JXL
         if (m_nCompression == COMPRESSION_JXL ||
             m_nCompression == COMPRESSION_JXL_DNG_1_7)
         {
@@ -1012,7 +1010,6 @@ void GTiffDataset::RestoreVolatileParameters(TIFF *hTIFF)
             TIFFSetField(hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
                          static_cast<double>(m_fJXLAlphaDistance));
         }
-#endif
 #ifdef TIFFTAG_JPEG2000_RATIO
         if (m_nCompression == COMPRESSION_JP2000)
         {
@@ -1202,12 +1199,10 @@ void GTiffDataset::ScanDirectories()
                     // m_dfMaxZError of the overview
                     poODS->m_dfMaxZError = m_dfMaxZErrorOverview;
                     poODS->m_dfMaxZErrorOverview = m_dfMaxZErrorOverview;
-#if HAVE_JXL
                     poODS->m_bJXLLossless = m_bJXLLossless;
                     poODS->m_fJXLDistance = m_fJXLDistance;
                     poODS->m_fJXLAlphaDistance = m_fJXLAlphaDistance;
                     poODS->m_nJXLEffort = m_nJXLEffort;
-#endif
                     poODS->m_dfJPEG2000Ratio = m_dfJPEG2000Ratio;
 
                     // Those ones are not serialized currently..

@@ -40,7 +40,6 @@
 #include "gdal_priv.h"
 #include "geovalues.h"        // RasterPixelIsPoint
 #include "gt_wkt_srs_priv.h"  // GDALGTIFKeyGetSHORT()
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -5572,7 +5571,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                     bMaxZErrorOverviewFound = true;
                     m_dfMaxZErrorOverview = CPLAtof(pszValue);
                 }
-#if HAVE_JXL
                 else if ((m_nCompression == COMPRESSION_JXL ||
                           m_nCompression == COMPRESSION_JXL_DNG_1_7) &&
                          EQUAL(pszKey, "COMPRESSION_REVERSIBILITY"))
@@ -5619,7 +5617,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                         m_nJXLEffort = nEffort;
                     }
                 }
-#endif
                 else if (m_nCompression == COMPRESSION_JP2000 &&
                          EQUAL(pszKey, "JPEG2000_RATIO"))
                 {
@@ -5799,7 +5796,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                 m_bWebPLossless = false;
             }
         }
-#ifdef HAVE_JXL
         else if (m_nCompression == COMPRESSION_JXL ||
                  m_nCompression == COMPRESSION_JXL_DNG_1_7)
         {
@@ -5814,7 +5810,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                 m_bJXLLossless = false;
             }
         }
-#endif
     }
 
     if (eAccess == GA_Update && m_nCompression != COMPRESSION_NONE)
@@ -6549,7 +6544,6 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
         {
             return CPLSPrintf("%f", m_dfMaxZErrorOverview);
         }
-#if HAVE_JXL
         else if (EQUAL(pszName, "JXL_LOSSLESS"))
         {
             return m_bJXLLossless ? "1" : "0";
@@ -6566,7 +6560,6 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
         {
             return CPLSPrintf("%u", m_nJXLEffort);
         }
-#endif
         return nullptr;
     }
 

@@ -38,12 +38,10 @@ void GTIFFSetWebPLossless(GDALDatasetH hGTIFFDS, bool bWebpLossless);
 void GTIFFSetZLevel(GDALDatasetH hGTIFFDS, int nZLevel);
 void GTIFFSetZSTDLevel(GDALDatasetH hGTIFFDS, int nZSTDLevel);
 void GTIFFSetMaxZError(GDALDatasetH hGTIFFDS, double dfMaxZError);
-#if HAVE_JXL
 void GTIFFSetJXLLossless(GDALDatasetH hGTIFFDS, bool bIsLossless);
 void GTIFFSetJXLEffort(GDALDatasetH hGTIFFDS, int nEffort);
 void GTIFFSetJXLDistance(GDALDatasetH hGTIFFDS, float fDistance);
 void GTIFFSetJXLAlphaDistance(GDALDatasetH hGTIFFDS, float fAlphaDistance);
-#endif
 void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio);
 const char *GTIFFGetCompressionMethodName(int nCompressionCode);
 int GTIFFGetCompressionMethod(const char *pszValue,
@@ -75,7 +73,7 @@ CPLString CPL_DLL GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
                                          bool &bHasLZMA, bool &bHasZSTD,
                                          bool &bHasJPEG, bool &bHasWebP,
                                          bool &bHasLERC, bool &bHasJPEG2000,
-                                         bool bForCOG);
+                                         bool &bHasJXL, bool bForCOG);
 
 int &GTIFFGetThreadLocalLibtiffError();
 
@@ -144,6 +142,34 @@ int &GTIFFGetThreadLocalLibtiffError();
 
 #if !defined(TIFFTAG_WEBP_LOSSLESS)
 #define TIFFTAG_WEBP_LOSSLESS 65569 /* WebP lossless/lossy */
+#endif
+
+#ifndef COMPRESSION_JXL
+#define COMPRESSION_JXL                                                        \
+    50002 /* JPEGXL: WARNING not registered in Adobe-maintained registry */
+#endif
+
+#ifndef COMPRESSION_JXL_DNG_1_7
+#define COMPRESSION_JXL_DNG_1_7 52546 /* JPEGXL from DNG 1.7 specification */
+#endif
+
+#ifndef TIFFTAG_JXL_LOSSYNESS
+
+/* Pseudo tags */
+#define TIFFTAG_JXL_LOSSYNESS                                                  \
+    65565 /* Whether the compression should be lossless (default) or lossy */
+#define JXL_LOSSLESS 0
+#define JXL_LOSSY 1
+#define TIFFTAG_JXL_EFFORT                                                     \
+    65536 /* Level of effort for compressor: 1:lightning 2: thunder 3:falcon   \
+             4:cheetah 5:hare 6:wombat 7:squirrel 8:kitten 9:tortoise. Default \
+             is 5 */
+#define TIFFTAG_JXL_DISTANCE                                                   \
+    65537 /* Sets the distance level for lossy compression: target max         \
+             butteraugli distance, lower = higher quality. Range: 0 .. 15. */
+#define TIFFTAG_JXL_ALPHA_DISTANCE                                             \
+    65538 /* Sets the distance level for compression of alpha channel: target  \
+             max butteraugli distance, lower = higher quality. Range: 0 .. 15.*/
 #endif
 
 #if (TIFFLIB_VERSION > 20220520) || defined(INTERNAL_LIBTIFF)  // > 4.4.0

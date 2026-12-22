@@ -1594,9 +1594,10 @@ static GDALDataset *COGCreate(const char *pszFilename, int nXSize, int nYSize,
     bool bHasWebP = false;
     bool bHasLERC = false;
     bool bHasJPEG2000 = false;
+    bool bHasJXL = false;
     CPL_IGNORE_RET_VAL(GTiffGetCompressValues(
         bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
-        bHasJPEG2000, true /* bForCOG */));
+        bHasJPEG2000, bHasJXL, true /* bForCOG */));
     aosOptions.SetNameValue("COMPRESS", bHasZSTD ? "ZSTD" : "LZW");
 
     auto poGTiffTmpDS = std::unique_ptr<GDALDataset>(GTiffDataset::Create(
@@ -1627,6 +1628,7 @@ class GDALCOGDriver final : public GDALDriver
     bool bHasWebP = false;
     bool bHasLERC = false;
     bool bHasJPEG2000 = false;
+    bool bHasJXL = false;
     std::string osCompressValues{};
 
     void InitializeCreationOptionList();
@@ -1653,7 +1655,7 @@ GDALCOGDriver::GDALCOGDriver()
     // had been registered in between
     osCompressValues = GTiffGetCompressValues(
         bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
-        bHasJPEG2000, true /* bForCOG */);
+        bHasJPEG2000, bHasJXL, true /* bForCOG */);
     gbHasLZW = bHasLZW;
 }
 
@@ -1741,24 +1743,31 @@ void GDALCOGDriver::InitializeCreationOptionList()
             "description='Maximum error for LERC compression in overviews' "
             "default='0'/>";
     }
-#ifdef HAVE_JXL
-    osOptions +=
-        ""
-        "   <Option name='JXL_LOSSLESS' type='boolean' description='Whether "
-        "JPEGXL compression should be lossless' default='YES'/>"
-        "   <Option name='JXL_EFFORT' type='int' description='Level of effort "
-        "1(fast)-9(slow)' min='1' max='9' default='5'/>"
-        "   <Option name='JXL_DISTANCE' type='float' description='Distance "
-        "level for lossy compression (0=mathematically lossless, 1.0=visually "
-        "lossless, usual range [0.5,3])' default='1.0' min='0.01' max='25.0'/>";
-#ifdef HAVE_JxlEncoderSetExtraChannelDistance
-    osOptions += "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
-                 "description='Distance level for alpha channel "
-                 "(-1=same as non-alpha channels, "
-                 "0=mathematically lossless, 1.0=visually lossless, "
-                 "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
+    if (bHasJXL)
+    {
+        osOptions +=
+            ""
+            "   <Option name='JXL_LOSSLESS' type='boolean' "
+            "description='Whether "
+            "JPEGXL compression should be lossless' default='YES'/>"
+            "   <Option name='JXL_EFFORT' type='int' "
+            "description='Level of effort "
+            "1(fast)-9(slow)' min='1' max='9' default='5'/>"
+            "   <Option name='JXL_DISTANCE' type='float' description='Distance "
+            "level for lossy compression (0=mathematically lossless, "
+            "1.0=visually "
+            "lossless, usual range [0.5,3])' default='1.0' min='0.01' "
+            "max='25.0'/>";
+#if !defined(INTERNAL_LIBTIFF) ||                                              \
+    defined(HAVE_JxlEncoderSetExtraChannelDistance)
+        osOptions += ""
+                     "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
+                     "description='Distance level for alpha channel "
+                     "(-1=same as non-alpha channels, "
+                     "0=mathematically lossless, 1.0=visually lossless, "
+                     "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
-#endif
+    }
     if (bHasJPEG2000)
     {
         osOptions += "   <Option name='JPEG2000_RATIO' type='float' "
