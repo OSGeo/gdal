@@ -1794,6 +1794,7 @@ class CPL_DLL OGRFieldDomain
     OGRFieldDomain(const std::string &osName, const std::string &osDescription,
                    OGRFieldDomainType eDomainType, OGRFieldType eFieldType,
                    OGRFieldSubType eFieldSubType);
+
     /*! @endcond */
 
   public:
@@ -1816,6 +1817,15 @@ class CPL_DLL OGRFieldDomain
     const std::string &GetName() const
     {
         return m_osName;
+    }
+
+    /** Set the name of the field domain.
+     *
+     * This is the same as the C function OGR_FldDomain_SetName().
+     */
+    void SetName(const std::string &osName)
+    {
+        m_osName = osName;
     }
 
     /** Get the description of the field domain.

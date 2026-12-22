@@ -618,6 +618,9 @@ class OGRPGDataSource final : public GDALDataset
     bool IsSuperUser();
     bool OGRSystemTablesEventTriggerExists();
 
+    std::pair<std::string, std::string>
+    SplitDomainName(const std::string &name) const;
+
   public:
     PGver sPostgreSQLVersion = {0, 0, 0};
     PGver sPostGISVersion = {0, 0, 0};
