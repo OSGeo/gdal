@@ -2013,7 +2013,7 @@ OGRFeature *OGROpenFileGDBLayer::GetFeature(GIntBig nFeatureId)
 
 OGRErr OGROpenFileGDBLayer::SetNextByIndex(GIntBig nIndex)
 {
-    if (m_poAttributeIterator != nullptr || m_poSpatialIndexIterator != nullptr)
+    if (m_poAttrQuery || m_poFilterGeom)
         return OGRLayer::SetNextByIndex(nIndex);
 
     if (!BuildLayerDefinition())
@@ -2304,8 +2304,7 @@ bool OGROpenFileGDBLayer::TestCapability(const char *pszCap) const
     {
         return (m_poLyrTable->GetValidRecordCount() ==
                     m_poLyrTable->GetTotalRecordCount() &&
-                m_poAttributeIterator == nullptr &&
-                m_poSpatialIndexIterator == nullptr);
+                m_poAttrQuery == nullptr && m_poFilterGeom == nullptr);
     }
     else if (EQUAL(pszCap, OLCRandomRead))
     {

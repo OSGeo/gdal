@@ -3590,6 +3590,12 @@ OGRErr OGRGeoPackageTableLayer::SetNextByIndex(GIntBig nIndex)
     }
     if (m_soColumns.empty())
         BuildColumns();
+    if (m_poFilterGeom)
+    {
+        if (ResetStatement() != OGRERR_NONE)
+            return OGRERR_FAILURE;
+        return OGRLayer::SetNextByIndex(nIndex);
+    }
     return ResetStatementInternal(nIndex);
 }
 
@@ -4504,7 +4510,7 @@ bool OGRGeoPackageTableLayer::TestCapability(const char *pszCap) const
     {
         // Fast may not be that true on large layers, but better than the
         // default implementation for sure...
-        return TRUE;
+        return m_poFilterGeom == nullptr;
     }
     else if (EQUAL(pszCap, OLCFastGetExtent))
     {

@@ -856,7 +856,7 @@ bool OGRParquetLayerBase::TestCapability(const char *pszCap) const
         return true;
 
     if (EQUAL(pszCap, OLCFastSetNextByIndex))
-        return true;
+        return m_poAttrQuery == nullptr && m_poFilterGeom == nullptr;
 
     if (EQUAL(pszCap, OLCFastSpatialFilter))
     {
@@ -2942,6 +2942,9 @@ bool OGRParquetLayer::GetArrowStream(struct ArrowArrayStream *out_stream,
 
 OGRErr OGRParquetLayer::SetNextByIndex(GIntBig nIndex)
 {
+    if (m_poAttrQuery || m_poFilterGeom)
+        return OGRLayer::SetNextByIndex(nIndex);
+
     if (nIndex < 0)
     {
         m_bEOF = true;

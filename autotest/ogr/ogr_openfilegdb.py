@@ -1411,11 +1411,11 @@ def test_ogr_openfilegdb_in_memory_spatial_filter():
 
         # This will create an array of filtered features
         lyr.SetSpatialFilterRect(0.25, 0.25, 0.5, 0.5)
-        assert lyr.TestCapability(ogr.OLCFastSetNextByIndex) == 1
+        assert lyr.TestCapability(ogr.OLCFastSetNextByIndex) == 0
         # Test SetNextByIndex() with filtered features
-        assert lyr.SetNextByIndex(-1) != 0
-        assert lyr.SetNextByIndex(1) != 0
-        assert lyr.SetNextByIndex(0) == 0
+        assert lyr.SetNextByIndex(-1) != ogr.OGRERR_NONE
+        assert lyr.SetNextByIndex(2) != ogr.OGRERR_NONE
+        assert lyr.SetNextByIndex(0) == ogr.OGRERR_NONE
         feat = lyr.GetNextFeature()
         assert feat.GetFID() == 1
         assert get_spi_state(ds, lyr) == SPI_COMPLETED
