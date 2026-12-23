@@ -3005,7 +3005,10 @@ bool OGROpenFileGDBLayer::RollbackEmulatedTransaction()
     if (!m_bHasCreatedBackupForTransaction)
         return true;
 
-    SyncToDisk();
+    bool bRet = true;
+
+    if (SyncToDisk() != OGRERR_NONE)
+        bRet = false;
 
     // Restore feature definition
     if (m_poFeatureDefnBackup != nullptr &&
@@ -3027,8 +3030,6 @@ bool OGROpenFileGDBLayer::RollbackEmulatedTransaction()
     m_poFeatureDefnBackup.reset();
 
     Close();
-
-    bool bRet = true;
 
     const std::string osThisDirname = CPLGetPathSafe(m_osGDBFilename.c_str());
     const std::string osThisBasename =

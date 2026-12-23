@@ -2543,9 +2543,15 @@ OGRErr OGROpenFileGDBDataSource::RollbackTransaction()
 
     // Restore layers in their original state
     for (auto &poLayer : m_apoLayers)
-        poLayer->RollbackEmulatedTransaction();
+    {
+        if (!poLayer->RollbackEmulatedTransaction())
+            eErr = OGRERR_FAILURE;
+    }
     for (auto &poLayer : m_oSetLayersDeletedInTransaction)
-        poLayer->RollbackEmulatedTransaction();
+    {
+        if (!poLayer->RollbackEmulatedTransaction())
+            eErr = OGRERR_FAILURE;
+    }
 
     // Remove layers created during transaction
     for (auto poLayer : m_oSetLayersCreatedInTransaction)
