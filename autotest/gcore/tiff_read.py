@@ -784,7 +784,7 @@ def test_tiff_read_from_tab(tmp_path):
 !charset WindowsLatin1
 
 Definition Table
-  File "HP.TIF"
+  File "tiff_read_from_tab.tif"
   Type "RASTER"
   (400000,1200000) (0,4000) Label "Pt 1",
   (500000,1200000) (4000,4000) Label "Pt 2",

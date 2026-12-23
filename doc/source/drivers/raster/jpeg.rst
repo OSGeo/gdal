@@ -22,9 +22,9 @@ EXIF metadata can be read from JPEG files (but this will not result in a
 georeferenced image even if the EXIF_GPSLatitude and EXIF_GPSLongitude
 tags are set). But if an ESRI :ref:`world file <raster.wld>` exists with the
 .jgw, .jpgw/.jpegw or .wld suffixes, it will be read and used to establish the
-geotransform for the image. If available a MapInfo .tab file will also
-be used for georeferencing. Overviews can be built for JPEG files as an
-external .ovr file.
+geotransform for the image. If available a :ref:`MapInfo .tab file <raster.mirastertab>`
+will also be used for georeferencing.
+Overviews can be built for JPEG files as an external .ovr file.
 
 The driver also supports the "zlib compressed mask appended to the file"
 approach used by a few data providers to add a bitmask to identify

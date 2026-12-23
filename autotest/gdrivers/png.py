@@ -619,3 +619,52 @@ def test_png_close(tmp_path):
     )
     ds.Close()
     os.remove(tmp_path / "out.png")
+
+
+###############################################################################
+# Test extracting georeferencing from a .TAB file
+
+
+@pytest.mark.require_driver("MapInfo File")
+def test_png_read_from_tab(tmp_path):
+
+    gdal.GetDriverByName("PNG").CreateCopy(
+        tmp_path / "png_read_from_tab.png", gdal.Open("data/byte.tif")
+    )
+
+    f = open(tmp_path / "png_read_from_tab.tab", "wt")
+    f.write("""!table
+!version 300
+!charset WindowsLatin1
+
+Definition Table
+  File "png_read_from_tab.png"
+  Type "RASTER"
+  (400000,1200000) (0,4000) Label "Pt 1",
+  (500000,1200000) (4000,4000) Label "Pt 2",
+  (500000,1300000) (4000,0) Label "Pt 3",
+  (400000,1300000) (0,0) Label "Pt 4"
+  CoordSys Earth Projection 8, 79, "m", -2, 49, 0.9996012717, 400000, -100000
+  Units "m"
+""")
+    f.close()
+
+    ds = gdal.Open(tmp_path / "png_read_from_tab.png")
+    gt = ds.GetGeoTransform()
+    wkt = ds.GetProjectionRef()
+    ds = None
+
+    gdal.GetDriverByName("PNG").Delete(tmp_path / "png_read_from_tab.png")
+
+    assert not os.path.exists(tmp_path / "png_read_from_tab.tab")
+
+    assert gt == (
+        400000.0,
+        25.0,
+        0.0,
+        1300000.0,
+        0.0,
+        -25.0,
+    ), "did not get expected geotransform"
+
+    assert "_1936" in wkt, "did not get expected SRS"
