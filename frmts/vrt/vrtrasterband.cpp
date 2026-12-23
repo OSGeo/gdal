@@ -26,6 +26,7 @@
 #include "gdalantirecursion.h"
 #include "gdal_pam.h"
 #include "gdal_priv.h"
+#include "gdal_priv_templates.hpp"
 #include "cpl_conv.h"
 #include "cpl_error.h"
 #include "cpl_hash_set.h"
@@ -639,6 +640,16 @@ CPLString VRTSerializeNoData(double dfVal, GDALDataType eDataType,
         // To avoid rounding out of the range of float
         return "3.4028234663852886e+38";
     }
+    else if (eDataType == GDT_Int64 && GDALIsValueExactAs<int64_t>(dfVal))
+    {
+        return CPLSPrintf(CPL_FRMT_GIB,
+                          static_cast<GIntBig>(static_cast<int64_t>(dfVal)));
+    }
+    else if (eDataType == GDT_UInt64 && GDALIsValueExactAs<uint64_t>(dfVal))
+    {
+        return CPLSPrintf(CPL_FRMT_GUIB,
+                          static_cast<GUIntBig>(static_cast<uint64_t>(dfVal)));
+    }
     else
     {
         char szFormat[16];
@@ -877,6 +888,18 @@ void VRTRasterBand::ResetNoDataValues()
 CPLErr VRTRasterBand::SetNoDataValue(double dfNewValue)
 
 {
+    if (eDataType == GDT_Int64 && GDALIsValueExactAs<int64_t>(dfNewValue))
+    {
+        return VRTRasterBand::SetNoDataValueAsInt64(
+            static_cast<int64_t>(dfNewValue));
+    }
+    else if (eDataType == GDT_UInt64 &&
+             GDALIsValueExactAs<uint64_t>(dfNewValue))
+    {
+        return VRTRasterBand::SetNoDataValueAsUInt64(
+            static_cast<uint64_t>(dfNewValue));
+    }
+
     if (eDataType == GDT_Float32)
     {
         dfNewValue = GDALAdjustNoDataCloseToFloatMax(dfNewValue);

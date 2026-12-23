@@ -1337,3 +1337,38 @@ def test_gdalbuildvrt_cadrg_frames_mixing_transparent_and_not():
     vrt_ds = gdal.BuildVRT("", [src2_ds, src_ds])
     assert vrt_ds.GetRasterBand(1).GetNoDataValue() == 216
     assert vrt_ds.GetRasterBand(1).GetColorTable().GetCount() == 217
+
+
+###############################################################################
+# Test preserving exact 64-bit integer nodata values in gdal.BuildVRT()
+
+
+@pytest.mark.parametrize(
+    "dt,nodata",
+    [
+        (gdal.GDT_Int64, -(1 << 63)),
+        (gdal.GDT_UInt64, 1 << 63),
+    ],
+)
+def test_gdalbuildvrt_int64_uint64_nodata(tmp_vsimem, dt, nodata):
+
+    src_filename = tmp_vsimem / "src.tif"
+    vrt_filename = tmp_vsimem / "out.vrt"
+    with gdal.GetDriverByName("GTiff").Create(src_filename, 4, 4, 1, dt) as ds:
+        ds.SetGeoTransform([0, 1, 0, 4, 0, -1])
+        ds.SetProjection("EPSG:4326")
+        ds.GetRasterBand(1).SetNoDataValue(nodata)
+
+    ds = gdal.BuildVRT(vrt_filename, [src_filename])
+    assert ds is not None
+    assert ds.GetRasterBand(1).GetNoDataValue() == nodata
+    ds = None
+
+    f = gdal.VSIFOpenL(vrt_filename, "rb")
+    xml = gdal.VSIFReadL(1, 100000, f).decode("utf-8")
+    gdal.VSIFCloseL(f)
+    assert f"<NoDataValue>{nodata}</NoDataValue>" in xml
+    assert f"<NODATA>{nodata}</NODATA>" in xml
+
+    with gdal.Open(vrt_filename) as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == nodata

@@ -2086,12 +2086,12 @@ void GTiffDataset::Crystalize()
     WriteMetadata(this, m_hTIFF, true, m_eProfile, m_osFilename.c_str(),
                   m_papszCreationOptions);
     WriteGeoTIFFInfo();
-    if (m_bNoDataSet)
-        WriteNoDataValue(m_hTIFF, m_dfNoDataValue);
-    else if (m_bNoDataSetAsInt64)
+    if (m_bNoDataSetAsInt64)
         WriteNoDataValue(m_hTIFF, m_nNoDataValueInt64);
     else if (m_bNoDataSetAsUInt64)
         WriteNoDataValue(m_hTIFF, m_nNoDataValueUInt64);
+    else if (m_bNoDataSet)
+        WriteNoDataValue(m_hTIFF, m_dfNoDataValue);
 
     m_bMetadataChanged = false;
     m_bGeoTIFFInfoChanged = false;
@@ -2283,17 +2283,17 @@ CPLErr GTiffDataset::FlushDirectory()
 
         if (m_bNoDataChanged)
         {
-            if (m_bNoDataSet)
-            {
-                WriteNoDataValue(m_hTIFF, m_dfNoDataValue);
-            }
-            else if (m_bNoDataSetAsInt64)
+            if (m_bNoDataSetAsInt64)
             {
                 WriteNoDataValue(m_hTIFF, m_nNoDataValueInt64);
             }
             else if (m_bNoDataSetAsUInt64)
             {
                 WriteNoDataValue(m_hTIFF, m_nNoDataValueUInt64);
+            }
+            else if (m_bNoDataSet)
+            {
+                WriteNoDataValue(m_hTIFF, m_dfNoDataValue);
             }
             else
             {

@@ -252,6 +252,139 @@ TEST_F(test_gdal_gtiff, set_nodata_value_on_int64)
     CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile.c_str()));  // in-mem
 }
 
+TEST_F(test_gdal_gtiff, set_nodata_value_double_exact_int64_uint64)
+{
+    // Int64: INT64_MIN (-2^63) is exact in double
+    {
+        const std::string osTmpFile = "/vsimem/test_nodata_double_int64.tif";
+        const int64_t nMin = std::numeric_limits<int64_t>::min();
+        const double dfMin = static_cast<double>(nMin);
+
+        // Crystalize() path
+        {
+            auto poDS = std::unique_ptr<GDALDataset>(
+                GDALDriver::FromHandle(drv_)->Create(
+                    osTmpFile.c_str(), 1, 1, 1, GDT_Int64, nullptr));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(dfMin), CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsInt64(&bSuccess),
+                      nMin);
+            EXPECT_TRUE(bSuccess);
+        }
+
+        // FlushDirectory() path on GA_Update reopen
+        {
+            auto poDS = GDALDatasetUniquePtr(GDALDataset::Open(
+                osTmpFile.c_str(), GDAL_OF_RASTER | GDAL_OF_UPDATE));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->DeleteNoDataValue(), CE_None);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(dfMin), CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsInt64(&bSuccess),
+                      nMin);
+            EXPECT_TRUE(bSuccess);
+        }
+
+        // PAM (.aux.xml) path on read-only reopen
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(
+                          static_cast<double>(-(int64_t{1} << 62))),
+                      CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsInt64(&bSuccess),
+                      -(int64_t{1} << 62));
+            EXPECT_TRUE(bSuccess);
+        }
+
+        CPL_IGNORE_RET_VAL(VSIUnlink((osTmpFile + ".aux.xml").c_str()));
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile.c_str()));
+    }
+
+    // UInt64: 2^63 is exact in double
+    {
+        const std::string osTmpFile = "/vsimem/test_nodata_double_uint64.tif";
+        const uint64_t nVal = uint64_t{1} << 63;
+        const double dfVal = static_cast<double>(nVal);
+
+        // Crystalize() path
+        {
+            auto poDS = std::unique_ptr<GDALDataset>(
+                GDALDriver::FromHandle(drv_)->Create(
+                    osTmpFile.c_str(), 1, 1, 1, GDT_UInt64, nullptr));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(dfVal), CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsUInt64(&bSuccess),
+                      nVal);
+            EXPECT_TRUE(bSuccess);
+        }
+
+        // FlushDirectory() path on GA_Update reopen
+        {
+            auto poDS = GDALDatasetUniquePtr(GDALDataset::Open(
+                osTmpFile.c_str(), GDAL_OF_RASTER | GDAL_OF_UPDATE));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->DeleteNoDataValue(), CE_None);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(dfVal), CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsUInt64(&bSuccess),
+                      nVal);
+            EXPECT_TRUE(bSuccess);
+        }
+
+        // PAM (.aux.xml) path on read-only reopen
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            EXPECT_EQ(poDS->GetRasterBand(1)->SetNoDataValue(
+                          static_cast<double>(uint64_t{1} << 62)),
+                      CE_None);
+        }
+        {
+            auto poDS = GDALDatasetUniquePtr(
+                GDALDataset::Open(osTmpFile.c_str(), GDAL_OF_RASTER));
+            ASSERT_TRUE(poDS);
+            int bSuccess = FALSE;
+            EXPECT_EQ(poDS->GetRasterBand(1)->GetNoDataValueAsUInt64(&bSuccess),
+                      uint64_t{1} << 62);
+            EXPECT_TRUE(bSuccess);
+        }
+
+        CPL_IGNORE_RET_VAL(VSIUnlink((osTmpFile + ".aux.xml").c_str()));
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile.c_str()));
+    }
+}
+
 // Test interaction between PAM and IMAGE_STRUCTURE metadata domain
 TEST_F(test_gdal_gtiff, image_structure_pam)
 {

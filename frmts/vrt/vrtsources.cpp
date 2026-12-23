@@ -2582,6 +2582,10 @@ CPLXMLNode *VRTNoDataFromMaskSource::SerializeToXML(const char *pszVRTPath)
                 }
             }
         }
+        else if (auto l_band = GetRasterBandNoOpen())
+        {
+            eBandDT = l_band->GetRasterDataType();
+        }
         CPLSetXMLValue(psSrc, "NODATA",
                        VRTSerializeNoData(dfNoDataValue, eBandDT, 18).c_str());
     }
@@ -3073,6 +3077,10 @@ CPLXMLNode *VRTComplexSource::SerializeToXML(const char *pszVRTPath)
                     dfNoDataValue = GetAdjustedNoDataValue();
                     eBandDT = l_band->GetRasterDataType();
                 }
+            }
+            else if (auto l_band = GetRasterBandNoOpen())
+            {
+                eBandDT = l_band->GetRasterDataType();
             }
             CPLSetXMLValue(
                 psSrc, "NODATA",

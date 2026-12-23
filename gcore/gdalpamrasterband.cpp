@@ -32,6 +32,7 @@
 #include "cpl_vsi.h"
 #include "gdal.h"
 #include "gdal_priv.h"
+#include "gdal_priv_templates.hpp"
 #include "gdal_rat.h"
 
 /************************************************************************/
@@ -861,6 +862,18 @@ void GDALPamRasterBand::ResetNoDataValues()
 CPLErr GDALPamRasterBand::SetNoDataValue(double dfNewValue)
 
 {
+    if (eDataType == GDT_Int64 && GDALIsValueExactAs<int64_t>(dfNewValue))
+    {
+        return GDALPamRasterBand::SetNoDataValueAsInt64(
+            static_cast<int64_t>(dfNewValue));
+    }
+    else if (eDataType == GDT_UInt64 &&
+             GDALIsValueExactAs<uint64_t>(dfNewValue))
+    {
+        return GDALPamRasterBand::SetNoDataValueAsUInt64(
+            static_cast<uint64_t>(dfNewValue));
+    }
+
     PamInitialize();
 
     if (!psPam)

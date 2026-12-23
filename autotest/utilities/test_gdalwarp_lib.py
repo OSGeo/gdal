@@ -4964,3 +4964,32 @@ def test_gdalwarp_lib_invalid_reset_dest_pixels(tmp_vsimem):
             "../gcore/data/byte.tif",
             warpOptions={"RESET_DEST_PIXELS": "POSSIBLY"},
         )
+
+
+###############################################################################
+# Test preserving exact 64-bit integer nodata values in gdal.Warp()
+
+
+@pytest.mark.parametrize(
+    "dt,nodata",
+    [
+        (gdal.GDT_Int64, -(1 << 63)),
+        (gdal.GDT_UInt64, 1 << 63),
+    ],
+)
+def test_gdalwarp_lib_int64_uint64_nodata(tmp_vsimem, dt, nodata):
+
+    src_filename = tmp_vsimem / "src.tif"
+    dst_filename = tmp_vsimem / "dst.tif"
+    with gdal.GetDriverByName("GTiff").Create(src_filename, 4, 4, 1, dt) as ds:
+        ds.SetGeoTransform([0, 1, 0, 4, 0, -1])
+        ds.SetProjection("EPSG:4326")
+        ds.GetRasterBand(1).SetNoDataValue(nodata)
+
+    ds = gdal.Warp(dst_filename, src_filename)
+    assert ds is not None
+    assert ds.GetRasterBand(1).GetNoDataValue() == nodata
+    ds = None
+
+    with gdal.Open(dst_filename) as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == nodata

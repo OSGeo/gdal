@@ -128,6 +128,10 @@ void VRTSourcedRasterBand::CopyForCloneWithoutSources(
     CopyCommonInfoFrom(poSrcBand);
     m_bNoDataValueSet = poSrcBand->m_bNoDataValueSet;
     m_dfNoDataValue = poSrcBand->m_dfNoDataValue;
+    m_bNoDataSetAsInt64 = poSrcBand->m_bNoDataSetAsInt64;
+    m_nNoDataValueInt64 = poSrcBand->m_nNoDataValueInt64;
+    m_bNoDataSetAsUInt64 = poSrcBand->m_bNoDataSetAsUInt64;
+    m_nNoDataValueUInt64 = poSrcBand->m_nNoDataValueUInt64;
     m_bHideNoDataValue = poSrcBand->m_bHideNoDataValue;
 }
 
