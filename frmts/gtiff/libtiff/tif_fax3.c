@@ -1119,7 +1119,10 @@ static int Fax3SetupState(TIFF *tif)
     }
     else /* 1d encoding */
     {
-        EncoderState(tif)->refline = NULL;
+        /* An earlier setup, with other options, may have allocated one. */
+        Fax3CodecState *esp = EncoderState(tif);
+        _TIFFfreeExt(tif, esp->refline);
+        esp->refline = NULL;
     }
 
     return (1);

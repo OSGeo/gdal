@@ -189,7 +189,17 @@ static int TIFFSeekScanlineWrite(TIFF *tif, uint32_t strip, uint32_t row,
     return (1);
 }
 
-int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
+/**
+ * @brief Do the work of TIFFWriteScanline(), which describes it.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in,out] buf Data to write, which can be modified.
+ * @param[in] row Row to write.
+ * @param[in] sample Sample plane, with separate planes.
+ * @return As TIFFWriteScanline().
+ */
+static int TIFFPutScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
 {
     static const char module[] = "TIFFWriteScanline";
     TIFFDirectory *td;
@@ -522,20 +532,131 @@ static int _TIFFReserveLargeEnoughWriteBuffer(TIFF *tif, uint32_t strip_or_tile)
     return 1;
 }
 
-/*
- * Encode the supplied data and write it to the
- * specified strip.
+/**
+ * @brief Refuse a strip index that the strip arrays cannot hold or grow to.
+ * @ingroup libtiff_private_image_transfers
  *
- * NB: Image length must be setup before writing.
+ * TIFFWriteEncodedStrip() and TIFFWriteRawStrip() extend the arrays by
+ * exactly one entry, so only the index immediately past the end can be added,
+ * and only to a contiguous image: files with data organised in separate
+ * bitplanes cannot grow, and need ImageLength set before the first write.
+ * Diagnoses refusal; no other side effects, so that a strip in progress is
+ * left as it was.
+ *
+ * @param[in] tif Non-NULL live handle prepared by TIFFWriteCheck().
+ * @param[in] strip Zero-based strip index including separate sample planes.
+ * @param[in] module Borrowed diagnostic context string.
+ * @return One if the strip exists or can be added, zero after an error.
  */
-tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
-                               tmsize_t cc)
+static int TIFFCheckStripIndex(TIFF *tif, uint32_t strip, const char *module)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+
+    if (strip < td->td_nstrips)
+    {
+        return (1);
+    }
+    if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+    {
+        TIFFErrorExtR(
+            tif, module,
+            "Can not grow image by strips when using separate planes");
+        return (0);
+    }
+    if (strip > td->td_nstrips)
+    {
+        TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
+                      (unsigned long)strip, (unsigned long)td->td_nstrips);
+        return (0);
+    }
+    return (1);
+}
+
+/**
+ * @brief Find the first row of a strip to encode, and check that it is in the
+ * image.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * ImageLength can change after the strip arrays are allocated, in either
+ * direction.  A strip must still start within the image, or the codecs' count
+ * of its rows wraps (#1186).  Row 0 is always accepted, as the first strip
+ * can be written before ImageLength is set.  Diagnoses refusal; no other side
+ * effects, so that a strip in progress is left as it was.
+ *
+ * @param[in] tif Non-NULL live handle prepared by TIFFWriteCheck().
+ * @param[in] strip Index accepted by TIFFCheckStripIndex().
+ * @param[out] row First row of the strip within its plane; set on success.
+ * @param[out] stripsperimage Strips per image or plane for the current
+ * ImageLength, to be stored once the arrays hold the strip; set on success.
+ * @param[in] module Borrowed diagnostic context string.
+ * @return One if the strip starts within the image, zero after an error.
+ */
+static int TIFFFindStripRow(TIFF *tif, uint32_t strip, uint32_t *row,
+                            uint32_t *stripsperimage, const char *module)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    const int separate = td->td_planarconfig == PLANARCONFIG_SEPARATE;
+    uint32_t perimage = td->td_stripsperimage;
+
+    /* Watch out for a growing image, as in TIFFWriteScanline(). */
+    if (!separate && strip >= perimage)
+    {
+        perimage = TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
+    }
+    if (perimage == 0)
+    {
+        TIFFErrorExtR(tif, module, "Zero strips per image");
+        return (0);
+    }
+    /* Only separate planes start again at row 0.  A contiguous strip past
+     * the strips per image is past the end of the image. */
+    const uint64_t first =
+        (uint64_t)(separate ? strip % perimage : strip) * td->td_rowsperstrip;
+    if (first != 0 && first >= td->td_imagelength)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Strip %" PRIu32 " starts at row %" PRIu64
+                      ", past the image length of %" PRIu32 " rows",
+                      strip, first, td->td_imagelength);
+        return (0);
+    }
+    *row = (uint32_t)first;
+    *stripsperimage = perimage;
+    return (1);
+}
+
+/**
+ * @brief Do the work of TIFFWriteEncodedStrip(), which describes it.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] strip Strip index.
+ * @param[in,out] data Data to write, which can be modified.
+ * @param[in] cc Size of the data in bytes.
+ * @return As TIFFWriteEncodedStrip().
+ */
+static tmsize_t TIFFPutEncodedStrip(TIFF *tif, uint32_t strip, void *data,
+                                    tmsize_t cc)
 {
     static const char module[] = "TIFFWriteEncodedStrip";
     TIFFDirectory *td = &tif->tif_dir;
     uint16_t sample;
+    uint32_t row = 0;
+    uint32_t stripsperimage = 0;
 
+    if (cc < 0)
+    {
+        TIFFErrorExtR(tif, module, "Invalid data size %" TIFF_SSIZE_FORMAT, cc);
+        return ((tmsize_t)-1);
+    }
     if (!WRITECHECKSTRIPS(tif, module))
+    {
+        return ((tmsize_t)-1);
+    }
+    /* Refuse the strip before anything is changed: a strip that
+     * TIFFWriteScanline() is writing can then still be continued. */
+    if (!TIFFCheckStripIndex(tif, strip, module) ||
+        !TIFFFindStripRow(tif, strip, &row, &stripsperimage, module))
     {
         return ((tmsize_t)-1);
     }
@@ -549,39 +670,12 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     {
         return ((tmsize_t)-1);
     }
-    /*
-     * Check strip array to make sure there's space.
-     * We don't support dynamically growing files that
-     * have data organized in separate bitplanes because
-     * it's too painful.  In that case we require that
-     * the imagelength be set properly before the first
-     * write (so that the strips array will be fully
-     * allocated above).
-     */
-    if (strip >= td->td_nstrips)
+    /* TIFFCheckStripIndex() allows only the strip after the last one. */
+    if (strip >= td->td_nstrips && !TIFFGrowStrips(tif, 1, module))
     {
-        if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
-        {
-            TIFFErrorExtR(
-                tif, module,
-                "Can not grow image by strips when using separate planes");
-            return ((tmsize_t)-1);
-        }
-        /* TIFFGrowStrips() below extends the strip arrays by exactly one
-         * entry, so only the index immediately past the end can be served. */
-        if (strip > td->td_nstrips)
-        {
-            TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
-                          (unsigned long)strip, (unsigned long)td->td_nstrips);
-            return ((tmsize_t)-1);
-        }
-        if (!TIFFGrowStrips(tif, 1, module))
-        {
-            return ((tmsize_t)-1);
-        }
-        td->td_stripsperimage =
-            TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip);
+        return ((tmsize_t)-1);
     }
+    td->td_stripsperimage = stripsperimage;
     /*
      * Handle delayed allocation of data buffer.  This
      * permits it to be sized according to the directory
@@ -608,17 +702,7 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     tif->tif_rawcc = 0;
     tif->tif_rawcp = tif->tif_rawdata;
 
-    if (td->td_stripsperimage == 0)
-    {
-        TIFFErrorExtR(tif, module, "Zero strips per image");
-        return ((tmsize_t)-1);
-    }
-
-    if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
-                         td->td_rowsperstrip, &tif->tif_dir.td_row))
-    {
-        return ((tmsize_t)-1);
-    }
+    td->td_row = row;
     if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
     {
         if (!(*tif->tif_setupencode)(tif))
@@ -652,8 +736,7 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
         return (cc);
     }
 
-    /* A contiguous image can grow by strips, so that strip can be beyond */
-    /* td_stripsperimage: the sample is only meaningful for separate planes. */
+    /* The sample is only meaningful for separate planes. */
     sample = td->td_planarconfig == PLANARCONFIG_SEPARATE
                  ? (uint16_t)(strip / td->td_stripsperimage)
                  : 0;
@@ -697,12 +780,18 @@ tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     return (cc);
 }
 
-/*
- * Write the supplied data to the specified strip.
+/**
+ * @brief Do the work of TIFFWriteRawStrip(), which describes it.
+ * @ingroup libtiff_private_image_transfers
  *
- * NB: Image length must be setup before writing.
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] strip Strip index.
+ * @param[in,out] data Data to write, which can be modified.
+ * @param[in] cc Size of the data in bytes.
+ * @return As TIFFWriteRawStrip().
  */
-tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
+static tmsize_t TIFFPutRawStrip(TIFF *tif, uint32_t strip, void *data,
+                                tmsize_t cc)
 {
     static const char module[] = "TIFFWriteRawStrip";
     TIFFDirectory *td = &tif->tif_dir;
@@ -716,6 +805,12 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
     {
         return ((tmsize_t)-1);
     }
+    /* Refuse the strip before anything is changed, as
+     * TIFFWriteEncodedStrip() does. */
+    if (!TIFFCheckStripIndex(tif, strip, module))
+    {
+        return ((tmsize_t)-1);
+    }
     /*
      * Finish a strip that TIFFWriteScanline() left pending while it is still
      * the current strip: switching first would drop its encoded data or
@@ -726,37 +821,14 @@ tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
     {
         return ((tmsize_t)-1);
     }
-    /*
-     * Check strip array to make sure there's space.
-     * We don't support dynamically growing files that
-     * have data organized in separate bitplanes because
-     * it's too painful.  In that case we require that
-     * the imagelength be set properly before the first
-     * write (so that the strips array will be fully
-     * allocated above).
-     */
+    /* TIFFCheckStripIndex() allows only the strip after the last one. */
     if (strip >= td->td_nstrips)
     {
-        if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
-        {
-            TIFFErrorExtR(
-                tif, module,
-                "Can not grow image by strips when using separate planes");
-            return ((tmsize_t)-1);
-        }
         /*
          * Watch out for a growing image.  The value of
          * strips/image will initially be 1 (since it
          * can't be deduced until the imagelength is known).
          */
-        /* TIFFGrowStrips() below extends the strip arrays by exactly one
-         * entry, so only the index immediately past the end can be served. */
-        if (strip > td->td_nstrips)
-        {
-            TIFFErrorExtR(tif, module, "%lu: Strip out of range, max %lu",
-                          (unsigned long)strip, (unsigned long)td->td_nstrips);
-            return ((tmsize_t)-1);
-        }
         if (strip >= td->td_stripsperimage)
         {
             td->td_stripsperimage =
@@ -820,19 +892,18 @@ tmsize_t TIFFWriteTile(TIFF *tif, void *buf, uint32_t x, uint32_t y, uint32_t z,
     return (TIFFWriteEncodedTile(tif, tile, buf, (tmsize_t)(-1)));
 }
 
-/*
- * Encode the supplied data and write it to the
- * specified tile.  There must be space for the
- * data.  The function clamps individual writes
- * to a tile to the tile size, but does not (and
- * can not) check that multiple writes to the same
- * tile do not write more than tile size data.
+/**
+ * @brief Do the work of TIFFWriteEncodedTile(), which describes it.
+ * @ingroup libtiff_private_image_transfers
  *
- * NB: Image length must be setup before writing; this
- *     interface does not support automatically growing
- *     the image on each write (as TIFFWriteScanline does).
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] tile Tile index.
+ * @param[in,out] data Data to write, which can be modified.
+ * @param[in] cc Size of the data in bytes; the tile size if out of range.
+ * @return As TIFFWriteEncodedTile().
  */
-tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
+static tmsize_t TIFFPutEncodedTile(TIFF *tif, uint32_t tile, void *data,
+                                   tmsize_t cc)
 {
     static const char module[] = "TIFFWriteEncodedTile";
     TIFFDirectory *td;
@@ -984,16 +1055,18 @@ tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
     return (cc);
 }
 
-/*
- * Write the supplied data to the specified strip.
- * There must be space for the data; we don't check
- * if strips overlap!
+/**
+ * @brief Do the work of TIFFWriteRawTile(), which describes it.
+ * @ingroup libtiff_private_image_transfers
  *
- * NB: Image length must be setup before writing; this
- *     interface does not support automatically growing
- *     the image on each write (as TIFFWriteScanline does).
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] tile Tile index.
+ * @param[in,out] data Data to write, which can be modified.
+ * @param[in] cc Size of the data in bytes.
+ * @return As TIFFWriteRawTile().
  */
-tmsize_t TIFFWriteRawTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
+static tmsize_t TIFFPutRawTile(TIFF *tif, uint32_t tile, void *data,
+                               tmsize_t cc)
 {
     static const char module[] = "TIFFWriteRawTile";
 
@@ -1098,13 +1171,563 @@ int TIFFSetupStrips(TIFF *tif)
 }
 #undef isUnspecified
 
-/*
- * Verify file is writable and that the directory
- * information is setup properly.  In doing the latter
- * we also "freeze" the state of the directory so
- * that important information is not changed.
+/**
+ * @brief Compute the 32-bit FNV-1a checksum of a byte array.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in] data Bytes to read.
+ * @param[in] count Number of bytes.
+ * @return The checksum.
  */
-int TIFFWriteCheck(TIFF *tif, int tiles, const char *module)
+static uint32_t TIFFChecksum(const uint8_t *data, uint32_t count)
+{
+    /* A 64-bit product of two values below 2^32 cannot wrap. */
+    uint64_t sum = 2166136261U;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        sum = ((sum ^ data[i]) * 16777619U) & 0xFFFFFFFFU;
+    }
+    return (uint32_t)sum;
+}
+
+/**
+ * @brief Record how the current directory's strips or tiles are stored.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * The PixarLog and SGILog codecs store one format whatever the application
+ * supplies, and set BitsPerSample, SampleFormat and, for SGILog,
+ * SamplesPerPixel to describe it when they are closed.  Those tags then say
+ * nothing about the stored data, and are recorded as zero.
+ *
+ * @param[in,out] tif Non-NULL live handle; its tags are read.
+ * @param[out] layout Receives every member.
+ */
+static void TIFFGetStrileLayout(TIFF *tif, TIFFStrileLayout *layout)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    layout->imagewidth = td->td_imagewidth;
+    layout->imagedepth = td->td_imagedepth;
+    layout->imagelength = td->td_imagelength;
+    layout->rowsperstrip = td->td_rowsperstrip;
+    layout->tilewidth = td->td_tilewidth;
+    layout->tilelength = td->td_tilelength;
+    layout->tiledepth = td->td_tiledepth;
+    layout->bitspersample = td->td_bitspersample;
+    layout->sampleformat = td->td_sampleformat;
+    layout->samplesperpixel = td->td_samplesperpixel;
+    layout->planarconfig = td->td_planarconfig;
+    layout->compression = td->td_compression;
+    layout->photometric = td->td_photometric;
+    layout->fillorder = td->td_fillorder;
+    layout->ycbcrsubsampling[0] = td->td_ycbcrsubsampling[0];
+    layout->ycbcrsubsampling[1] = td->td_ycbcrsubsampling[1];
+
+    /* Codec settings that a decoder needs, and that the strips or tiles do not
+     * carry themselves.  TIFFGetField() leaves the default in place if the
+     * codec does not have the tag, or it is not set. */
+    layout->predictor = PREDICTOR_NONE;
+    (void)TIFFGetField(tif, TIFFTAG_PREDICTOR, &layout->predictor);
+    layout->codecoptions = 0;
+    layout->faxmode = 0;
+    int option = 0;
+    switch (td->td_compression)
+    {
+        case COMPRESSION_CCITTFAX3:
+            (void)TIFFGetField(tif, TIFFTAG_GROUP3OPTIONS,
+                               &layout->codecoptions);
+            (void)TIFFGetField(tif, TIFFTAG_FAXMODE, &layout->faxmode);
+            break;
+        case COMPRESSION_CCITTFAX4:
+            (void)TIFFGetField(tif, TIFFTAG_GROUP4OPTIONS,
+                               &layout->codecoptions);
+            (void)TIFFGetField(tif, TIFFTAG_FAXMODE, &layout->faxmode);
+            break;
+        case COMPRESSION_CCITTRLE:
+        case COMPRESSION_CCITTRLEW:
+            (void)TIFFGetField(tif, TIFFTAG_FAXMODE, &layout->faxmode);
+            break;
+        case COMPRESSION_LERC:
+            (void)TIFFGetField(tif, TIFFTAG_LERC_ADD_COMPRESSION, &option);
+            layout->codecoptions = (uint32_t)option;
+            break;
+        case COMPRESSION_JPEG:
+            (void)TIFFGetField(tif, TIFFTAG_JPEGTABLESMODE, &option);
+            layout->codecoptions = (uint32_t)option;
+            break;
+        default:
+            break;
+    }
+
+    layout->jpegtables = 0;
+    layout->lercalpha = 0;
+    if (td->td_compression == COMPRESSION_JPEG)
+    {
+        uint32_t count = 0;
+        const void *tables = NULL;
+        if (TIFFGetField(tif, TIFFTAG_JPEGTABLES, &count, &tables) &&
+            tables != NULL)
+        {
+            layout->jpegtables = TIFFChecksum((const uint8_t *)tables, count);
+        }
+    }
+    else if (td->td_compression == COMPRESSION_LERC &&
+             td->td_extrasamples > 0 && td->td_sampleinfo != NULL)
+    {
+        layout->lercalpha = td->td_sampleinfo[td->td_extrasamples - 1] ==
+                            EXTRASAMPLE_UNASSALPHA;
+    }
+
+    layout->stripsperplane = 0;
+    if (td->td_planarconfig == PLANARCONFIG_SEPARATE &&
+        td->td_samplesperpixel > 1)
+    {
+        const uint32_t rows =
+            isTiled(tif) ? td->td_tilelength : td->td_rowsperstrip;
+        layout->stripsperplane =
+            rows == 0 ? 0
+                      : TIFFhowmany_32_maxuint_compat(td->td_imagelength, rows);
+    }
+
+    const int sgilog = td->td_compression == COMPRESSION_SGILOG ||
+                       td->td_compression == COMPRESSION_SGILOG24;
+    if (sgilog || td->td_compression == COMPRESSION_PIXARLOG)
+    {
+        layout->bitspersample = 0;
+        layout->sampleformat = 0;
+    }
+    if (sgilog)
+    {
+        layout->samplesperpixel = 0;
+        layout->stripsperplane = 0;
+    }
+}
+
+/**
+ * @brief Compare two strip or tile layouts.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in] a First layout.
+ * @param[in] b Second layout.
+ * @return Nonzero if every member except imagelength is equal.
+ */
+static int TIFFSameStrileLayout(const TIFFStrileLayout *a,
+                                const TIFFStrileLayout *b)
+{
+    return a->imagewidth == b->imagewidth && a->imagedepth == b->imagedepth &&
+           a->rowsperstrip == b->rowsperstrip && a->tilewidth == b->tilewidth &&
+           a->tilelength == b->tilelength && a->tiledepth == b->tiledepth &&
+           a->bitspersample == b->bitspersample &&
+           a->sampleformat == b->sampleformat &&
+           a->samplesperpixel == b->samplesperpixel &&
+           a->planarconfig == b->planarconfig &&
+           a->compression == b->compression &&
+           a->photometric == b->photometric && a->fillorder == b->fillorder &&
+           a->ycbcrsubsampling[0] == b->ycbcrsubsampling[0] &&
+           a->ycbcrsubsampling[1] == b->ycbcrsubsampling[1] &&
+           a->predictor == b->predictor && a->codecoptions == b->codecoptions &&
+           a->faxmode == b->faxmode && a->stripsperplane == b->stripsperplane &&
+           a->jpegtables == b->jpegtables && a->lercalpha == b->lercalpha;
+}
+
+/**
+ * @brief Reduce a layout to what decides how a reader decodes the strips.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * Replaces values that differ without affecting decoding by a common one, so
+ * that TIFFSameStrileLayout() ignores them.  A codec that is not listed, which
+ * includes those registered by the application, is assumed to depend on
+ * PhotometricInterpretation and SampleFormat.
+ *
+ * @param[in,out] layout Layout to reduce.
+ */
+static void TIFFReduceLayoutToDecoding(TIFFStrileLayout *layout)
+{
+    int anyphotometric = 0;
+    int anysampleformat = 0;
+    switch (layout->compression)
+    {
+        case COMPRESSION_CCITTFAX3:
+            layout->codecoptions &= ~(uint32_t)GROUP3OPT_FILLBITS;
+            anyphotometric = 1;
+            anysampleformat = 1;
+            break;
+        case COMPRESSION_NONE:
+        case COMPRESSION_CCITTRLE:
+        case COMPRESSION_CCITTRLEW:
+        case COMPRESSION_CCITTFAX4:
+        case COMPRESSION_LZW:
+        case COMPRESSION_PACKBITS:
+        case COMPRESSION_DEFLATE:
+        case COMPRESSION_ADOBE_DEFLATE:
+        case COMPRESSION_LZMA:
+        case COMPRESSION_ZSTD:
+        case COMPRESSION_PIXARLOG:
+        case COMPRESSION_JBIG:
+            anyphotometric = 1;
+            anysampleformat = 1;
+            break;
+        case COMPRESSION_LERC:
+        case COMPRESSION_WEBP:
+            anyphotometric = 1;
+            break;
+        case COMPRESSION_JPEG:
+            if (layout->photometric == PHOTOMETRIC_MINISWHITE)
+            {
+                layout->photometric = PHOTOMETRIC_MINISBLACK;
+            }
+            /* JPEGTablesMode is not stored; JPEGTables is. */
+            layout->codecoptions = 0;
+            anysampleformat = 1;
+            break;
+        default:
+            break;
+    }
+    /* Subsampling, which decides the size of a strip, needs YCbCr. */
+    if (layout->photometric != PHOTOMETRIC_YCBCR)
+    {
+        layout->ycbcrsubsampling[0] = 1;
+        layout->ycbcrsubsampling[1] = 1;
+    }
+    if (anyphotometric)
+    {
+        layout->photometric = 0;
+    }
+    /* Complex samples are swapped in halves in a file of the other byte
+     * order, and the floating-point predictor needs its own format. */
+    if (anysampleformat && layout->predictor != PREDICTOR_FLOATINGPOINT &&
+        layout->sampleformat != SAMPLEFORMAT_COMPLEXINT &&
+        layout->sampleformat != SAMPLEFORMAT_COMPLEXIEEEFP)
+    {
+        layout->sampleformat = 0;
+    }
+    if (layout->samplesperpixel == 1)
+    {
+        layout->planarconfig = PLANARCONFIG_CONTIG;
+    }
+    /* FaxMode is not stored. */
+    layout->faxmode = 0;
+}
+
+/*
+ * TIFFWriteDirectory() is about to let the tags be changed again.  Record how
+ * the strips or tiles written so far are stored, in case it fails.
+ */
+void _TIFFRecordStrileLayout(TIFF *tif)
+{
+    TIFFGetStrileLayout(tif, &tif->tif_dir.td_writelayout);
+    tif->tif_dir.td_dirwritefailed = 1;
+}
+
+/**
+ * @brief Report whether a codec can decode fewer rows than a strip holds.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * JPEG strips record their height, but JPEGPreDecode() accepts a last strip
+ * that is too tall within limits, which are repeated here: at most
+ * RowsPerStrip rows, or ImageLength rows if RowsPerStrip has its default
+ * value, and not in a separate plane with vertical subsampling.
+ *
+ * @param[in] td Non-NULL directory that describes the strips.
+ * @return Zero if the strips record their height, which must match, or if the
+ * codec is not known; nonzero otherwise.
+ */
+static int TIFFCanDecodeFewerRows(const TIFFDirectory *td)
+{
+    switch (td->td_compression)
+    {
+        case COMPRESSION_NONE:
+        case COMPRESSION_CCITTRLE:
+        case COMPRESSION_CCITTRLEW:
+        case COMPRESSION_CCITTFAX3:
+        case COMPRESSION_CCITTFAX4:
+        case COMPRESSION_LZW:
+        case COMPRESSION_PACKBITS:
+        case COMPRESSION_DEFLATE:
+        case COMPRESSION_ADOBE_DEFLATE:
+        case COMPRESSION_LZMA:
+        case COMPRESSION_ZSTD:
+        case COMPRESSION_PIXARLOG:
+        case COMPRESSION_SGILOG:
+        case COMPRESSION_SGILOG24:
+            return (1);
+        case COMPRESSION_JPEG:
+            return (td->td_rowsperstrip != UINT32_MAX &&
+                    (td->td_planarconfig != PLANARCONFIG_SEPARATE ||
+                     td->td_photometric != PHOTOMETRIC_YCBCR ||
+                     td->td_ycbcrsubsampling[1] == 1));
+        default:
+            return (0);
+    }
+}
+
+/**
+ * @brief Compute the rows of a strip that are in the image.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in] strip Strip index within its plane.
+ * @param[in] rowsperstrip RowsPerStrip.
+ * @param[in] length ImageLength.
+ * @return The number of rows; zero if the strip is past the end.
+ */
+static uint32_t TIFFRowsInStrip(uint32_t strip, uint32_t rowsperstrip,
+                                uint32_t length)
+{
+    const uint64_t first = (uint64_t)strip * rowsperstrip;
+    if (first >= length)
+    {
+        return (0);
+    }
+    const uint32_t left = length - (uint32_t)first;
+    return (left < rowsperstrip ? left : rowsperstrip);
+}
+
+/**
+ * @brief Check that a changed ImageLength still suits the strips written.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * A strip keeps the rows that it was written with.  If the image becomes
+ * longer, a last strip that was short must have more; if it becomes shorter,
+ * the last strip has too many, which matters only to some codecs.  A strip
+ * that was or is past the end of the image is not checked, and nor are tiles,
+ * which are always whole.  Diagnoses refusal; no other side effects.
+ *
+ * @param[in,out] tif Non-NULL live handle whose tags otherwise match written.
+ * @param[in] written Layout recorded when the directory write failed.
+ * @param[in] module Borrowed diagnostic context string.
+ * @return One if every strip with data can be decoded, zero after an error.
+ */
+static int TIFFCheckStripRows(TIFF *tif, const TIFFStrileLayout *written,
+                              const char *module)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    const uint32_t length = td->td_imagelength;
+    if (isTiled(tif) || length == written->imagelength)
+    {
+        return (1);
+    }
+    const int fewer = TIFFCanDecodeFewerRows(td);
+    for (uint32_t strip = 0; strip < td->td_nstrips; strip++)
+    {
+        if (td->td_stripbytecount_p[strip] == 0)
+        {
+            continue;
+        }
+        const uint32_t inplane = written->stripsperplane != 0
+                                     ? strip % written->stripsperplane
+                                     : strip;
+        const uint32_t had =
+            TIFFRowsInStrip(inplane, td->td_rowsperstrip, written->imagelength);
+        const uint32_t needs =
+            TIFFRowsInStrip(inplane, td->td_rowsperstrip, length);
+        if (had == 0 || needs == 0 || needs == had || (needs < had && fewer))
+        {
+            continue;
+        }
+        if (td->td_compression == COMPRESSION_NONE)
+        {
+            /* The strip can hold more rows than ImageLength gave it. */
+            const uint64_t size = TIFFVStripSize64(tif, needs);
+            if (size != 0 && td->td_stripbytecount_p[strip] >= size)
+            {
+                continue;
+            }
+        }
+        TIFFErrorExtR(tif, module,
+                      "%s: Cannot write the directory: ImageLength changed "
+                      "from %" PRIu32 " to %" PRIu32
+                      " since the last attempt failed, but strip %" PRIu32
+                      " was written with %" PRIu32 " rows, not %" PRIu32
+                      "; restore ImageLength, or write the image data again",
+                      tif->tif_name, written->imagelength, length, strip, had,
+                      needs);
+        return (0);
+    }
+    return (1);
+}
+
+/*
+ * A directory write is being retried after a failure.  The strips or tiles
+ * are those written before it, so the tags must still describe them.
+ */
+int _TIFFCheckDirectoryRetry(TIFF *tif, const char *module)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    if (!td->td_dirwritefailed || td->td_stripbytecount_p == NULL)
+    {
+        return (1);
+    }
+    uint32_t strip = 0;
+    while (strip < td->td_nstrips && td->td_stripbytecount_p[strip] == 0)
+    {
+        strip++;
+    }
+    if (strip >= td->td_nstrips)
+    {
+        return (1); /* no data that the tags could misdescribe */
+    }
+    TIFFStrileLayout written = td->td_writelayout;
+    TIFFStrileLayout layout;
+    TIFFGetStrileLayout(tif, &layout);
+    TIFFReduceLayoutToDecoding(&written);
+    TIFFReduceLayoutToDecoding(&layout);
+    if (TIFFSameStrileLayout(&layout, &written))
+    {
+        return (TIFFCheckStripRows(tif, &written, module));
+    }
+    TIFFErrorExtR(tif, module,
+                  "%s: Cannot write the directory: tags changed since the last "
+                  "attempt failed no longer match the strips or tiles; restore "
+                  "the tags, or write the image data again",
+                  tif->tif_name);
+    return (0);
+}
+
+/**
+ * @brief Strile arrays set aside while a new image is started.
+ * @ingroup libtiff_private_image_transfers
+ */
+typedef struct
+{
+    /** @brief Nonzero if arrays were set aside; else every member is zero. */
+    int active;
+    /** @brief Owned offset array, or NULL. */
+    uint64_t *stripoffset;
+    /** @brief Owned byte-count array, or NULL. */
+    uint64_t *stripbytecount;
+    /** @brief Element capacity of the arrays. */
+    uint32_t alloc;
+    /** @brief Strips or tiles in total. */
+    uint32_t nstrips;
+    /** @brief Strips or tiles per plane. */
+    uint32_t stripsperimage;
+    /** @brief ImageLength, which writing a scanline can increase. */
+    uint32_t imagelength;
+} TIFFSavedStriles;
+
+/**
+ * @brief Forget the current strip or tile.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in,out] tif Non-NULL live handle with no buffered data to write.
+ */
+static void TIFFForgetCurrentStrile(TIFF *tif)
+{
+    tif->tif_dir.td_curstrip = NOSTRIP;
+    tif->tif_dir.td_curtile = NOTILE;
+    tif->tif_dir.td_row = (uint32_t)-1;
+    tif->tif_dir.td_col = (uint32_t)-1;
+    tif->tif_curoff = 0;
+    tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+}
+
+/**
+ * @brief Set the old strips or tiles aside if a write starts another image.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * TIFFWriteDirectory() allows the tags to be changed again when it fails, but
+ * the strips or tiles written before that are still recorded.  If the layout
+ * has changed they belong to another image, which the application is now
+ * replacing: they must not be described with the new tags (#1227).  They are
+ * dropped only when the write succeeds, by TIFFSettleStriles(), which must
+ * follow.  With the same layout nothing is done, and they are kept.  Nor is
+ * anything done once TIFF_BEENWRITING is set: a refused write can leave it
+ * set, and the arrays are then already those of the current layout.
+ *
+ * @param[in,out] tif Non-NULL live handle; TIFFWriteCheck() sets up new
+ * arrays if the old ones are set aside.
+ * @param[out] saved Receives the old arrays, and whether there are any.
+ */
+static void TIFFSetAsideStriles(TIFF *tif, TIFFSavedStriles *saved)
+{
+    TIFFDirectory *td = &tif->tif_dir;
+    _TIFFmemset(saved, 0, (tmsize_t)sizeof(*saved));
+    if (!td->td_dirwritefailed || (tif->tif_flags & TIFF_BEENWRITING))
+    {
+        return;
+    }
+    _TIFFFillStriles(tif);
+    TIFFStrileLayout layout;
+    TIFFGetStrileLayout(tif, &layout);
+    if (TIFFSameStrileLayout(&layout, &td->td_writelayout))
+    {
+        return;
+    }
+    saved->active = 1;
+    saved->stripoffset = td->td_stripoffset_p;
+    saved->stripbytecount = td->td_stripbytecount_p;
+    saved->alloc = td->td_stripoffsetbyteallocsize;
+    saved->nstrips = td->td_nstrips;
+    saved->stripsperimage = td->td_stripsperimage;
+    saved->imagelength = td->td_imagelength;
+    td->td_stripoffset_p = NULL;
+    td->td_stripbytecount_p = NULL;
+    td->td_stripoffsetbyteallocsize = 0;
+    td->td_dirwritefailed = 0;
+    TIFFForgetCurrentStrile(tif);
+}
+
+/**
+ * @brief Drop the strips or tiles that were set aside, or put them back.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * After a failed write that set strips or tiles aside, the handle is as the
+ * failed directory write left it: the tags can be changed or restored, and the
+ * directory write retried.  A write that succeeds ends the recovery, so that
+ * _TIFFCheckDirectoryRetry() no longer checks the tags.
+ *
+ * @param[in,out] tif Handle passed to TIFFSetAsideStriles().
+ * @param[in,out] saved Its result; the arrays are released or returned to
+ * the handle.
+ * @param[in] written Nonzero if the write that followed succeeded.
+ */
+static void TIFFSettleStriles(TIFF *tif, TIFFSavedStriles *saved, int written)
+{
+    TIFFDirectory *td = &tif->tif_dir;
+    if (written)
+    {
+        td->td_dirwritefailed = 0;
+    }
+    if (!saved->active)
+    {
+        return;
+    }
+    if (written)
+    {
+        _TIFFfreeExt(tif, saved->stripoffset);
+        _TIFFfreeExt(tif, saved->stripbytecount);
+        return;
+    }
+    _TIFFfreeExt(tif, td->td_stripoffset_p);
+    _TIFFfreeExt(tif, td->td_stripbytecount_p);
+    td->td_stripoffset_p = saved->stripoffset;
+    td->td_stripbytecount_p = saved->stripbytecount;
+    td->td_stripoffsetbyteallocsize = saved->alloc;
+    td->td_nstrips = saved->nstrips;
+    td->td_stripsperimage = saved->stripsperimage;
+    td->td_imagelength = saved->imagelength;
+    td->td_dirwritefailed = 1;
+    TIFFForgetCurrentStrile(tif);
+    /* Discard what the write encoded, and let the next one set up the encoder
+     * and a buffer of its own for the tags as they are then. */
+    tif->tif_rawcc = 0;
+    tif->tif_rawcp = tif->tif_rawdata;
+    tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_CODERSETUP | TIFF_POSTENCODE);
+    if (tif->tif_flags & TIFF_MYBUFFER)
+    {
+        tif->tif_flags &= ~TIFF_BUFFERSETUP;
+    }
+}
+
+/**
+ * @brief Do the work of TIFFWriteCheck(), which describes it.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] tiles Nonzero to require a tiled image, zero a striped one.
+ * @param[in] module Borrowed diagnostic context string.
+ * @return One if the image can be written, zero after an error.
+ */
+static int TIFFPrepareWrite(TIFF *tif, int tiles, const char *module)
 {
     if (tif->tif_mode == O_RDONLY)
     {
@@ -1180,6 +1803,107 @@ int TIFFWriteCheck(TIFF *tif, int tiles, const char *module)
     }
 
     return (1);
+}
+
+/*
+ * Verify file is writable and that the directory
+ * information is setup properly.  In doing the latter
+ * we also "freeze" the state of the directory so
+ * that important information is not changed.
+ */
+int TIFFWriteCheck(TIFF *tif, int tiles, const char *module)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const int ok = TIFFPrepareWrite(tif, tiles, module);
+    /* No data is written, so with the same layout the recovery goes on. */
+    if (saved.active)
+    {
+        TIFFSettleStriles(tif, &saved, ok);
+    }
+    return (ok);
+}
+
+/*
+ * The functions that write image data.  Strips or tiles left from another
+ * image are dropped only if the write succeeds: see TIFFSetAsideStriles().
+ */
+int TIFFWriteScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const int status = TIFFPutScanline(tif, buf, row, sample);
+    TIFFSettleStriles(tif, &saved, status > 0);
+    return (status);
+}
+
+/*
+ * Encode the supplied data and write it to the
+ * specified strip.
+ *
+ * NB: Image length must be setup before writing.
+ */
+tmsize_t TIFFWriteEncodedStrip(TIFF *tif, uint32_t strip, void *data,
+                               tmsize_t cc)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const tmsize_t size = TIFFPutEncodedStrip(tif, strip, data, cc);
+    TIFFSettleStriles(tif, &saved, size > 0);
+    return (size);
+}
+
+/*
+ * Write the supplied data to the specified strip.
+ *
+ * NB: Image length must be setup before writing.
+ */
+tmsize_t TIFFWriteRawStrip(TIFF *tif, uint32_t strip, void *data, tmsize_t cc)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const tmsize_t size = TIFFPutRawStrip(tif, strip, data, cc);
+    TIFFSettleStriles(tif, &saved, size > 0);
+    return (size);
+}
+
+/*
+ * Encode the supplied data and write it to the
+ * specified tile.  There must be space for the
+ * data.  The function clamps individual writes
+ * to a tile to the tile size, but does not (and
+ * can not) check that multiple writes to the same
+ * tile do not write more than tile size data.
+ *
+ * NB: Image length must be setup before writing; this
+ *     interface does not support automatically growing
+ *     the image on each write (as TIFFWriteScanline does).
+ */
+tmsize_t TIFFWriteEncodedTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const tmsize_t size = TIFFPutEncodedTile(tif, tile, data, cc);
+    TIFFSettleStriles(tif, &saved, size > 0);
+    return (size);
+}
+
+/*
+ * Write the supplied data to the specified strip.
+ * There must be space for the data; we don't check
+ * if strips overlap!
+ *
+ * NB: Image length must be setup before writing; this
+ *     interface does not support automatically growing
+ *     the image on each write (as TIFFWriteScanline does).
+ */
+tmsize_t TIFFWriteRawTile(TIFF *tif, uint32_t tile, void *data, tmsize_t cc)
+{
+    TIFFSavedStriles saved;
+    TIFFSetAsideStriles(tif, &saved);
+    const tmsize_t size = TIFFPutRawTile(tif, tile, data, cc);
+    TIFFSettleStriles(tif, &saved, size > 0);
+    return (size);
 }
 
 /*
@@ -1709,6 +2433,17 @@ int TIFFFlushData1(TIFF *tif)
             /* function */
             tif->tif_rawcc = 0;
             tif->tif_rawcp = tif->tif_rawdata;
+            /*
+             * The rows held are lost, so TIFFWriteScanline() must not add
+             * later rows to the strip: only its first row starts it again.
+             * Uncompressed data does not use TIFF_SCANLINESTRIP.
+             */
+            tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+            if (!isTiled(tif) &&
+                tif->tif_dir.td_compression == COMPRESSION_NONE)
+            {
+                tif->tif_dir.td_curstrip = NOSTRIP;
+            }
             return (0);
         }
         tif->tif_rawcc = 0;

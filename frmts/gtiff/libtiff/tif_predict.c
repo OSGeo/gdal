@@ -301,6 +301,21 @@ static int PredictorSetupEncode(TIFF *tif)
     TIFFPredictorState *sp = PredictorState(tif);
     TIFFDirectory *td = &tif->tif_dir;
 
+    /*
+     * The encoder can be set up again after a failed directory write.  If the
+     * predictor has been turned off since, remove the methods installed for it
+     * below: they would still difference the data.
+     */
+    if (sp->predictor == PREDICTOR_NONE &&
+        tif->tif_encoderow == PredictorEncodeRow)
+    {
+        tif->tif_encoderow = sp->encoderow;
+        tif->tif_encodestrip = sp->encodestrip;
+        tif->tif_encodetile = sp->encodetile;
+        sp->encodepfunc = NULL;
+        _TIFFSetDefaultPostDecode(tif);
+    }
+
     if (!(*sp->setupencode)(tif) || !PredictorSetup(tif))
     {
         return 0;

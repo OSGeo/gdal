@@ -43,25 +43,30 @@
  * @brief Allocate and cache the PackBits row byte extent.
  * @ingroup libtiff_private_basic_codecs
  *
- * Allocates a handle-owned tmsize_t slot and computes tile-row or scanline
- * size. Requires no previous unreleased tif_data allocation. The calculated
- * size is not checked here; chunk encoding requires it positive. No payload
- * I/O.
+ * Allocates a handle-owned tmsize_t slot, or reuses the one left by a strip
+ * or tile that was not finished, and computes tile-row or scanline size. The
+ * calculated size is not checked here; chunk encoding requires it positive.
+ * No payload I/O.
  *
  * @param[in,out] tif Non-NULL live handle with matching validated geometry
  * and codec methods; serialise access.
  * @param[in] s Sample plane (ignored).
- * @return One after allocation even if row size is zero, zero on allocation
- * failure.
+ * @return One once the slot exists even if row size is zero, zero on
+ * allocation failure.
  */
 static int PackBitsPreEncode(TIFF *tif, uint16_t s)
 {
     (void)s;
 
-    tif->tif_data = _TIFFmallocExt(tif, sizeof(tmsize_t));
+    /* tif_postencode is not called after a failed write, so the slot of the
+     * previous attempt can still be there. */
     if (tif->tif_data == NULL)
     {
-        return (0);
+        tif->tif_data = _TIFFmallocExt(tif, sizeof(tmsize_t));
+        if (tif->tif_data == NULL)
+        {
+            return (0);
+        }
     }
     /*
      * Calculate the scanline/tile-width size in bytes.
@@ -98,6 +103,24 @@ static int PackBitsPostEncode(TIFF *tif)
     }
     tif->tif_data = NULL;
     return (1);
+}
+
+/**
+ * @brief Release PackBits state and restore default codec methods.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Frees the cached row size if a strip or tile was abandoned while it was
+ * being written, as by TIFFCreateDirectory(), so that tif_postencode was not
+ * called. Does not finish or flush pending payload or close the handle; no
+ * status result.
+ *
+ * @param[in,out] tif Non-NULL live PackBits handle; its state is released and
+ * its codec callbacks are reset. Serialise access.
+ */
+static void PackBitsCleanup(TIFF *tif)
+{
+    (void)PackBitsPostEncode(tif);
+    _TIFFSetDefaultCompressionState(tif);
 }
 
 /*
@@ -499,6 +522,7 @@ int TIFFInitPackBits(TIFF *tif, int scheme)
 #ifndef PACKBITS_READ_ONLY
     tif->tif_preencode = PackBitsPreEncode;
     tif->tif_postencode = PackBitsPostEncode;
+    tif->tif_cleanup = PackBitsCleanup;
     /* The post-encode step only releases the strip size: rows can still
      * be encoded after it. */
     tif->tif_flags |= TIFF_RESUMABLEENCODE;

@@ -144,6 +144,7 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
     {
         tif->tif_flags &= ~TIFF_DIRTYSTRIP;
         tif->tif_flags &= ~TIFF_BEENWRITING;
+        tif->tif_dir.td_dirwritefailed = 0;
         return 1;
     }
 

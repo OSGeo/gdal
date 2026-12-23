@@ -3027,6 +3027,41 @@ TIFFExtendProc TIFFSetTagExtender(TIFFExtendProc extender)
     return (prev);
 }
 
+/**
+ * @brief Discard pending image data and the state of writing it.
+ * @ingroup libtiff_private_directory_navigation
+ *
+ * Used when the current directory is given up without being written. Frees the
+ * raw data buffer if the library owns it, and otherwise empties it. Clears the
+ * flags that say that an image is being written, so that the tags of the next
+ * one can be set, and that strile offsets have still to be written. Ends the
+ * writing of SubIFDs if none is still to be written. Bytes already written to
+ * the file stay there, unused. No I/O or diagnostics.
+ *
+ * @param[in,out] tif Non-NULL live handle; caller must serialise access.
+ */
+static void TIFFDiscardImageData(TIFF *tif)
+{
+    if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
+    {
+        _TIFFfreeExt(tif, tif->tif_rawdata);
+        tif->tif_rawdata = NULL;
+        tif->tif_rawdatasize = 0;
+    }
+    tif->tif_rawcc = 0;
+    tif->tif_rawcp = tif->tif_rawdata;
+    tif->tif_rawdataoff = 0;
+    tif->tif_rawdataloaded = 0;
+    tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP | TIFF_POSTENCODE |
+                        TIFF_BUF4WRITE | TIFF_SCANLINESTRIP | TIFF_DIRTYSTRIP);
+    /* The last SubIFD may have been written already, by
+     * TIFFCheckpointDirectory(). */
+    if (tif->tif_nsubifd == 0)
+    {
+        tif->tif_flags &= ~TIFF_INSUBIFD;
+    }
+}
+
 /*
  * Setup for a new directory.  Should we automatically call
  * TIFFWriteDirectory() if the current one is dirty?
@@ -3036,6 +3071,8 @@ TIFFExtendProc TIFFSetTagExtender(TIFFExtendProc extender)
  */
 int TIFFCreateDirectory(TIFF *tif)
 {
+    /* The current image is abandoned, if it has not been written. */
+    TIFFDiscardImageData(tif);
     /* Free previously allocated memory and setup default values. */
     TIFFFreeDirectory(tif);
     TIFFDefaultDirectory(tif);
@@ -3794,18 +3831,7 @@ int TIFFUnlinkDirectory(TIFF *tif, tdir_t dirn)
      * means that the caller can only append to the directory
      * chain.
      */
-    if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
-    {
-        _TIFFfreeExt(tif, tif->tif_rawdata);
-        tif->tif_rawdata = NULL;
-        tif->tif_rawdatasize = 0;
-        tif->tif_rawcc = 0;
-        tif->tif_rawcp = NULL;
-        tif->tif_rawdataoff = 0;
-        tif->tif_rawdataloaded = 0;
-    }
-    tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP | TIFF_POSTENCODE |
-                        TIFF_BUF4WRITE | TIFF_SCANLINESTRIP);
+    TIFFDiscardImageData(tif);
     TIFFFreeDirectory(tif);
     TIFFDefaultDirectory(tif);
     tif->tif_diroff = 0;     /* force link on next write */

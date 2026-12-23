@@ -125,6 +125,74 @@ typedef struct
     uint64_t length;
 } TIFFEntryOffsetAndLength; /* auxiliary for evaluating size of IFD data */
 
+/**
+ * @brief Record the tags that decide how strips and tiles are stored.
+ * @ingroup libtiff_private_fields
+ *
+ * After a failed directory write, the current values are compared with those
+ * of the strips and tiles already written: when image data is next written,
+ * and when the directory write is retried. Codec settings are included if a
+ * decoder needs them. ImageLength is recorded, but is not part of the
+ * comparison, as an image can grow or shrink while it is written: only a
+ * retried directory write checks it, against the rows that each strip holds.
+ * Tags that a codec sets itself when it is closed, because it stores one
+ * format whatever the application supplies, are recorded as zero.
+ */
+typedef struct
+{
+    /** @brief Image width in pixels. */
+    uint32_t imagewidth;
+    /** @brief Image depth in slices. */
+    uint32_t imagedepth;
+    /** @brief Rows per strip. */
+    uint32_t rowsperstrip;
+    /** @brief Tile width in pixels. */
+    uint32_t tilewidth;
+    /** @brief Tile length in rows. */
+    uint32_t tilelength;
+    /** @brief Tile depth in slices. */
+    uint32_t tiledepth;
+    /** @brief Bits in each sample; zero if the codec fixes it. */
+    uint16_t bitspersample;
+    /** @brief SAMPLEFORMAT_* value; zero if the codec fixes it. */
+    uint16_t sampleformat;
+    /** @brief Samples per pixel; zero if the codec fixes it. */
+    uint16_t samplesperpixel;
+    /** @brief PLANARCONFIG_* value. */
+    uint16_t planarconfig;
+    /** @brief COMPRESSION_* value. */
+    uint16_t compression;
+    /** @brief PHOTOMETRIC_* value. */
+    uint16_t photometric;
+    /** @brief FILLORDER_* value. */
+    uint16_t fillorder;
+    /** @brief YCbCr horizontal and vertical subsampling factors. */
+    uint16_t ycbcrsubsampling[2];
+    /** @brief PREDICTOR_* value; PREDICTOR_NONE if the codec has none. */
+    uint16_t predictor;
+    /**
+     * @brief Group3Options or Group4Options, the additional compression of
+     * LERC, or JPEGTablesMode; zero with other codecs.
+     */
+    uint32_t codecoptions;
+    /** @brief FaxMode with the CCITT codecs; zero with others. */
+    int faxmode;
+    /**
+     * @brief Strips or tiles in each of several separate planes; zero if the
+     * image has only one plane.
+     */
+    uint32_t stripsperplane;
+    /** @brief Checksum of JPEGTables with JPEG; zero with other codecs. */
+    uint32_t jpegtables;
+    /**
+     * @brief Nonzero with LERC if the last extra sample is unassociated alpha,
+     * which can be stored as a mask.
+     */
+    uint16_t lercalpha;
+    /** @brief Image length in rows; zero if it was not set. */
+    uint32_t imagelength;
+} TIFFStrileLayout;
+
 /*
  * Internal format of a TIFF directory entry.
  */
@@ -241,6 +309,18 @@ typedef struct
     uint32_t td_row;
     /** @brief Current strip index, or NOSTRIP. */
     uint32_t td_curstrip;
+
+    /**
+     * @brief Layout of the strips or tiles written before a failed directory
+     * write; meaningful only if td_dirwritefailed is nonzero.
+     */
+    TIFFStrileLayout td_writelayout;
+    /**
+     * @brief Nonzero from a failed directory write, which allows the tags to
+     * be changed again, until image data or the directory is next written
+     * successfully.
+     */
+    int td_dirwritefailed;
 
     /** @brief Cached decoded scanline size in bytes; zero when not computed. */
     tmsize_t td_scanlinesize;

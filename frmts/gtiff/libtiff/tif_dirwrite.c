@@ -178,7 +178,7 @@ static int TIFFWriteDirectoryTagColormap(TIFF *tif, uint32_t *ndir,
 static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
                                                  TIFFDirEntry *dir);
 static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
-                                       TIFFDirEntry *dir);
+                                       TIFFDirEntry *dir, uint64_t *subifdoff);
 
 static int TIFFWriteDirectoryTagCheckedAscii(TIFF *tif, uint32_t *ndir,
                                              TIFFDirEntry *dir, uint16_t tag,
@@ -286,7 +286,8 @@ static int TIFFWriteDirectoryTagData(TIFF *tif, uint32_t *ndir,
                                      uint16_t datatype, uint32_t count,
                                      uint32_t datalength, void *data);
 
-static int TIFFLinkDirectory(TIFF *);
+static int TIFFLocateDirectoryLink(TIFF *tif, uint64_t *linkoff, tdir_t *ndir);
+static int TIFFLinkDirectory(TIFF *tif, uint64_t linkoff, tdir_t ndir);
 
 /*
  * Write the contents of the current directory
@@ -399,15 +400,16 @@ int TIFFWriteCustomDirectory(TIFF *tif, uint64_t *pdiroff)
  *
  * Requires an existing main-chain-reachable IFD on a writable seekable
  * resource. Clears its header/preceding link and map entry before calling
- * TIFFWriteDirectorySec(); old bytes remain unused. The walk to the
- * preceding link checks each IFD through _TIFFCheckDirNumberAndOffset() and
- * fails on a detected IFD loop before patching anything. Partial
- * link/file/cache changes survive failure, and some seek/map-removal results
- * are unchecked. Does not independently reject read-only mode before
- * detachment. If current offset is zero, delegates to TIFFWriteDirectory() and
- * ignores the requested mode/output arguments. Allocations, callback/encoder
- * work, ownership invalidation, and diagnostics otherwise follow the shared
- * writer.
+ * TIFFWriteDirectorySec(); old bytes remain unused. The link is cleared in the
+ * file first, and only then in the handle, so that the directory stays linked
+ * and current if that write fails. The walk to the preceding link checks each
+ * IFD through _TIFFCheckDirNumberAndOffset() and fails on a detected IFD loop
+ * before patching anything. Partial link/file/cache changes survive failure,
+ * and some seek/map-removal results are unchecked. Does not independently
+ * reject read-only mode before detachment. If current offset is zero, delegates
+ * to TIFFWriteDirectory() and ignores the requested mode/output arguments.
+ * Allocations, callback/encoder work, ownership invalidation, and diagnostics
+ * otherwise follow the shared writer.
  *
  * @param[in,out] tif Non-NULL live handle with matching schema/state;
  * serialise access externally.
@@ -428,6 +430,12 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
 {
     static const char module[] = "TIFFRewriteDirectory";
 
+    /* Refuse before the directory in the file is unlinked below. */
+    if (isimage && !_TIFFCheckDirectoryRetry(tif, module))
+    {
+        return (0);
+    }
+
     /* We don't need to do anything special if it hasn't been written. */
     if (tif->tif_diroff == 0)
     {
@@ -435,8 +443,9 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     }
 
     /*
-     * Find and zero the pointer to this directory, so that TIFFLinkDirectory
-     * will cause it to be added after this directories current pre-link.
+     * Find and zero the pointer to this directory, so that
+     * TIFFLocateDirectoryLink() will cause it to be added after this
+     * directories current pre-link.
      */
     uint64_t torewritediroff = tif->tif_diroff;
 
@@ -444,16 +453,15 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     {
         if (tif->tif_header.classic.tiff_diroff == tif->tif_diroff)
         {
-            tif->tif_header.classic.tiff_diroff = 0;
-            tif->tif_diroff = 0;
-
-            TIFFSeekFile(tif, 4, SEEK_SET);
-            if (!WriteOK(tif, &(tif->tif_header.classic.tiff_diroff), 4))
+            uint32_t m = 0;
+            if (!SeekOK(tif, 4) || !WriteOK(tif, &m, 4))
             {
                 TIFFErrorExtR(tif, module, "%s: Error updating TIFF header",
                               tif->tif_name);
                 return (0);
             }
+            tif->tif_header.classic.tiff_diroff = 0;
+            tif->tif_diroff = 0;
         }
         else if (tif->tif_diroff > 0xFFFFFFFFU)
         {
@@ -526,16 +534,15 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     {
         if (tif->tif_header.big.tiff_diroff == tif->tif_diroff)
         {
-            tif->tif_header.big.tiff_diroff = 0;
-            tif->tif_diroff = 0;
-
-            TIFFSeekFile(tif, 8, SEEK_SET);
-            if (!WriteOK(tif, &(tif->tif_header.big.tiff_diroff), 8))
+            uint64_t m = 0;
+            if (!SeekOK(tif, 8) || !WriteOK(tif, &m, 8))
             {
                 TIFFErrorExtR(tif, module, "%s: Error updating TIFF header",
                               tif->tif_name);
                 return (0);
             }
+            tif->tif_header.big.tiff_diroff = 0;
+            tif->tif_diroff = 0;
         }
         else
         {
@@ -630,18 +637,27 @@ int TIFFRewriteDirectory(TIFF *tif)
  * Read-only mode returns one immediately without assigning pdiroff or
  * finalising state. Otherwise attempts strile fill (unchecked), optionally
  * finishes encoding/raw data, and performs count/size and emission passes.
- * Builds sorted entries, writes external data, links/relocates/reuses IFD
- * space, writes raw IFD bytes, and updates index/count/maps. Codec-range
- * tags whose field bit is set but whose value TIFFGetField() cannot fetch,
- * as when an earlier codec on this directory shared that bit, are skipped.
+ * Builds sorted entries, writes external data, relocates/reuses IFD
+ * space, writes raw IFD bytes, then links a new IFD, starts its SubIFDs, and
+ * updates index/count/maps. After linking, the file position is
+ * the end of the file; failing to seek there is diagnosed but does not change
+ * success. Codec-range tags whose field bit is set but
+ * whose value TIFFGetField() cannot fetch, as when an earlier codec on this
+ * directory shared that bit, are skipped.
  * A custom value whose field type has no writer reports an error and fails.
  * Appending a custom IFD fails if the end-of-file seek fails. Some arrays
  * are swapped in place. Final map-check errors are diagnosed but do not
  * change success. Completion frees/resets directory/codec storage;
- * retaining mode keeps values and records written size. Any failure can
- * leave partial bytes, links, state, or mutated arrays; temporary
+ * retaining mode keeps values and records written size. If a new image IFD
+ * fails, it is not linked, TIFF_INSUBIFD and the pending SubIFD slot are
+ * unchanged and tif_diroff is zero again, so that it can be written again or
+ * abandoned with TIFFCreateDirectory(). A failure can still leave partial
+ * unused bytes, finished encoder state, or mutated arrays, and an existing
+ * IFD partly overwritten or, when relocated, detached; temporary
  * entry/serialisation buffers are freed on the ordinary bad path, without
- * rollback.
+ * rollback. Only BitsPerSample, SampleFormat and SamplesPerPixel are restored,
+ * because tif_close can replace them with values that describe the stored data
+ * instead of the application's samples (PixarLog, SGILog).
  *
  * @param[in,out] tif Non-NULL live handle with matching schema/state;
  * serialise access externally.
@@ -664,16 +680,29 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
 {
     static const char module[] = "TIFFWriteDirectorySec";
     uint32_t ndir;
-    TIFFDirEntry *dir;
+    TIFFDirEntry *dir = NULL;
     uint32_t dirsize;
-    void *dirmem;
+    void *dirmem = NULL;
     uint32_t m;
+    /* The application's values of the tags that tif_close() can change. */
+    const uint16_t bitspersample = tif->tif_dir.td_bitspersample;
+    const uint16_t sampleformat = tif->tif_dir.td_sampleformat;
+    const uint16_t samplesperpixel = tif->tif_dir.td_samplesperpixel;
+    int tolink = FALSE;     /* new directory, not linked into the file yet */
+    uint64_t linkoff = 0;   /* where its offset is to be written */
+    tdir_t linkndir = 0;    /* number of main IFDs before it */
+    uint64_t subifdoff = 0; /* where the offsets of its SubIFDs are */
     if (tif->tif_mode == O_RDONLY)
     {
         return (1);
     }
 
     _TIFFFillStriles(tif);
+
+    if (isimage && !_TIFFCheckDirectoryRetry(tif, module))
+    {
+        return (0);
+    }
 
     /*
      * Clear write state so that subsequent images with
@@ -685,6 +714,12 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         if (tif->tif_flags & TIFF_POSTENCODE)
         {
             tif->tif_flags &= ~TIFF_POSTENCODE;
+            /* As in TIFFFlushData(): the strip cannot take more rows, even
+             * if the step fails. */
+            if ((tif->tif_flags & TIFF_RESUMABLEENCODE) == 0)
+            {
+                tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+            }
             if (!(*tif->tif_postencode)(tif))
             {
                 TIFFErrorExtR(tif, module,
@@ -705,7 +740,7 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         {
             TIFFErrorExtR(tif, module,
                           "Error flushing data before directory write");
-            return (0);
+            goto bad;
         }
         if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
         {
@@ -717,7 +752,15 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             tif->tif_rawdataoff = 0;
             tif->tif_rawdataloaded = 0;
         }
-        tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP);
+        /* The encoder was shut down above: if this write fails and the
+         * application goes on writing on the handle, the next strip or tile
+         * must set it up again, for the directory as it is then (#1227). */
+        if (tif->tif_flags & TIFF_BEENWRITING)
+        {
+            _TIFFRecordStrileLayout(tif);
+        }
+        tif->tif_flags &=
+            ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP | TIFF_CODERSETUP);
     }
 
     if (TIFFFieldSet(tif, FIELD_COMPRESSION) &&
@@ -727,13 +770,12 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
                         "Creating TIFF with legacy Deflate codec identifier, "
                         "COMPRESSION_ADOBE_DEFLATE is more widely supported");
     }
-    dir = NULL;
-    dirmem = NULL;
     dirsize = 0;
     while (1)
     {
-        /* The first loop only determines "ndir" and uses TIFFLinkDirectory() to
-         * set the offset at which the IFD is to be written to the file.
+        /* The first loop only determines "ndir" and uses
+         * TIFFLocateDirectoryLink() to set the offset at which the IFD is to
+         * be written to the file.
          * The second loop writes IFD entries to the file. */
         ndir = 0;
         if (dir == NULL)
@@ -1136,7 +1178,7 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             }
             if (TIFFFieldSet(tif, FIELD_SUBIFD))
             {
-                if (!TIFFWriteDirectoryTagSubifd(tif, &ndir, dir))
+                if (!TIFFWriteDirectoryTagSubifd(tif, &ndir, dir, &subifdoff))
                 {
                     goto bad;
                 }
@@ -1613,7 +1655,11 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
              */
             if (tif->tif_diroff == 0)
             {
-                if (!TIFFLinkDirectory(tif))
+                /* Only find the place for the link: it is written after the
+                 * directory, so that a failure in between leaves no link to
+                 * an incomplete directory (#1258). */
+                tolink = TRUE;
+                if (!TIFFLocateDirectoryLink(tif, &linkoff, &linkndir))
                 {
                     goto bad;
                 }
@@ -1693,7 +1739,8 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
         /* For SubIFDs remember offset of SubIFD tag within main IFD.
          * However, might be already done in TIFFWriteDirectoryTagSubifd() if
          * there are more than one SubIFD. */
-        if (TIFFFieldSet(tif, FIELD_SUBIFD) && (tif->tif_subifdoff == 0))
+        if (TIFFFieldSet(tif, FIELD_SUBIFD) && tif->tif_dir.td_nsubifd > 0 &&
+            subifdoff == 0)
         {
             uint32_t na;
             TIFFDirEntry *nb;
@@ -1711,13 +1758,11 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
             }
             if (!(tif->tif_flags & TIFF_BIGTIFF))
             {
-                tif->tif_subifdoff =
-                    tif->tif_diroff + 2 + (uint64_t)na * 12 + 8;
+                subifdoff = tif->tif_diroff + 2 + (uint64_t)na * 12 + 8;
             }
             else
             {
-                tif->tif_subifdoff =
-                    tif->tif_diroff + 8 + (uint64_t)na * 20 + 12;
+                subifdoff = tif->tif_diroff + 8 + (uint64_t)na * 20 + 12;
             }
         }
     }
@@ -1849,6 +1894,48 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     _TIFFfreeExt(tif, dirmem);
     dirmem = NULL;
 
+    /* The directory is complete in the file: link it. */
+    if (tolink)
+    {
+        if (!TIFFLinkDirectory(tif, linkoff, linkndir))
+        {
+            goto bad;
+        }
+        tolink = FALSE;
+        /* Leave the file position at the end of the file, where writing the
+         * directory left it: a client that goes on using its stream may rely
+         * on that.  The directory is complete, so a failure here is reported
+         * but is not a failure to write it. */
+        if (TIFFSeekFile(tif, 0, SEEK_END) == (toff_t)-1)
+        {
+            TIFFErrorExtR(tif, module,
+                          "Error seeking to end of file after linking "
+                          "directory");
+        }
+    }
+
+    /*
+     * Total hack: if this directory includes a SubIFD
+     * tag then force the next <n> directories to be
+     * written as ``sub directories'' of this one.  This
+     * is used to write things like thumbnails and
+     * image masks that one wants to keep out of the
+     * normal directory linkage access mechanism.
+     */
+    if (isimage && TIFFFieldSet(tif, FIELD_SUBIFD) &&
+        tif->tif_dir.td_nsubifd > 0)
+    {
+        tif->tif_flags |= TIFF_INSUBIFD;
+        tif->tif_nsubifd = tif->tif_dir.td_nsubifd;
+        tif->tif_subifdoff = subifdoff;
+    }
+
+    if (isimage)
+    {
+        /* The tags in the file now describe the strips or tiles. */
+        tif->tif_dir.td_dirwritefailed = 0;
+    }
+
     /* Increment tif_curdir if IFD wasn't already written to file and no error
      * occurred during IFD writing above. */
     if (isimage && !tif->tif_dir.td_iswrittentofile)
@@ -1930,6 +2017,12 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     }
     return (1);
 bad:
+    if (tolink)
+    {
+        /* Nothing in the file refers to the directory: it can be written
+         * again as a new one, or abandoned with TIFFCreateDirectory(). */
+        tif->tif_diroff = 0;
+    }
     if (dir != NULL)
     {
         _TIFFfreeExt(tif, dir);
@@ -1937,6 +2030,20 @@ bad:
     if (dirmem != NULL)
     {
         _TIFFfreeExt(tif, dirmem);
+    }
+    /* The PixarLog and SGILog codecs changed these to describe the data in the
+     * file.  The application still passes samples of its own type if it goes
+     * on writing, and the sizes of rows, strips and tiles depend on them.  A
+     * repeated call closes the encoder, and so changes them, again. */
+    tif->tif_dir.td_bitspersample = bitspersample;
+    tif->tif_dir.td_sampleformat = sampleformat;
+    tif->tif_dir.td_samplesperpixel = samplesperpixel;
+    /* The file position is no longer at the end of a strip or tile that was
+     * being written.  If the application goes on with it, move it to the end
+     * of the file first, as after TIFFCheckpointDirectory(). */
+    if (tif->tif_curoff != 0)
+    {
+        TIFFSetWriteOffset(tif, TIFFSeekFile(tif, 0, SEEK_END));
     }
     return (0);
 }
@@ -3710,10 +3817,9 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
  * TIFF as IFD from a temporary uint32_t copy made in both passes (an offset
  * above 0xFFFFFFFF is an error), and in BigTIFF as IFD8 directly from
  * td_subifd, which the emission pass byte-swaps in place when TIFF_SWAB is set.
- * After a successful emission, sets TIFF_INSUBIFD and tif_nsubifd so that the
- * next td_nsubifd directories are written as children and, for more than one
- * child, the external child-link patch location tif_subifdoff (a single inline
- * child is located later by TIFFWriteDirectorySec()). Sizing pass (dir NULL):
+ * After a successful emission, returns in subifdoff where the child links are
+ * to be patched. TIFFWriteDirectorySec() makes the next td_nsubifd directories
+ * the children, once this directory has been written. Sizing pass (dir NULL):
  * adds any payload too large for the entry to td_dirdatasize_write and
  * increments *ndir. Emission pass: inserts the entry in tag order and writes
  * any out-of-line payload at tif_dataoff through TIFFWriteDirectoryTagData(). A
@@ -3725,12 +3831,16 @@ static int TIFFWriteDirectoryTagTransferfunction(TIFF *tif, uint32_t *ndir,
  * counted or inserted, but not when there are no SubIFDs.
  * @param[in,out] dir NULL for the sizing pass, or the tag-sorted entry array
  * with room for one more entry after the first *ndir entries.
+ * @param[out] subifdoff Receives, in the emission pass, the file offset of
+ * the external array of child offsets, or zero for a single child, whose
+ * offset is in the entry itself; not assigned in the sizing pass, on failure
+ * or when there are no SubIFDs.
  * @return One on success or when there are no SubIFDs; zero for an oversized
  * offset in classic TIFF, allocation failure, or a size or I/O error during
  * emission.
  */
 static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
-                                       TIFFDirEntry *dir)
+                                       TIFFDirEntry *dir, uint64_t *subifdoff)
 {
     static const char module[] = "TIFFWriteDirectoryTagSubifd";
     uint64_t m;
@@ -3791,24 +3901,9 @@ static int TIFFWriteDirectoryTagSubifd(TIFF *tif, uint32_t *ndir,
     {
         return (0);
     }
-    /*
-     * Total hack: if this directory includes a SubIFD
-     * tag then force the next <n> directories to be
-     * written as ``sub directories'' of this one.  This
-     * is used to write things like thumbnails and
-     * image masks that one wants to keep out of the
-     * normal directory linkage access mechanism.
-     */
-    tif->tif_flags |= TIFF_INSUBIFD;
-    tif->tif_nsubifd = tif->tif_dir.td_nsubifd;
-    if (tif->tif_dir.td_nsubifd == 1)
-    {
-        tif->tif_subifdoff = 0;
-    }
-    else
-    {
-        tif->tif_subifdoff = m;
-    }
+    /* A single offset is in the entry, whose place in the directory is not
+     * known yet. */
+    *subifdoff = tif->tif_dir.td_nsubifd == 1 ? 0 : m;
     return (1);
 }
 
@@ -5400,33 +5495,35 @@ static int TIFFWriteDirectoryTagData(TIFF *tif, uint32_t *ndir,
     return (1);
 }
 
-/*
- * Link the current directory into the directory chain for the file.
- */
 /**
- * @brief Link a new IFD at an even end-of-file offset.
+ * @brief Choose the offset of a new IFD and find where its link goes.
  * @ingroup libtiff_private_ifd_writing
  *
- * Patches the next pending SubIFD slot, the first-header pointer, or a
- * main-chain terminal link, using cached last-offset information where
- * available. Requires writable, seekable, consistent chain/SubIFD state.
- * Updates current/last offsets, child-slot counters and cached main count;
- * allocates no owned return. Traversal can seek/read and dispatch
- * diagnostics, and is not general malformed-chain validation. Fails before
- * any link write if the initial end-of-file seek fails. Some seeks and
- * narrowing on SubIFD paths are unchecked. Link writes precede
- * directory content emission; failure does not restore file/cache state.
+ * Sets tif_diroff to the next even offset at the end of the file. The link is
+ * written by TIFFLinkDirectory() after the directory itself; nothing is
+ * written here. The link goes to the next pending SubIFD slot (TIFF_INSUBIFD),
+ * to the file header if the file has no directory yet, or to the last IFD of
+ * the main chain. The search starts from the cached offset of the last IFD
+ * where that is known. It can seek/read, allocate map entries and dispatch
+ * diagnostics, and is not general malformed-chain validation. On failure
+ * tif_diroff may have been changed: the caller resets it.
  *
- * @param[in,out] tif Non-NULL live handle with matching schema/state;
- * serialise access externally.
- * @return One after a link patch, zero on detected end-of-file seek,
- * header/count/link I/O, BigTIFF count rejection, or IFD-loop/directory-count
- * rejection by _TIFFCheckDirNumberAndOffset() during traversal; file may
- * already be modified.
+ * @param[in,out] tif Non-NULL writable, seekable live handle; serialise access
+ * externally.
+ * @param[out] linkoff File offset at which the offset of the new IFD is to be
+ * written.
+ * @param[out] ndir Number of main IFDs before the new one; zero if the link
+ * goes to the file header or to a SubIFD slot.
+ * @return One when the place was found, zero on detected end-of-file seek or
+ * count/link read failure, BigTIFF count rejection, or
+ * IFD-loop/directory-count rejection by _TIFFCheckDirNumberAndOffset().
  */
-static int TIFFLinkDirectory(TIFF *tif)
+static int TIFFLocateDirectoryLink(TIFF *tif, uint64_t *linkoff, tdir_t *ndir)
 {
-    static const char module[] = "TIFFLinkDirectory";
+    static const char module[] = "TIFFLocateDirectoryLink";
+    const int isbig = (tif->tif_flags & TIFF_BIGTIFF) != 0;
+    uint64_t nextdir;
+    tdir_t dirn = 0;
 
     const toff_t end_offset = TIFFSeekFile(tif, 0, SEEK_END);
     if (end_offset == (toff_t)-1)
@@ -5436,134 +5533,60 @@ static int TIFFLinkDirectory(TIFF *tif)
         return 0;
     }
     tif->tif_diroff = (end_offset + 1) & (~((toff_t)1));
+    *ndir = 0;
 
     /*
      * Handle SubIFDs
      */
     if (tif->tif_flags & TIFF_INSUBIFD)
     {
-        if (!(tif->tif_flags & TIFF_BIGTIFF))
-        {
-            uint32_t m;
-            m = (uint32_t)tif->tif_diroff;
-            if (tif->tif_flags & TIFF_SWAB)
-            {
-                TIFFSwabLong(&m);
-            }
-            (void)TIFFSeekFile(tif, tif->tif_subifdoff, SEEK_SET);
-            if (!WriteOK(tif, &m, 4))
-            {
-                TIFFErrorExtR(tif, module,
-                              "Error writing SubIFD directory link");
-                return (0);
-            }
-
-            /*
-             * Advance to the next SubIFD or, if this is
-             * the last one configured, reverting back to the
-             * normal directory linkage is done in TIFFWriteDirectorySec()
-             * by tif->tif_flags &= ~TIFF_INSUBIFD;.
-             */
-            if (--tif->tif_nsubifd)
-            {
-                tif->tif_subifdoff += 4;
-            }
-            return (1);
-        }
-        else
-        {
-            uint64_t m;
-            m = tif->tif_diroff;
-            if (tif->tif_flags & TIFF_SWAB)
-            {
-                TIFFSwabLong8(&m);
-            }
-            (void)TIFFSeekFile(tif, tif->tif_subifdoff, SEEK_SET);
-            if (!WriteOK(tif, &m, 8))
-            {
-                TIFFErrorExtR(tif, module,
-                              "Error writing SubIFD directory link");
-                return (0);
-            }
-
-            /*
-             * Advance to the next SubIFD or, if this is
-             * the last one configured, reverting back to the
-             * normal directory linkage is done in TIFFWriteDirectorySec()
-             * by tif->tif_flags &= ~TIFF_INSUBIFD;.
-             */
-            if (--tif->tif_nsubifd)
-            {
-                tif->tif_subifdoff += 8;
-            }
-            return (1);
-        }
+        *linkoff = tif->tif_subifdoff;
+        return (1);
     }
 
     /*
      * Handle main-IFDs
      */
-    tdir_t ndir = 1; /* count current number of main-IFDs */
-    if (!(tif->tif_flags & TIFF_BIGTIFF))
+    nextdir = isbig ? tif->tif_header.big.tiff_diroff
+                    : tif->tif_header.classic.tiff_diroff;
+    if (nextdir == 0)
     {
-        uint32_t m;
-        uint32_t nextdir;
-        m = (uint32_t)(tif->tif_diroff);
-        if (tif->tif_flags & TIFF_SWAB)
-        {
-            TIFFSwabLong(&m);
-        }
-        if (tif->tif_header.classic.tiff_diroff == 0)
-        {
-            /*
-             * First directory, overwrite offset in header.
-             */
-            tif->tif_header.classic.tiff_diroff = (uint32_t)tif->tif_diroff;
-            tif->tif_lastdiroff = tif->tif_diroff;
-            (void)TIFFSeekFile(tif, 4, SEEK_SET);
-            if (!WriteOK(tif, &m, 4))
-            {
-                TIFFErrorExtR(tif, module, "%s: Error writing TIFF header",
-                              tif->tif_name);
-                return (0);
-            }
-            if (!tif->tif_dir.td_iswrittentofile)
-            {
-                tif->tif_curdircount = 0;
-            }
-            return (1);
-        }
         /*
-         * Not the first directory, search to the last and append.
+         * First directory, overwrite offset in header.
          */
-        tdir_t dirn = 0;
-        if (tif->tif_lastdiroff != 0 &&
-            _TIFFGetDirNumberFromOffset(tif, tif->tif_lastdiroff, &dirn))
-        {
-            /* Start searching from the lastely written IFD. Thus get its IFD
-             * number. */
-            nextdir = (uint32_t)tif->tif_lastdiroff;
-            ndir = dirn + 1;
-        }
-        else
-        {
-            nextdir = tif->tif_header.classic.tiff_diroff;
-            ndir = 1; /* start searching from the first IFD */
-        }
+        *linkoff = isbig ? 8 : 4;
+        return (1);
+    }
+    /*
+     * Not the first directory, search to the last and append.
+     */
+    if (tif->tif_lastdiroff != 0 &&
+        _TIFFGetDirNumberFromOffset(tif, tif->tif_lastdiroff, &dirn))
+    {
+        /* Start searching from the lastely written IFD. Thus get its IFD
+         * number. */
+        nextdir = tif->tif_lastdiroff;
+    }
+    else
+    {
+        dirn = 0; /* start searching from the first IFD */
+    }
 
-        while (1)
+    while (1)
+    {
+        uint64_t nextnextdir;
+
+        /* Update IDF loop list and check for IFD loop. */
+        if (!_TIFFCheckDirNumberAndOffset(tif, dirn, nextdir))
+        {
+            TIFFErrorExtR(tif, module, "Error IFD loop detected");
+            return 0; /* bad offset (IFD looping or more than
+                         TIFF_MAX_DIR_COUNT IFDs) */
+        }
+        if (!isbig)
         {
             uint16_t dircount;
-            uint32_t nextnextdir;
-
-            /* Update IDF loop list and check for IFD loop.
-             * ndir is IFD ID plus one. */
-            if (!_TIFFCheckDirNumberAndOffset(tif, ndir - 1, nextdir))
-            {
-                TIFFErrorExtR(tif, module, "Error IFD loop detected");
-                return 0; /* bad offset (IFD looping or more than
-                             TIFF_MAX_DIR_COUNT IFDs) */
-            }
+            uint32_t nextdir32;
             if (!SeekOK(tif, nextdir) || !ReadOK(tif, &dircount, 2))
             {
                 TIFFErrorExtR(tif, module, "Error fetching directory count");
@@ -5573,90 +5596,21 @@ static int TIFFLinkDirectory(TIFF *tif)
             {
                 TIFFSwabShort(&dircount);
             }
-            (void)TIFFSeekFile(tif, nextdir + 2 + dircount * 12U, SEEK_SET);
-            if (!ReadOK(tif, &nextnextdir, 4))
+            *linkoff = nextdir + 2 + (uint64_t)dircount * 12;
+            if (!SeekOK(tif, *linkoff) || !ReadOK(tif, &nextdir32, 4))
             {
                 TIFFErrorExtR(tif, module, "Error fetching directory link");
                 return (0);
             }
             if (tif->tif_flags & TIFF_SWAB)
             {
-                TIFFSwabLong(&nextnextdir);
+                TIFFSwabLong(&nextdir32);
             }
-            if (nextnextdir == 0)
-            {
-                (void)TIFFSeekFile(tif, nextdir + 2 + dircount * 12U, SEEK_SET);
-                if (!WriteOK(tif, &m, 4))
-                {
-                    TIFFErrorExtR(tif, module, "Error writing directory link");
-                    return (0);
-                }
-                tif->tif_lastdiroff = tif->tif_diroff;
-                break;
-            }
-            nextdir = nextnextdir;
-            ndir++;
-        }
-    }
-    else
-    {
-        /*- BigTIFF -*/
-        uint64_t m;
-        uint64_t nextdir;
-        m = tif->tif_diroff;
-        if (tif->tif_flags & TIFF_SWAB)
-        {
-            TIFFSwabLong8(&m);
-        }
-        if (tif->tif_header.big.tiff_diroff == 0)
-        {
-            /*
-             * First directory, overwrite offset in header.
-             */
-            tif->tif_header.big.tiff_diroff = tif->tif_diroff;
-            tif->tif_lastdiroff = tif->tif_diroff;
-            (void)TIFFSeekFile(tif, 8, SEEK_SET);
-            if (!WriteOK(tif, &m, 8))
-            {
-                TIFFErrorExtR(tif, module, "%s: Error writing TIFF header",
-                              tif->tif_name);
-                return (0);
-            }
-            if (!tif->tif_dir.td_iswrittentofile)
-            {
-                tif->tif_curdircount = 0;
-            }
-            return (1);
-        }
-        /*
-         * Not the first directory, search to the last and append.
-         */
-        tdir_t dirn = 0;
-        if (tif->tif_lastdiroff != 0 &&
-            _TIFFGetDirNumberFromOffset(tif, tif->tif_lastdiroff, &dirn))
-        {
-            /* Start searching from the lastely written IFD. Thus get its IFD
-             * number. */
-            nextdir = tif->tif_lastdiroff;
-            ndir = dirn + 1;
+            nextnextdir = nextdir32;
         }
         else
         {
-            nextdir = tif->tif_header.big.tiff_diroff;
-            ndir = 1; /* start searching from the first IFD */
-        }
-        while (1)
-        {
             uint64_t dircount64;
-            uint64_t nextnextdir;
-
-            /* Update IDF loop list and check for IFD loop. */
-            if (!_TIFFCheckDirNumberAndOffset(tif, ndir - 1, nextdir))
-            {
-                TIFFErrorExtR(tif, module, "Error IFD loop detected");
-                return 0; /* bad offset (IFD looping or more than
-                             TIFF_MAX_DIR_COUNT IFDs) */
-            }
             if (!SeekOK(tif, nextdir) || !ReadOK(tif, &dircount64, 8))
             {
                 TIFFErrorExtR(tif, module, "Error fetching directory count");
@@ -5673,8 +5627,8 @@ static int TIFFLinkDirectory(TIFF *tif)
                               "likely corrupt TIFF");
                 return (0);
             }
-            (void)TIFFSeekFile(tif, nextdir + 8 + dircount64 * 20, SEEK_SET);
-            if (!ReadOK(tif, &nextnextdir, 8))
+            *linkoff = nextdir + 8 + dircount64 * 20;
+            if (!SeekOK(tif, *linkoff) || !ReadOK(tif, &nextnextdir, 8))
             {
                 TIFFErrorExtR(tif, module, "Error fetching directory link");
                 return (0);
@@ -5683,22 +5637,108 @@ static int TIFFLinkDirectory(TIFF *tif)
             {
                 TIFFSwabLong8(&nextnextdir);
             }
-            if (nextnextdir == 0)
-            {
-                (void)TIFFSeekFile(tif, nextdir + 8 + dircount64 * 20,
-                                   SEEK_SET);
-                if (!WriteOK(tif, &m, 8))
-                {
-                    TIFFErrorExtR(tif, module, "Error writing directory link");
-                    return (0);
-                }
-                tif->tif_lastdiroff = tif->tif_diroff;
-                break;
-            }
-            nextdir = nextnextdir;
-            ndir++;
+        }
+        dirn++;
+        if (nextnextdir == 0)
+        {
+            break;
+        }
+        nextdir = nextnextdir;
+    }
+    *ndir = dirn;
+    return (1);
+}
+
+/*
+ * Link the current directory into the directory chain for the file.
+ */
+/**
+ * @brief Link a new IFD, already written at tif_diroff, into the file.
+ * @ingroup libtiff_private_ifd_writing
+ *
+ * Writes tif_diroff at the place found by TIFFLocateDirectoryLink(). Only
+ * when that has succeeded, updates the handle: the next SubIFD slot, or the
+ * cached first (for the header) and last directory offsets and, for a
+ * directory not yet written, the main IFD count. A failed write changes no
+ * handle state. Dispatches diagnostics; allocates nothing.
+ *
+ * @param[in,out] tif Non-NULL writable, seekable live handle, in the state in
+ * which TIFFLocateDirectoryLink() left it; serialise access externally.
+ * @param[in] linkoff File offset at which to write the link.
+ * @param[in] ndir Number of main IFDs before the new one; zero if linkoff is
+ * in the file header or a SubIFD slot.
+ * @return One after the link was written, zero on seek or write failure, when
+ * the link in the file may have been partly overwritten.
+ */
+static int TIFFLinkDirectory(TIFF *tif, uint64_t linkoff, tdir_t ndir)
+{
+    static const char module[] = "TIFFLinkDirectory";
+    const int isbig = (tif->tif_flags & TIFF_BIGTIFF) != 0;
+    int ok = SeekOK(tif, linkoff);
+
+    if (ok && !isbig)
+    {
+        uint32_t m = (uint32_t)tif->tif_diroff;
+        if (tif->tif_flags & TIFF_SWAB)
+        {
+            TIFFSwabLong(&m);
+        }
+        ok = WriteOK(tif, &m, 4);
+    }
+    else if (ok)
+    {
+        uint64_t m = tif->tif_diroff;
+        if (tif->tif_flags & TIFF_SWAB)
+        {
+            TIFFSwabLong8(&m);
+        }
+        ok = WriteOK(tif, &m, 8);
+    }
+
+    if (tif->tif_flags & TIFF_INSUBIFD)
+    {
+        if (!ok)
+        {
+            TIFFErrorExtR(tif, module, "Error writing SubIFD directory link");
+            return (0);
+        }
+        /*
+         * Advance to the next SubIFD or, if this is
+         * the last one configured, reverting back to the
+         * normal directory linkage is done in TIFFWriteDirectorySec()
+         * by tif->tif_flags &= ~TIFF_INSUBIFD;.
+         */
+        if (--tif->tif_nsubifd)
+        {
+            tif->tif_subifdoff += isbig ? 8 : 4;
+        }
+        return (1);
+    }
+
+    if (ndir == 0)
+    {
+        if (!ok)
+        {
+            TIFFErrorExtR(tif, module, "%s: Error writing TIFF header",
+                          tif->tif_name);
+            return (0);
+        }
+        if (isbig)
+        {
+            tif->tif_header.big.tiff_diroff = tif->tif_diroff;
+        }
+        else
+        {
+            tif->tif_header.classic.tiff_diroff = (uint32_t)tif->tif_diroff;
         }
     }
+    else if (!ok)
+    {
+        TIFFErrorExtR(tif, module, "Error writing directory link");
+        return (0);
+    }
+    tif->tif_lastdiroff = tif->tif_diroff;
+
     /* Offset of next IFD is written to file.
      * Update number of main-IFDs in file.
      * However, tif_curdircount shall count only newly written main-IFDs with
@@ -5706,7 +5746,7 @@ static int TIFFLinkDirectory(TIFF *tif)
      * incremented at the end of TIFFWriteDirectorySec().
      * TIFF_NON_EXISTENT_DIR_NUMBER means 'dont know number of IFDs'
      * 0 means 'empty file opened for writing, but no IFD written yet' */
-    if (!tif->tif_dir.td_iswrittentofile && !(tif->tif_flags & TIFF_INSUBIFD))
+    if (!tif->tif_dir.td_iswrittentofile)
     {
         tif->tif_curdircount = ndir;
     }

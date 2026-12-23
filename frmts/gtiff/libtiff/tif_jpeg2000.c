@@ -924,8 +924,12 @@ static int JPEG2000PreDecode(TIFF *tif, uint16_t sample)
     opj_stream_set_user_data(stream, &input, NULL);
     opj_stream_set_user_data_length(stream, (OPJ_UINT64)input.size);
 
+    /* OpenJPEG decodes in strict mode by default. Do not call
+     * opj_decoder_set_strict_mode(): from OpenJPEG 2.5.3, setting strict mode
+     * also turns off the correction for codestreams whose last tile part has
+     * TPsot equal to TNsot, and such a tile is then decoded from its first
+     * parts only. */
     if (!opj_setup_decoder(codec, &parameters) ||
-        !opj_decoder_set_strict_mode(codec, OPJ_TRUE) ||
         !opj_read_header(stream, codec, &image))
     {
         goto cleanup;

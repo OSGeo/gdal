@@ -680,8 +680,9 @@ static int TWebPPreDecode(TIFF *tif, uint16_t s)
  * Requires unsigned eight-bit RGB or ABI-supported RGBA; separate
  * PlanarConfig is diagnosed and rejected, since the dependency encodes
  * interleaved pixels only. Ends
- * decoder mode, releasing the decoder if a strile started decoding,
- * initialises dependency picture/config at cached quality
+ * decoder mode, releasing the decoder if a strile started decoding, releases
+ * the picture of an earlier setup, initialises dependency picture/config at
+ * cached quality
  * (or at 100 in lossless mode, without changing the stored WEBP_LEVEL),
  * applies supported lossless/exact settings and validates config. Errors
  * diagnose after some mode/config state can change. Dependency picture
@@ -753,6 +754,13 @@ static int TWebPSetupEncode(TIFF *tif)
         }
         sp->last_y = 0;
         sp->state = 0;
+    }
+
+    /* If this is called again, the picture still owns the pixels of the last
+     * strile, which WebPPictureInit() would forget. */
+    if (sp->state & LSTATE_INIT_ENCODE)
+    {
+        WebPPictureFree(&sp->sPicture);
     }
 
     sp->state |= LSTATE_INIT_ENCODE;

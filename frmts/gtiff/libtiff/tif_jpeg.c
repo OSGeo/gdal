@@ -5514,6 +5514,9 @@ static int JPEGVSetField(TIFF *tif, uint32_t tag, va_list ap)
             JPEGResetUpsampled(tif);
             return (1); /* pseudo tag */
         case TIFFTAG_PHOTOMETRIC:
+        /* Only contiguous YCbCr is up-sampled, so a change of planar
+         * configuration changes the scanline and strip sizes too (#1187). */
+        case TIFFTAG_PLANARCONFIG:
         {
             int ret_value = (*sp->otherSettings.vsetparent)(tif, tag, ap);
             JPEGResetUpsampled(tif);

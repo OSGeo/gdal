@@ -531,7 +531,9 @@ static int TIFFSeek(TIFF *tif, uint32_t row, uint16_t sample)
         td->td_compression == COMPRESSION_JP2000 ||
         td->td_compression == COMPRESSION_APERIO_JP2000_MIL ||
         td->td_compression == COMPRESSION_JP2000_BIOFORMATS ||
-        td->td_compression == COMPRESSION_APERIO_JP2000_KAKADU)
+        td->td_compression == COMPRESSION_APERIO_JP2000_KAKADU ||
+        td->td_compression == COMPRESSION_JXL ||
+        td->td_compression == COMPRESSION_JXL_DNG_1_7)
     {
         /* Ideally plugins should have a way to declare they don't support
          * chunk strip */

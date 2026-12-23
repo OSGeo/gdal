@@ -572,10 +572,11 @@ struct tiff
  *
  * Set when TIFFWriteScanline() sets up the encoder and runs preencode for
  * td_curstrip; cleared by every other function that selects a strip
- * (TIFFWriteRawStrip(), TIFFWriteEncodedStrip(), TIFFStartStrip()) and when
- * the directory is reset. Without it, a scanline write for the same strip
- * starts the strip again rather than encoding into a codec that is not set
- * up or has finished.
+ * (TIFFWriteRawStrip(), TIFFWriteEncodedStrip(), TIFFStartStrip()), when the
+ * directory is reset, and when TIFFFlushData1() loses the buffered data
+ * because it could not write it. Without it, a scanline write for the same
+ * strip starts the strip again rather than encoding into a codec that is not
+ * set up or has finished.
  */
 #define TIFF_SCANLINESTRIP 0x10000000U
 /**
@@ -2080,19 +2081,57 @@ extern "C"
                                           TIFFPostMethod tif_postdecode,
                                           tmsize_t cc, const char *modulename);
     /**
+     * @brief Record how the strips or tiles written so far are stored.
+     * @ingroup libtiff_private_image_transfers
+     *
+     * Called before a directory write allows the tags to be changed again.
+     * If that write fails, the record is compared with the tags when image
+     * data is next written, which drops the earlier strips or tiles if they
+     * differ, and by _TIFFCheckDirectoryRetry().  A successful write resets
+     * the record with the directory.  Call it before clearing
+     * TIFF_BEENWRITING, so that it describes the data written and not tags
+     * changed since.
+     *
+     * @param[in,out] tif Non-NULL live handle being written; serialise access
+     * externally.
+     */
+    extern void _TIFFRecordStrileLayout(TIFF *tif);
+    /**
+     * @brief Check that the tags still describe the strips or tiles kept from
+     * a failed directory write.
+     * @ingroup libtiff_private_image_transfers
+     *
+     * Compares the tags with the record made by _TIFFRecordStrileLayout(),
+     * ignoring changes that do not affect decoding, and checks that a changed
+     * ImageLength does not leave a strip with too few rows, or with too many
+     * for its codec.  Call it before writing
+     * the directory of an image, and before anything in the file is changed.
+     * Diagnoses refusal; no other side effects.
+     *
+     * @param[in,out] tif Non-NULL live handle; its tags are read. Serialise
+     * access externally.
+     * @param[in] module Borrowed diagnostic context string.
+     * @return One if the directory can be written, which includes when no
+     * directory write has failed and when no strip or tile holds data; zero
+     * after an error if the strips or tiles would decode differently.
+     */
+    extern int _TIFFCheckDirectoryRetry(TIFF *tif, const char *module);
+    /**
      * @brief Append buffered encoded bytes without invoking postencode
      * recursively.
      * @ingroup libtiff_private_image_transfers
      *
      * When rawcc is positive and BUF4WRITE set, may reverse raw-buffer bits in
      * place and append to current strip/tile. Resets rawcc/rawcp even after
-     * append failure, so failed flush loses pending-buffer retry state. If
-     * the raw cursor of an uncompressed strip was behind the bytes held (an
-     * earlier scanline written again), advances td_row by the whole rows
-     * between them, to the first row not yet written. Does
-     * not write the directory, close/free the handle, or finish codec
-     * postencoding. No output ownership transfers; diagnostics/file effects
-     * follow append. No rollback.
+     * append failure, so failed flush loses pending-buffer retry state. It
+     * then also ends the strip that TIFFWriteScanline() was writing, by
+     * clearing TIFF_SCANLINESTRIP or, for uncompressed data, td_curstrip: only
+     * its first row can be written next. If the raw cursor of an uncompressed
+     * strip was behind the bytes held (an earlier scanline written again),
+     * advances td_row by the whole rows between them, to the first row not
+     * yet written. Does not write the directory, close/free the handle, or
+     * finish codec postencoding. No output ownership transfers;
+     * diagnostics/file effects follow append. No rollback.
      *
      * @param[in,out] tif Non-NULL live handle with matching current geometry
      * and codec methods; serialise access externally.
@@ -2137,6 +2176,21 @@ extern "C"
      * are overwritten; serialise access externally.
      */
     extern void _TIFFSetDefaultCompressionState(TIFF *tif);
+    /**
+     * @brief Select the default post-decoding step for the current samples.
+     * @ingroup libtiff_private_codecs
+     *
+     * Installs the byte-swapping routine that the BitsPerSample and
+     * SampleFormat setters select for a byte-swapped file, or no post-decoding
+     * step when no swapping is needed. Codecs may replace it with their own
+     * step, OJPEG when it is initialised and others when they are set up, so it
+     * is restored when the codec is reset: otherwise a step left by a previous
+     * codec, which may use that codec's freed state, would run after the next
+     * decode (#939). No allocation, I/O, diagnostics or ownership effects.
+     *
+     * @param[in,out] tif Non-NULL live handle whose tif_postdecode is set.
+     */
+    extern void _TIFFSetDefaultPostDecode(TIFF *tif);
     /**
      * @brief Map a SampleFormat value to the obsolete DataType value.
      * @ingroup libtiff_private_tag_access

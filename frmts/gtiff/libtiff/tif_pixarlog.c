@@ -844,6 +844,12 @@ typedef struct
     int state;
     /** @brief Cached application-facing format, initially UNKNOWN. */
     int user_datafmt;
+    /** @brief Nonzero if user_datafmt was guessed from the tags. */
+    int datafmt_guessed;
+    /** @brief BitsPerSample that user_datafmt was guessed from. */
+    uint16_t guessed_bitspersample;
+    /** @brief SampleFormat that user_datafmt was guessed from. */
+    uint16_t guessed_sampleformat;
     /**
      * @brief Cached zlib quality, applied at setup or active parameter update.
      */
@@ -1121,6 +1127,125 @@ static int PixarLogGuessDataFmt(TIFFDirectory *td)
     return guess;
 }
 
+/**
+ * @brief Find the size of the application's samples in a PixarLog data format.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * No diagnostics, I/O or ownership effects.
+ *
+ * @param[in] datafmt PIXARLOGDATAFMT value.
+ * @return Bits per sample in memory, or zero for an unknown format.
+ */
+static uint16_t PixarLogSampleBits(int datafmt)
+{
+    switch (datafmt)
+    {
+        case PIXARLOGDATAFMT_FLOAT:
+            return 32;
+        case PIXARLOGDATAFMT_16BIT:
+        case PIXARLOGDATAFMT_12BITPICIO:
+        case PIXARLOGDATAFMT_11BITLOG:
+            return 16;
+        case PIXARLOGDATAFMT_8BIT:
+        case PIXARLOGDATAFMT_8BITABGR:
+            return 8;
+        default:
+            return 0;
+    }
+}
+
+/**
+ * @brief Count the rows of the current strip or tile.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * No diagnostics, I/O or ownership effects.
+ *
+ * @param[in] tif Non-NULL live PixarLog handle whose td_row is the first row
+ * of the current strip; not used for a tile.
+ * @return Rows, fewer than RowsPerStrip for a short last strip, or zero if
+ * ImageLength is not known yet.
+ */
+static uint32_t PixarLogStrileRows(TIFF *tif)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    uint32_t rows;
+
+    if (isTiled(tif))
+    {
+        return td->td_tilelength;
+    }
+    rows =
+        td->td_row < td->td_imagelength ? td->td_imagelength - td->td_row : 0;
+    return rows < td->td_rowsperstrip ? rows : td->td_rowsperstrip;
+}
+
+/**
+ * @brief Find the size that the tags give the current strip or tile.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Matches the sizes that TIFFReadEncodedStrip(), TIFFReadEncodedTile() and
+ * TIFFWriteEncodedTile() limit a request to, and those that applications get
+ * from TIFFVStripSize() and TIFFTileSize(). No I/O or ownership effects.
+ *
+ * @param[in] tif Non-NULL live PixarLog handle whose td_row is the first row
+ * of the current strip.
+ * @return Size in bytes, or -1 if the strip has no known size.
+ */
+static tmsize_t PixarLogStrileTagSize(TIFF *tif)
+{
+    uint32_t rows;
+
+    if (isTiled(tif))
+    {
+        return tif->tif_dir.td_tilesize;
+    }
+    rows = PixarLogStrileRows(tif);
+    return rows == 0 ? (tmsize_t)-1 : TIFFVStripSize(tif, rows);
+}
+
+/**
+ * @brief Refuse a buffer size that was taken from a BitsPerSample which does
+ * not match the data format.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * The codec converts samples of the size that the data format gives, but the
+ * library and the application can take the size of a scanline, strip or tile
+ * from the tags. Setting PIXARLOGDATAFMT makes the two agree. If BitsPerSample
+ * is changed afterwards, or the format was guessed from 11 or 12 bits, a size
+ * from the tags covers the wrong number of rows, or is larger than a buffer
+ * that is right for the samples. Any other size was worked out by the
+ * application for its own samples, and is accepted: it does not depend on the
+ * tags. If the tags match the format, every size is accepted. Diagnoses a
+ * refusal; no allocation, I/O or ownership effects.
+ *
+ * @param[in] tif Non-NULL live PixarLog handle after a successful setup;
+ * serialise handle operations.
+ * @param[in] cc Size of the caller's data in bytes.
+ * @param[in] scanline Nonzero for a scanline, whose size always comes from
+ * the tags, zero for the current strip or tile.
+ * @return One if the size can be used, zero if it is refused.
+ */
+static int PixarLogCheckSize(TIFF *tif, tmsize_t cc, int scanline)
+{
+    static const char module[] = "PixarLogCheckSize";
+    const PixarLogState *sp = PixarLogDecoderState(tif);
+    const TIFFDirectory *td = &tif->tif_dir;
+    const uint16_t bits = PixarLogSampleBits(sp->user_datafmt);
+
+    /* The codec diagnoses an unknown format itself. */
+    if (bits == 0 || bits == td->td_bitspersample ||
+        (!scanline && cc != PixarLogStrileTagSize(tif)))
+    {
+        return (1);
+    }
+    TIFFErrorExtR(tif, module,
+                  "A size of %" TIFF_SSIZE_FORMAT
+                  " bytes comes from BitsPerSample %" PRIu16
+                  ", but the PixarLog data format has %" PRIu16 "-bit samples",
+                  cc, td->td_bitspersample, bits);
+    return (0);
+}
+
 #ifndef multiply_ms_defined
 
 /** @brief prevents duplicated definition in CMake unity builds */
@@ -1292,6 +1417,9 @@ static int PixarLogSetupDecode(TIFF *tif)
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
         sp->user_datafmt = PixarLogGuessDataFmt(td);
+        sp->datafmt_guessed = 1;
+        sp->guessed_bitspersample = td->td_bitspersample;
+        sp->guessed_sampleformat = td->td_sampleformat;
     }
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
@@ -1624,12 +1752,96 @@ static int PixarLogDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 }
 
 /**
+ * @brief Clear the output of a decode whose size was refused.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Clears no more than the samples of the data format need: the refused size
+ * can be larger than the caller's buffer.
+ *
+ * @param[in] tif Non-NULL live PixarLog handle after a successful setup.
+ * @param[out] op Writable buffer for rows rows of samples or occ bytes,
+ * whichever is smaller.
+ * @param[in] occ Positive refused size in bytes.
+ * @param[in] rows Rows requested.
+ */
+static void PixarLogClearRefused(TIFF *tif, uint8_t *op, tmsize_t occ,
+                                 uint32_t rows)
+{
+    const PixarLogState *sp = PixarLogDecoderState(tif);
+    const TIFFDirectory *td = &tif->tif_dir;
+    const uint32_t width = isTiled(tif) ? td->td_tilewidth : td->td_imagewidth;
+    /* At most 65535 * 4 * width: fits uint64_t. */
+    const uint64_t rowsize =
+        sp->user_datafmt == PIXARLOGDATAFMT_8BITABGR && sp->stride == 3
+            ? (uint64_t)width * 4
+            : (uint64_t)width * sp->stride *
+                  (PixarLogSampleBits(sp->user_datafmt) / 8U);
+    uint64_t size = (uint64_t)occ;
+
+    if (rows != 0 && size / rows >= rowsize)
+    {
+        size = rowsize * rows;
+    }
+    memset(op, 0, (size_t)size);
+}
+
+/**
+ * @brief Decode one PixarLog scanline.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * TIFFReadScanline() takes the size from the tags, so it is refused if they do
+ * not match the data format; see PixarLogCheckSize(). Otherwise as
+ * PixarLogDecode().
+ *
+ * @param[in,out] tif Non-NULL live PixarLog handle after a successful
+ * predecode; serialise handle operations.
+ * @param[out] op Writable buffer for one row of samples.
+ * @param[in] occ Scanline size in bytes.
+ * @param[in] s Unused sample-plane argument.
+ * @return One on success, zero on failure.
+ */
+static int PixarLogDecodeRow(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
+{
+    if (!PixarLogCheckSize(tif, occ, 1))
+    {
+        PixarLogClearRefused(tif, op, occ, 1);
+        return (0);
+    }
+    return PixarLogDecode(tif, op, occ, s);
+}
+
+/**
+ * @brief Decode a PixarLog strip or tile, or its first rows.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Refuses a size that was taken from tags which do not match the data format;
+ * see PixarLogCheckSize(). Otherwise as PixarLogDecode().
+ *
+ * @param[in,out] tif Non-NULL live PixarLog handle after a successful
+ * predecode; serialise handle operations.
+ * @param[out] op Writable buffer for the samples.
+ * @param[in] occ Requested size in bytes.
+ * @param[in] s Unused sample-plane argument.
+ * @return One on success, zero on failure.
+ */
+static int PixarLogDecodeStrile(TIFF *tif, uint8_t *op, tmsize_t occ,
+                                uint16_t s)
+{
+    if (!PixarLogCheckSize(tif, occ, 0))
+    {
+        PixarLogClearRefused(tif, op, occ, PixarLogStrileRows(tif));
+        return (0);
+    }
+    return PixarLogDecode(tif, op, occ, s);
+}
+
+/**
  * @brief Allocate PixarLog code staging and initialise zlib deflation.
  * @ingroup libtiff_private_pixarlog
  *
  * Disables ordinary pre-encode swapping of the caller's host-order samples
- * and ends a stream set up for decoding, keeping its code staging. Sets the
- * stride and guesses user format, then, unless the stream is already set up
+ * and ends a stream set up for decoding, keeping its code staging. Guesses
+ * the user format, then, unless the stream is already set up
  * for encoding, calls deflateInit at cached quality. Does not allocate code
  * staging: PixarLogEncode() sizes it from the data actually supplied, since
  * RowsPerStrip may be unset or (uint32_t)-1 and a tiled image is not sized
@@ -1661,17 +1873,15 @@ static int PixarLogSetupEncode(TIFF *tif)
         sp->state &= ~PLSTATE_INIT_DECODE;
     }
 
-    /* for some reason, we can't do this in TIFFInitPixarLog */
-
-    sp->stride =
-        (td->td_planarconfig == PLANARCONFIG_CONTIG ? td->td_samplesperpixel
-                                                    : 1);
     /* sp->tbuf is sized in PixarLogEncode() from the amount of data to
      * encode: td_rowsperstrip is (uint32_t)-1 for tiled images and when
      * RowsPerStrip is not set, and the image may still grow. */
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
         sp->user_datafmt = PixarLogGuessDataFmt(td);
+        sp->datafmt_guessed = 1;
+        sp->guessed_bitspersample = td->td_bitspersample;
+        sp->guessed_sampleformat = td->td_sampleformat;
     }
     if (sp->user_datafmt == PIXARLOGDATAFMT_UNKNOWN)
     {
@@ -1711,7 +1921,8 @@ static int PixarLogSetupEncode(TIFF *tif)
  * @ingroup libtiff_private_pixarlog
  *
  * Requires positive usable raw capacity. Runs encode setup first if the
- * stream is not set up for encoding, as after a read on the same handle.
+ * stream is not set up for encoding, as after a read on the same handle, and
+ * sets the sample stride for this strip or tile.
  * Attaches raw output, checks uInt round-trip conversion and calls
  * deflateReset. No payload flush or ownership transfer; dependency state
  * can change on reset failure.
@@ -1725,6 +1936,7 @@ static int PixarLogSetupEncode(TIFF *tif)
 static int PixarLogPreEncode(TIFF *tif, uint16_t s)
 {
     static const char module[] = "PixarLogPreEncode";
+    const TIFFDirectory *td = &tif->tif_dir;
     PixarLogState *sp = PixarLogEncoderState(tif);
 
     (void)s;
@@ -1736,6 +1948,11 @@ static int PixarLogPreEncode(TIFF *tif, uint16_t s)
         tif->tif_flags &= ~TIFF_CODERSETUP;
         return (0);
     }
+    /* Not done in the setup: TIFFFlush() in update mode lets these tags
+     * change while the encoder stays set up. */
+    sp->stride =
+        (td->td_planarconfig == PLANARCONFIG_CONTIG ? td->td_samplesperpixel
+                                                    : 1);
     sp->stream.next_out = tif->tif_rawdata;
     assert(sizeof(sp->stream.avail_out) == 4); /* if this assert gets raised,
          we need to simplify this code to reflect a ZLib that is likely updated
@@ -2246,6 +2463,56 @@ static int PixarLogEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     return (1);
 }
 
+/**
+ * @brief Encode one PixarLog scanline.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * TIFFWriteScanline() takes the size from the tags, so it is refused if they
+ * do not match the data format; see PixarLogCheckSize(). The tags cannot change
+ * within a strip, so nothing of the strip has been encoded then: no stream is
+ * written for it, and a strip already in the file is kept. Otherwise as
+ * PixarLogEncode().
+ *
+ * @param[in,out] tif Non-NULL live PixarLog handle after a successful
+ * preencode; serialise handle operations.
+ * @param[in] bp Borrowed readable row of samples.
+ * @param[in] cc Scanline size in bytes.
+ * @param[in] s Unused sample-plane argument.
+ * @return One on success, zero on failure.
+ */
+static int PixarLogEncodeRow(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
+{
+    if (!PixarLogCheckSize(tif, cc, 1))
+    {
+        tif->tif_flags &= ~TIFF_POSTENCODE;
+        return (0);
+    }
+    return PixarLogEncode(tif, bp, cc, s);
+}
+
+/**
+ * @brief Encode a PixarLog strip or tile.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * Refuses a size that was taken from tags which do not match the data format;
+ * see PixarLogCheckSize(). Otherwise as PixarLogEncode().
+ *
+ * @param[in,out] tif Non-NULL live PixarLog handle after a successful
+ * preencode; serialise handle operations.
+ * @param[in] bp Borrowed readable samples.
+ * @param[in] cc Size of the samples in bytes.
+ * @param[in] s Unused sample-plane argument.
+ * @return One on success, zero on failure.
+ */
+static int PixarLogEncodeStrile(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
+{
+    if (!PixarLogCheckSize(tif, cc, 0))
+    {
+        return (0);
+    }
+    return PixarLogEncode(tif, bp, cc, s);
+}
+
 /*
  * Finish off an encoded strip by flushing the last
  * string and tacking on an End Of Information code.
@@ -2314,7 +2581,9 @@ static int PixarLogPostEncode(TIFF *tif)
  * and TransferFunction (sized by 1<<BitsPerSample) and SMinSampleValue and
  * SMaxSampleValue (no longer describing the stored samples), so they are not
  * written. This changes
- * the advertised format regardless of application input representation.
+ * the advertised format regardless of application input representation. If
+ * the directory write then fails, its caller restores BitsPerSample and
+ * SampleFormat, but not the cleared tags.
  * Does not free state, emit/flush payload, close the handle or return
  * status; no ownership transfer.
  *
@@ -2441,6 +2710,38 @@ static void PixarLogCleanup(TIFF *tif)
 }
 
 /**
+ * @brief Forget a guessed data format after a tag it was guessed from changed.
+ * @ingroup libtiff_private_pixarlog
+ *
+ * After a failed directory write the application can change BitsPerSample
+ * and SampleFormat before the encoder is set up again. The next setup then
+ * has to guess again. Does nothing if the application set the format itself,
+ * while the codec is set up, or if the tag has the value the format was
+ * guessed from.
+ *
+ * @param[in,out] tif Non-NULL live PixarLog handle; serialise handle
+ * operations.
+ * @param[in] tag TIFFTAG_BITSPERSAMPLE or TIFFTAG_SAMPLEFORMAT, already set.
+ */
+static void PixarLogForgetGuess(TIFF *tif, uint32_t tag)
+{
+    PixarLogState *sp = (PixarLogState *)tif->tif_data;
+    const TIFFDirectory *td = &tif->tif_dir;
+
+    if (!sp->datafmt_guessed || (tif->tif_flags & TIFF_CODERSETUP))
+    {
+        return;
+    }
+    if (tag == TIFFTAG_BITSPERSAMPLE
+            ? td->td_bitspersample != sp->guessed_bitspersample
+            : td->td_sampleformat != sp->guessed_sampleformat)
+    {
+        sp->user_datafmt = PIXARLOGDATAFMT_UNKNOWN;
+        sp->datafmt_guessed = 0;
+    }
+}
+
+/**
  * @brief Set PixarLog quality or user data format and update directory sizes.
  * @ingroup libtiff_private_pixarlog
  *
@@ -2450,8 +2751,9 @@ static void PixarLogCleanup(TIFF *tif)
  * format through nested TIFFSetField calls whose statuses are ignored, then
  * recomputes tile/scanline sizes and returns success even for unrecognised
  * values. Changes apply beyond private state and can dirty tags/invoke
- * callbacks; no rollback or ownership transfer. Other tags follow parent
- * variadic contracts.
+ * callbacks; no rollback or ownership transfer. Setting BitsPerSample or
+ * SampleFormat can also drop a guessed data format, see
+ * PixarLogForgetGuess(). Other tags follow parent variadic contracts.
  *
  * @param[in,out] tif Non-NULL live PixarLog handle with valid
  * state/geometry; serialise handle operations.
@@ -2484,6 +2786,7 @@ static int PixarLogVSetField(TIFF *tif, uint32_t tag, va_list ap)
             return (1);
         case TIFFTAG_PIXARLOGDATAFMT:
             sp->user_datafmt = (int)va_arg(ap, int);
+            sp->datafmt_guessed = 0;
             /* Tweak the TIFF header so that the rest of libtiff knows what
              * size of data will be passed between app and library, and
              * assume that the app knows what it is doing and is not
@@ -2524,6 +2827,14 @@ static int PixarLogVSetField(TIFF *tif, uint32_t tag, va_list ap)
             tif->tif_dir.td_scanlinesize = TIFFScanlineSize(tif);
             result = 1; /* NB: pseudo tag */
             break;
+        case TIFFTAG_BITSPERSAMPLE:
+        case TIFFTAG_SAMPLEFORMAT:
+            if (!(*sp->vsetparent)(tif, tag, ap))
+            {
+                return (0);
+            }
+            PixarLogForgetGuess(tif, tag);
+            return (1);
         default:
             result = (*sp->vsetparent)(tif, tag, ap);
     }
@@ -2634,15 +2945,15 @@ int TIFFInitPixarLog(TIFF *tif, int scheme)
     tif->tif_fixuptags = PixarLogFixupTags;
     tif->tif_setupdecode = PixarLogSetupDecode;
     tif->tif_predecode = PixarLogPreDecode;
-    tif->tif_decoderow = PixarLogDecode;
-    tif->tif_decodestrip = PixarLogDecode;
-    tif->tif_decodetile = PixarLogDecode;
+    tif->tif_decoderow = PixarLogDecodeRow;
+    tif->tif_decodestrip = PixarLogDecodeStrile;
+    tif->tif_decodetile = PixarLogDecodeStrile;
     tif->tif_setupencode = PixarLogSetupEncode;
     tif->tif_preencode = PixarLogPreEncode;
     tif->tif_postencode = PixarLogPostEncode;
-    tif->tif_encoderow = PixarLogEncode;
-    tif->tif_encodestrip = PixarLogEncode;
-    tif->tif_encodetile = PixarLogEncode;
+    tif->tif_encoderow = PixarLogEncodeRow;
+    tif->tif_encodestrip = PixarLogEncodeStrile;
+    tif->tif_encodetile = PixarLogEncodeStrile;
     tif->tif_close = PixarLogClose;
     tif->tif_cleanup = PixarLogCleanup;
     tif->tif_getmaxcompressionratio = PixarLogGetMaxCompressionRatio;
