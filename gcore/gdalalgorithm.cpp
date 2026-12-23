@@ -259,12 +259,13 @@ bool GDALAlgorithmArg::ProcessString(std::string &value) const
         value.front() == '@')
     {
         GByte *pabyData = nullptr;
-        if (VSIIngestFile(nullptr, value.c_str() + 1, &pabyData, nullptr,
+        vsi_l_offset nSize = 0;
+        if (VSIIngestFile(nullptr, value.c_str() + 1, &pabyData, &nSize,
                           10 * 1024 * 1024))
         {
             // Remove UTF-8 BOM
             size_t offset = 0;
-            if (pabyData[0] == 0xEF && pabyData[1] == 0xBB &&
+            if (nSize >= 3 && pabyData[0] == 0xEF && pabyData[1] == 0xBB &&
                 pabyData[2] == 0xBF)
             {
                 offset = 3;
