@@ -2400,29 +2400,27 @@ bool OGROpenFileGDBDataSource::BackupSystemTablesForTransaction()
     if (m_bSystemTablesBackedup)
         return true;
 
-    char **papszFiles = VSIReadDir(m_osDirName.c_str());
-    for (char **papszIter = papszFiles;
-         papszIter != nullptr && *papszIter != nullptr; ++papszIter)
+    const CPLStringList aosFiles(VSIReadDir(m_osDirName.c_str()));
+    for (const char *pszFilename : aosFiles)
     {
-        const std::string osBasename = CPLGetBasenameSafe(*papszIter);
-        if (osBasename.size() == strlen("a00000001") &&
+        const std::string osBasename = CPLGetBasenameSafe(pszFilename);
+        if ((osBasename.size() == 9 ||
+             (osBasename.size() > 9 && osBasename[9] == '.')) &&
             osBasename.compare(0, 8, "a0000000") == 0 && osBasename[8] >= '1' &&
             osBasename[8] <= '8')
         {
             const std::string osDestFilename = CPLFormFilenameSafe(
-                m_osTransactionBackupDirname.c_str(), *papszIter, nullptr);
+                m_osTransactionBackupDirname.c_str(), pszFilename, nullptr);
             const std::string osSourceFilename =
-                CPLFormFilenameSafe(m_osDirName.c_str(), *papszIter, nullptr);
+                CPLFormFilenameSafe(m_osDirName.c_str(), pszFilename, nullptr);
             if (CPLCopyFile(osDestFilename.c_str(), osSourceFilename.c_str()) !=
                 0)
             {
-                CSLDestroy(papszFiles);
                 return false;
             }
         }
     }
 
-    CSLDestroy(papszFiles);
     m_bSystemTablesBackedup = true;
     return true;
 }
@@ -2469,37 +2467,78 @@ OGRErr OGROpenFileGDBDataSource::RollbackTransaction()
 
     OGRErr eErr = OGRERR_NONE;
 
-    // Restore system tables
+    VSIStatBufL sStat;
+    if (VSIStatL(m_osTransactionBackupDirname.c_str(), &sStat) != 0 ||
+        !VSI_ISDIR(sStat.st_mode))
     {
-        char **papszFiles = VSIReadDir(m_osTransactionBackupDirname.c_str());
-        if (papszFiles == nullptr)
+        CPLError(CE_Failure, CPLE_AppDefined,
+                 "Backup directory %s no longer found! Original database "
+                 "cannot be restored",
+                 m_osTransactionBackupDirname.c_str());
+        return OGRERR_FAILURE;
+    }
+
+    // Restore system tables
+    const CPLStringList aosBackupFiles(
+        VSIReadDir(m_osTransactionBackupDirname.c_str()));
+    // at least 7 system tables with .gdbtable and .gdbtablx
+    if (aosBackupFiles.size() > 7 * 2)
+    {
+        // List system files before rollback
+        std::set<std::string> oSetCurFiles;
+        const CPLStringList aosCurFiles(VSIReadDir(m_osDirName.c_str()));
+        for (const char *pszFilename : aosCurFiles)
         {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Backup directory %s no longer found! Original database "
-                     "cannot be restored",
-                     m_osTransactionBackupDirname.c_str());
-            return OGRERR_FAILURE;
+            const std::string osBasename = CPLGetBasenameSafe(pszFilename);
+            if ((osBasename.size() == 9 ||
+                 (osBasename.size() > 9 && osBasename[9] == '.')) &&
+                osBasename.compare(0, 8, "a0000000") == 0 &&
+                osBasename[8] >= '1' && osBasename[8] <= '8')
+            {
+                const std::string osSourceFilename = CPLFormFilenameSafe(
+                    m_osDirName.c_str(), pszFilename, nullptr);
+                oSetCurFiles.insert(osSourceFilename);
+            }
         }
-        for (char **papszIter = papszFiles;
-             papszIter != nullptr && *papszIter != nullptr; ++papszIter)
+
+        // Restore system files
+        for (const char *pszFilename : aosBackupFiles)
         {
-            const std::string osBasename = CPLGetBasenameSafe(*papszIter);
-            if (osBasename.size() == strlen("a00000001") &&
+            const std::string osBasename = CPLGetBasenameSafe(pszFilename);
+            if ((osBasename.size() == 9 ||
+                 (osBasename.size() > 9 && osBasename[9] == '.')) &&
                 osBasename.compare(0, 8, "a0000000") == 0 &&
                 osBasename[8] >= '1' && osBasename[8] <= '8')
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
-                    m_osDirName.c_str(), *papszIter, nullptr);
+                    m_osDirName.c_str(), pszFilename, nullptr);
                 const std::string osSourceFilename = CPLFormFilenameSafe(
-                    m_osTransactionBackupDirname.c_str(), *papszIter, nullptr);
+                    m_osTransactionBackupDirname.c_str(), pszFilename, nullptr);
                 if (CPLCopyFile(osDestFilename.c_str(),
                                 osSourceFilename.c_str()) != 0)
                 {
                     eErr = OGRERR_FAILURE;
                 }
+                else
+                {
+                    oSetCurFiles.erase(osDestFilename);
+                }
             }
         }
-        CSLDestroy(papszFiles);
+
+        if (eErr == OGRERR_NONE)
+        {
+            // Remove system files created during transaction and not existing
+            // originally (typically a .freelist)
+            for (const auto &osFilename : oSetCurFiles)
+            {
+                CPLDebug("OGROpenFileGDB", "Removing %s", osFilename.c_str());
+                if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
+                {
+                    eErr = OGRERR_FAILURE;
+                }
+            }
+        }
     }
 
     // Restore layers in their original state
@@ -2515,19 +2554,20 @@ OGRErr OGROpenFileGDBDataSource::RollbackTransaction()
             CPLGetBasenameSafe(poLayer->GetFilename().c_str());
         poLayer->Close();
 
-        char **papszFiles = VSIReadDir(m_osDirName.c_str());
-        for (char **papszIter = papszFiles;
-             papszIter != nullptr && *papszIter != nullptr; ++papszIter)
+        const CPLStringList aosFiles(VSIReadDir(m_osDirName.c_str()));
+        for (const char *pszFilename : aosFiles)
         {
-            const std::string osBasename = CPLGetBasenameSafe(*papszIter);
-            if (osBasename == osThisBasename)
+            const std::string osBasename = CPLGetBasenameSafe(pszFilename);
+            if (osBasename == osThisBasename ||
+                (osBasename.size() > osThisBasename.size() &&
+                 cpl::starts_with(osBasename, osThisBasename) &&
+                 osBasename[osThisBasename.size()] == '.'))
             {
                 const std::string osDestFilename = CPLFormFilenameSafe(
-                    m_osDirName.c_str(), *papszIter, nullptr);
+                    m_osDirName.c_str(), pszFilename, nullptr);
                 VSIUnlinkOrEmit(osDestFilename.c_str(), CE_Warning);
             }
         }
-        CSLDestroy(papszFiles);
     }
 
     if (eErr == OGRERR_NONE)
