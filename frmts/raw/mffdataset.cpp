@@ -895,7 +895,8 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (bTiled)
         {
-            if (nTileXSize > INT_MAX / nTileYSize / nPixelOffset)
+            if (nPixelOffset != 0 &&
+                nTileXSize > INT_MAX / nTileYSize / nPixelOffset)
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "Too large tile");
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpRaw));

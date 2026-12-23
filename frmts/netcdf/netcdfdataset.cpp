@@ -5189,7 +5189,8 @@ int NCDFWriteSRSVariable(int cdfid, const OGRSpatialReference *poSRS,
                     break;
                 }
                 std::string val;
-                NCDFGetAttr(cdfid, NCDFVarID, szAttrName, val);
+                CPL_IGNORE_RET_VAL(
+                    NCDFGetAttr(cdfid, NCDFVarID, szAttrName, val));
                 if (val != pszValue)
                 {
                     bSame = false;
