@@ -2259,12 +2259,17 @@ CPLErr VRTSourcedRasterBand::GetHistogram(double dfMin, double dfMax,
 
     auto poSimpleSource =
         dynamic_cast<VRTSimpleSource *>(m_papoSources[0].get());
-    if (poSimpleSource &&
-        poSimpleSource->GetRasterBand()->GetMaskFlags() != GMF_ALL_VALID)
+    if (poSimpleSource)
     {
-        return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
-                                           bIncludeOutOfRange, bApproxOK,
-                                           pfnProgress, pProgressData);
+        if (auto poBand = poSimpleSource->GetRasterBand())
+        {
+            if (poBand->GetMaskFlags() != GMF_ALL_VALID)
+            {
+                return VRTRasterBand::GetHistogram(
+                    dfMin, dfMax, nBuckets, panHistogram, bIncludeOutOfRange,
+                    bApproxOK, pfnProgress, pProgressData);
+            }
+        }
     }
 
     if (pfnProgress == nullptr)
