@@ -2929,6 +2929,7 @@ void _TIFFResetTifDirAndInitStrileCounters(TIFFDirectory *td)
 {
     _TIFFmemset(td, 0, sizeof(*td));
     td->td_curstrip = NOSTRIP;      /* invalid strip = NOSTRIP */
+    td->td_scanlinestrip = NOSTRIP; /* no strip written by scanline */
     td->td_row = (uint32_t)-1;      /* read/write pre-increment */
     td->td_col = (uint32_t)-1;      /* read/write pre-increment */
     td->td_scanlinesize = 0;        /* initialize to zero */
@@ -3053,7 +3054,8 @@ static void TIFFDiscardImageData(TIFF *tif)
     tif->tif_rawdataoff = 0;
     tif->tif_rawdataloaded = 0;
     tif->tif_flags &= ~(TIFF_BEENWRITING | TIFF_BUFFERSETUP | TIFF_POSTENCODE |
-                        TIFF_BUF4WRITE | TIFF_SCANLINESTRIP | TIFF_DIRTYSTRIP);
+                        TIFF_BUF4WRITE | TIFF_SCANLINESTRIP | TIFF_STRIPREAD |
+                        TIFF_DIRTYSTRIP);
     /* The last SubIFD may have been written already, by
      * TIFFCheckpointDirectory(). */
     if (tif->tif_nsubifd == 0)

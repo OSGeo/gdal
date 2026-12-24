@@ -9319,7 +9319,7 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover,
                  * takes no count, and so only the first, unless the handle
                  * records the count, as below for a fixed-count tag. */
                 keepAll = fip->field_bit == FIELD_CUSTOM &&
-                          fip->field_readcount > 1 &&
+                          fip->field_readcount > 1 && data != NULL &&
                           mb + 1 < (uint32_t)dp->tdir_count;
                 if (!keepAll && mb + 1 < (uint32_t)dp->tdir_count)
                 {

@@ -422,10 +422,18 @@ struct tiff
  */
 #define TIFF_FILLORDER 0x00003U
 /**
- * @brief Unallocated tif_flags bit, available for a new flag.
+ * @brief Record that a read selected the current strip.
  * @ingroup libtiff_private_state
+ *
+ * Set by TIFFStartStrip() when a read makes a strip current, with the raw
+ * buffer holding (or, memory-mapped, pointing to) its encoded data; cleared
+ * by the functions that select a strip for writing (TIFFWriteRawStrip(),
+ * TIFFWriteEncodedStrip(), TIFFWriteScanline()) and when the directory is
+ * reset.  TIFFWriteScanline() then starts the strip again, with an empty
+ * write buffer, rather than appending rows to the data that was read
+ * (#1174).
  */
-#define TIFF_UNUSED 0x00004U
+#define TIFF_STRIPREAD 0x00004U
 /**
  * @brief Mark a current directory that needs writing.
  * @ingroup libtiff_private_state
@@ -2139,6 +2147,48 @@ extern "C"
      * on detected append failure; buffer contents/cursor may already change.
      */
     extern int TIFFFlushData1(TIFF *tif);
+    /**
+     * @brief Whether scanlines of the current directory are shares of packed
+     * subsampled YCbCr.
+     * @ingroup libtiff_private_image_transfers
+     *
+     * Contiguous YCbCr with chroma subsampling, not up-sampled and not JPEG
+     * or JPEG 2000 (whose encoders check the rows they are given), is stored
+     * as rows of data units that each cover the vertical factor of image
+     * rows.  A scanline is then
+     * a byte share of a row of data units, so scanline writes can fill a
+     * strip only with whole rows of data units, of whole bytes per scanline
+     * (#1233).  No side effects.
+     *
+     * @param[in] tif Non-NULL live handle with a current directory.
+     * @param[out] vs Receives the vertical subsampling factor when one is
+     * returned.
+     * @return One if the scanlines are such shares, zero otherwise.
+     */
+    extern int _TIFFIsPackedYCbCrScanline(TIFF *tif, uint16_t *vs);
+    /**
+     * @brief Check that the last strip of packed subsampled YCbCr written by
+     * scanline ends on a whole row of data units.
+     * @ingroup libtiff_private_image_transfers
+     *
+     * Applies to the strip that TIFFWriteScanline() started last,
+     * td_scanlinestrip, until it is written by strip: flushing it, or reading
+     * or writing another strip, does not hide it.  TIFFWriteScanline() refuses
+     * full strips that could not hold whole rows of data units, but in an image
+     * that grows as it is written, a strip is known to be a full one only when
+     * another is started, which it checks with this.  The final strip is known
+     * only when the directory is written, which TIFFFlush(),
+     * TIFFWriteDirectory() and TIFFRewriteDirectory() check with this before
+     * its post-encode step (#1233), the last before it unlinks the old
+     * directory.  A TIFFFlushData() in the middle of a strip does not: the
+     * strip can still be continued.  The rows held are counted from
+     * td_scanlinerowend, as td_row is earlier after a row is written again.
+     *
+     * @param[in] tif Non-NULL live handle with a current directory.
+     * @return One if the strip is complete or the check does not apply; zero,
+     * with an error, if its rows are not a multiple of the vertical factor.
+     */
+    extern int _TIFFCheckYCbCrScanlineRows(TIFF *tif);
     /**
      * @brief Install the image schema, default values, and core tag methods.
      * @ingroup libtiff_private_directory_navigation

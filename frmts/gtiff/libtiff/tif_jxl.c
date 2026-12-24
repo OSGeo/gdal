@@ -39,46 +39,112 @@
 
 #include <assert.h>
 
+/**
+ * @brief JXLState::state flag set once the codec is set up for decoding.
+ * @ingroup libtiff_private_jxl
+ */
 #define LSTATE_INIT_DECODE 0x01
+/**
+ * @brief JXLState::state flag set once the codec is set up for encoding.
+ * @ingroup libtiff_private_jxl
+ */
 #define LSTATE_INIT_ENCODE 0x02
 
 #ifdef HAVE_JxlEncoderInitExtraChannelInfo
+/**
+ * @brief Defined if libjxl can encode extra channels other than one alpha
+ * channel.
+ * @ingroup libtiff_private_jxl
+ */
 #define HAVE_JxlExtraChannels
 #endif
 
-/*
- * State block for each open TIFF file using JXL compression/decompression.
+/**
+ * @brief State of the JPEG-XL codec for one open TIFF handle.
+ * @ingroup libtiff_private_jxl
+ *
+ * TIFFInitJXL() allocates the block and JXLCleanup() releases it, together
+ * with the buffer and the decoder that it owns.
  */
 typedef struct
 {
-    int state; /* state flags */
+    /** @brief Current mode: 0, LSTATE_INIT_DECODE or LSTATE_INIT_ENCODE. */
+    int state;
 
-    int lossless;         /* TRUE (default) or FALSE */
-    int effort;           /* 3 to 9. default: 7 */
-    float distance;       /* 0 to 15. default: 1.0 */
-    float alpha_distance; /* 0 to 15. default: -1.0 (same as distance) */
+    /** @brief TRUE, the default, for lossless encoding; FALSE for lossy. */
+    int lossless;
+    /** @brief Encoder effort, from 1 to 9; 5 by default. */
+    int effort;
+    /** @brief Butteraugli distance for lossy encoding, 0 to 15; default 1. */
+    float distance;
+    /**
+     * @brief Distance for alpha channels, 0 to 15, or -1, the default, to
+     * treat them like the main channels.
+     */
+    float alpha_distance;
 
+    /** @brief Width in pixels of the current strip or tile. */
     uint32_t segment_width;
+    /** @brief Height in rows of the current strip or tile. */
     uint32_t segment_height;
 
+    /** @brief Size in bytes of the current strip or tile, uncompressed. */
     unsigned int uncompressed_size;
+    /** @brief Allocated size in bytes of uncompressed_buffer. */
     unsigned int uncompressed_alloc;
+    /** @brief Owned buffer for one uncompressed strip or tile, or NULL. */
     uint8_t *uncompressed_buffer;
+    /** @brief Number of bytes of the strip or tile already transferred. */
     unsigned int uncompressed_offset;
 
+    /** @brief Owned decoder, reused between strips and tiles, or NULL. */
     JxlDecoder *decoder;
 
-    TIFFVGetMethod vgetparent; /* super-class method */
-    TIFFVSetMethod vsetparent; /* super-class method */
+    /** @brief Parent tag getter, restored by JXLCleanup(). */
+    TIFFVGetMethod vgetparent;
+    /** @brief Parent tag setter, restored by JXLCleanup(). */
+    TIFFVSetMethod vsetparent;
 } JXLState;
 
+/**
+ * @brief Get the codec state of a TIFF handle.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] tif Handle that uses this codec; evaluated once.
+ * @return Borrowed pointer to the codec state.
+ */
 #define GetJXLState(tif) ((JXLState *)(tif)->tif_data)
+/**
+ * @brief Get the codec state of a TIFF handle, for decoding.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] tif Handle that uses this codec; evaluated once.
+ * @return Borrowed pointer to the codec state.
+ */
 #define JXLDecoderState(tif) GetJXLState(tif)
+/**
+ * @brief Get the codec state of a TIFF handle, for encoding.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] tif Handle that uses this codec; evaluated once.
+ * @return Borrowed pointer to the codec state.
+ */
 #define JXLEncoderState(tif) GetJXLState(tif)
 
 static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s);
 static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s);
 
+/**
+ * @brief Get the libjxl sample type for the current directory.
+ * @ingroup libtiff_private_jxl
+ *
+ * The supported samples are 8-bit and 16-bit unsigned integers, and 16-bit
+ * and 32-bit IEEE floating point.
+ *
+ * @param[in] tif Handle whose SampleFormat and BitsPerSample are read.
+ * @return A JxlDataType value, or -1, with an error reported, for any other
+ * combination.
+ */
 static int GetJXLDataType(TIFF *tif)
 {
     TIFFDirectory *td = &tif->tif_dir;
@@ -122,6 +188,13 @@ static int GetJXLDataType(TIFF *tif)
     return -1;
 }
 
+/**
+ * @brief Get the size of one sample of a libjxl sample type.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] dtype Sample type.
+ * @return Size in bytes, or 0 for a type that this codec does not use.
+ */
 static int GetJXLDataTypeSize(JxlDataType dtype)
 {
     switch (dtype)
@@ -139,12 +212,26 @@ static int GetJXLDataTypeSize(JxlDataType dtype)
     }
 }
 
+/**
+ * @brief Accept the tags of a directory without changing them.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] tif Unused.
+ * @return Always 1.
+ */
 static int JXLFixupTags(TIFF *tif)
 {
     (void)tif;
     return 1;
 }
 
+/**
+ * @brief Prepare the codec for decoding, ending any encoding mode.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in,out] tif Handle whose codec state is changed.
+ * @return Always 1.
+ */
 static int JXLSetupDecode(TIFF *tif)
 {
     JXLState *sp = JXLDecoderState(tif);
@@ -161,6 +248,22 @@ static int JXLSetupDecode(TIFF *tif)
     return 1;
 }
 
+/**
+ * @brief Set the size of the current strip or tile and allocate its buffer.
+ * @ingroup libtiff_private_jxl
+ *
+ * The last strip is shortened to the rows that remain in the image. The
+ * buffer is kept if it is already large enough, and its contents are not
+ * cleared.
+ *
+ * @param[in] tif Handle whose directory gives the geometry and sample type.
+ * @param[in,out] sp Codec state, whose segment size, buffer and offset are
+ * set.
+ * @param[in] module Function name to use in error messages.
+ * @retval 1 The buffer is ready and the offset is 0.
+ * @retval 0 The sample type is not supported, the strip or tile is too large,
+ * or allocation failed. An error is reported and the buffer is released.
+ */
 static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
 {
     TIFFDirectory *td = &tif->tif_dir;
@@ -236,8 +339,20 @@ static int SetupUncompressedBuffer(TIFF *tif, JXLState *sp, const char *module)
     return 1;
 }
 
-/*
- * Setup state for decoding a strip.
+/**
+ * @brief Decode a whole strip or tile into the codec's buffer.
+ * @ingroup libtiff_private_jxl
+ *
+ * The raw data must hold the complete codestream. Its size, bit depth and
+ * number of channels are checked against the directory. Extra channels, which
+ * libjxl decodes separately, are interleaved with the main channels. If the
+ * encoder left out an opaque alpha channel, it is restored.
+ *
+ * @param[in,out] tif Handle with the raw data loaded.
+ * @param[in] s Unused sample plane.
+ * @retval 1 The pixels are ready for JXLDecode().
+ * @retval 0 The codestream is invalid or does not match the directory, or
+ * allocation failed. The contents of the codec's buffer are then unspecified.
  */
 static int JXLPreDecode(TIFF *tif, uint16_t s)
 {
@@ -805,8 +920,19 @@ static int JXLPreDecode(TIFF *tif, uint16_t s)
     return 1;
 }
 
-/*
- * Decode a strip, tile or scanline.
+/**
+ * @brief Copy the next decoded bytes of a strip or tile to the caller.
+ * @ingroup libtiff_private_jxl
+ *
+ * @pre JXLPreDecode() succeeded for the strip or tile.
+ *
+ * @param[in,out] tif Handle whose codec state holds the decoded pixels.
+ * @param[out] op Destination of at least occ bytes.
+ * @param[in] occ Number of bytes to copy; must not be negative.
+ * @param[in] s Unused sample plane.
+ * @retval 1 The bytes were copied and the offset was advanced.
+ * @retval 0 There is no buffer, or fewer than occ bytes remain. An error is
+ * reported and op is unchanged.
  */
 static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
 {
@@ -836,6 +962,14 @@ static int JXLDecode(TIFF *tif, uint8_t *op, tmsize_t occ, uint16_t s)
     return 1;
 }
 
+/**
+ * @brief Prepare the codec for encoding, ending any decoding mode.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in,out] tif Handle whose codec state is changed.
+ * @retval 1 The codec is ready to encode.
+ * @retval 0 The sample type is not supported; an error is reported.
+ */
 static int JXLSetupEncode(TIFF *tif)
 {
     JXLState *sp = JXLEncoderState(tif);
@@ -856,8 +990,14 @@ static int JXLSetupEncode(TIFF *tif)
     return 1;
 }
 
-/*
- * Reset encoding state at the start of a strip.
+/**
+ * @brief Prepare the buffer for the pixels of a strip or tile.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in,out] tif Handle whose codec state is changed.
+ * @param[in] s Unused sample plane.
+ * @retval 1 The buffer is ready for JXLEncode().
+ * @retval 0 SetupUncompressedBuffer() failed and reported an error.
  */
 static int JXLPreEncode(TIFF *tif, uint16_t s)
 {
@@ -879,8 +1019,21 @@ static int JXLPreEncode(TIFF *tif, uint16_t s)
     return 1;
 }
 
-/*
- * Encode a chunk of pixels.
+/**
+ * @brief Add pixels to the buffer of the current strip or tile.
+ * @ingroup libtiff_private_jxl
+ *
+ * Nothing is compressed until JXLPostEncode() is called.
+ *
+ * @pre JXLPreEncode() succeeded for the strip or tile.
+ *
+ * @param[in,out] tif Handle whose codec state receives the pixels.
+ * @param[in] bp Source of cc bytes, which is not changed.
+ * @param[in] cc Number of bytes to add; must not be negative.
+ * @param[in] s Unused sample plane.
+ * @retval 1 The bytes were copied and the offset was advanced.
+ * @retval 0 The bytes do not fit in the strip or tile. An error is reported
+ * and nothing is copied.
  */
 static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
@@ -904,8 +1057,18 @@ static int JXLEncode(TIFF *tif, uint8_t *bp, tmsize_t cc, uint16_t s)
     return 1;
 }
 
-/*
- * Finish off an encoded strip by flushing it.
+/**
+ * @brief Compress the buffered strip or tile and write it.
+ * @ingroup libtiff_private_jxl
+ *
+ * The codestream is written with TIFFFlushData1(), in several parts if it is
+ * larger than the raw data buffer. A separate alpha distance is ignored, with
+ * a warning, if libjxl has no JxlEncoderSetExtraChannelDistance().
+ *
+ * @param[in,out] tif Handle whose buffered pixels are compressed.
+ * @retval 1 The whole codestream was written.
+ * @retval 0 The strip or tile is incomplete, or allocation, compression or
+ * writing failed. Part of the codestream may already have been written.
  */
 static int JXLPostEncode(TIFF *tif)
 {
@@ -975,10 +1138,13 @@ static int JXLPostEncode(TIFF *tif)
     }
 
     int bAlphaEmbedded = 0;
+    /* The equality tests are written as ordered comparisons, which, unlike
+     * TIFF_FLOAT_EQ(), are false for a NaN. */
     const int bAlphaDistanceSameAsMainChannel =
         (sp->alpha_distance < 0.0f) ||
-        ((sp->lossless && sp->alpha_distance == 0.0f) ||
-         (!sp->lossless && sp->alpha_distance - sp->distance == 0.0f));
+        ((sp->lossless && sp->alpha_distance <= 0.0f) ||
+         (!sp->lossless && sp->alpha_distance <= sp->distance &&
+          sp->alpha_distance >= sp->distance));
 #ifndef HAVE_JxlEncoderSetExtraChannelDistance
     if (!bAlphaDistanceSameAsMainChannel)
     {
@@ -1021,7 +1187,8 @@ static int JXLPostEncode(TIFF *tif)
         { // rgb with alpha, and same distance for alpha vs non-alpha channels
             format.num_channels = 4;
             basic_info.num_color_channels = 3;
-            basic_info.num_extra_channels = td->td_samplesperpixel - 3;
+            basic_info.num_extra_channels =
+                (uint32_t)(td->td_samplesperpixel - 3);
             basic_info.alpha_bits = td->td_bitspersample;
             basic_info.alpha_exponent_bits =
                 basic_info.exponent_bits_per_sample;
@@ -1037,7 +1204,8 @@ static int JXLPostEncode(TIFF *tif)
             // channels
             format.num_channels = 3;
             basic_info.num_color_channels = 3;
-            basic_info.num_extra_channels = td->td_samplesperpixel - 3;
+            basic_info.num_extra_channels =
+                (uint32_t)(td->td_samplesperpixel - 3);
             basic_info.alpha_bits = 0;
             basic_info.alpha_exponent_bits = 0;
         }
@@ -1045,7 +1213,8 @@ static int JXLPostEncode(TIFF *tif)
         { // fallback to gray without alpha and with eventual extra channels
             format.num_channels = 1;
             basic_info.num_color_channels = 1;
-            basic_info.num_extra_channels = td->td_samplesperpixel - 1;
+            basic_info.num_extra_channels =
+                (uint32_t)(td->td_samplesperpixel - 1);
             basic_info.alpha_bits = 0;
             basic_info.alpha_exponent_bits = 0;
         }
@@ -1185,7 +1354,7 @@ static int JXLPostEncode(TIFF *tif)
                 _TIFFfreeExt(tif, main_buffer);
                 return 0;
             }
-#if HAVE_JxlEncoderSetExtraChannelDistance
+#ifdef HAVE_JxlEncoderSetExtraChannelDistance
             if (channelType == JXL_CHANNEL_ALPHA && sp->alpha_distance >= 0.0f)
             {
                 if (JXL_ENC_SUCCESS !=
@@ -1317,6 +1486,13 @@ static int JXLPostEncode(TIFF *tif)
     return 1;
 }
 
+/**
+ * @brief Release the codec state and restore the parent tag methods.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in,out] tif Handle that uses this codec; it is left in the default
+ * compression state.
+ */
 static void JXLCleanup(TIFF *tif)
 {
     JXLState *sp = GetJXLState(tif);
@@ -1339,6 +1515,10 @@ static void JXLCleanup(TIFF *tif)
     _TIFFSetDefaultCompressionState(tif);
 }
 
+/**
+ * @brief Pseudo-tags that control JPEG-XL encoding; they are never written.
+ * @ingroup libtiff_private_jxl
+ */
 static const TIFFField JXLFields[] = {
     {TIFFTAG_JXL_LOSSYNESS, 0, 0, TIFF_ANY, 0, TIFF_SETGET_UINT32, FIELD_PSEUDO,
      FALSE, FALSE, "Lossyness", NULL},
@@ -1350,6 +1530,19 @@ static const TIFFField JXLFields[] = {
      FIELD_PSEUDO, FALSE, FALSE, "AlphaDistance", NULL},
 };
 
+/**
+ * @brief Set a JPEG-XL pseudo-tag, or pass another tag to the parent method.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in,out] tif Handle whose codec state is changed.
+ * @param[in] tag Tag to set.
+ * @param[in,out] ap Value: a uint32_t for TIFFTAG_JXL_LOSSYNESS and
+ * TIFFTAG_JXL_EFFORT, or a double for TIFFTAG_JXL_DISTANCE and
+ * TIFFTAG_JXL_ALPHA_DISTANCE.
+ * @return 1 if the value was set. 0 if it is out of range, with an error
+ * reported and the old value kept. For other tags, the result of the parent
+ * method.
+ */
 static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     static const char module[] = "JXLVSetField";
@@ -1408,7 +1601,7 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
         {
             const double dfAlphaDistance = va_arg(ap, double);
             const float alpha_distance = (float)dfAlphaDistance;
-            if (alpha_distance - (-1.0f) != 0.0f &&
+            if (!TIFF_FLOAT_EQ(alpha_distance, -1.0f) &&
                 (alpha_distance < 0 || alpha_distance > 15))
             {
                 TIFFErrorExtR(tif, module,
@@ -1428,6 +1621,17 @@ static int JXLVSetField(TIFF *tif, uint32_t tag, va_list ap)
     /*NOTREACHED*/
 }
 
+/**
+ * @brief Get a JPEG-XL pseudo-tag, or pass another tag to the parent method.
+ * @ingroup libtiff_private_jxl
+ *
+ * @param[in] tif Handle whose codec state is read.
+ * @param[in] tag Tag to get.
+ * @param[in,out] ap Non-NULL destination: a uint32_t pointer for
+ * TIFFTAG_JXL_LOSSYNESS and TIFFTAG_JXL_EFFORT, or a float pointer for
+ * TIFFTAG_JXL_DISTANCE and TIFFTAG_JXL_ALPHA_DISTANCE.
+ * @return 1 for a JPEG-XL pseudo-tag, or else the result of the parent method.
+ */
 static int JXLVGetField(TIFF *tif, uint32_t tag, va_list ap)
 {
     JXLState *sp = GetJXLState(tif);
@@ -1452,6 +1656,16 @@ static int JXLVGetField(TIFF *tif, uint32_t tag, va_list ap)
     return 1;
 }
 
+/**
+ * @brief Get an upper limit for the compression ratio of valid data.
+ * @ingroup libtiff_private_jxl
+ *
+ * The limit is well above the ratios listed in the function, which were
+ * measured for images of different sizes and types.
+ *
+ * @param[in] tif Unused.
+ * @return The largest plausible ratio of uncompressed to compressed size.
+ */
 static uint64_t JXLGetMaxCompressionRatio(TIFF *tif)
 {
     (void)tif;

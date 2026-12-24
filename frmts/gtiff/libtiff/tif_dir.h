@@ -307,6 +307,20 @@ typedef struct
     /* strip support */
     /** @brief Current scanline index; UINT32_MAX before traversal starts. */
     uint32_t td_row;
+    /**
+     * @brief Strip that TIFFWriteScanline() started last, or NOSTRIP if its
+     * rows were lost or another function has written it since.  Unlike
+     * td_curstrip, kept when the strip is flushed and when another strip is
+     * read or written by strip (#1233).
+     */
+    uint32_t td_scanlinestrip;
+    /**
+     * @brief Row after the last row that TIFFWriteScanline() wrote in
+     * td_scanlinestrip, rewritten rows included; its first row when it has
+     * written none.  The rows the strip holds, also after an earlier row was
+     * written again (#1233).
+     */
+    uint32_t td_scanlinerowend;
     /** @brief Current strip index, or NOSTRIP. */
     uint32_t td_curstrip;
 

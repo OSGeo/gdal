@@ -39,6 +39,12 @@ int TIFFFlush(TIFF *tif)
         return 1;
     }
 
+    /* The directory is written below, so the last strip written by scanline
+     * is not continued (#1233). */
+    if (!_TIFFCheckYCbCrScanlineRows(tif))
+    {
+        return (0);
+    }
     if (!TIFFFlushData(tif))
     {
         return (0);
@@ -149,6 +155,36 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
     }
 
     return 0;
+}
+
+/* Documented in tiffiop.h. */
+int _TIFFCheckYCbCrScanlineRows(TIFF *tif)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    uint16_t vs = 1;
+
+    if (td->td_scanlinestrip == NOSTRIP ||
+        !_TIFFIsPackedYCbCrScanline(tif, &vs))
+    {
+        return 1;
+    }
+    /* Packed data is contiguous, so the strips are those of one plane. */
+    const uint64_t first = (uint64_t)td->td_scanlinestrip * td->td_rowsperstrip;
+    /* The rows the strip holds: td_row is only the next row to write, which
+     * is earlier after a row was written again. */
+    const uint32_t end = td->td_scanlinerowend;
+    if (end > first && (end - first) % vs != 0)
+    {
+        TIFFErrorExtR(tif, "_TIFFCheckYCbCrScanlineRows",
+                      "%s: Strip %" PRIu32 " of YCbCr data subsampled %" PRIu16
+                      "x%" PRIu16 " has %" PRIu64
+                      " rows written by scanline, which is not a multiple of "
+                      "%" PRIu16 "; write it by strip",
+                      tif->tif_name, td->td_scanlinestrip,
+                      td->td_ycbcrsubsampling[0], vs, end - first, vs);
+        return 0;
+    }
+    return 1;
 }
 
 /*

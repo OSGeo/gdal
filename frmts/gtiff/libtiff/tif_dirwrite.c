@@ -435,6 +435,10 @@ static int TIFFRewriteDirectorySec(TIFF *tif, int isimage, int imagedone,
     {
         return (0);
     }
+    if (imagedone && !_TIFFCheckYCbCrScanlineRows(tif))
+    {
+        return (0);
+    }
 
     /* We don't need to do anything special if it hasn't been written. */
     if (tif->tif_diroff == 0)
@@ -711,6 +715,10 @@ static int TIFFWriteDirectorySec(TIFF *tif, int isimage, int imagedone,
      */
     if (imagedone)
     {
+        if (!_TIFFCheckYCbCrScanlineRows(tif))
+        {
+            return (0);
+        }
         if (tif->tif_flags & TIFF_POSTENCODE)
         {
             tif->tif_flags &= ~TIFF_POSTENCODE;

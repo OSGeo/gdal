@@ -233,6 +233,8 @@
 #define LogLuvLoadFloatNativeUnaligned gdal_LogLuvLoadFloatNativeUnaligned
 #define _logLuvNop gdal__logLuvNop
 #define LogLuvPreCode gdal_LogLuvPreCode
+#define LogLuvPreDecode gdal_LogLuvPreDecode
+#define LogLuvPreEncode gdal_LogLuvPreEncode
 #define LogLuvReserve gdal_LogLuvReserve
 #define LogLuvSetupDecode gdal_LogLuvSetupDecode
 #define LogLuvSetupEncode gdal_LogLuvSetupEncode
@@ -498,6 +500,8 @@
 #define TIFFCheckStripRows gdal_TIFFCheckStripRows
 #define TIFFChecksum gdal_TIFFChecksum
 #define TIFFCheckTile gdal_TIFFCheckTile
+#define _TIFFCheckYCbCrScanlineRows gdal__TIFFCheckYCbCrScanlineRows
+#define TIFFCheckYCbCrScanlineWrite gdal_TIFFCheckYCbCrScanlineWrite
 #define TIFFCIELab16ToXYZ gdal_TIFFCIELab16ToXYZ
 #define TIFFCIELabToRGBInit gdal_TIFFCIELabToRGBInit
 #define TIFFCIELabToXYZ gdal_TIFFCIELabToXYZ
@@ -590,6 +594,7 @@
 #define TIFFFlushPendingWrite gdal_TIFFFlushPendingWrite
 #define TIFFForceStrileArrayWriting gdal_TIFFForceStrileArrayWriting
 #define TIFFForgetCurrentStrile gdal_TIFFForgetCurrentStrile
+#define TIFFForgetScanlineRows gdal_TIFFForgetScanlineRows
 #define _TIFFfree gdal__TIFFfree
 #define _TIFFFreeAnonField gdal__TIFFFreeAnonField
 #define TIFFFreeDirectory gdal_TIFFFreeDirectory
@@ -647,6 +652,7 @@
 #define TIFFIsByteSwapped gdal_TIFFIsByteSwapped
 #define TIFFIsCODECConfigured gdal_TIFFIsCODECConfigured
 #define TIFFIsMSB2LSB gdal_TIFFIsMSB2LSB
+#define _TIFFIsPackedYCbCrScanline gdal__TIFFIsPackedYCbCrScanline
 #define TIFFIsTiled gdal_TIFFIsTiled
 #define TIFFIsUpSampled gdal_TIFFIsUpSampled
 #define tiff_itrunc gdal_tiff_itrunc

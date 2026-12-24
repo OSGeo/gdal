@@ -2147,7 +2147,8 @@ int TIFFReadBufferSetup(TIFF *tif, void *bp, tmsize_t size)
  * @ingroup libtiff_private_image_transfers
  *
  * Runs setupdecode once, validates strips-per-plane, sets current strip/row and
- * raw input state, clears TIFF_SCANLINESTRIP and TIFF_STRIPDECODED, then calls
+ * raw input state, clears TIFF_SCANLINESTRIP and TIFF_STRIPDECODED and sets
+ * TIFF_STRIPREAD, then calls
  * predecode for its plane. Predecode failure
  * invalidates current strip; other setup/state changes survive. Reads no strip
  * payload and allocates no raw buffer itself; when no data is loaded, the raw
@@ -2187,6 +2188,7 @@ static int TIFFStartStrip(TIFF *tif, uint32_t strip)
     }
     tif->tif_dir.td_curstrip = strip;
     tif->tif_flags &= ~(TIFF_SCANLINESTRIP | TIFF_STRIPDECODED);
+    tif->tif_flags |= TIFF_STRIPREAD;
     if (TIFFSafeModMul32(tif, module, strip, td->td_stripsperimage,
                          td->td_rowsperstrip, &tif->tif_dir.td_row))
     {

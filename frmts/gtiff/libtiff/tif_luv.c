@@ -321,6 +321,7 @@ static void L16toL16(LogLuvState *sp, uint8_t *op, tmsize_t n);
 static void L16fromL16(LogLuvState *sp, uint8_t *op, tmsize_t n);
 static void LuvRawToRaw(LogLuvState *sp, uint8_t *op, tmsize_t n);
 static void LuvRawFromRaw(LogLuvState *sp, uint8_t *op, tmsize_t n);
+static void LogLuvForgetGuess(TIFF *tif, uint32_t tag);
 
 /*
  * Decode a string of 16-bit gray pixels.
@@ -3008,9 +3009,16 @@ notsupported:
 }
 
 /**
- * @brief Refuse a strip or tile whose rows do not have the size that the data
- * format needs.
+ * @brief Set the codec up for the direction of the next strip or tile, and
+ * refuse one whose rows do not have the size that the data format needs.
  * @ingroup libtiff_private_sgilog
+ *
+ * The encoder and the decoder share tfunc, but TIFF_CODERSETUP does not tell
+ * which of them is set up. If an update-mode handle was last used in the other
+ * direction, this runs the setup for the new one. A guessed data format is
+ * guessed again if its tags have changed, as for a handle that has not been
+ * used before. A setup that fails has reported why, and leaves TIFF_CODERSETUP
+ * clear.
  *
  * The row and strile sizes come from BitsPerSample and SamplesPerPixel, but
  * the row callbacks convert pixels of pixel_size bytes. Setting SGILOGDATAFMT
@@ -3019,32 +3027,44 @@ notsupported:
  * then be stored or decoded wrongly, or read past the end of the caller's
  * buffer. Tags of the same size, such as another SampleFormat, are accepted.
  *
- * Installed as both tif_preencode and tif_predecode, so it runs for every
+ * Called by both LogLuvPreEncode() and LogLuvPreDecode(), so it runs for every
  * strip and tile rather than once in the setup: after a flush the tags can
  * change while the encoder stays set up. On a mismatch it diagnoses and clears
  * TIFF_CODERSETUP, so that the next read or write sets the codec up again. A
  * read can then succeed once the tags are corrected. After a refused write
- * they cannot be, because TIFF_BEENWRITING is already set. No allocation, I/O
- * or ownership transfer.
+ * they cannot be, because TIFF_BEENWRITING is already set. A setup can replace
+ * the translation storage; there is no I/O or ownership transfer.
  *
- * @param[in,out] tif Non-NULL live SGILog handle after a successful setup;
- * serialise handle operations.
- * @param[in] s Unused sample-plane argument.
- * @return One if the rows have the size that the data format needs, zero if
- * they do not or their size cannot be calculated.
+ * @param[in,out] tif Non-NULL live SGILog handle after a successful setup for
+ * either direction; serialise handle operations.
+ * @param[in] encoding One to encode the strip or tile, zero to decode it.
+ * @return One if the codec is set up for the direction and the rows have the
+ * size that the data format needs; zero if the setup fails, or if the rows have
+ * another size or one that cannot be calculated.
  */
-static int LogLuvPreCode(TIFF *tif, uint16_t s)
+static int LogLuvPreCode(TIFF *tif, int encoding)
 {
     static const char module[] = "LogLuvPreCode";
     const LogLuvState *sp = DecoderState(tif);
     const TIFFDirectory *td = &tif->tif_dir;
+
+    if (sp->encoding != encoding)
+    {
+        tif->tif_flags &= ~TIFF_CODERSETUP;
+        LogLuvForgetGuess(tif, TIFFTAG_BITSPERSAMPLE);
+        LogLuvForgetGuess(tif, TIFFTAG_SAMPLEFORMAT);
+        if (!(encoding ? LogLuvSetupEncode(tif) : LogLuvSetupDecode(tif)))
+        {
+            return (0);
+        }
+        tif->tif_flags |= TIFF_CODERSETUP;
+    }
+
     const tmsize_t rowlen =
         isTiled(tif) ? TIFFTileRowSize(tif) : TIFFScanlineSize(tif);
     const uint64_t needed =
         (uint64_t)(isTiled(tif) ? td->td_tilewidth : td->td_imagewidth) *
         (uint64_t)sp->pixel_size;
-
-    (void)s;
     if (rowlen == 0)
     {
         return (0); /* already reported */
@@ -3061,6 +3081,44 @@ static int LogLuvPreCode(TIFF *tif, uint16_t s)
         return (0);
     }
     return (1);
+}
+
+/**
+ * @brief Prepare the codec to decode a strip or tile.
+ * @ingroup libtiff_private_sgilog
+ *
+ * The tif_predecode hook. Sets the codec up again if it was last set up for
+ * encoding, by a write on the same handle; see LogLuvPreCode().
+ *
+ * @param[in,out] tif Non-NULL live SGILog handle after a successful setup for
+ * either direction; serialise handle operations.
+ * @param[in] s Unused sample-plane argument.
+ * @return One if the strip or tile can be decoded, zero after a failed setup or
+ * a mismatched row size.
+ */
+static int LogLuvPreDecode(TIFF *tif, uint16_t s)
+{
+    (void)s;
+    return (LogLuvPreCode(tif, 0));
+}
+
+/**
+ * @brief Prepare the codec to encode a strip or tile.
+ * @ingroup libtiff_private_sgilog
+ *
+ * The tif_preencode hook. Sets the codec up again if it was last set up for
+ * decoding, by a read on the same handle; see LogLuvPreCode().
+ *
+ * @param[in,out] tif Non-NULL live SGILog handle after a successful setup for
+ * either direction; serialise handle operations.
+ * @param[in] s Unused sample-plane argument.
+ * @return One if the strip or tile can be encoded, zero after a failed setup or
+ * a mismatched row size.
+ */
+static int LogLuvPreEncode(TIFF *tif, uint16_t s)
+{
+    (void)s;
+    return (LogLuvPreCode(tif, 1));
 }
 
 /**
@@ -3174,9 +3232,10 @@ static void LogLuvCleanup(TIFF *tif)
  *
  * After a failed directory write the application can change BitsPerSample
  * and SampleFormat before the encoder is set up again. The next setup then
- * has to guess again. Does nothing if the application set the format itself,
- * while the codec is set up, or if the tag has the value the format was
- * guessed from.
+ * has to guess again. LogLuvPreCode() uses it in the same way when an
+ * update-mode handle changes between reading and writing. Does nothing if the
+ * application set the format itself, while the codec is set up, or if the tag
+ * has the value the format was guessed from.
  *
  * @param[in,out] tif Non-NULL live SGILog handle; serialise handle
  * operations.
@@ -3436,11 +3495,11 @@ int TIFFInitSGILog(TIFF *tif, int scheme)
      */
     tif->tif_fixuptags = LogLuvFixupTags;
     tif->tif_setupdecode = LogLuvSetupDecode;
-    tif->tif_predecode = LogLuvPreCode;
+    tif->tif_predecode = LogLuvPreDecode;
     tif->tif_decodestrip = LogLuvDecodeStrip;
     tif->tif_decodetile = LogLuvDecodeTile;
     tif->tif_setupencode = LogLuvSetupEncode;
-    tif->tif_preencode = LogLuvPreCode;
+    tif->tif_preencode = LogLuvPreEncode;
     tif->tif_encodestrip = LogLuvEncodeStrip;
     tif->tif_encodetile = LogLuvEncodeTile;
     tif->tif_close = LogLuvClose;

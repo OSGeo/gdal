@@ -189,6 +189,109 @@ static int TIFFSeekScanlineWrite(TIFF *tif, uint32_t strip, uint32_t row,
     return (1);
 }
 
+/* Documented in tiffiop.h. */
+int _TIFFIsPackedYCbCrScanline(TIFF *tif, uint16_t *vs)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+
+    /* JPEG and JPEG 2000 encoders check the rows they are given against
+     * their own units, and report them in their own terms. */
+    if (td->td_planarconfig != PLANARCONFIG_CONTIG ||
+        td->td_photometric != PHOTOMETRIC_YCBCR ||
+        td->td_compression == COMPRESSION_JPEG ||
+        td->td_compression == COMPRESSION_JP2000 ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_MIL ||
+        td->td_compression == COMPRESSION_APERIO_JP2000_KAKADU ||
+        td->td_compression == COMPRESSION_JP2000_BIOFORMATS ||
+        isUpSampled(tif) ||
+        (td->td_ycbcrsubsampling[0] <= 1 && td->td_ycbcrsubsampling[1] <= 1))
+    {
+        return 0;
+    }
+    *vs = td->td_ycbcrsubsampling[1] != 0 ? td->td_ycbcrsubsampling[1] : 1;
+    return 1;
+}
+
+/**
+ * @brief Refuse a scanline write of packed subsampled YCbCr that could not
+ * fill its strip.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * Refuses the write when a row of data units is not a whole number of bytes
+ * per scanline, or when the row starts a full strip whose RowsPerStrip is
+ * not a multiple of the vertical factor (#1233).  An image can grow as it is
+ * written, so the strip can turn out to be a full one only when the next is
+ * started: the write is then refused if the strip it leaves does not end on
+ * a whole row of data units, by _TIFFCheckYCbCrScanlineRows(), which also
+ * checks the final strip when the directory is written.  Diagnoses refusal;
+ * no other side effects.
+ *
+ * @param[in] tif Non-NULL live handle with a current directory.
+ * @param[in] strip Strip of the row, for the diagnostic.
+ * @param[in] row Row about to be written.
+ * @param[in] length Image length once the row is written.
+ * @param[in] module Borrowed diagnostic context string.
+ * @return One if the write can go ahead, zero after an error.
+ */
+static int TIFFCheckYCbCrScanlineWrite(TIFF *tif, uint32_t strip, uint32_t row,
+                                       uint32_t length, const char *module)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    uint16_t vs = 1;
+
+    if (!_TIFFIsPackedYCbCrScanline(tif, &vs))
+    {
+        return 1;
+    }
+    /* One row of data units, which covers vs image rows. */
+    const uint64_t unitrow = TIFFVStripSize64(tif, vs);
+    if (unitrow == 0 || unitrow % vs != 0)
+    {
+        TIFFErrorExtR(
+            tif, module,
+            "%s: Cannot write YCbCr data subsampled %" PRIu16 "x%" PRIu16
+            " by scanline: a row of data units is %" PRIu64
+            " bytes, which is not a whole number of bytes for each "
+            "of its %" PRIu16 " rows; write the image by strip",
+            tif->tif_name, td->td_ycbcrsubsampling[0], vs, unitrow, vs);
+        return 0;
+    }
+    if (row % td->td_rowsperstrip == 0 && td->td_rowsperstrip % vs != 0 &&
+        (uint64_t)row + td->td_rowsperstrip <= length)
+    {
+        TIFFErrorExtR(tif, module,
+                      "%s: Cannot write strip %" PRIu32
+                      " of YCbCr data subsampled %" PRIu16 "x%" PRIu16
+                      " by scanline: RowsPerStrip %" PRIu32
+                      " is not a multiple of %" PRIu16
+                      "; write the image by strip",
+                      tif->tif_name, strip, td->td_ycbcrsubsampling[0], vs,
+                      td->td_rowsperstrip, vs);
+        return 0;
+    }
+    /* Starting another strip ends the one being written. */
+    return strip == td->td_scanlinestrip || _TIFFCheckYCbCrScanlineRows(tif);
+}
+
+/**
+ * @brief Forget the rows TIFFWriteScanline() wrote in a strip.
+ * @ingroup libtiff_private_image_transfers
+ *
+ * For a strip that is written by another function, or whose rows were lost:
+ * _TIFFCheckYCbCrScanlineRows() then no longer checks it.  The rows of any
+ * other strip are kept.
+ *
+ * @param[in,out] tif Non-NULL live handle.
+ * @param[in] strip Strip index.
+ */
+static void TIFFForgetScanlineRows(TIFF *tif, uint32_t strip)
+{
+    if (tif->tif_dir.td_scanlinestrip == strip)
+    {
+        tif->tif_dir.td_scanlinestrip = NOSTRIP;
+    }
+}
+
 /**
  * @brief Do the work of TIFFWriteScanline(), which describes it.
  * @ingroup libtiff_private_image_transfers
@@ -210,6 +313,26 @@ static int TIFFPutScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
     if (!WRITECHECKSTRIPS(tif, module))
     {
         return (-1);
+    }
+    /*
+     * A read made the current strip current: the raw buffer holds what was
+     * read, partly consumed by the decoder, or points into the mapped file.
+     * Rows written now must not be appended to that, nor encoded into the
+     * mapping, so start the strip again from an empty write buffer: a
+     * write that continues it from a later row is refused below (#1174).
+     */
+    if (tif->tif_flags & TIFF_STRIPREAD)
+    {
+        if (tif->tif_flags & TIFF_BUFFERMMAP)
+        {
+            tif->tif_rawdata = NULL;
+            tif->tif_rawdatasize = 0;
+            tif->tif_flags &= ~(TIFF_BUFFERMMAP | TIFF_BUFFERSETUP);
+        }
+        tif->tif_rawcp = tif->tif_rawdata;
+        tif->tif_rawcc = 0;
+        tif->tif_dir.td_curstrip = NOSTRIP;
+        tif->tif_flags &= ~(TIFF_STRIPREAD | TIFF_SCANLINESTRIP);
     }
     /*
      * Handle delayed allocation of data buffer.  This
@@ -336,6 +459,12 @@ static int TIFFPutScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
                       tif->tif_name, strip, row);
         return (-1);
     }
+    if (!TIFFCheckYCbCrScanlineWrite(
+            tif, strip, row, newlength != 0 ? newlength : td->td_imagelength,
+            module))
+    {
+        return (-1);
+    }
     /*
      * Check that the row can be written next before growing the strip
      * arrays and ImageLength, so that a refused row leaves the image as it
@@ -407,6 +536,8 @@ static int TIFFPutScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
         {
             return (-1);
         }
+        tif->tif_dir.td_scanlinestrip = strip;
+        tif->tif_dir.td_scanlinerowend = tif->tif_dir.td_row;
         if ((tif->tif_flags & TIFF_CODERSETUP) == 0)
         {
             if (!(*tif->tif_setupencode)(tif))
@@ -469,6 +600,11 @@ static int TIFFPutScanline(TIFF *tif, void *buf, uint32_t row, uint16_t sample)
 
     /* we are now poised at the beginning of the next row */
     tif->tif_dir.td_row = row + 1;
+    if (tif->tif_dir.td_scanlinestrip == strip &&
+        tif->tif_dir.td_scanlinerowend < row + 1)
+    {
+        tif->tif_dir.td_scanlinerowend = row + 1;
+    }
     /* Report every encoder failure as -1, like the earlier checks. */
     return (status > 0 ? 1 : -1);
 }
@@ -689,7 +825,8 @@ static tmsize_t TIFFPutEncodedStrip(TIFF *tif, uint32_t strip, void *data,
     tif->tif_flags |= TIFF_BUF4WRITE;
 
     tif->tif_dir.td_curstrip = strip;
-    tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+    TIFFForgetScanlineRows(tif, strip);
+    tif->tif_flags &= ~(TIFF_SCANLINESTRIP | TIFF_STRIPREAD);
 
     /* this informs TIFFAppendToStrip() we have changed or reset strip */
     tif->tif_curoff = 0;
@@ -840,7 +977,8 @@ static tmsize_t TIFFPutRawStrip(TIFF *tif, uint32_t strip, void *data,
         }
     }
 
-    tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+    TIFFForgetScanlineRows(tif, strip);
+    tif->tif_flags &= ~(TIFF_SCANLINESTRIP | TIFF_STRIPREAD);
     if (tif->tif_dir.td_curstrip != strip)
     {
         tif->tif_dir.td_curstrip = strip;
@@ -1613,6 +1751,7 @@ typedef struct
 static void TIFFForgetCurrentStrile(TIFF *tif)
 {
     tif->tif_dir.td_curstrip = NOSTRIP;
+    tif->tif_dir.td_scanlinestrip = NOSTRIP;
     tif->tif_dir.td_curtile = NOTILE;
     tif->tif_dir.td_row = (uint32_t)-1;
     tif->tif_dir.td_col = (uint32_t)-1;
@@ -2439,6 +2578,10 @@ int TIFFFlushData1(TIFF *tif)
              * Uncompressed data does not use TIFF_SCANLINESTRIP.
              */
             tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+            if (!isTiled(tif))
+            {
+                TIFFForgetScanlineRows(tif, tif->tif_dir.td_curstrip);
+            }
             if (!isTiled(tif) &&
                 tif->tif_dir.td_compression == COMPRESSION_NONE)
             {
