@@ -1732,11 +1732,8 @@ class XMMReg4Double
     {
         __m128i xmm_i =
             _mm256_cvttpd_epi32(_mm256_add_pd(ymm, _mm256_set1_pd(0.5)));
-        // xmm_i = _mm_packs_epi32(xmm_i, xmm_i);   // Pack int32 to int16
-        // xmm_i = _mm_packus_epi16(xmm_i, xmm_i);  // Pack int16 to uint8
-        xmm_i =
-            _mm_shuffle_epi8(xmm_i, _mm_cvtsi32_si128(0 | (4 << 8) | (8 << 16) |
-                                                      (12 << 24)));  //  SSSE3
+        xmm_i = _mm_packs_epi32(xmm_i, xmm_i);   // Pack int32 to int16
+        xmm_i = _mm_packus_epi16(xmm_i, xmm_i);  // Pack int16 to uint8
         GDALCopyXMMToInt32(xmm_i, reinterpret_cast<GInt32 *>(ptr));
     }
 
