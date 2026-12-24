@@ -290,7 +290,7 @@ inline int bit_width(uint64_t nValue)
     const int bitWidth = std::bit_width(nValue);
 #elif defined(__GNUC__)
     // cppcheck-suppress invalidFunctionArg
-    const int bitWidth = 64 - __builtin_clzll(nValue);
+    const int bitWidth = nValue == 0 ? 0 : 64 - __builtin_clzll(nValue);
 #else
     int bitWidth = 0;
     for (uint64_t v = nValue; v; v >>= 1)
