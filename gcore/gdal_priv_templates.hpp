@@ -265,6 +265,77 @@ template <> inline bool GDALIsValueExactAs<double>(double)
     return true;
 }
 
+template <class T> inline bool GDALIsValueExactAs(int nValue)
+{
+    if constexpr (std::is_same_v<T, int> || std::is_same_v<T, int64_t> ||
+                  std::is_same_v<T, double>)
+    {
+        return true;
+    }
+    else
+    {
+        return GDALIsValueExactAs<T>(static_cast<double>(nValue));
+    }
+}
+
+#if __cplusplus >= 202002L
+#include <bit>
+#endif
+
+namespace cpl
+{
+inline int bit_width(uint64_t nValue)
+{
+#if __cplusplus >= 202002L
+    const int bitWidth = std::bit_width(nValue);
+#elif defined(__GNUC__)
+    // cppcheck-suppress invalidFunctionArg
+    const int bitWidth = 64 - __builtin_clzll(nValue);
+#else
+    int bitWidth = 0;
+    for (uint64_t v = nValue; v; v >>= 1)
+        ++bitWidth;
+#endif
+    return bitWidth;
+}
+}  // namespace cpl
+
+template <class T> inline bool GDALIsValueExactAs(uint64_t nValue)
+{
+    if constexpr (std::is_same_v<T, double>)
+    {
+        constexpr uint64_t MAX_EXACT = 1ULL << 53;
+        if (nValue <= MAX_EXACT)
+            return true;
+
+        const int shift = cpl::bit_width(nValue) - 53;
+        return (nValue & ((1ULL << shift) - 1)) == 0;
+    }
+    else
+    {
+        static_assert(std::is_same_v<T, double>, "Unimplemented");
+    }
+}
+
+template <class T> inline bool GDALIsValueExactAs(int64_t nValue)
+{
+    if constexpr (std::is_same_v<T, double>)
+    {
+        constexpr int64_t MAX_EXACT = 1LL << 53;
+        if (nValue >= -MAX_EXACT && nValue <= MAX_EXACT)
+            return true;
+        const uint64_t magnitude =
+            nValue < 0 ? static_cast<uint64_t>(-(nValue + 1)) + 1
+                       : static_cast<uint64_t>(nValue);
+        const int shift = cpl::bit_width(magnitude) - 53;
+        return (magnitude & ((1ULL << shift) - 1)) == 0;
+    }
+    else
+    {
+        static_assert(std::is_same_v<T, double>, "Unimplemented");
+    }
+}
+
 /************************************************************************/
 /*                            GDALCopyWord()                            */
 /************************************************************************/

@@ -16,9 +16,11 @@
 #include "cpl_port.h"
 #include "gdal_utils.h"
 #include "gdal_utils_priv.h"
+#include "gdal_priv_templates.hpp"
 #include "gdalargumentparser.h"
 
 #include <cctype>
+#include <cinttypes>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1788,6 +1790,39 @@ static void ProcessMetadata(int iSrc, GDALDatasetH hSrcDS, GDALDatasetH hDstDS,
 }
 
 /************************************************************************/
+/*                      CanBeRepresentedAsDouble()                      */
+/************************************************************************/
+
+static bool CanBeRepresentedAsDouble(const char *pszValue,
+                                     const char *pszValueName)
+{
+    if (const auto nValInt64 = cpl::strict_parse<std::int64_t>(pszValue))
+    {
+        if (!GDALIsValueExactAs<double>(*nValInt64))
+        {
+            CPLError(CE_Failure, CPLE_AppDefined,
+                     "%s is a valid Int64 value but cannot be exactly "
+                     "represented as a double",
+                     pszValueName);
+            return false;
+        }
+    }
+    else if (const auto nValUInt64 = cpl::strict_parse<std::uint64_t>(pszValue))
+    {
+        if (!GDALIsValueExactAs<double>(*nValUInt64))
+        {
+            CPLError(CE_Failure, CPLE_AppDefined,
+                     "%s is a valid UInt64 value but cannot be exactly "
+                     "represented as a double",
+                     pszValueName);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/************************************************************************/
 /*                            SetupNoData()                             */
 /************************************************************************/
 
@@ -1814,6 +1849,13 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
             {
                 double dfNoDataReal;
                 double dfNoDataImag;
+
+                if (!CanBeRepresentedAsDouble(
+                        aosTokens[i], CPLSPrintf("srcnodata=%s for band %d",
+                                                 aosTokens[i], i + 1)))
+                {
+                    return CE_Failure;
+                }
 
                 if (CPLStringToComplex(aosTokens[i], &dfNoDataReal,
                                        &dfNoDataImag) != CE_None)
@@ -1857,24 +1899,57 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
         }
     }
 
+    std::vector<std::int64_t> anInt64SrcNodata;
+    std::vector<std::uint64_t> anUInt64SrcNodata;
     /* -------------------------------------------------------------------- */
     /*      If -srcnodata was not specified, but the data has nodata        */
     /*      values, use them.                                               */
     /* -------------------------------------------------------------------- */
     if (psOptions->osSrcNodata.empty())
     {
-        int bHaveNodata = FALSE;
+        int bHaveNodata = false;
         double dfReal = 0.0;
+        int nCountInt64 = 0;
+        int nCountUInt64 = 0;
 
-        for (int i = 0; !bHaveNodata && i < psWO->nBandCount; i++)
+        for (int i = 0; i < psWO->nBandCount; i++)
         {
-            GDALRasterBandH hBand =
-                GDALGetRasterBand(hWrkSrcDS, psWO->panSrcBands[i]);
-            dfReal = GDALGetRasterNoDataValue(hBand, &bHaveNodata);
+            int bBandHasNoData = false;
+            GDALRasterBand *poBand = GDALRasterBand::FromHandle(
+                GDALGetRasterBand(hWrkSrcDS, psWO->panSrcBands[i]));
+            if (poBand->GetRasterDataType() == GDT_Int64)
+            {
+                ++nCountInt64;
+                const auto nVal =
+                    poBand->GetNoDataValueAsInt64(&bBandHasNoData);
+                if (bBandHasNoData && !bHaveNodata)
+                    dfReal = static_cast<double>(nVal);
+            }
+            else if (poBand->GetRasterDataType() == GDT_UInt64)
+            {
+                ++nCountUInt64;
+                const auto nVal =
+                    poBand->GetNoDataValueAsUInt64(&bBandHasNoData);
+                if (bBandHasNoData && !bHaveNodata)
+                    dfReal = static_cast<double>(nVal);
+            }
+            else if (!bHaveNodata)
+            {
+                const double dfTmp = poBand->GetNoDataValue(&bBandHasNoData);
+                if (bBandHasNoData)
+                    dfReal = dfTmp;
+            }
+            if (bBandHasNoData)
+                bHaveNodata = true;
         }
 
         if (bHaveNodata)
         {
+            if (nCountInt64 == psWO->nBandCount)
+                anInt64SrcNodata.resize(psWO->nBandCount);
+            else if (nCountUInt64 == psWO->nBandCount)
+                anUInt64SrcNodata.resize(psWO->nBandCount);
+
             if (!psOptions->bQuiet)
             {
                 if (std::isnan(dfReal))
@@ -1891,10 +1966,26 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
 
             for (int i = 0; i < psWO->nBandCount; i++)
             {
-                GDALRasterBandH hBand =
-                    GDALGetRasterBand(hWrkSrcDS, psWO->panSrcBands[i]);
-
-                dfReal = GDALGetRasterNoDataValue(hBand, &bHaveNodata);
+                GDALRasterBand *poBand = GDALRasterBand::FromHandle(
+                    GDALGetRasterBand(hWrkSrcDS, psWO->panSrcBands[i]));
+                if (!anInt64SrcNodata.empty())
+                {
+                    const auto nVal =
+                        poBand->GetNoDataValueAsInt64(&bHaveNodata);
+                    anInt64SrcNodata[i] = nVal;
+                    dfReal = static_cast<double>(nVal);
+                }
+                else if (!anUInt64SrcNodata.empty())
+                {
+                    const auto nVal =
+                        poBand->GetNoDataValueAsUInt64(&bHaveNodata);
+                    anUInt64SrcNodata[i] = nVal;
+                    dfReal = static_cast<double>(nVal);
+                }
+                else
+                {
+                    dfReal = poBand->GetNoDataValue(&bHaveNodata);
+                }
 
                 if (bHaveNodata)
                 {
@@ -1902,7 +1993,8 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
                 }
                 else
                 {
-                    psWO->padfSrcNoDataReal[i] = -123456.789;
+                    psWO->padfSrcNoDataReal[i] =
+                        std::numeric_limits<double>::quiet_NaN();
                 }
             }
         }
@@ -1945,6 +2037,13 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
                              "Error parsing dstnodata arg #%d", i);
                     bDstNoDataNone = true;
                     continue;
+                }
+
+                if (!CanBeRepresentedAsDouble(
+                        aosTokens[i], CPLSPrintf("dstnodata=%s for band %d",
+                                                 aosTokens[i], i + 1)))
+                {
+                    return CE_Failure;
                 }
 
                 if (CPLStringToComplex(aosTokens[i],
@@ -2009,9 +2108,20 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
 
             if (psOptions->bCreateOutput && iSrc == 0)
             {
-                GDALSetRasterNoDataValue(
-                    GDALGetRasterBand(hDstDS, psWO->panDstBands[i]),
-                    psWO->padfDstNoDataReal[i]);
+                auto poDstBand = GDALRasterBand::FromHandle(
+                    GDALGetRasterBand(hDstDS, psWO->panDstBands[i]));
+                if (nTokenCount > 0 &&
+                    (poDstBand->GetRasterDataType() == GDT_Int64 ||
+                     poDstBand->GetRasterDataType() == GDT_UInt64))
+                {
+                    poDstBand->SetNoDataValueAsString(
+                        i < nTokenCount ? aosTokens[i]
+                                        : aosTokens[nTokenCount - 1]);
+                }
+                else
+                {
+                    poDstBand->SetNoDataValue(psWO->padfDstNoDataReal[i]);
+                }
             }
         }
     }
@@ -2022,23 +2132,39 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
         int bHaveNodataAll = TRUE;
         for (int i = 0; i < psWO->nBandCount; i++)
         {
-            GDALRasterBandH hBand =
-                GDALGetRasterBand(hDstDS, psWO->panDstBands[i]);
+            GDALRasterBand *poDstBand = GDALRasterBand::FromHandle(
+                GDALGetRasterBand(hDstDS, psWO->panDstBands[i]));
             int bHaveNodata = FALSE;
-            GDALGetRasterNoDataValue(hBand, &bHaveNodata);
+            if (poDstBand->GetRasterDataType() == GDT_Int64)
+            {
+                CPL_IGNORE_RET_VAL(
+                    poDstBand->GetNoDataValueAsInt64(&bHaveNodata));
+            }
+            else if (poDstBand->GetRasterDataType() == GDT_UInt64)
+            {
+                CPL_IGNORE_RET_VAL(
+                    poDstBand->GetNoDataValueAsUInt64(&bHaveNodata));
+            }
+            else
+            {
+                CPL_IGNORE_RET_VAL(poDstBand->GetNoDataValue(&bHaveNodata));
+            }
             bHaveNodataAll &= bHaveNodata;
         }
+
         if (bHaveNodataAll)
         {
             psWO->padfDstNoDataReal = static_cast<double *>(
                 CPLMalloc(psWO->nBandCount * sizeof(double)));
             for (int i = 0; i < psWO->nBandCount; i++)
             {
-                GDALRasterBandH hBand =
-                    GDALGetRasterBand(hDstDS, psWO->panDstBands[i]);
+                GDALRasterBand *poDstBand = GDALRasterBand::FromHandle(
+                    GDALGetRasterBand(hDstDS, psWO->panDstBands[i]));
                 int bHaveNodata = FALSE;
+                const double dfTmp = poDstBand->GetNoDataValue(&bHaveNodata);
                 psWO->padfDstNoDataReal[i] =
-                    GDALGetRasterNoDataValue(hBand, &bHaveNodata);
+                    bHaveNodata ? dfTmp
+                                : std::numeric_limits<double>::quiet_NaN();
                 CPLDebug("WARP", "band=%d dstNoData=%f", i,
                          psWO->padfDstNoDataReal[i]);
             }
@@ -2053,17 +2179,41 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
     {
         for (int i = 0; i < psWO->nBandCount; i++)
         {
-            GDALRasterBandH hBand =
-                GDALGetRasterBand(hDstDS, psWO->panDstBands[i]);
-            int bHaveNodata = FALSE;
-            CPLPushErrorHandler(CPLQuietErrorHandler);
-            bool bRedefinedOK =
-                (GDALSetRasterNoDataValue(hBand, psWO->padfSrcNoDataReal[i]) ==
-                     CE_None &&
-                 GDALGetRasterNoDataValue(hBand, &bHaveNodata) ==
-                     psWO->padfSrcNoDataReal[i] &&
-                 bHaveNodata);
-            CPLPopErrorHandler();
+            GDALRasterBand *poDstBand = GDALRasterBand::FromHandle(
+                GDALGetRasterBand(hDstDS, psWO->panDstBands[i]));
+            const bool bRedefinedOK =
+                [poDstBand, i, psWO, &anInt64SrcNodata, &anUInt64SrcNodata]()
+            {
+                int bHaveNodata = FALSE;
+                CPLErrorStateBackuper oBackuper(CPLQuietErrorHandler);
+                if (!anInt64SrcNodata.empty() &&
+                    poDstBand->GetRasterDataType() == GDT_Int64)
+                {
+                    return (poDstBand->SetNoDataValueAsInt64(
+                                anInt64SrcNodata[i]) == CE_None &&
+                            poDstBand->GetNoDataValueAsInt64(&bHaveNodata) ==
+                                anInt64SrcNodata[i] &&
+                            bHaveNodata);
+                }
+                else if (!anUInt64SrcNodata.empty() &&
+                         poDstBand->GetRasterDataType() == GDT_UInt64)
+                {
+                    return (poDstBand->SetNoDataValueAsUInt64(
+                                anUInt64SrcNodata[i]) == CE_None &&
+                            poDstBand->GetNoDataValueAsUInt64(&bHaveNodata) ==
+                                anUInt64SrcNodata[i] &&
+                            bHaveNodata);
+                }
+                else
+                {
+                    return (poDstBand->SetNoDataValue(
+                                psWO->padfSrcNoDataReal[i]) == CE_None &&
+                            poDstBand->GetNoDataValue(&bHaveNodata) ==
+                                psWO->padfSrcNoDataReal[i] &&
+                            bHaveNodata);
+                }
+            }();
+
             if (bRedefinedOK)
             {
                 if (i == 0 && !psOptions->bQuiet)
@@ -2110,6 +2260,32 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
 
         for (int i = 0; i < psWO->nBandCount; i++)
         {
+            GDALRasterBand *poDstBand = GDALRasterBand::FromHandle(
+                GDALGetRasterBand(hDstDS, psWO->panDstBands[i]));
+
+            if (!anInt64SrcNodata.empty() &&
+                poDstBand->GetRasterDataType() == GDT_Int64 &&
+                static_cast<int64_t>(static_cast<double>(
+                    anInt64SrcNodata[i])) != anInt64SrcNodata[i])
+            {
+                CPLError(CE_Warning, CPLE_AppDefined,
+                         "Nodata value %" PRId64
+                         " cannot be exactly represented as double. Inaccurate "
+                         "results for pixels close to that value might happen",
+                         anInt64SrcNodata[i]);
+            }
+            else if (!anUInt64SrcNodata.empty() &&
+                     poDstBand->GetRasterDataType() == GDT_UInt64 &&
+                     static_cast<uint64_t>(static_cast<double>(
+                         anUInt64SrcNodata[i])) != anUInt64SrcNodata[i])
+            {
+                CPLError(CE_Warning, CPLE_AppDefined,
+                         "Nodata value %" PRIu64
+                         " cannot be exactly represented as double. Inaccurate "
+                         "results for pixels close to that value might happen",
+                         anUInt64SrcNodata[i]);
+            }
+
             psWO->padfDstNoDataReal[i] = psWO->padfSrcNoDataReal[i];
             if (psWO->padfSrcNoDataImag != nullptr)
             {
@@ -2122,9 +2298,20 @@ static CPLErr SetupNoData(const char *pszDest, int iSrc, GDALDatasetH hSrcDS,
             {
                 CPLDebug("WARP",
                          "calling GDALSetRasterNoDataValue() for band#%d", i);
-                GDALSetRasterNoDataValue(
-                    GDALGetRasterBand(hDstDS, psWO->panDstBands[i]),
-                    psWO->padfDstNoDataReal[i]);
+                if (!anInt64SrcNodata.empty() &&
+                    poDstBand->GetRasterDataType() == GDT_Int64)
+                {
+                    poDstBand->SetNoDataValueAsInt64(anInt64SrcNodata[i]);
+                }
+                else if (!anUInt64SrcNodata.empty() &&
+                         poDstBand->GetRasterDataType() == GDT_UInt64)
+                {
+                    poDstBand->SetNoDataValueAsUInt64(anUInt64SrcNodata[i]);
+                }
+                else
+                {
+                    poDstBand->SetNoDataValue(psWO->padfDstNoDataReal[i]);
+                }
             }
         }
 

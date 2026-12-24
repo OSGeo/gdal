@@ -17,9 +17,11 @@
 #include "cpl_port.h"
 #include "gdal_utils.h"
 #include "gdal_utils_priv.h"
+#include "gdal_priv_templates.hpp"
 #include "gdalargumentparser.h"
 
 #include <cassert>
+#include <cinttypes>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +32,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "commonutils.h"
@@ -80,7 +83,7 @@ struct DatasetProperty
     int nBlockYSize = 0;
     std::vector<GDALDataType> aeBandType{};
     std::vector<bool> abHasNoData{};
-    std::vector<double> adfNoDataValues{};
+    std::vector<std::variant<double, int64_t, uint64_t>> aNoDataValues{};
     std::vector<bool> abHasOffset{};
     std::vector<double> adfOffset{};
     std::vector<bool> abHasScale{};
@@ -101,7 +104,7 @@ struct BandProperty
     GDALDataType dataType = GDT_Unknown;
     std::unique_ptr<GDALColorTable> colorTable{};
     bool bHasNoData = false;
-    double noDataValue = 0;
+    std::variant<double, int64_t, uint64_t> noDataValue{};
     bool bHasOffset = false;
     double dfOffset = 0;
     bool bHasScale = false;
@@ -253,11 +256,9 @@ class VRTBuilder
     std::vector<DatasetProperty> asDatasetProperties{};
     int bUserExtent = 0;
     int bAllowSrcNoData = TRUE;
-    double *padfSrcNoData = nullptr;
-    int nSrcNoDataCount = 0;
+    std::vector<std::variant<double, int64_t, uint64_t>> aSrcNoData{};
     int bAllowVRTNoData = TRUE;
-    double *padfVRTNoData = nullptr;
-    int nVRTNoDataCount = 0;
+    std::vector<std::variant<double, int64_t, uint64_t>> aVRTNoData{};
     int bHasRunBuild = 0;
     int bHasDatasetMask = 0;
 
@@ -405,8 +406,6 @@ VRTBuilder::~VRTBuilder()
     CPLFree(pahSrcDS);
 
     CPLFree(pszProjectionRef);
-    CPLFree(padfSrcNoData);
-    CPLFree(padfVRTNoData);
     CPLFree(pszOutputSRS);
     CPLFree(pszResampling);
     CSLDestroy(papszOpenOptions);
@@ -455,13 +454,18 @@ static void checkNoDataValues(const std::vector<BandProperty> &asProperties)
 {
     for (const auto &oProps : asProperties)
     {
-        if (oProps.bHasNoData && GDALDataTypeIsInteger(oProps.dataType) &&
-            !GDALIsValueExactAs(oProps.noDataValue, oProps.dataType))
+        if (oProps.bHasNoData && GDALDataTypeIsInteger(oProps.dataType))
         {
-            CPLError(CE_Warning, CPLE_NotSupported,
-                     "Band data type of %s cannot represent the specified "
-                     "NoData value of %g",
-                     GDALGetDataTypeName(oProps.dataType), oProps.noDataValue);
+            if (std::holds_alternative<double>(oProps.noDataValue) &&
+                !GDALIsValueExactAs(std::get<double>(oProps.noDataValue),
+                                    oProps.dataType))
+            {
+                CPLError(CE_Warning, CPLE_NotSupported,
+                         "Band data type of %s cannot represent the specified "
+                         "NoData value of %g",
+                         GDALGetDataTypeName(oProps.dataType),
+                         std::get<double>(oProps.noDataValue));
+            }
         }
     }
 }
@@ -618,7 +622,7 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
     psDatasetProperties->aeBandType.resize(_nBands);
     psDatasetProperties->aosDescriptions.resize(_nBands);
 
-    psDatasetProperties->adfNoDataValues.resize(_nBands);
+    psDatasetProperties->aNoDataValues.resize(_nBands);
     psDatasetProperties->abHasNoData.resize(_nBands);
 
     psDatasetProperties->adfOffset.resize(_nBands);
@@ -684,20 +688,32 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
             }
         }
 
-        if (!bSeparate && nSrcNoDataCount > 0)
+        if (!bSeparate && !aSrcNoData.empty())
         {
             psDatasetProperties->abHasNoData[j] = true;
-            if (j < nSrcNoDataCount)
-                psDatasetProperties->adfNoDataValues[j] = padfSrcNoData[j];
+            if (j < static_cast<int>(aSrcNoData.size()))
+                psDatasetProperties->aNoDataValues[j] = aSrcNoData[j];
             else
-                psDatasetProperties->adfNoDataValues[j] =
-                    padfSrcNoData[nSrcNoDataCount - 1];
+                psDatasetProperties->aNoDataValues[j] = aSrcNoData.back();
         }
         else
         {
             int bHasNoData = false;
-            psDatasetProperties->adfNoDataValues[j] =
-                poBand->GetNoDataValue(&bHasNoData);
+            if (poBand->GetRasterDataType() == GDT_Int64)
+            {
+                psDatasetProperties->aNoDataValues[j] =
+                    poBand->GetNoDataValueAsInt64(&bHasNoData);
+            }
+            else if (poBand->GetRasterDataType() == GDT_UInt64)
+            {
+                psDatasetProperties->aNoDataValues[j] =
+                    poBand->GetNoDataValueAsUInt64(&bHasNoData);
+            }
+            else
+            {
+                psDatasetProperties->aNoDataValues[j] =
+                    poBand->GetNoDataValue(&bHasNoData);
+            }
             psDatasetProperties->abHasNoData[j] = bHasNoData != 0;
         }
 
@@ -802,20 +818,32 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
                 else
                     asBandProperties[j].colorTable = nullptr;
 
-                if (nVRTNoDataCount > 0)
+                if (!aVRTNoData.empty())
                 {
                     asBandProperties[j].bHasNoData = true;
-                    if (j < nVRTNoDataCount)
-                        asBandProperties[j].noDataValue = padfVRTNoData[j];
+                    if (j < static_cast<int>(aVRTNoData.size()))
+                        asBandProperties[j].noDataValue = aVRTNoData[j];
                     else
-                        asBandProperties[j].noDataValue =
-                            padfVRTNoData[nVRTNoDataCount - 1];
+                        asBandProperties[j].noDataValue = aVRTNoData.back();
                 }
                 else
                 {
                     int bHasNoData = false;
-                    asBandProperties[j].noDataValue =
-                        poBand->GetNoDataValue(&bHasNoData);
+                    if (poBand->GetRasterDataType() == GDT_Int64)
+                    {
+                        asBandProperties[j].noDataValue =
+                            poBand->GetNoDataValueAsInt64(&bHasNoData);
+                    }
+                    else if (poBand->GetRasterDataType() == GDT_UInt64)
+                    {
+                        asBandProperties[j].noDataValue =
+                            poBand->GetNoDataValueAsUInt64(&bHasNoData);
+                    }
+                    else
+                    {
+                        asBandProperties[j].noDataValue =
+                            poBand->GetNoDataValue(&bHasNoData);
+                    }
                     asBandProperties[j].bHasNoData = bHasNoData != 0;
                 }
 
@@ -1294,54 +1322,85 @@ void VRTBuilder::CreateVRTSeparate(VRTDataset *poVRTDS)
 
             if (bAllowVRTNoData)
             {
-                std::optional<double> noData;
-                if (nVRTNoDataCount > 0)
+                std::optional<std::variant<double, int64_t, uint64_t>> noData;
+                if (!aVRTNoData.empty())
                 {
-                    if (iBand - 1 < nVRTNoDataCount)
-                        noData = padfVRTNoData[iBand - 1];
+                    if (iBand - 1 < static_cast<int>(aVRTNoData.size()))
+                        noData = aVRTNoData[iBand - 1];
                     else
-                        noData = padfVRTNoData[nVRTNoDataCount - 1];
+                        noData = aVRTNoData.back();
                 }
                 else if (psDatasetProperties->abHasNoData[nSrcBandIdx])
                 {
-                    noData = psDatasetProperties->adfNoDataValues[nSrcBandIdx];
+                    noData = psDatasetProperties->aNoDataValues[nSrcBandIdx];
                 }
                 if (noData.has_value())
                 {
-                    if (GDALDataTypeIsInteger(eBandType) &&
-                        !GDALIsValueExactAs(*noData, eBandType))
+                    if (std::holds_alternative<double>(*noData))
                     {
-                        CPLError(CE_Warning, CPLE_NotSupported,
-                                 "Band data type of %s cannot represent the "
-                                 "specified "
-                                 "NoData value of %g",
-                                 GDALGetDataTypeName(eBandType), *noData);
+                        const double dfVal = std::get<double>(*noData);
+                        if (GDALDataTypeIsInteger(eBandType) &&
+                            !GDALIsValueExactAs(dfVal, eBandType))
+                        {
+                            CPLError(
+                                CE_Warning, CPLE_NotSupported,
+                                "Band data type of %s cannot represent the "
+                                "specified "
+                                "NoData value of %g",
+                                GDALGetDataTypeName(eBandType), dfVal);
+                        }
+                        poVRTBand->SetNoDataValue(dfVal);
                     }
-                    poVRTBand->SetNoDataValue(*noData);
+                    else if (std::holds_alternative<int64_t>(*noData))
+                    {
+                        const auto nVal = std::get<int64_t>(*noData);
+                        if (eBandType == GDT_UInt64 && nVal >= 0)
+                            poVRTBand->SetNoDataValueAsUInt64(
+                                static_cast<uint64_t>(nVal));
+                        else
+                            poVRTBand->SetNoDataValueAsInt64(nVal);
+                    }
+                    else
+                    {
+                        CPLAssert(std::holds_alternative<uint64_t>(*noData));
+                        const auto nVal = std::get<uint64_t>(*noData);
+                        poVRTBand->SetNoDataValueAsUInt64(nVal);
+                    }
                 }
             }
 
             VRTSimpleSource *poSimpleSource;
             if (bAllowSrcNoData &&
-                (nSrcNoDataCount > 0 ||
+                (!aSrcNoData.empty() ||
                  psDatasetProperties->abHasNoData[nSrcBandIdx]))
             {
                 auto poComplexSource = new VRTComplexSource();
                 poSimpleSource = poComplexSource;
-                if (nSrcNoDataCount > 0)
-                {
-                    if (iBand - 1 < nSrcNoDataCount)
-                        poComplexSource->SetNoDataValue(
-                            padfSrcNoData[iBand - 1]);
-                    else
-                        poComplexSource->SetNoDataValue(
-                            padfSrcNoData[nSrcNoDataCount - 1]);
-                }
-                else /* if (psDatasetProperties->abHasNoData[nSrcBandIdx]) */
-                {
-                    poComplexSource->SetNoDataValue(
-                        psDatasetProperties->adfNoDataValues[nSrcBandIdx]);
-                }
+                const auto val =
+                    (!aSrcNoData.empty())
+                        ? ((iBand - 1 < static_cast<int>(aSrcNoData.size()))
+                               ? aSrcNoData[iBand - 1]
+                               : aSrcNoData.back())
+                        : psDatasetProperties->aNoDataValues[nSrcBandIdx];
+                std::visit(
+                    [poComplexSource](const auto &v)
+                    {
+                        using val_type = std::decay_t<decltype(v)>;
+                        if (!std::is_same_v<val_type, double> &&
+                            static_cast<val_type>(static_cast<double>(v)) != v)
+                        {
+                            CPLError(CE_Warning, CPLE_AppDefined,
+                                     "Value %s"
+                                     " cannot be exactly represented as a "
+                                     "double at the "
+                                     "VRTComplexSource level. Inaccurate "
+                                     "results for "
+                                     "pixels close to that value might happen",
+                                     std::to_string(v).c_str());
+                        }
+                        poComplexSource->SetNoDataValue(static_cast<double>(v));
+                    },
+                    val);
             }
             else if (bUseSrcMaskBand &&
                      psDatasetProperties->abHasMaskBand[nSrcBandIdx])
@@ -1433,7 +1492,38 @@ void VRTBuilder::CreateVRTNonSeparate(VRTDataset *poVRTDS)
             poBand->SetColorTable(asBandProperties[j].colorTable.get());
         }
         if (bAllowVRTNoData && asBandProperties[j].bHasNoData)
-            poBand->SetNoDataValue(asBandProperties[j].noDataValue);
+        {
+            const auto eBandType = poBand->GetRasterDataType();
+            const auto noData = asBandProperties[j].noDataValue;
+            if (std::holds_alternative<double>(noData))
+            {
+                const double dfVal = std::get<double>(noData);
+                if (GDALDataTypeIsInteger(eBandType) &&
+                    !GDALIsValueExactAs(dfVal, eBandType))
+                {
+                    CPLError(CE_Warning, CPLE_NotSupported,
+                             "Band data type of %s cannot represent the "
+                             "specified "
+                             "NoData value of %g",
+                             GDALGetDataTypeName(eBandType), dfVal);
+                }
+                poBand->SetNoDataValue(dfVal);
+            }
+            else if (std::holds_alternative<int64_t>(noData))
+            {
+                const auto nVal = std::get<int64_t>(noData);
+                if (eBandType == GDT_UInt64 && nVal >= 0)
+                    poBand->SetNoDataValueAsUInt64(static_cast<uint64_t>(nVal));
+                else
+                    poBand->SetNoDataValueAsInt64(nVal);
+            }
+            else
+            {
+                CPLAssert(std::holds_alternative<uint64_t>(noData));
+                const auto nVal = std::get<uint64_t>(noData);
+                poBand->SetNoDataValueAsUInt64(nVal);
+            }
+        }
         if (bHideNoData)
             poBand->SetMetadataItem("HideNoDataValue", "1");
 
@@ -1577,21 +1667,45 @@ void VRTBuilder::CreateVRTNonSeparate(VRTDataset *poVRTDS)
             {
                 auto poNoDataFromMaskSource = new VRTNoDataFromMaskSource();
                 poSimpleSource = poNoDataFromMaskSource;
-                poNoDataFromMaskSource->SetParameters(
-                    (nVRTNoDataCount > 0)
-                        ? ((j < nVRTNoDataCount)
-                               ? padfVRTNoData[j]
-                               : padfVRTNoData[nVRTNoDataCount - 1])
-                        : 0,
-                    dfMaskValueThreshold);
+
+                const auto val =
+                    (!aVRTNoData.empty())
+                        ? ((j < static_cast<int>(aVRTNoData.size()))
+                               ? aVRTNoData[j]
+                               : aVRTNoData.back())
+                        : std::variant<double, int64_t, uint64_t>{0.0};
+                const auto dfVal = std::visit(
+                    [](const auto &v) { return static_cast<double>(v); }, val);
+                poNoDataFromMaskSource->SetParameters(dfVal,
+                                                      dfMaskValueThreshold);
             }
             else if (bAllowSrcNoData &&
                      psDatasetProperties->abHasNoData[nSelBand - 1])
             {
                 auto poComplexSource = new VRTComplexSource();
                 poSimpleSource = poComplexSource;
-                poComplexSource->SetNoDataValue(
-                    psDatasetProperties->adfNoDataValues[nSelBand - 1]);
+
+                const auto val =
+                    psDatasetProperties->aNoDataValues[nSelBand - 1];
+                std::visit(
+                    [poComplexSource](const auto &v)
+                    {
+                        using val_type = std::decay_t<decltype(v)>;
+                        if (!std::is_same_v<val_type, double> &&
+                            static_cast<val_type>(static_cast<double>(v)) != v)
+                        {
+                            CPLError(CE_Warning, CPLE_AppDefined,
+                                     "Value %s"
+                                     " cannot be exactly represented as a "
+                                     "double at the "
+                                     "VRTComplexSource level. Inaccurate "
+                                     "results for "
+                                     "pixels close to that value might happen",
+                                     std::to_string(v).c_str());
+                        }
+                        poComplexSource->SetNoDataValue(static_cast<double>(v));
+                    },
+                    val);
             }
             else if (bUseSrcMaskBand &&
                      psDatasetProperties->abHasMaskBand[nSelBand - 1])
@@ -1769,6 +1883,29 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
 
     asDatasetProperties.resize(nInputFiles);
 
+    const auto ParseStringAsDoubleOrInt64OrUInt64 =
+        [](std::string_view s) -> std::variant<double, int64_t, uint64_t>
+    {
+        if (const auto nValInt64 = cpl::strict_parse<std::int64_t>(s))
+        {
+            if (GDALIsValueExactAs<double>(*nValInt64))
+                return static_cast<double>(*nValInt64);
+            else
+                return *nValInt64;
+        }
+        else if (const auto nValUInt64 = cpl::strict_parse<std::uint64_t>(s))
+        {
+            if (GDALIsValueExactAs<double>(*nValUInt64))
+                return static_cast<double>(*nValUInt64);
+            else
+                return *nValUInt64;
+        }
+        else
+        {
+            return CPLAtofM(std::string(s).c_str());
+        }
+    };
+
     if (pszSrcNoData != nullptr)
     {
         if (EQUAL(pszSrcNoData, "none"))
@@ -1777,25 +1914,21 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
         }
         else
         {
-            char **papszTokens = CSLTokenizeString(pszSrcNoData);
-            nSrcNoDataCount = CSLCount(papszTokens);
-            padfSrcNoData = static_cast<double *>(
-                CPLMalloc(sizeof(double) * nSrcNoDataCount));
-            for (int i = 0; i < nSrcNoDataCount; i++)
+            const CPLStringList aosTokens(CSLTokenizeString(pszSrcNoData));
+            aSrcNoData.resize(aosTokens.size());
+            for (int i = 0; i < aosTokens.size(); i++)
             {
-                if (!ArgIsNumeric(papszTokens[i]) &&
-                    !EQUAL(papszTokens[i], "nan") &&
-                    !EQUAL(papszTokens[i], "-inf") &&
-                    !EQUAL(papszTokens[i], "inf"))
+                if (!ArgIsNumeric(aosTokens[i]) &&
+                    !EQUAL(aosTokens[i], "nan") &&
+                    !EQUAL(aosTokens[i], "-inf") && !EQUAL(aosTokens[i], "inf"))
                 {
                     CPLError(CE_Failure, CPLE_IllegalArg,
                              "Invalid -srcnodata value");
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
-                padfSrcNoData[i] = CPLAtofM(papszTokens[i]);
+                aSrcNoData[i] =
+                    ParseStringAsDoubleOrInt64OrUInt64(aosTokens[i]);
             }
-            CSLDestroy(papszTokens);
         }
     }
 
@@ -1807,25 +1940,21 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
         }
         else
         {
-            char **papszTokens = CSLTokenizeString(pszVRTNoData);
-            nVRTNoDataCount = CSLCount(papszTokens);
-            padfVRTNoData = static_cast<double *>(
-                CPLMalloc(sizeof(double) * nVRTNoDataCount));
-            for (int i = 0; i < nVRTNoDataCount; i++)
+            const CPLStringList aosTokens(CSLTokenizeString(pszVRTNoData));
+            aVRTNoData.resize(aosTokens.size());
+            for (int i = 0; i < aosTokens.size(); i++)
             {
-                if (!ArgIsNumeric(papszTokens[i]) &&
-                    !EQUAL(papszTokens[i], "nan") &&
-                    !EQUAL(papszTokens[i], "-inf") &&
-                    !EQUAL(papszTokens[i], "inf"))
+                if (!ArgIsNumeric(aosTokens[i]) &&
+                    !EQUAL(aosTokens[i], "nan") &&
+                    !EQUAL(aosTokens[i], "-inf") && !EQUAL(aosTokens[i], "inf"))
                 {
                     CPLError(CE_Failure, CPLE_IllegalArg,
                              "Invalid -vrtnodata value");
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
-                padfVRTNoData[i] = CPLAtofM(papszTokens[i]);
+                aVRTNoData[i] =
+                    ParseStringAsDoubleOrInt64OrUInt64(aosTokens[i]);
             }
-            CSLDestroy(papszTokens);
         }
     }
 

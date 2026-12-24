@@ -3074,6 +3074,17 @@ CPLXMLNode *VRTComplexSource::SerializeToXML(const char *pszVRTPath)
                     eBandDT = l_band->GetRasterDataType();
                 }
             }
+            // 1 << 53: threshold from which integer values aren't always
+            // exactly representable as double
+            else if (std::fabs(m_dfNoDataValue) >
+                     static_cast<double>(1LL << 53))
+            {
+                auto l_band = GetRasterBand();
+                if (l_band)
+                {
+                    eBandDT = l_band->GetRasterDataType();
+                }
+            }
             CPLSetXMLValue(
                 psSrc, "NODATA",
                 VRTSerializeNoData(dfNoDataValue, eBandDT, 18).c_str());
