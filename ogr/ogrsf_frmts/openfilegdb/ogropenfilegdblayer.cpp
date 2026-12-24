@@ -99,7 +99,7 @@ OGROpenFileGDBLayer::OGROpenFileGDBLayer(OGROpenFileGDBDataSource *poDS,
 
 OGROpenFileGDBLayer::~OGROpenFileGDBLayer()
 {
-    OGROpenFileGDBLayer::SyncToDisk();
+    CPL_IGNORE_RET_VAL(OGROpenFileGDBLayer::SyncToDisk());
 
     if (m_poFeatureDefn)
     {
