@@ -621,7 +621,7 @@ template <> struct sGDALCopyWord<double, std::uint64_t>
         {
             nValueOut = 0;
         }
-        else if (dfValueIn >
+        else if (dfValueIn >=
                  static_cast<double>(cpl::NumericLimits<uint64_t>::max()))
         {
             nValueOut = cpl::NumericLimits<uint64_t>::max();
