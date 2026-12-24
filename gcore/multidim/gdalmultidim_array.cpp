@@ -1784,14 +1784,14 @@ void GDALMDArray::CopyContiguousBufferToBuffer(
 
     // +1 just to make some gcc versions not emit -Wnull-dereference false positives
     std::vector<GByte *> dstPtrStack(nDims + 1);
-    std::vector<size_t> dstStrideBytes(nDims + 1);
-    std::vector<size_t> anCurCount(nDims + 1);
+    std::vector<size_t> dstStrideBytes;
+    std::vector<size_t> anCurCount;
     const size_t nSrcDTSize = srcType.GetSize();
     const size_t nDstDTSize = dstType.GetSize();
     for (size_t i = 0; i < nDims; ++i)
     {
-        anCurCount[i] = count[i];
-        dstStrideBytes[i] = dstStride[i] * nDstDTSize;
+        anCurCount.push_back(count[i]);
+        dstStrideBytes.push_back(dstStride[i] * nDstDTSize);
     }
 
     const GByte *pabySrc = static_cast<const GByte *>(pSrcBuffer);

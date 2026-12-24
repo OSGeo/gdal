@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "reader_kompsat.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -177,7 +178,8 @@ char **GDALMDReaderKompsat::ReadTxtToList()
     for (i = 0; papszLines[i] != nullptr; i++)
     {
         const char *pszLine = papszLines[i];
-        const size_t nLineLenLimited = CPLStrnlen(pszLine, 512);
+        const size_t nLineLenLimited =
+            std::min<size_t>(CPLStrnlen(pszLine, 512), 512);
 
         // check if this is begin block
         if (STARTS_WITH_CI(pszLine, "BEGIN_"))
