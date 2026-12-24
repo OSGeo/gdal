@@ -997,7 +997,9 @@ inline void GDALCopy8Words(const Tin *pValueIn, Tout *const pValueOut)
     GDALCopy4Words(pValueIn + 4, pValueOut + 4);
 }
 
-template <class Tout>
+template <class Tout, std::enable_if_t<!std::is_same_v<Tout, float> &&
+                                           !std::is_same_v<Tout, double>,
+                                       int> = 0>
 inline void GDALCopy8Words(const GFloat16 *pValueIn, Tout *const pValueOut)
 {
     float tmp[8];
