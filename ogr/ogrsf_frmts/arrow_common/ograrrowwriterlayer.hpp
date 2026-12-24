@@ -817,7 +817,14 @@ OGRArrowWriterLayer::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
         }
         for (int i = nLastCode + 1; i < nCode; ++i)
         {
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
+#endif
             OGR_ARROW_RETURN_FALSE_NOT_OK(poStringBuilder->AppendNull());
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
         }
         if (psIter->pszValue)
             OGR_ARROW_RETURN_FALSE_NOT_OK(

@@ -349,7 +349,14 @@ void GDALPDFObject::Serialize(CPLString &osStr, bool bEmitRef)
 
 GDALPDFObjectRW *GDALPDFObject::Clone()
 {
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wnull-dereference"
+#endif
     auto nRefNum = GetRefNum();
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
     if (nRefNum.toBool())
     {
         int nRefGen = GetRefGen();
@@ -533,7 +540,9 @@ GDALPDFArrayRW *GDALPDFArray::Clone()
     int i;
     for (i = 0; i < nLength; i++)
     {
-        poArray->Add(Get(i)->Clone());
+        auto *poSubObj = Get(i);
+        assert(poSubObj);
+        poArray->Add(poSubObj->Clone());
     }
     return poArray;
 }

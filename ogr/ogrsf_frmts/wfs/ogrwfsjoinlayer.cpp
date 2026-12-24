@@ -557,7 +557,8 @@ OGRFeature *OGRWFSJoinLayer::GetNextFeature()
             if (poBaseDS)
             {
                 poBaseLayer = poBaseDS->GetLayer(0);
-                poBaseLayer->ResetReading();
+                if (poBaseLayer)
+                    poBaseLayer->ResetReading();
             }
         }
         if (!poBaseLayer)

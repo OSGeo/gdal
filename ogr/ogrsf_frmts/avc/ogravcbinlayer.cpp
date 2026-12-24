@@ -241,13 +241,12 @@ bool OGRAVCBinLayer::FormPolygonGeometry(OGRFeature *poFeature, AVCPal *psPAL)
     /* -------------------------------------------------------------------- */
     if (poArcLayer == nullptr)
     {
-        for (int i = 0; i < poDS->GetLayerCount(); i++)
+        for (auto *poLayer : poDS->GetLayers())
         {
-            OGRAVCBinLayer *poLayer =
-                static_cast<OGRAVCBinLayer *>(poDS->GetLayer(i));
+            auto *poAVCLayer = cpl::down_cast<OGRAVCBinLayer *>(poLayer);
 
-            if (poLayer->eSectionType == AVCFileARC)
-                poArcLayer = poLayer;
+            if (poAVCLayer->eSectionType == AVCFileARC)
+                poArcLayer = poAVCLayer;
         }
 
         if (poArcLayer == nullptr)
