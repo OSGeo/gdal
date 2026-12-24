@@ -997,6 +997,14 @@ inline void GDALCopy8Words(const Tin *pValueIn, Tout *const pValueOut)
     GDALCopy4Words(pValueIn + 4, pValueOut + 4);
 }
 
+template <class Tout>
+inline void GDALCopy8Words(const GFloat16 *pValueIn, Tout *const pValueOut)
+{
+    float tmp[8];
+    GDALCopy8Words(pValueIn, tmp);
+    GDALCopy8Words(tmp, pValueOut);
+}
+
 // Needs SSE2
 #if defined(__x86_64) || defined(_M_X64) || defined(USE_SSE2) ||               \
     defined(USE_NEON_OPTIMIZATIONS)
@@ -1346,14 +1354,6 @@ inline void GDALCopy4Words(const float *pValueIn, GFloat16 *const pValueOut)
 {
     __m128 xmm = _mm_loadu_ps(pValueIn);
     GDALCopyXMMToInt64(_mm_cvtps_ph(xmm, _MM_FROUND_TO_NEAREST_INT), pValueOut);
-}
-
-template <>
-inline void GDALCopy4Words(const GFloat16 *pValueIn, double *const pValueOut)
-{
-    float tmp[4];
-    GDALCopy4Words(pValueIn, tmp);
-    GDALCopy4Words(tmp, pValueOut);
 }
 
 template <>
