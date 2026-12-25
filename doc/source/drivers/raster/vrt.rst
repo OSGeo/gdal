@@ -929,6 +929,31 @@ ways:
 
 - at runtime, with the following configuration options:
 
+  * .. config:: GDAL_VRT_ENABLE_OPEN
+       :choices: YES, NO
+       :default: YES
+       :since: 3.14
+
+       When ``NO`` at runtime, this prevents ``VRTDataset::Open()`` from reading:
+
+       - VRT files
+
+       - inline ``<VRTDataset>`` XML
+
+       - ``vrt://`` URIs
+
+       - VRT-formatted ``.ovr`` sidecars
+
+       This does *not* prevent:
+
+       - ``VRTDataset::Create()`` with inline XML
+
+       - ``VRTDataset::OpenXML()``
+
+       - operations performed with the ``OGR_VRT`` driver
+
+       - the creation of in-memory VRTDatasets, which can happen normally during operations like ``GDALTranslate()``
+
   * .. config:: GDAL_VRT_ENABLE_RAWRASTERBAND
        :choices: YES, NO
        :default: YES
