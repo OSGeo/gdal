@@ -107,6 +107,7 @@
 #define insertOffsetAndDirNumber gdal_insertOffsetAndDirNumber
 #define invert3x3 gdal_invert3x3
 #define isCCITTCompression gdal_isCCITTCompression
+#define IsEmptyImageBaseColorLayer gdal_IsEmptyImageBaseColorLayer
 #define isInRefBlackWhiteRange gdal_isInRefBlackWhiteRange
 #define isNumericC0 gdal_isNumericC0
 #define isSupportedCustomType gdal_isSupportedCustomType
@@ -497,6 +498,7 @@
 #define TIFFCheckRead gdal_TIFFCheckRead
 #define _TIFFCheckRealloc gdal__TIFFCheckRealloc
 #define TIFFCheckStripIndex gdal_TIFFCheckStripIndex
+#define TIFFCheckStripRowCounts gdal_TIFFCheckStripRowCounts
 #define TIFFCheckStripRows gdal_TIFFCheckStripRows
 #define TIFFChecksum gdal_TIFFChecksum
 #define TIFFCheckTile gdal_TIFFCheckTile
@@ -833,6 +835,7 @@
 #define _TIFFrealloc gdal__TIFFrealloc
 #define _TIFFreallocExt gdal__TIFFreallocExt
 #define _TIFFRecordStrileLayout gdal__TIFFRecordStrileLayout
+#define _TIFFRecordStripRowCounts gdal__TIFFRecordStripRowCounts
 #define TIFFReduceLayoutToDecoding gdal_TIFFReduceLayoutToDecoding
 #define TIFFRefuseScanlineRow gdal_TIFFRefuseScanlineRow
 #define TIFFRegisterCODEC gdal_TIFFRegisterCODEC
@@ -901,6 +904,7 @@
 #define _TIFFStrileSize64 gdal__TIFFStrileSize64
 #define _TIFFStrileStatusFromErr gdal__TIFFStrileStatusFromErr
 #define _TIFFStripArrayPageFailureIsRetryable gdal__TIFFStripArrayPageFailureIsRetryable
+#define TIFFStripRowCountsMatch gdal_TIFFStripRowCountsMatch
 #define TIFFStripSize gdal_TIFFStripSize
 #define TIFFStripSize64 gdal_TIFFStripSize64
 #define _TIFFSwab16BitData gdal__TIFFSwab16BitData

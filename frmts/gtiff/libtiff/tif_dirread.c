@@ -6318,6 +6318,27 @@ static int _TIFFGetMaxColorChannels(uint16_t photometric)
 }
 
 /**
+ * @brief Test whether a TIFF-FX layer is given by its ImageBaseColor alone.
+ * @ingroup libtiff_private_ifd_reading
+ *
+ * A TIFF-FX mixed raster content layer with an ImageBaseColor may store no
+ * image data: its one strip then has a byte count of zero, which the
+ * reader's single-strip heuristic would otherwise replace with an estimate,
+ * reading unrelated file bytes as pixels (#1236).
+ *
+ * @param[in,out] tif Non-NULL live handle whose directory is being read.
+ * @return One if ImageBaseColor is set and the first strip is empty.
+ */
+static int IsEmptyImageBaseColorLayer(TIFF *tif)
+{
+    uint16_t count = 0;
+    uint16_t *values = NULL;
+
+    return TIFFGetField(tif, TIFFTAG_IMAGEBASECOLOR, &count, &values) == 1 &&
+           count > 0 && TIFFGetStrileByteCount(tif, 0) == 0;
+}
+
+/**
  * @brief Test whether the first strip byte count needs recovery.
  * @ingroup libtiff_private_ifd_reading
  *
@@ -7531,7 +7552,8 @@ int TIFFReadDirectory(TIFF *tif)
             }
         }
         else if (tif->tif_dir.td_nstrips == 1 &&
-                 !(tif->tif_flags & TIFF_ISTILED) && ByteCountLooksBad(tif))
+                 !(tif->tif_flags & TIFF_ISTILED) &&
+                 !IsEmptyImageBaseColorLayer(tif) && ByteCountLooksBad(tif))
         {
             /*
              * XXX: Plexus (and others) sometimes give a value of
@@ -10293,6 +10315,16 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover,
             assert(fip->field_passcount == 1);
             if (dp->tdir_count > 0xFFFF)
             {
+                /* The tag is dropped, as its count is 16 bits in the API, but
+                 * the strips can still be checked against it. */
+                if (dp->tdir_tag == TIFFTAG_STRIPROWCOUNTS &&
+                    TIFFReadDirEntryLongArray(tif, dp, &data) ==
+                        TIFFReadDirEntryErrOk)
+                {
+                    _TIFFRecordStripRowCounts(&tif->tif_dir, data,
+                                              (uint32_t)dp->tdir_count);
+                    _TIFFfreeExt(tif, data);
+                }
                 err = TIFFReadDirEntryErrCount;
             }
             else
