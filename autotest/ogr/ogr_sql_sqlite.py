@@ -827,7 +827,7 @@ def test_ogr_sql_sqlite_13():
     feat = None
     ds.ReleaseResultSet(sql_lyr)
 
-    assert geom_wkt == "POLYGON ((0 1,2 1,2 3,0 3,0 1))"
+    assert geom_wkt == "POLYGON ((0 1,0 3,2 3,2 1,0 1))"
 
     # Test ogr_layer_FeatureCount()
     sql_lyr = ds.ExecuteSQL(

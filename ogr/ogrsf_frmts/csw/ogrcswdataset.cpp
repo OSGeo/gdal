@@ -615,15 +615,8 @@ GDALDataset *OGRCSWLayer::FetchGetRecords()
                     double dfMaxX = CPLAtof(pszEast);
                     double dfMinY = CPLAtof(pszSouth);
                     double dfMaxY = CPLAtof(pszNorth);
-                    OGRLinearRing *poLR = new OGRLinearRing();
-                    poLR->addPoint(dfMinX, dfMinY);
-                    poLR->addPoint(dfMinX, dfMaxY);
-                    poLR->addPoint(dfMaxX, dfMaxY);
-                    poLR->addPoint(dfMaxX, dfMinY);
-                    poLR->addPoint(dfMinX, dfMinY);
-                    OGRPolygon *poPoly = new OGRPolygon();
-                    poPoly->addRingDirectly(poLR);
-                    poFeature->SetGeometryDirectly(poPoly);
+                    poFeature->SetGeometry(std::make_unique<OGRPolygon>(
+                        dfMinX, dfMinY, dfMaxX, dfMaxY));
                 }
                 else if ((psBBox = CPLSearchXMLNode(
                               psIter, "ows:BoundingBox")) != nullptr)

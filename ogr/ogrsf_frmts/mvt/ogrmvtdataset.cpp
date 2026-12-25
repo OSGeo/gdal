@@ -407,13 +407,8 @@ OGRMVTLayer::OGRMVTLayer(OGRMVTDataset *poDS, const char *pszLayerName,
 
     GetXY(0, 0, m_dfTileMinX, m_dfTileMaxY);
     GetXY(m_nExtent, m_nExtent, m_dfTileMaxX, m_dfTileMinY);
-    OGRLinearRing *poLR = new OGRLinearRing();
-    poLR->addPoint(m_dfTileMinX, m_dfTileMinY);
-    poLR->addPoint(m_dfTileMinX, m_dfTileMaxY);
-    poLR->addPoint(m_dfTileMaxX, m_dfTileMaxY);
-    poLR->addPoint(m_dfTileMaxX, m_dfTileMinY);
-    poLR->addPoint(m_dfTileMinX, m_dfTileMinY);
-    m_oClipPoly.addRingDirectly(poLR);
+    m_oClipPoly =
+        OGRPolygon(m_dfTileMinX, m_dfTileMinY, m_dfTileMaxX, m_dfTileMaxY);
 
     // Config option only for tests for now. When set, it ensures that
     // the first ring (exterior ring) of a polygon is clockwise oriented,

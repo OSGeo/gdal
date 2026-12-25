@@ -3769,17 +3769,7 @@ OGRErr OGRLayer::SetSpatialFilterRect(int iGeomField, double dfMinX,
                                       double dfMaxY)
 
 {
-    auto poRing = std::make_unique<OGRLinearRing>();
-    OGRPolygon oPoly;
-
-    poRing->addPoint(dfMinX, dfMinY);
-    poRing->addPoint(dfMinX, dfMaxY);
-    poRing->addPoint(dfMaxX, dfMaxY);
-    poRing->addPoint(dfMaxX, dfMinY);
-    poRing->addPoint(dfMinX, dfMinY);
-
-    oPoly.addRing(std::move(poRing));
-
+    OGRPolygon oPoly(dfMinX, dfMinY, dfMaxX, dfMaxY);
     return SetSpatialFilter(iGeomField, &oPoly);
 }
 

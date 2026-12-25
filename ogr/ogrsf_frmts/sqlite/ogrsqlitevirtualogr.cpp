@@ -2072,14 +2072,7 @@ static void OGR2SQLITE_ogr_layer_Extent(sqlite3_context *pContext, int argc,
         return;
     }
 
-    OGRPolygon oPoly;
-    OGRLinearRing *poRing = new OGRLinearRing();
-    oPoly.addRingDirectly(poRing);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
+    OGRPolygon oPoly(sExtent);
 
     GByte *pabySLBLOB = nullptr;
     int nBLOBLen = 0;

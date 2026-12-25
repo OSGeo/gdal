@@ -1062,15 +1062,7 @@ OGRErr OGRParquetWriterLayer::ICreateFeature(OGRFeature *poFeature)
         // the geometry as the geometry.
         OGREnvelope sEnvelope;
         poSrcGeom->getEnvelope(&sEnvelope);
-        auto poPoly = std::make_unique<OGRPolygon>();
-        auto poLR = std::make_unique<OGRLinearRing>();
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MinY);
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MaxY);
-        poLR->addPoint(sEnvelope.MaxX, sEnvelope.MaxY);
-        poLR->addPoint(sEnvelope.MaxX, sEnvelope.MinY);
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MinY);
-        poPoly->addRingDirectly(poLR.release());
-        oFeat.SetGeometryDirectly(poPoly.release());
+        oFeat.SetGeometry(std::make_unique<OGRPolygon>(sEnvelope));
     }
     return m_poTmpGPKGLayer->CreateFeature(&oFeat);
 }

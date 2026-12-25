@@ -673,19 +673,13 @@ CPLErr OGRPMTilesDataset::IRasterIO(
                                         GetDescription(), m_nZoomLevel, sTile.x,
                                         sTile.y,
                                         VSIPMTilesGetTileExtension(this)));
-        auto poLR = std::make_unique<OGRLinearRing>();
+
         const double dfTileMinX = -MAX_GM + sTile.x * dfTileDim;
         const double dfTileMaxX = -MAX_GM + (sTile.x + 1) * dfTileDim;
         const double dfTileMaxY = MAX_GM - sTile.y * dfTileDim;
         const double dfTileMinY = MAX_GM - (sTile.y + 1) * dfTileDim;
-        poLR->addPoint(dfTileMinX, dfTileMinY);
-        poLR->addPoint(dfTileMinX, dfTileMaxY);
-        poLR->addPoint(dfTileMaxX, dfTileMaxY);
-        poLR->addPoint(dfTileMaxX, dfTileMinY);
-        poLR->addPoint(dfTileMinX, dfTileMinY);
-        auto poPoly = std::make_unique<OGRPolygon>();
-        poPoly->addRing(std::move(poLR));
-        oFeature.SetGeometry(std::move(poPoly));
+        oFeature.SetGeometry(std::make_unique<OGRPolygon>(
+            dfTileMinX, dfTileMinY, dfTileMaxX, dfTileMaxY));
         CPL_IGNORE_RET_VAL(poLayer->CreateFeature(&oFeature));
     }
     poGPKGDS->CommitTransaction();

@@ -9316,14 +9316,7 @@ static void GPKG_ogr_layer_Extent(sqlite3_context *pContext, int /*argc*/,
         return;
     }
 
-    OGRPolygon oPoly;
-    auto poRing = std::make_unique<OGRLinearRing>();
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    oPoly.addRing(std::move(poRing));
+    OGRPolygon oPoly(sExtent);
 
     const auto poSRS = poLayer->GetSpatialRef();
     const int nSRID = poDS->GetSrsId(poSRS);
