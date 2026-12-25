@@ -6858,8 +6858,14 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
 
         GDALPDFDictionary *poVPEltDict = poVPElt->GetDictionary();
         assert(poVPEltDict);
-
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wnull-dereference"
+#endif
         GDALPDFObject *poMeasure = poVPEltDict->Get("Measure");
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
         if (poMeasure == nullptr ||
             poMeasure->GetType() != PDFObjectType_Dictionary)
         {
