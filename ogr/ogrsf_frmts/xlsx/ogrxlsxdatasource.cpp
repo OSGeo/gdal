@@ -33,8 +33,7 @@ constexpr int NUMBER_OF_SECONDS_PER_DAY = 86400;
 OGRXLSXLayer::OGRXLSXLayer(OGRXLSXDataSource *poDSIn, const char *pszFilename,
                            const char *pszName, int bUpdatedIn)
     : OGRMemLayer(pszName, nullptr, wkbNone), bInit(CPL_TO_BOOL(bUpdatedIn)),
-      poDS(poDSIn), osFilename(pszFilename), bUpdated(CPL_TO_BOOL(bUpdatedIn)),
-      bHasHeaderLine(false)
+      poDS(poDSIn), osFilename(pszFilename), bUpdated(CPL_TO_BOOL(bUpdatedIn))
 {
     SetAdvertizeUTF8(true);
 }
@@ -318,15 +317,10 @@ bool OGRXLSXLayer::TestCapability(const char *pszCap) const
 /************************************************************************/
 
 OGRXLSXDataSource::OGRXLSXDataSource(CSLConstList papszOpenOptionsIn)
-    : pszName(nullptr), bUpdatable(false), bUpdated(false), nLayers(0),
-      papoLayers(nullptr), bFirstLineIsHeaders(false),
-      bAutodetectTypes(!EQUAL(
+    : bAutodetectTypes(!EQUAL(
           CSLFetchNameValueDef(papszOpenOptionsIn, "FIELD_TYPES",
                                CPLGetConfigOption("OGR_XLSX_FIELD_TYPES", "")),
-          "STRING")),
-      oParser(nullptr), bStopParsing(false), nWithoutEventCounter(0),
-      nDataHandlerCounter(0), nCurLine(0), nCurCol(0), poCurLayer(nullptr),
-      nStackDepth(0), nDepth(0), bInCellXFS(false)
+          "STRING"))
 {
     stateStack[0].eVal = STATE_DEFAULT;
     stateStack[0].nBeginDepth = 0;
@@ -356,9 +350,7 @@ CPLErr OGRXLSXDataSource::Close(GDALProgressFunc, void *)
 
         CPLFree(pszName);
 
-        for (int i = 0; i < nLayers; i++)
-            delete papoLayers[i];
-        CPLFree(papoLayers);
+        m_apoLayers.clear();
 
         if (GDALDataset::Close() != CE_None)
             eErr = CE_Failure;
@@ -396,10 +388,10 @@ bool OGRXLSXDataSource::TestCapability(const char *pszCap) const
 const OGRLayer *OGRXLSXDataSource::GetLayer(int iLayer) const
 
 {
-    if (iLayer < 0 || iLayer >= nLayers)
+    if (iLayer < 0 || iLayer >= GetLayerCount())
         return nullptr;
 
-    return papoLayers[iLayer];
+    return m_apoLayers[iLayer].get();
 }
 
 /************************************************************************/
@@ -408,7 +400,7 @@ const OGRLayer *OGRXLSXDataSource::GetLayer(int iLayer) const
 
 int OGRXLSXDataSource::GetLayerCount() const
 {
-    return nLayers;
+    return static_cast<int>(m_apoLayers.size());
 }
 
 /************************************************************************/
@@ -435,16 +427,16 @@ int OGRXLSXDataSource::Open(const char *pszFilename,
     AnalyseStyles(fpStyles);
 
     /* Remove empty layers at the end, which tend to be there */
-    while (nLayers > 1)
+    while (!m_apoLayers.empty())
     {
-        papoLayers[nLayers - 1]->Init();
-        if ((papoLayers[nLayers - 1]->m_osCols.empty() ||
-             papoLayers[nLayers - 1]->m_osCols.find("max=\"1025\" min=\"1\"") !=
+        auto &poLayer = m_apoLayers.back();
+        poLayer->Init();
+        if ((poLayer->m_osCols.empty() ||
+             poLayer->m_osCols.find("max=\"1025\" min=\"1\"") !=
                  std::string::npos) &&
-            papoLayers[nLayers - 1]->GetFeatureCount(false) == 0)
+            poLayer->GetFeatureCount(false) == 0)
         {
-            delete papoLayers[nLayers - 1];
-            nLayers--;
+            m_apoLayers.pop_back();
         }
         else
             break;
@@ -487,7 +479,8 @@ static const char *GetUnprefixed(const char *pszStr)
 static void XMLCALL startElementCbk(void *pUserData, const char *pszNameIn,
                                     const char **ppszAttr)
 {
-    ((OGRXLSXDataSource *)pUserData)->startElementCbk(pszNameIn, ppszAttr);
+    static_cast<OGRXLSXDataSource *>(pUserData)->startElementCbk(pszNameIn,
+                                                                 ppszAttr);
 }
 
 void OGRXLSXDataSource::startElementCbk(const char *pszNameIn,
@@ -530,7 +523,7 @@ void OGRXLSXDataSource::startElementCbk(const char *pszNameIn,
 
 static void XMLCALL endElementCbk(void *pUserData, const char *pszNameIn)
 {
-    ((OGRXLSXDataSource *)pUserData)->endElementCbk(pszNameIn);
+    static_cast<OGRXLSXDataSource *>(pUserData)->endElementCbk(pszNameIn);
 }
 
 void OGRXLSXDataSource::endElementCbk(const char *pszNameIn)
@@ -575,7 +568,7 @@ void OGRXLSXDataSource::endElementCbk(const char *pszNameIn)
 
 static void XMLCALL dataHandlerCbk(void *pUserData, const char *data, int nLen)
 {
-    ((OGRXLSXDataSource *)pUserData)->dataHandlerCbk(data, nLen);
+    static_cast<OGRXLSXDataSource *>(pUserData)->dataHandlerCbk(data, nLen);
 }
 
 void OGRXLSXDataSource::dataHandlerCbk(const char *data, int nLen)
@@ -938,7 +931,7 @@ void OGRXLSXDataSource::startElementTable(const char *pszNameIn,
 /*                          endElementTable()                           */
 /************************************************************************/
 
-void OGRXLSXDataSource::endElementTable(CPL_UNUSED const char *pszNameIn)
+void OGRXLSXDataSource::endElementTable([[maybe_unused]] const char *pszNameIn)
 {
     if (stateStack[nStackDepth].nBeginDepth == nDepth && poCurLayer != nullptr)
     {
@@ -953,7 +946,8 @@ void OGRXLSXDataSource::endElementTable(CPL_UNUSED const char *pszNameIn)
             /* If we have only one single line in the sheet */
             for (size_t i = 0; i < apoFirstLineValues.size(); i++)
             {
-                const char *pszFieldName = CPLSPrintf("Field%d", (int)i + 1);
+                const char *pszFieldName =
+                    CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                 OGRFieldSubType eSubType = OFSTNone;
                 OGRFieldType eType =
                     GetOGRFieldType(apoFirstLineValues[i].c_str(),
@@ -1031,7 +1025,7 @@ void OGRXLSXDataSource::startElementRow(const char *pszNameIn,
 
         const char *pszS = GetAttributeValue(ppszAttr, "s", "-1");
         int nS = atoi(pszS);
-        if (nS >= 0 && nS < (int)apoStyles.size())
+        if (nS >= 0 && static_cast<size_t>(nS) < apoStyles.size())
         {
             XLSXFieldTypeExtended eType = apoStyles[nS];
             if (eType.eType == OFTDateTime)
@@ -1100,7 +1094,8 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
                 {
                     const char *pszFieldName = apoFirstLineValues[i].c_str();
                     if (pszFieldName[0] == '\0')
-                        pszFieldName = CPLSPrintf("Field%d", (int)i + 1);
+                        pszFieldName =
+                            CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                     bool bUnknownType = true;
                     OGRFieldType eType = OFTString;
                     OGRFieldSubType eSubType = OFSTNone;
@@ -1130,7 +1125,7 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
                 for (size_t i = 0; i < apoFirstLineValues.size(); i++)
                 {
                     const char *pszFieldName =
-                        CPLSPrintf("Field%d", (int)i + 1);
+                        CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                     OGRFieldSubType eSubType = OFSTNone;
                     OGRFieldType eType =
                         GetOGRFieldType(apoFirstLineValues[i].c_str(),
@@ -1160,7 +1155,8 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
         {
             /* Add new fields found on following lines. */
             if (apoCurLineValues.size() >
-                (size_t)poCurLayer->GetLayerDefn()->GetFieldCount())
+                static_cast<size_t>(
+                    poCurLayer->GetLayerDefn()->GetFieldCount()))
             {
                 GIntBig nFeatureCount = poCurLayer->GetFeatureCount(false);
                 if (nFeatureCount > 0 &&
@@ -1174,12 +1170,12 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
                              "existing features");
                     return;
                 }
-                for (size_t i =
-                         (size_t)poCurLayer->GetLayerDefn()->GetFieldCount();
+                for (size_t i = static_cast<size_t>(
+                         poCurLayer->GetLayerDefn()->GetFieldCount());
                      i < apoCurLineValues.size(); i++)
                 {
                     const char *pszFieldName =
-                        CPLSPrintf("Field%d", (int)i + 1);
+                        CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                     OGRFieldSubType eSubType = OFSTNone;
                     OGRFieldType eType =
                         GetOGRFieldType(apoCurLineValues[i].c_str(),
@@ -1318,7 +1314,8 @@ void OGRXLSXDataSource::endElementCell(CPL_UNUSED const char *pszNameIn)
         if (osValueType == "stringLookup")
         {
             int nIndex = atoi(osValue);
-            if (nIndex >= 0 && nIndex < (int)(apoSharedStrings.size()))
+            if (nIndex >= 0 &&
+                static_cast<size_t>(nIndex) < apoSharedStrings.size())
                 osValue = apoSharedStrings[nIndex];
             else
                 CPLDebug("XLSX", "Cannot find string %d", nIndex);
@@ -1383,8 +1380,8 @@ void OGRXLSXDataSource::BuildLayer(OGRXLSXLayer *poLayer)
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen =
-            (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(), fp);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fp));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1419,7 +1416,8 @@ void OGRXLSXDataSource::BuildLayer(OGRXLSXLayer *poLayer)
 static void XMLCALL startElementSSCbk(void *pUserData, const char *pszNameIn,
                                       const char **ppszAttr)
 {
-    ((OGRXLSXDataSource *)pUserData)->startElementSSCbk(pszNameIn, ppszAttr);
+    static_cast<OGRXLSXDataSource *>(pUserData)->startElementSSCbk(pszNameIn,
+                                                                   ppszAttr);
 }
 
 void OGRXLSXDataSource::startElementSSCbk(const char *pszNameIn,
@@ -1462,7 +1460,7 @@ void OGRXLSXDataSource::startElementSSCbk(const char *pszNameIn,
 
 static void XMLCALL endElementSSCbk(void *pUserData, const char *pszNameIn)
 {
-    ((OGRXLSXDataSource *)pUserData)->endElementSSCbk(pszNameIn);
+    static_cast<OGRXLSXDataSource *>(pUserData)->endElementSSCbk(pszNameIn);
 }
 
 void OGRXLSXDataSource::endElementSSCbk(const char * /*pszNameIn*/)
@@ -1505,7 +1503,7 @@ void OGRXLSXDataSource::endElementSSCbk(const char * /*pszNameIn*/)
 static void XMLCALL dataHandlerSSCbk(void *pUserData, const char *data,
                                      int nLen)
 {
-    ((OGRXLSXDataSource *)pUserData)->dataHandlerSSCbk(data, nLen);
+    static_cast<OGRXLSXDataSource *>(pUserData)->dataHandlerSSCbk(data, nLen);
 }
 
 void OGRXLSXDataSource::dataHandlerSSCbk(const char *data, int nLen)
@@ -1569,8 +1567,8 @@ void OGRXLSXDataSource::AnalyseSharedStrings(VSILFILE *fpSharedStrings)
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen = (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(),
-                                                    fpSharedStrings);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fpSharedStrings));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1603,8 +1601,8 @@ static void XMLCALL startElementWBRelsCbk(void *pUserData,
                                           const char *pszNameIn,
                                           const char **ppszAttr)
 {
-    ((OGRXLSXDataSource *)pUserData)
-        ->startElementWBRelsCbk(pszNameIn, ppszAttr);
+    static_cast<OGRXLSXDataSource *>(pUserData)->startElementWBRelsCbk(
+        pszNameIn, ppszAttr);
 }
 
 void OGRXLSXDataSource::startElementWBRelsCbk(const char *pszNameIn,
@@ -1650,8 +1648,8 @@ void OGRXLSXDataSource::AnalyseWorkbookRels(VSILFILE *fpWorkbookRels)
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen = (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(),
-                                                    fpWorkbookRels);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fpWorkbookRels));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1684,7 +1682,8 @@ void OGRXLSXDataSource::AnalyseWorkbookRels(VSILFILE *fpWorkbookRels)
 static void XMLCALL startElementWBCbk(void *pUserData, const char *pszNameIn,
                                       const char **ppszAttr)
 {
-    ((OGRXLSXDataSource *)pUserData)->startElementWBCbk(pszNameIn, ppszAttr);
+    static_cast<OGRXLSXDataSource *>(pUserData)->startElementWBCbk(pszNameIn,
+                                                                   ppszAttr);
 }
 
 void OGRXLSXDataSource::startElementWBCbk(const char *pszNameIn,
@@ -1734,10 +1733,8 @@ void OGRXLSXDataSource::startElementWBCbk(const char *pszNameIn,
                 // or relative to the /xl subdirectory
                 osFilename = osPrefixedFilename + CPLString("/xl/") + osTarget;
             }
-            papoLayers = (OGRXLSXLayer **)CPLRealloc(
-                papoLayers, (nLayers + 1) * sizeof(OGRXLSXLayer *));
-            papoLayers[nLayers++] =
-                new OGRXLSXLayer(this, osFilename, pszSheetName);
+            m_apoLayers.push_back(
+                std::make_unique<OGRXLSXLayer>(this, osFilename, pszSheetName));
         }
     }
 }
@@ -1763,8 +1760,8 @@ void OGRXLSXDataSource::AnalyseWorkbook(VSILFILE *fpWorkbook)
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen =
-            (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(), fpWorkbook);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fpWorkbook));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1797,8 +1794,8 @@ static void XMLCALL startElementStylesCbk(void *pUserData,
                                           const char *pszNameIn,
                                           const char **ppszAttr)
 {
-    ((OGRXLSXDataSource *)pUserData)
-        ->startElementStylesCbk(pszNameIn, ppszAttr);
+    static_cast<OGRXLSXDataSource *>(pUserData)->startElementStylesCbk(
+        pszNameIn, ppszAttr);
 }
 
 void OGRXLSXDataSource::startElementStylesCbk(const char *pszNameIn,
@@ -1886,7 +1883,7 @@ void OGRXLSXDataSource::startElementStylesCbk(const char *pszNameIn,
 
 static void XMLCALL endElementStylesCbk(void *pUserData, const char *pszNameIn)
 {
-    ((OGRXLSXDataSource *)pUserData)->endElementStylesCbk(pszNameIn);
+    static_cast<OGRXLSXDataSource *>(pUserData)->endElementStylesCbk(pszNameIn);
 }
 
 void OGRXLSXDataSource::endElementStylesCbk(const char *pszNameIn)
@@ -1929,8 +1926,8 @@ void OGRXLSXDataSource::AnalyseStyles(VSILFILE *fpStyles)
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen =
-            (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(), fpStyles);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fpStyles));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1982,9 +1979,9 @@ OGRXLSXDataSource::ICreateLayer(const char *pszLayerName,
     /*      Do we already have this layer?  If so, should we blow it        */
     /*      away?                                                           */
     /* -------------------------------------------------------------------- */
-    for (int iLayer = 0; iLayer < nLayers; iLayer++)
+    for (auto &poLayer : m_apoLayers)
     {
-        if (EQUAL(pszLayerName, papoLayers[iLayer]->GetName()))
+        if (EQUAL(pszLayerName, poLayer->GetName()))
         {
             if (CSLFetchNameValue(papszOptions, "OVERWRITE") != nullptr &&
                 !EQUAL(CSLFetchNameValue(papszOptions, "OVERWRITE"), "NO"))
@@ -2006,20 +2003,15 @@ OGRXLSXDataSource::ICreateLayer(const char *pszLayerName,
     /* -------------------------------------------------------------------- */
     /*      Create the layer object.                                        */
     /* -------------------------------------------------------------------- */
-    OGRXLSXLayer *poLayer =
-        new OGRXLSXLayer(this,
-                         CPLSPrintf("/vsizip/%s/xl/worksheets/sheet%d.xml",
-                                    pszName, nLayers + 1),
-                         pszLayerName, TRUE);
-
-    papoLayers = (OGRXLSXLayer **)CPLRealloc(
-        papoLayers, (nLayers + 1) * sizeof(OGRXLSXLayer *));
-    papoLayers[nLayers] = poLayer;
-    nLayers++;
+    m_apoLayers.push_back(std::make_unique<OGRXLSXLayer>(
+        this,
+        CPLSPrintf("/vsizip/%s/xl/worksheets/sheet%d.xml", pszName,
+                   GetLayerCount() + 1),
+        pszLayerName, TRUE));
 
     bUpdated = true;
 
-    return poLayer;
+    return m_apoLayers.back().get();
 }
 
 /************************************************************************/
@@ -2046,9 +2038,10 @@ void OGRXLSXDataSource::DeleteLayer(const char *pszLayerName)
     /*      Try to find layer.                                              */
     /* -------------------------------------------------------------------- */
     int iLayer = 0;
+    const int nLayers = static_cast<int>(m_apoLayers.size());
     for (; iLayer < nLayers; iLayer++)
     {
-        if (EQUAL(pszLayerName, papoLayers[iLayer]->GetName()))
+        if (EQUAL(pszLayerName, m_apoLayers[iLayer]->GetName()))
             break;
     }
 
@@ -2070,11 +2063,11 @@ void OGRXLSXDataSource::DeleteLayer(const char *pszLayerName)
 
 OGRErr OGRXLSXDataSource::DeleteLayer(int iLayer)
 {
-    if (iLayer < 0 || iLayer >= nLayers)
+    if (iLayer < 0 || iLayer >= GetLayerCount())
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Layer %d not in legal range of 0 to %d.", iLayer,
-                 nLayers - 1);
+                 GetLayerCount() - 1);
         return OGRERR_FAILURE;
     }
 
@@ -2083,10 +2076,7 @@ OGRErr OGRXLSXDataSource::DeleteLayer(int iLayer)
     /*      pretty dangerous if anything has a reference to this layer!     */
     /* -------------------------------------------------------------------- */
 
-    delete papoLayers[iLayer];
-    memmove(papoLayers + iLayer, papoLayers + iLayer + 1,
-            sizeof(void *) * (nLayers - iLayer - 1));
-    nLayers--;
+    m_apoLayers.erase(m_apoLayers.begin() + iLayer);
 
     bUpdated = true;
 
@@ -2364,7 +2354,7 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
                 nStringIndex = oIter->second;
             else
             {
-                nStringIndex = (int)oStringList.size();
+                nStringIndex = static_cast<int>(oStringList.size());
                 oStringMap[pszVal] = nStringIndex;
                 oStringList.push_back(pszVal);
             }
@@ -2440,7 +2430,7 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
                     brokendowntime.tm_mday = (eType == OFTTime) ? 1 : nDay;
                     brokendowntime.tm_hour = nHour;
                     brokendowntime.tm_min = nMinute;
-                    brokendowntime.tm_sec = (int)fSecond;
+                    brokendowntime.tm_sec = static_cast<int>(fSecond);
                     GIntBig nUnixTime = CPLYMDHMSToUnixTime(&brokendowntime);
                     double dfNumberOfDaysSince1900 =
                         (1.0 * nUnixTime / NUMBER_OF_SECONDS_PER_DAY);
@@ -2457,8 +2447,9 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
                         dfNumberOfDaysSince1900 +=
                             NUMBER_OF_DAYS_BETWEEN_1900_AND_1970;
                     if (eType == OFTDate)
-                        VSIFPrintfL(fp, "<v>%d</v>\n",
-                                    (int)(dfNumberOfDaysSince1900 + 0.1));
+                        VSIFPrintfL(
+                            fp, "<v>%d</v>\n",
+                            static_cast<int>(dfNumberOfDaysSince1900 + 0.1));
                     else
                         VSIFPrintfL(fp, "<v>%.16g</v>\n",
                                     dfNumberOfDaysSince1900);
@@ -2474,7 +2465,7 @@ static bool WriteLayer(const char *pszName, OGRXLSXLayer *poLayer, int iLayer,
                         nStringIndex = oIter->second;
                     else
                     {
-                        nStringIndex = (int)oStringList.size();
+                        nStringIndex = static_cast<int>(oStringList.size());
                         oStringMap[pszVal] = nStringIndex;
                         oStringList.push_back(pszVal);
                     }
@@ -2511,11 +2502,11 @@ static bool WriteSharedStrings(const char *pszName,
         return false;
     VSIFWriteL(XML_HEADER, strlen(XML_HEADER), 1, fp);
     VSIFPrintfL(fp, "<sst %s uniqueCount=\"%d\">\n", MAIN_NS,
-                (int)oStringList.size());
-    for (int i = 0; i < (int)oStringList.size(); i++)
+                static_cast<int>(oStringList.size()));
+    for (const auto &s : oStringList)
     {
         VSIFPrintfL(fp, "<si>\n");
-        char *pszXML = OGRGetXML_UTF8_EscapedString(oStringList[i].c_str());
+        char *pszXML = OGRGetXML_UTF8_EscapedString(s.c_str());
         VSIFPrintfL(fp, "<t>%s</t>\n", pszXML);
         CPLFree(pszXML);
         VSIFPrintfL(fp, "</si>\n");
@@ -2665,9 +2656,9 @@ CPLErr OGRXLSXDataSource::FlushCache(bool /* bAtClosing */)
         return CE_None;
 
     /* Cause all layers to be loaded */
-    for (int i = 0; i < nLayers; i++)
+    for (auto &poLayer : m_apoLayers)
     {
-        ((OGRXLSXLayer *)papoLayers[i])->GetLayerDefn();
+        poLayer->GetLayerDefn();
     }
 
     VSIStatBufL sStat;
@@ -2692,7 +2683,7 @@ CPLErr OGRXLSXDataSource::FlushCache(bool /* bAtClosing */)
         return CE_Failure;
     }
 
-    bool bOK = WriteContentTypes(pszName, nLayers);
+    bool bOK = WriteContentTypes(pszName, GetLayerCount());
 
     // VSIMkdir(CPLSPrintf("/vsizip/%s/docProps", pszName),0755);
     bOK &= WriteApp(pszName);
@@ -2705,16 +2696,19 @@ CPLErr OGRXLSXDataSource::FlushCache(bool /* bAtClosing */)
     std::vector<std::string> oStringList;
 
     // VSIMkdir(CPLSPrintf("/vsizip/%s/xl/worksheets", pszName),0755);
-    for (int i = 0; i < nLayers; i++)
+    int iLayer = 0;
+    for (auto &poLayer : m_apoLayers)
     {
-        bOK &= WriteLayer(pszName, papoLayers[i], i, oStringMap, oStringList);
+        bOK &=
+            WriteLayer(pszName, poLayer.get(), iLayer, oStringMap, oStringList);
+        ++iLayer;
     }
 
     bOK &= WriteSharedStrings(pszName, oStringList);
     bOK &= WriteStyles(pszName);
 
     // VSIMkdir(CPLSPrintf("/vsizip/%s/xl/_rels", pszName),0755);
-    bOK &= WriteWorkbookRels(pszName, nLayers);
+    bOK &= WriteWorkbookRels(pszName, GetLayerCount());
 
     // VSIMkdir(CPLSPrintf("/vsizip/%s/_rels", pszName),0755);
     bOK &= WriteDotRels(pszName);
@@ -2725,9 +2719,9 @@ CPLErr OGRXLSXDataSource::FlushCache(bool /* bAtClosing */)
 
     /* Reset updated flag at datasource and layer level */
     bUpdated = false;
-    for (int i = 0; i < nLayers; i++)
+    for (auto &poLayer : m_apoLayers)
     {
-        ((OGRXLSXLayer *)papoLayers[i])->SetUpdated(false);
+        poLayer->SetUpdated(false);
     }
 
     if (!bOK)

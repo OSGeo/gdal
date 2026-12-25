@@ -36,17 +36,19 @@ class OGRXLSXLayer final : public OGRMemLayer
 {
     friend class OGRXLSXDataSource;
 
-    bool bInit;
-    OGRXLSXDataSource *poDS;
-    CPLString osFilename;
+    bool bInit = false;
+    OGRXLSXDataSource *poDS = nullptr;
+    CPLString osFilename{};
     void Init();
-    bool bUpdated;
-    bool bHasHeaderLine;
+    bool bUpdated = false;
+    bool bHasHeaderLine = false;
     std::string m_osCols{};
     std::set<int> oSetFieldsOfUnknownType{};
 
     GIntBig TranslateFIDFromMemLayer(GIntBig nFID) const;
     GIntBig TranslateFIDToMemLayer(GIntBig nFID) const;
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRXLSXLayer)
 
   public:
     OGRXLSXLayer(OGRXLSXDataSource *poDSIn, const char *pszFilename,
@@ -187,21 +189,13 @@ typedef enum
     STATE_TEXTV,
 } HandlerStateEnum;
 
-typedef struct
-{
-    HandlerStateEnum eVal;
-    int nBeginDepth;
-} HandlerState;
-
 class XLSXFieldTypeExtended
 {
   public:
-    OGRFieldType eType;
-    bool bHasMS;
+    OGRFieldType eType = OFTMaxType;
+    bool bHasMS = false;
 
-    XLSXFieldTypeExtended() : eType(OFTMaxType), bHasMS(false)
-    {
-    }
+    XLSXFieldTypeExtended() = default;
 
     explicit XLSXFieldTypeExtended(OGRFieldType eTypeIn, bool bHasMSIn = false)
         : eType(eTypeIn), bHasMS(bHasMSIn)
@@ -211,55 +205,60 @@ class XLSXFieldTypeExtended
 
 class OGRXLSXDataSource final : public GDALDataset
 {
-    char *pszName;
-    CPLString osPrefixedFilename;
-    bool bUpdatable;
-    bool bUpdated;
+    struct HandlerState
+    {
+        HandlerStateEnum eVal = STATE_DEFAULT;
+        int nBeginDepth = 0;
+    };
 
-    int nLayers;
-    OGRXLSXLayer **papoLayers;
-    std::map<CPLString, CPLString> oMapRelsIdToTarget;
-    std::set<std::string> m_oSetSheetId;
+    char *pszName = nullptr;
+    CPLString osPrefixedFilename{};
+    bool bUpdatable = false;
+    bool bUpdated = false;
+
+    std::vector<std::unique_ptr<OGRXLSXLayer>> m_apoLayers{};
+    std::map<CPLString, CPLString> oMapRelsIdToTarget{};
+    std::set<std::string> m_oSetSheetId{};
 
     void AnalyseSharedStrings(VSILFILE *fpSharedStrings);
     void AnalyseWorkbook(VSILFILE *fpWorkbook);
     void AnalyseWorkbookRels(VSILFILE *fpWorkbookRels);
     void AnalyseStyles(VSILFILE *fpStyles);
 
-    std::vector<std::string> apoSharedStrings;
-    std::string osCurrentString;
+    std::vector<std::string> apoSharedStrings{};
+    std::string osCurrentString{};
 
-    bool bFirstLineIsHeaders;
+    bool bFirstLineIsHeaders = false;
     bool bFirstRowFrozen = false;
-    int bAutodetectTypes;
+    int bAutodetectTypes = false;
 
-    XML_Parser oParser;
-    bool bStopParsing;
-    int nWithoutEventCounter;
-    int nDataHandlerCounter;
-    int nCurLine;
-    int nCurCol;
+    XML_Parser oParser = nullptr;
+    bool bStopParsing = false;
+    int nWithoutEventCounter = 0;
+    int nDataHandlerCounter = 0;
+    int nCurLine = 0;
+    int nCurCol = 0;
 
-    OGRXLSXLayer *poCurLayer;
+    OGRXLSXLayer *poCurLayer = nullptr;
     std::string m_osCols{};
 
     bool m_bDate1904 = false;
 
-    int nStackDepth;
-    int nDepth;
-    HandlerState stateStack[STACK_SIZE];
+    int nStackDepth = 0;
+    int nDepth = 0;
+    HandlerState stateStack[STACK_SIZE] = {};
 
-    CPLString osValueType;
-    CPLString osValue;
+    CPLString osValueType{};
+    CPLString osValue{};
 
-    std::vector<std::string> apoFirstLineValues;
-    std::vector<std::string> apoFirstLineTypes;
-    std::vector<std::string> apoCurLineValues;
-    std::vector<std::string> apoCurLineTypes;
+    std::vector<std::string> apoFirstLineValues{};
+    std::vector<std::string> apoFirstLineTypes{};
+    std::vector<std::string> apoCurLineValues{};
+    std::vector<std::string> apoCurLineTypes{};
 
-    bool bInCellXFS;
-    std::map<int, XLSXFieldTypeExtended> apoMapStyleFormats;
-    std::vector<XLSXFieldTypeExtended> apoStyles;
+    bool bInCellXFS = false;
+    std::map<int, XLSXFieldTypeExtended> apoMapStyleFormats{};
+    std::vector<XLSXFieldTypeExtended> apoStyles{};
 
     void PushState(HandlerStateEnum eVal);
     void startElementDefault(const char *pszName, const char **ppszAttr);
@@ -279,6 +278,8 @@ class OGRXLSXDataSource final : public GDALDataset
                                  OGRFieldSubType &eSubType);
 
     void DeleteLayer(const char *pszLayerName);
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRXLSXDataSource)
 
   public:
     explicit OGRXLSXDataSource(CSLConstList papszOpenOptionsIn);
