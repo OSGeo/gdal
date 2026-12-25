@@ -17,6 +17,7 @@
 #include "cpl_port.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -309,6 +310,7 @@ template <class T> inline bool GDALIsValueExactAs(uint64_t nValue)
             return true;
 
         const int shift = cpl::bit_width(nValue) - 53;
+        assert(shift >= 0);
         return (nValue & ((1ULL << shift) - 1)) == 0;
     }
     else
@@ -328,6 +330,7 @@ template <class T> inline bool GDALIsValueExactAs(int64_t nValue)
             nValue < 0 ? static_cast<uint64_t>(-(nValue + 1)) + 1
                        : static_cast<uint64_t>(nValue);
         const int shift = cpl::bit_width(magnitude) - 53;
+        assert(shift >= 0);
         return (magnitude & ((1ULL << shift) - 1)) == 0;
     }
     else
