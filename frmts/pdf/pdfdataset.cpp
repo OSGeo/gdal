@@ -6857,6 +6857,7 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         }
 
         GDALPDFDictionary *poVPEltDict = poVPElt->GetDictionary();
+        assert(poVPEltDict);
 
         GDALPDFObject *poMeasure = poVPEltDict->Get("Measure");
         if (poMeasure == nullptr ||
