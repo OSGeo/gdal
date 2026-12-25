@@ -1924,7 +1924,7 @@ class VRTMDArray;
 class VRTAttribute;
 class VRTDimension;
 
-class VRTGroup final : public GDALGroup
+class CPL_DLL VRTGroup final : public GDALGroup
 {
   public:
     struct Ref
