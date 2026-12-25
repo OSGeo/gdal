@@ -1365,17 +1365,8 @@ GDALGridOptionsNew(char **papszArgv,
                 const double dfMaxX = CPLAtofM((*oClipSrc)[2].c_str());
                 const double dfMaxY = CPLAtofM((*oClipSrc)[3].c_str());
 
-                OGRLinearRing oRing;
-
-                oRing.addPoint(dfMinX, dfMinY);
-                oRing.addPoint(dfMinX, dfMaxY);
-                oRing.addPoint(dfMaxX, dfMaxY);
-                oRing.addPoint(dfMaxX, dfMinY);
-                oRing.addPoint(dfMinX, dfMinY);
-
-                auto poPoly = std::make_unique<OGRPolygon>();
-                poPoly->addRing(&oRing);
-                psOptions->poClipSrc = std::move(poPoly);
+                psOptions->poClipSrc = std::make_unique<OGRPolygon>(
+                    dfMinX, dfMinY, dfMaxX, dfMaxY);
             }
             else if ((cpl::starts_with_ci(osVal, "POLYGON") ||
                       cpl::starts_with_ci(osVal, "MULTIPOLYGON")) &&

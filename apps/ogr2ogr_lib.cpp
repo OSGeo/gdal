@@ -8686,9 +8686,8 @@ GDALVectorTranslateOptions *GDALVectorTranslateOptionsNew(
             const double dfMaxX = (*oSpat)[2];
             const double dfMaxY = (*oSpat)[3];
 
-            auto poSpatialFilter =
+            psOptions->poSpatialFilter =
                 std::make_shared<OGRPolygon>(dfMinX, dfMinY, dfMaxX, dfMaxY);
-            psOptions->poSpatialFilter = poSpatialFilter;
         }
 
         if (auto oClipSrc =
@@ -8708,17 +8707,8 @@ GDALVectorTranslateOptions *GDALVectorTranslateOptionsNew(
                 const double dfMaxX = CPLAtofM((*oClipSrc)[2].c_str());
                 const double dfMaxY = CPLAtofM((*oClipSrc)[3].c_str());
 
-                OGRLinearRing oRing;
-
-                oRing.addPoint(dfMinX, dfMinY);
-                oRing.addPoint(dfMinX, dfMaxY);
-                oRing.addPoint(dfMaxX, dfMaxY);
-                oRing.addPoint(dfMaxX, dfMinY);
-                oRing.addPoint(dfMinX, dfMinY);
-
-                auto poPoly = std::make_shared<OGRPolygon>();
-                psOptions->poClipSrc = poPoly;
-                poPoly->addRing(&oRing);
+                psOptions->poClipSrc = std::make_shared<OGRPolygon>(
+                    dfMinX, dfMinY, dfMaxX, dfMaxY);
             }
             else if ((cpl::starts_with_ci(osVal, "POLYGON") ||
                       cpl::starts_with_ci(osVal, "MULTIPOLYGON")) &&
