@@ -7908,14 +7908,13 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
             {
                 psOptions->aosFieldTypesToString =
                     CSLTokenizeStringComplex(s.c_str(), " ,", FALSE, FALSE);
-                CSLConstList iter = psOptions->aosFieldTypesToString.List();
-                while (*iter)
+                for (const auto &pszStr : psOptions->aosFieldTypesToString)
                 {
-                    if (IsFieldType(*iter))
+                    if (IsFieldType(pszStr))
                     {
                         /* Do nothing */
                     }
-                    else if (EQUAL(*iter, "All"))
+                    else if (EQUAL(pszStr, "All"))
                     {
                         psOptions->aosFieldTypesToString.Clear();
                         psOptions->aosFieldTypesToString.AddString("All");
@@ -7925,9 +7924,8 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                     {
                         throw std::invalid_argument(CPLSPrintf(
                             "Unhandled type for fieldTypeToString option : %s",
-                            *iter));
+                            pszStr));
                     }
-                    iter++;
                 }
             })
         .help(_("Converts any field of the specified type to a field of type "
@@ -7940,23 +7938,16 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
             {
                 psOptions->aosMapFieldType =
                     CSLTokenizeStringComplex(s.c_str(), " ,", FALSE, FALSE);
-                CSLConstList iter = psOptions->aosMapFieldType.List();
-                while (*iter)
+                for (const auto &[pszKey, pszValue] :
+                     cpl::IterateNameValue(psOptions->aosMapFieldType))
                 {
-                    char *pszKey = nullptr;
-                    const char *pszValue = CPLParseNameValue(*iter, &pszKey);
-                    if (pszKey && pszValue)
+                    if (!((IsFieldType(pszKey) || EQUAL(pszKey, "All")) &&
+                          IsFieldType(pszValue)))
                     {
-                        if (!((IsFieldType(pszKey) || EQUAL(pszKey, "All")) &&
-                              IsFieldType(pszValue)))
-                        {
-                            CPLFree(pszKey);
-                            throw std::invalid_argument(CPLSPrintf(
-                                "Invalid value for -mapFieldType : %s", *iter));
-                        }
+                        throw std::invalid_argument(CPLSPrintf(
+                            "Invalid value for -mapFieldType : %s=%s", pszKey,
+                            pszValue));
                     }
-                    CPLFree(pszKey);
-                    iter++;
                 }
             })
         .help(_("Converts any field of the specified type to another type."));

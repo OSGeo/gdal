@@ -873,18 +873,12 @@ void OGRParquetWriterLayer::PerformStepsBeforeFinalFlushGroup()
             }
             CPLJSONObject oMetadata;
             bool bHasMetadata = false;
-            for (CSLConstList papszMDIter = papszMD;
-                 papszMDIter && *papszMDIter; ++papszMDIter)
+            for (const auto &[pszKey, pszValue] :
+                 cpl::IterateNameValue(papszMD))
             {
-                char *pszKey = nullptr;
-                const char *pszValue = CPLParseNameValue(*papszMDIter, &pszKey);
-                if (pszKey && pszValue)
-                {
-                    bHasMetadata = true;
-                    bHasMultiMetadata = true;
-                    oMetadata.Add(pszKey, pszValue);
-                }
-                CPLFree(pszKey);
+                bHasMetadata = true;
+                bHasMultiMetadata = true;
+                oMetadata.Add(pszKey, pszValue);
             }
             if (bHasMetadata)
                 oMultiMetadata.Add(pszDomain, oMetadata);
