@@ -683,3 +683,27 @@ def test_ogr_xlsx_write_read_string_fields_header(tmp_vsimem):
         lyr = ds.GetLayer(0)
         assert lyr.GetLayerDefn().GetFieldDefn(0).GetName() == "foo"
         assert lyr.GetFeatureCount() == 1
+
+
+###############################################################################
+# Test reading a XLSX file with date1904="1"
+
+
+def test_ogr_xlsx_read_date1904_date():
+
+    ds = ogr.Open("data/xlsx/date1904_date.xlsx")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f["Value"] == "2026/12/25"
+
+
+###############################################################################
+# Test reading a XLSX file with date1904="true"
+
+
+def test_ogr_xlsx_read_date1904_datetime():
+
+    ds = ogr.Open("data/xlsx/date1904_datetime.xlsx")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f["Value"] == "2026/12/25 12:34:56.789"

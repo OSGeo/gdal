@@ -701,7 +701,7 @@ OGRFieldType OGRXLSXDataSource::GetOGRFieldType(const char *pszValue,
 /************************************************************************/
 
 static void SetField(OGRFeature *poFeature, int i, const char *pszValue,
-                     const char *pszCellType)
+                     const char *pszCellType, bool bDate1904)
 {
     if (pszValue[0] == '\0')
         return;
@@ -713,7 +713,8 @@ static void SetField(OGRFeature *poFeature, int i, const char *pszValue,
         strcmp(pszCellType, "datetime_ms") == 0)
     {
         struct tm sTm;
-        const double dfNumberOfDaysSince1900 = CPLAtof(pszValue);
+        const double dfNumberOfDaysSince1900 =
+            CPLAtof(pszValue) + (bDate1904 ? 1462 : 0);
         if (!(std::fabs(dfNumberOfDaysSince1900) < 365.0 * 10000))
             return;
         double dfNumberOfSecsSince1900 =
@@ -970,7 +971,7 @@ void OGRXLSXDataSource::endElementTable(CPL_UNUSED const char *pszNameIn)
             {
                 SetField(poFeature, static_cast<int>(i),
                          apoFirstLineValues[i].c_str(),
-                         apoFirstLineTypes[i].c_str());
+                         apoFirstLineTypes[i].c_str(), m_bDate1904);
             }
             CPL_IGNORE_RET_VAL(poCurLayer->CreateFeature(poFeature));
             delete poFeature;
@@ -1148,7 +1149,7 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
                 {
                     SetField(poFeature, static_cast<int>(i),
                              apoFirstLineValues[i].c_str(),
-                             apoFirstLineTypes[i].c_str());
+                             apoFirstLineTypes[i].c_str(), m_bDate1904);
                 }
                 CPL_IGNORE_RET_VAL(poCurLayer->CreateFeature(poFeature));
                 delete poFeature;
@@ -1276,7 +1277,7 @@ void OGRXLSXDataSource::endElementRow(CPL_UNUSED const char *pszNameIn)
                 {
                     SetField(poFeature, static_cast<int>(i),
                              apoCurLineValues[i].c_str(),
-                             apoCurLineTypes[i].c_str());
+                             apoCurLineTypes[i].c_str(), m_bDate1904);
                 }
             }
             CPL_IGNORE_RET_VAL(poCurLayer->CreateFeature(poFeature));
@@ -1695,7 +1696,17 @@ void OGRXLSXDataSource::startElementWBCbk(const char *pszNameIn,
     pszNameIn = GetUnprefixed(pszNameIn);
 
     nWithoutEventCounter = 0;
-    if (strcmp(pszNameIn, "sheet") == 0)
+    if (strcmp(pszNameIn, "workbookPr") == 0)
+    {
+        const char *pszDate1904 =
+            GetAttributeValue(ppszAttr, "date1904", nullptr);
+        if (pszDate1904 &&
+            (strcmp(pszDate1904, "1") == 0 || strcmp(pszDate1904, "true") == 0))
+        {
+            m_bDate1904 = true;
+        }
+    }
+    else if (strcmp(pszNameIn, "sheet") == 0)
     {
         const char *pszSheetName = GetAttributeValue(ppszAttr, "name", nullptr);
         const char *pszId = GetAttributeValue(ppszAttr, "r:id", nullptr);

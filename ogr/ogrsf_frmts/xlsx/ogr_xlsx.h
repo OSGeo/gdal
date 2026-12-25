@@ -243,6 +243,8 @@ class OGRXLSXDataSource final : public GDALDataset
     OGRXLSXLayer *poCurLayer;
     std::string m_osCols{};
 
+    bool m_bDate1904 = false;
+
     int nStackDepth;
     int nDepth;
     HandlerState stateStack[STACK_SIZE];
