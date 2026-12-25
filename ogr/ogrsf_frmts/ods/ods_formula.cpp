@@ -199,7 +199,7 @@ int ods_formulalex(YYSTYPE *ppNode, ods_formula_parse_context *context)
 
         // collect text characters
         while (isalnum(static_cast<unsigned char>(*pszNext)) ||
-               *pszNext == '_' || ((unsigned char)*pszNext) > 127)
+               *pszNext == '_' || static_cast<unsigned char>(*pszNext) > 127)
             osToken += *(pszNext++);
 
         context->pszNext = pszNext;

@@ -123,7 +123,7 @@ static GDALDataset *OGRODSDriverOpen(GDALOpenInfo *poOpenInfo)
         return nullptr;
 
     char szBuffer[1024];
-    int nRead = (int)VSIFReadL(szBuffer, 1, sizeof(szBuffer) - 1, fpContent);
+    size_t nRead = VSIFReadL(szBuffer, 1, sizeof(szBuffer) - 1, fpContent);
     szBuffer[nRead] = 0;
 
     if (strstr(szBuffer, "<office:document-content") == nullptr)

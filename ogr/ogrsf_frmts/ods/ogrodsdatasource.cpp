@@ -32,8 +32,10 @@ constexpr int PARSER_BUF_SIZE = 8192;
 class ODSCellEvaluator : public IODSCellEvaluator
 {
   private:
-    OGRODSLayer *poLayer;
-    std::set<std::pair<int, int>> oVisisitedCells;
+    OGRODSLayer *poLayer = nullptr;
+    std::set<std::pair<int, int>> oVisisitedCells{};
+
+    CPL_DISALLOW_COPY_ASSIGN(ODSCellEvaluator)
 
   public:
     explicit ODSCellEvaluator(OGRODSLayer *poLayerIn) : poLayer(poLayerIn)
@@ -52,8 +54,7 @@ class ODSCellEvaluator : public IODSCellEvaluator
 
 OGRODSLayer::OGRODSLayer(OGRODSDataSource *poDSIn, const char *pszName,
                          bool bUpdatedIn)
-    : OGRMemLayer(pszName, nullptr, wkbNone), poDS(poDSIn),
-      bUpdated(bUpdatedIn), bHasHeaderLine(false), m_poAttrQueryODS(nullptr)
+    : OGRMemLayer(pszName, nullptr, wkbNone), poDS(poDSIn), bUpdated(bUpdatedIn)
 {
     SetAdvertizeUTF8(true);
 }
@@ -339,18 +340,10 @@ GDALDataset *OGRODSLayer::GetDataset()
 /************************************************************************/
 
 OGRODSDataSource::OGRODSDataSource(CSLConstList papszOpenOptionsIn)
-    : pszName(nullptr), bUpdatable(false), bUpdated(false),
-      bAnalysedFile(false), nLayers(0), papoLayers(nullptr),
-      fpSettings(nullptr), nVerticalSplitFlags(0), fpContent(nullptr),
-      bFirstLineIsHeaders(false),
-      bAutodetectTypes(!EQUAL(
+    : bAutodetectTypes(!EQUAL(
           CSLFetchNameValueDef(papszOpenOptionsIn, "FIELD_TYPES",
                                CPLGetConfigOption("OGR_ODS_FIELD_TYPES", "")),
-          "STRING")),
-      oParser(nullptr), bStopParsing(false), nWithoutEventCounter(0),
-      nDataHandlerCounter(0), nCurLine(0), nEmptyRowsAccumulated(0),
-      nRowsRepeated(1), nCurCol(0), nCellsRepeated(0), bEndTableParsing(false),
-      poCurLayer(nullptr), nStackDepth(0), nDepth(0)
+          "STRING"))
 {
     stateStack[0].eVal = STATE_DEFAULT;
     stateStack[0].nBeginDepth = 0;
@@ -387,9 +380,7 @@ CPLErr OGRODSDataSource::Close(GDALProgressFunc, void *)
         if (fpSettings)
             VSIFCloseL(fpSettings);
 
-        for (int i = 0; i < nLayers; i++)
-            delete papoLayers[i];
-        CPLFree(papoLayers);
+        m_apoLayers.clear();
 
         if (GDALDataset::Close() != CE_None)
             eErr = CE_Failure;
@@ -428,10 +419,10 @@ const OGRLayer *OGRODSDataSource::GetLayer(int iLayer) const
 
 {
     const_cast<OGRODSDataSource *>(this)->AnalyseFile();
-    if (iLayer < 0 || iLayer >= nLayers)
+    if (iLayer < 0 || iLayer >= GetLayerCount())
         return nullptr;
 
-    return papoLayers[iLayer];
+    return m_apoLayers[iLayer].get();
 }
 
 /************************************************************************/
@@ -441,7 +432,7 @@ const OGRLayer *OGRODSDataSource::GetLayer(int iLayer) const
 int OGRODSDataSource::GetLayerCount() const
 {
     const_cast<OGRODSDataSource *>(this)->AnalyseFile();
-    return nLayers;
+    return static_cast<int>(m_apoLayers.size());
 }
 
 /************************************************************************/
@@ -771,7 +762,7 @@ void OGRODSDataSource::DetectHeaderLine()
         bFirstLineIsHeaders = true;
     else if (EQUAL(pszODSHeaders, "DISABLE"))
         bFirstLineIsHeaders = false;
-    else if (osSetLayerHasSplitter.find(poCurLayer->GetName()) !=
+    else if (osSetLayerHasSplitter.find(m_apoLayers.back()->GetName()) !=
              osSetLayerHasSplitter.end())
     {
         bFirstLineIsHeaders = true;
@@ -783,7 +774,7 @@ void OGRODSDataSource::DetectHeaderLine()
     {
         bFirstLineIsHeaders = true;
     }
-    CPLDebug("ODS", "%s %s", poCurLayer->GetName(),
+    CPLDebug("ODS", "%s %s", m_apoLayers.back()->GetName(),
              bFirstLineIsHeaders ? "has header line" : "has no header line");
 }
 
@@ -799,10 +790,8 @@ void OGRODSDataSource::startElementDefault(const char *pszNameIn,
         const char *pszTableName =
             GetAttributeValue(ppszAttr, "table:name", "unnamed");
 
-        poCurLayer = new OGRODSLayer(this, pszTableName);
-        papoLayers = (OGRLayer **)CPLRealloc(
-            papoLayers, (nLayers + 1) * sizeof(OGRLayer *));
-        papoLayers[nLayers++] = poCurLayer;
+        m_apoLayers.push_back(
+            std::make_unique<OGRODSLayer>(this, pszTableName));
 
         nCurLine = 0;
         nEmptyRowsAccumulated = 0;
@@ -839,10 +828,11 @@ void OGRODSDataSource::startElementTable(const char *pszNameIn,
             nRowsRepeated = 1;
             return;
         }
-        const int nFields = std::max(
-            static_cast<int>(apoFirstLineValues.size()),
-            poCurLayer != nullptr ? poCurLayer->GetLayerDefn()->GetFieldCount()
-                                  : 0);
+        const int nFields =
+            std::max(static_cast<int>(apoFirstLineValues.size()),
+                     !m_apoLayers.empty()
+                         ? m_apoLayers.back()->GetLayerDefn()->GetFieldCount()
+                         : 0);
         if (nFields > 0 && nRowsRepeated > 100000 / nFields)
         {
             CPLError(CE_Failure, CPLE_AppDefined,
@@ -902,20 +892,22 @@ void OGRODSDataSource::endElementTable(
 
         if (nCurLine == 0 || (nCurLine == 1 && apoFirstLineValues.empty()))
         {
+            CPLAssert(!m_apoLayers.empty());
             /* Remove empty sheet */
-            delete poCurLayer;
-            nLayers--;
-            poCurLayer = nullptr;
+            m_apoLayers.pop_back();
         }
         else if (nCurLine == 1)
         {
+            CPLAssert(!m_apoLayers.empty());
+            auto poCurLayer = m_apoLayers.back().get();
             /* If we have only one single line in the sheet */
 
             ReserveAndLimitFieldCount(poCurLayer, apoFirstLineValues);
 
             for (size_t i = 0; i < apoFirstLineValues.size(); i++)
             {
-                const char *pszFieldName = CPLSPrintf("Field%d", (int)i + 1);
+                const char *pszFieldName =
+                    CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                 OGRFieldSubType eSubType = OFSTNone;
                 OGRFieldType eType =
                     GetOGRFieldType(apoFirstLineValues[i].c_str(),
@@ -935,8 +927,9 @@ void OGRODSDataSource::endElementTable(
             delete poFeature;
         }
 
-        if (poCurLayer)
+        if (!m_apoLayers.empty())
         {
+            auto poCurLayer = m_apoLayers.back().get();
             if (CPLTestBool(CPLGetConfigOption("ODS_RESOLVE_FORMULAS", "YES")))
             {
                 poCurLayer->ResetReading();
@@ -968,12 +961,9 @@ void OGRODSDataSource::endElementTable(
 
             poCurLayer->ResetReading();
 
-            reinterpret_cast<OGRMemLayer *>(poCurLayer)
-                ->SetUpdatable(bUpdatable);
-            reinterpret_cast<OGRODSLayer *>(poCurLayer)->SetUpdated(false);
+            poCurLayer->SetUpdatable(bUpdatable);
+            poCurLayer->SetUpdated(false);
         }
-
-        poCurLayer = nullptr;
     }
 }
 
@@ -999,9 +989,10 @@ void OGRODSDataSource::FillRepeatedCells(bool wasLastCell)
         return;
     }
     const int nFields =
-        nCellsRepeated + (poCurLayer != nullptr
-                              ? poCurLayer->GetLayerDefn()->GetFieldCount()
-                              : 0);
+        nCellsRepeated +
+        (!m_apoLayers.empty()
+             ? m_apoLayers.back()->GetLayerDefn()->GetFieldCount()
+             : 0);
     if (nFields > 0 && nRowsRepeated > 100000 / nFields)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
@@ -1158,10 +1149,11 @@ void OGRODSDataSource::endElementRow(
         }
         else if (nEmptyRowsAccumulated > 0)
         {
-            for (i = 0; i < (size_t)nEmptyRowsAccumulated; i++)
+            for (i = 0; i < static_cast<size_t>(nEmptyRowsAccumulated); i++)
             {
-                poFeature = new OGRFeature(poCurLayer->GetLayerDefn());
-                CPL_IGNORE_RET_VAL(poCurLayer->CreateFeature(poFeature));
+                poFeature = new OGRFeature(m_apoLayers.back()->GetLayerDefn());
+                CPL_IGNORE_RET_VAL(
+                    m_apoLayers.back()->CreateFeature(poFeature));
                 delete poFeature;
             }
             nCurLine += nEmptyRowsAccumulated;
@@ -1189,6 +1181,9 @@ void OGRODSDataSource::endElementRow(
         {
             DetectHeaderLine();
 
+            CPLAssert(!m_apoLayers.empty());
+            auto *poCurLayer = m_apoLayers.back().get();
+
             poCurLayer->SetHasHeaderLine(bFirstLineIsHeaders);
 
             ReserveAndLimitFieldCount(poCurLayer, apoFirstLineValues);
@@ -1199,7 +1194,8 @@ void OGRODSDataSource::endElementRow(
                 {
                     const char *pszFieldName = apoFirstLineValues[i].c_str();
                     if (pszFieldName[0] == '\0')
-                        pszFieldName = CPLSPrintf("Field%d", (int)i + 1);
+                        pszFieldName =
+                            CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                     OGRFieldType eType = OFTString;
                     OGRFieldSubType eSubType = OFSTNone;
                     if (i < apoCurLineValues.size())
@@ -1218,7 +1214,7 @@ void OGRODSDataSource::endElementRow(
                 for (i = 0; i < apoFirstLineValues.size(); i++)
                 {
                     const char *pszFieldName =
-                        CPLSPrintf("Field%d", (int)i + 1);
+                        CPLSPrintf("Field%d", static_cast<int>(i) + 1);
                     OGRFieldSubType eSubType = OFSTNone;
                     OGRFieldType eType =
                         GetOGRFieldType(apoFirstLineValues[i].c_str(),
@@ -1241,9 +1237,13 @@ void OGRODSDataSource::endElementRow(
 
         if (nCurLine >= 1 || (nCurLine == 0 && nRowsRepeated > 1))
         {
+            CPLAssert(!m_apoLayers.empty());
+            auto *poCurLayer = m_apoLayers.back().get();
+
             /* Add new fields found on following lines. */
             if (apoCurLineValues.size() >
-                (size_t)poCurLayer->GetLayerDefn()->GetFieldCount())
+                static_cast<size_t>(
+                    poCurLayer->GetLayerDefn()->GetFieldCount()))
             {
                 GIntBig nFeatureCount = poCurLayer->GetFeatureCount(false);
                 if (nFeatureCount > 0 &&
@@ -1611,8 +1611,8 @@ void OGRODSDataSource::AnalyseSettings()
     do
     {
         nDataHandlerCounter = 0;
-        unsigned int nLen =
-            (unsigned int)VSIFReadL(aBuf.data(), 1, aBuf.size(), fpSettings);
+        unsigned int nLen = static_cast<unsigned int>(
+            VSIFReadL(aBuf.data(), 1, aBuf.size(), fpSettings));
         nDone = (nLen < aBuf.size());
         if (XML_Parse(oParser, aBuf.data(), nLen, nDone) == XML_STATUS_ERROR)
         {
@@ -1666,9 +1666,9 @@ OGRODSDataSource::ICreateLayer(const char *pszLayerName,
     /*      Do we already have this layer?  If so, should we blow it        */
     /*      away?                                                           */
     /* -------------------------------------------------------------------- */
-    for (int iLayer = 0; iLayer < nLayers; iLayer++)
+    for (const auto &poLayer : m_apoLayers)
     {
-        if (EQUAL(pszLayerName, papoLayers[iLayer]->GetName()))
+        if (EQUAL(pszLayerName, poLayer->GetName()))
         {
             if (CSLFetchNameValue(papszOptions, "OVERWRITE") != nullptr &&
                 !EQUAL(CSLFetchNameValue(papszOptions, "OVERWRITE"), "NO"))
@@ -1690,16 +1690,12 @@ OGRODSDataSource::ICreateLayer(const char *pszLayerName,
     /* -------------------------------------------------------------------- */
     /*      Create the layer object.                                        */
     /* -------------------------------------------------------------------- */
-    OGRLayer *poLayer = new OGRODSLayer(this, pszLayerName, TRUE);
-
-    papoLayers = static_cast<OGRLayer **>(
-        CPLRealloc(papoLayers, (nLayers + 1) * sizeof(OGRLayer *)));
-    papoLayers[nLayers] = poLayer;
-    nLayers++;
+    m_apoLayers.push_back(
+        std::make_unique<OGRODSLayer>(this, pszLayerName, TRUE));
 
     bUpdated = true;
 
-    return poLayer;
+    return m_apoLayers.back().get();
 }
 
 /************************************************************************/
@@ -1726,9 +1722,10 @@ void OGRODSDataSource::DeleteLayer(const char *pszLayerName)
     /*      Try to find layer.                                              */
     /* -------------------------------------------------------------------- */
     int iLayer = 0;
+    const int nLayers = GetLayerCount();
     for (; iLayer < nLayers; iLayer++)
     {
-        if (EQUAL(pszLayerName, papoLayers[iLayer]->GetName()))
+        if (EQUAL(pszLayerName, m_apoLayers[iLayer]->GetName()))
             break;
     }
 
@@ -1752,11 +1749,11 @@ OGRErr OGRODSDataSource::DeleteLayer(int iLayer)
 {
     AnalyseFile();
 
-    if (iLayer < 0 || iLayer >= nLayers)
+    if (iLayer < 0 || iLayer >= GetLayerCount())
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Layer %d not in legal range of 0 to %d.", iLayer,
-                 nLayers - 1);
+                 GetLayerCount() - 1);
         return OGRERR_FAILURE;
     }
 
@@ -1765,10 +1762,7 @@ OGRErr OGRODSDataSource::DeleteLayer(int iLayer)
     /*      pretty dangerous if anything has a reference to this layer!     */
     /* -------------------------------------------------------------------- */
 
-    delete papoLayers[iLayer];
-    memmove(papoLayers + iLayer, papoLayers + iLayer + 1,
-            sizeof(void *) * (nLayers - iLayer - 1));
-    nLayers--;
+    m_apoLayers.erase(m_apoLayers.begin() + iLayer);
 
     bUpdated = true;
 
@@ -2130,10 +2124,9 @@ CPLErr OGRODSDataSource::FlushCache(bool /* bAtClosing */)
     VSIFPrintfL(fp, "<config:config-item-map-indexed config:name=\"Views\">\n");
     VSIFPrintfL(fp, "<config:config-item-map-entry>\n");
     VSIFPrintfL(fp, "<config:config-item-map-named config:name=\"Tables\">\n");
-    for (int i = 0; i < nLayers; i++)
+    for (auto &poLayer : m_apoLayers)
     {
-        OGRLayer *poLayer = papoLayers[i];
-        if (HasHeaderLine(poLayer))
+        if (HasHeaderLine(poLayer.get()))
         {
             /* Add vertical splitter */
             char *pszXML = OGRGetXML_UTF8_EscapedString(poLayer->GetName());
@@ -2284,9 +2277,9 @@ CPLErr OGRODSDataSource::FlushCache(bool /* bAtClosing */)
     VSIFPrintfL(fp, "</office:automatic-styles>\n");
     VSIFPrintfL(fp, "<office:body>\n");
     VSIFPrintfL(fp, "<office:spreadsheet>\n");
-    for (int i = 0; i < nLayers; i++)
+    for (auto &poLayer : m_apoLayers)
     {
-        WriteLayer(fp, papoLayers[i]);
+        WriteLayer(fp, poLayer.get());
     }
     VSIFPrintfL(fp, "</office:spreadsheet>\n");
     VSIFPrintfL(fp, "</office:body>\n");
@@ -2298,9 +2291,9 @@ CPLErr OGRODSDataSource::FlushCache(bool /* bAtClosing */)
 
     /* Reset updated flag at datasource and layer level */
     bUpdated = false;
-    for (int i = 0; i < nLayers; i++)
+    for (auto &poLayer : m_apoLayers)
     {
-        reinterpret_cast<OGRODSLayer *>(papoLayers[i])->SetUpdated(false);
+        poLayer->SetUpdated(false);
     }
 
     return CE_None;
@@ -2354,17 +2347,15 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
         {
             if (!poFeature->IsFieldSetAndNotNull(nCol))
             {
-                aoOutValues.push_back(ods_formula_node());
+                aoOutValues.emplace_back();
             }
             else if (poFeature->GetFieldDefnRef(nCol)->GetType() == OFTInteger)
             {
-                aoOutValues.push_back(
-                    ods_formula_node(poFeature->GetFieldAsInteger(nCol)));
+                aoOutValues.emplace_back(poFeature->GetFieldAsInteger(nCol));
             }
             else if (poFeature->GetFieldDefnRef(nCol)->GetType() == OFTReal)
             {
-                aoOutValues.push_back(
-                    ods_formula_node(poFeature->GetFieldAsDouble(nCol)));
+                aoOutValues.emplace_back(poFeature->GetFieldAsDouble(nCol));
             }
             else
             {
@@ -2391,19 +2382,19 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
 
                     if (!poFeature->IsFieldSetAndNotNull(nCol))
                     {
-                        aoOutValues.push_back(ods_formula_node());
+                        aoOutValues.emplace_back();
                     }
                     else if (poFeature->GetFieldDefnRef(nCol)->GetType() ==
                              OFTInteger)
                     {
-                        aoOutValues.push_back(ods_formula_node(
-                            poFeature->GetFieldAsInteger(nCol)));
+                        aoOutValues.emplace_back(
+                            poFeature->GetFieldAsInteger(nCol));
                     }
                     else if (poFeature->GetFieldDefnRef(nCol)->GetType() ==
                              OFTReal)
                     {
-                        aoOutValues.push_back(ods_formula_node(
-                            poFeature->GetFieldAsDouble(nCol)));
+                        aoOutValues.emplace_back(
+                            poFeature->GetFieldAsDouble(nCol));
                     }
                     else
                     {
@@ -2413,11 +2404,10 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
                             CPLValueType eType = CPLGetValueType(osVal.c_str());
                             /* Try to convert into numeric value if possible */
                             if (eType != CPL_VALUE_STRING)
-                                aoOutValues.push_back(
-                                    ods_formula_node(CPLAtofM(osVal.c_str())));
+                                aoOutValues.emplace_back(
+                                    CPLAtofM(osVal.c_str()));
                             else
-                                aoOutValues.push_back(
-                                    ods_formula_node(osVal.c_str()));
+                                aoOutValues.emplace_back(osVal.c_str());
                         }
                     }
                 }
@@ -2426,10 +2416,9 @@ int ODSCellEvaluator::EvaluateRange(int nRow1, int nCol1, int nRow2, int nCol2,
                     CPLValueType eType = CPLGetValueType(osVal.c_str());
                     /* Try to convert into numeric value if possible */
                     if (eType != CPL_VALUE_STRING)
-                        aoOutValues.push_back(
-                            ods_formula_node(CPLAtofM(osVal.c_str())));
+                        aoOutValues.emplace_back(CPLAtofM(osVal.c_str()));
                     else
-                        aoOutValues.push_back(ods_formula_node(osVal.c_str()));
+                        aoOutValues.emplace_back(osVal.c_str());
                 }
             }
         }

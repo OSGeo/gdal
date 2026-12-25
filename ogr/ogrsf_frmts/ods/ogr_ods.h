@@ -33,13 +33,15 @@ class OGRODSDataSource;
 
 class OGRODSLayer final : public OGRMemLayer
 {
-    OGRODSDataSource *poDS;
-    bool bUpdated;
-    bool bHasHeaderLine;
-    OGRFeatureQuery *m_poAttrQueryODS;
+    OGRODSDataSource *poDS = nullptr;
+    bool bUpdated = false;
+    bool bHasHeaderLine = false;
+    OGRFeatureQuery *m_poAttrQueryODS = nullptr;
 
     GIntBig TranslateFIDFromMemLayer(GIntBig nFID) const;
     GIntBig TranslateFIDToMemLayer(GIntBig nFID) const;
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRODSLayer)
 
   public:
     OGRODSLayer(OGRODSDataSource *poDSIn, const char *pszName,
@@ -152,63 +154,60 @@ typedef enum
     STATE_TEXTP,
 } HandlerStateEnum;
 
-typedef struct
-{
-    HandlerStateEnum eVal;
-    int nBeginDepth;
-} HandlerState;
-
 class OGRODSDataSource final : public GDALDataset
 {
-    char *pszName;
-    bool bUpdatable;
-    bool bUpdated;
-    bool bAnalysedFile;
+    struct HandlerState
+    {
+        HandlerStateEnum eVal = STATE_DEFAULT;
+        int nBeginDepth = 0;
+    };
 
-    int nLayers;
-    OGRLayer **papoLayers;
+    char *pszName = nullptr;
+    bool bUpdatable = false;
+    bool bUpdated = false;
+    bool bAnalysedFile = false;
 
-    VSILFILE *fpSettings;
-    std::string osCurrentConfigTableName;
-    std::string osConfigName;
-    int nVerticalSplitFlags;
-    std::set<std::string> osSetLayerHasSplitter;
+    std::vector<std::unique_ptr<OGRODSLayer>> m_apoLayers{};
+
+    VSILFILE *fpSettings = nullptr;
+    std::string osCurrentConfigTableName{};
+    std::string osConfigName{};
+    int nVerticalSplitFlags = 0;
+    std::set<std::string> osSetLayerHasSplitter{};
     void AnalyseSettings();
 
-    VSILFILE *fpContent;
+    VSILFILE *fpContent = nullptr;
     void AnalyseFile();
 
-    bool bFirstLineIsHeaders;
-    int bAutodetectTypes;
+    bool bFirstLineIsHeaders = false;
+    int bAutodetectTypes = false;
 
-    XML_Parser oParser;
-    bool bStopParsing;
-    int nWithoutEventCounter;
-    int nDataHandlerCounter;
-    int nCurLine;
-    int nEmptyRowsAccumulated;
-    int nRowsRepeated;
-    int nCurCol;
-    int nCellsRepeated;
+    XML_Parser oParser = nullptr;
+    bool bStopParsing = false;
+    int nWithoutEventCounter = 0;
+    int nDataHandlerCounter = 0;
+    int nCurLine = 0;
+    int nEmptyRowsAccumulated = 0;
+    int nRowsRepeated = 0;
+    int nCurCol = 0;
+    int nCellsRepeated = 0;
     // Accumulated memory allocations related to repeated cells.
     size_t m_nAccRepeatedMemory = 0;
-    bool bEndTableParsing;
+    bool bEndTableParsing = false;
 
-    OGRODSLayer *poCurLayer;
+    int nStackDepth = 0;
+    int nDepth = 0;
+    HandlerState stateStack[STACK_SIZE] = {};
 
-    int nStackDepth;
-    int nDepth;
-    HandlerState stateStack[STACK_SIZE];
-
-    CPLString osValueType;
-    CPLString osValue;
+    CPLString osValueType{};
+    CPLString osValue{};
     bool m_bValueFromTableCellAttribute = false;
-    std::string osFormula;
+    std::string osFormula{};
 
-    std::vector<std::string> apoFirstLineValues;
-    std::vector<std::string> apoFirstLineTypes;
-    std::vector<std::string> apoCurLineValues;
-    std::vector<std::string> apoCurLineTypes;
+    std::vector<std::string> apoFirstLineValues{};
+    std::vector<std::string> apoFirstLineTypes{};
+    std::vector<std::string> apoCurLineValues{};
+    std::vector<std::string> apoCurLineTypes{};
 
     void PushState(HandlerStateEnum eVal);
     void startElementDefault(const char *pszName, const char **ppszAttr);
@@ -228,6 +227,8 @@ class OGRODSDataSource final : public GDALDataset
     void DeleteLayer(const char *pszLayerName);
 
     void FillRepeatedCells(bool wasLastCell);
+
+    CPL_DISALLOW_COPY_ASSIGN(OGRODSDataSource)
 
   public:
     explicit OGRODSDataSource(CSLConstList papszOpenOptionsIn);

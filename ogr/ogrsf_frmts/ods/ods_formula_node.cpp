@@ -16,25 +16,22 @@
 #include "ods_formula.h"
 #include "cpl_safemaths.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+
 /************************************************************************/
 /*                          ods_formula_node()                          */
 /************************************************************************/
 
-ods_formula_node::ods_formula_node()
-    : eNodeType(SNT_CONSTANT), field_type(ODS_FIELD_TYPE_EMPTY),
-      eOp(ODS_INVALID), nSubExprCount(0), papoSubExpr(nullptr),
-      string_value(nullptr), int_value(0), float_value(0)
-{
-}
+ods_formula_node::ods_formula_node() = default;
 
 /************************************************************************/
 /*                        ods_formula_node(int)                         */
 /************************************************************************/
 
 ods_formula_node::ods_formula_node(int nValueIn)
-    : eNodeType(SNT_CONSTANT), field_type(ODS_FIELD_TYPE_INTEGER),
-      eOp(ODS_INVALID), nSubExprCount(0), papoSubExpr(nullptr),
-      string_value(nullptr), int_value(nValueIn), float_value(0)
+    : field_type(ODS_FIELD_TYPE_INTEGER), int_value(nValueIn)
 {
 }
 
@@ -43,9 +40,7 @@ ods_formula_node::ods_formula_node(int nValueIn)
 /************************************************************************/
 
 ods_formula_node::ods_formula_node(double dfValueIn)
-    : eNodeType(SNT_CONSTANT), field_type(ODS_FIELD_TYPE_FLOAT),
-      eOp(ODS_INVALID), nSubExprCount(0), papoSubExpr(nullptr),
-      string_value(nullptr), int_value(0), float_value(dfValueIn)
+    : field_type(ODS_FIELD_TYPE_FLOAT), float_value(dfValueIn)
 {
 }
 
@@ -55,10 +50,8 @@ ods_formula_node::ods_formula_node(double dfValueIn)
 
 ods_formula_node::ods_formula_node(const char *pszValueIn,
                                    ods_formula_field_type field_type_in)
-    : eNodeType(SNT_CONSTANT), field_type(field_type_in), eOp(ODS_INVALID),
-      nSubExprCount(0), papoSubExpr(nullptr),
-      string_value(CPLStrdup(pszValueIn ? pszValueIn : "")), int_value(0),
-      float_value(0)
+    : field_type(field_type_in),
+      string_value(CPLStrdup(pszValueIn ? pszValueIn : ""))
 {
 }
 
@@ -67,32 +60,20 @@ ods_formula_node::ods_formula_node(const char *pszValueIn,
 /************************************************************************/
 
 ods_formula_node::ods_formula_node(ods_formula_op eOpIn)
-    : eNodeType(SNT_OPERATION), field_type(ODS_FIELD_TYPE_EMPTY), eOp(eOpIn),
-      nSubExprCount(0), papoSubExpr(nullptr), string_value(nullptr),
-      int_value(0), float_value(0)
+    : eNodeType(SNT_OPERATION), eOp(eOpIn)
 {
 }
 
 /************************************************************************/
-/*              ods_formula_node(const ods_formula_node&)               */
+/*                 ods_formula_node(ods_formula_node&&)                 */
 /************************************************************************/
 
-ods_formula_node::ods_formula_node(const ods_formula_node &other)
+ods_formula_node::ods_formula_node(ods_formula_node &&other)
     : eNodeType(other.eNodeType), field_type(other.field_type), eOp(other.eOp),
-      nSubExprCount(other.nSubExprCount), papoSubExpr(nullptr),
-      string_value(other.string_value ? CPLStrdup(other.string_value)
-                                      : nullptr),
       int_value(other.int_value), float_value(other.float_value)
 {
-    if (nSubExprCount)
-    {
-        papoSubExpr = static_cast<ods_formula_node **>(
-            CPLMalloc(sizeof(void *) * nSubExprCount));
-        for (int i = 0; i < nSubExprCount; i++)
-        {
-            papoSubExpr[i] = new ods_formula_node(*(other.papoSubExpr[i]));
-        }
-    }
+    std::swap(m_apoSubExpr, other.m_apoSubExpr);
+    std::swap(string_value, other.string_value);
 }
 
 /************************************************************************/
@@ -103,7 +84,6 @@ ods_formula_node::~ods_formula_node()
 
 {
     CPLFree(string_value);
-    FreeSubExpr();
 }
 
 /************************************************************************/
@@ -113,11 +93,7 @@ ods_formula_node::~ods_formula_node()
 void ods_formula_node::PushSubExpression(ods_formula_node *child)
 
 {
-    nSubExprCount++;
-    papoSubExpr = static_cast<ods_formula_node **>(
-        CPLRealloc(papoSubExpr, sizeof(void *) * nSubExprCount));
-
-    papoSubExpr[nSubExprCount - 1] = child;
+    m_apoSubExpr.push_back(std::unique_ptr<ods_formula_node>(child));
 }
 
 /************************************************************************/
@@ -127,11 +103,9 @@ void ods_formula_node::PushSubExpression(ods_formula_node *child)
 void ods_formula_node::ReverseSubExpressions()
 
 {
-    for (int i = 0; i < nSubExprCount / 2; i++)
+    for (size_t i = 0; i < m_apoSubExpr.size() / 2; i++)
     {
-        ods_formula_node *temp = papoSubExpr[i];
-        papoSubExpr[i] = papoSubExpr[nSubExprCount - i - 1];
-        papoSubExpr[nSubExprCount - i - 1] = temp;
+        std::swap(m_apoSubExpr[i], m_apoSubExpr[m_apoSubExpr.size() - i - 1]);
     }
 }
 
@@ -249,22 +223,8 @@ void ods_formula_node::Dump(FILE *fp, int depth)
 
     fprintf(fp, "%s%s\n", spaces, ODSGetOperatorName(eOp));
 
-    for (int i = 0; i < nSubExprCount; i++)
-        papoSubExpr[i]->Dump(fp, depth + 1);
-}
-
-/************************************************************************/
-/*                            FreeSubExpr()                             */
-/************************************************************************/
-
-void ods_formula_node::FreeSubExpr()
-{
-    for (int i = 0; i < nSubExprCount; i++)
-        delete papoSubExpr[i];
-    CPLFree(papoSubExpr);
-
-    nSubExprCount = 0;
-    papoSubExpr = nullptr;
+    for (auto &subExpr : m_apoSubExpr)
+        subExpr->Dump(fp, depth + 1);
 }
 
 /************************************************************************/
@@ -402,24 +362,22 @@ bool ods_formula_node::EvaluateOR(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_OR);
 
-    CPLAssert(nSubExprCount == 1);
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_OPERATION);
-    CPLAssert(papoSubExpr[0]->eOp == ODS_LIST);
+    CPLAssert(m_apoSubExpr.size() == 1);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_OPERATION);
+    CPLAssert(m_apoSubExpr[0]->eOp == ODS_LIST);
     bool bVal = false;
-    for (int i = 0; i < papoSubExpr[0]->nSubExprCount; i++)
+    for (auto &subExpr : m_apoSubExpr[0]->m_apoSubExpr)
     {
-        if (!(papoSubExpr[0]->papoSubExpr[i]->Evaluate(poEvaluator)))
+        if (!(subExpr->Evaluate(poEvaluator)))
             return false;
-        CPLAssert(papoSubExpr[0]->papoSubExpr[i]->eNodeType == SNT_CONSTANT);
-        if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-            ODS_FIELD_TYPE_INTEGER)
+        CPLAssert(subExpr->eNodeType == SNT_CONSTANT);
+        if (subExpr->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal |= (papoSubExpr[0]->papoSubExpr[i]->int_value != 0);
+            bVal |= (subExpr->int_value != 0);
         }
-        else if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-                 ODS_FIELD_TYPE_FLOAT)
+        else if (subExpr->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal |= (papoSubExpr[0]->papoSubExpr[i]->float_value != 0);
+            bVal |= (subExpr->float_value != 0);
         }
         else
         {
@@ -429,7 +387,7 @@ bool ods_formula_node::EvaluateOR(IODSCellEvaluator *poEvaluator)
         }
     }
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_INTEGER;
@@ -447,24 +405,22 @@ bool ods_formula_node::EvaluateAND(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_AND);
 
-    CPLAssert(nSubExprCount == 1);
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_OPERATION);
-    CPLAssert(papoSubExpr[0]->eOp == ODS_LIST);
+    CPLAssert(m_apoSubExpr.size() == 1);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_OPERATION);
+    CPLAssert(m_apoSubExpr[0]->eOp == ODS_LIST);
     bool bVal = true;
-    for (int i = 0; i < papoSubExpr[0]->nSubExprCount; i++)
+    for (auto &subExpr : m_apoSubExpr[0]->m_apoSubExpr)
     {
-        if (!(papoSubExpr[0]->papoSubExpr[i]->Evaluate(poEvaluator)))
+        if (!(subExpr->Evaluate(poEvaluator)))
             return false;
-        CPLAssert(papoSubExpr[0]->papoSubExpr[i]->eNodeType == SNT_CONSTANT);
-        if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-            ODS_FIELD_TYPE_INTEGER)
+        CPLAssert(subExpr->eNodeType == SNT_CONSTANT);
+        if (subExpr->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal &= (papoSubExpr[0]->papoSubExpr[i]->int_value != 0);
+            bVal &= (subExpr->int_value != 0);
         }
-        else if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-                 ODS_FIELD_TYPE_FLOAT)
+        else if (subExpr->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal &= (papoSubExpr[0]->papoSubExpr[i]->float_value != 0);
+            bVal &= (subExpr->float_value != 0);
         }
         else
         {
@@ -474,7 +430,7 @@ bool ods_formula_node::EvaluateAND(IODSCellEvaluator *poEvaluator)
         }
     }
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_INTEGER;
@@ -492,19 +448,19 @@ bool ods_formula_node::EvaluateNOT(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_NOT);
 
-    CPLAssert(nSubExprCount == 1);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 1);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        bVal = !(papoSubExpr[0]->int_value != 0);
+        bVal = !(m_apoSubExpr[0]->int_value != 0);
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        bVal = !(papoSubExpr[0]->float_value != 0);
+        bVal = !(m_apoSubExpr[0]->float_value != 0);
     }
     else
     {
@@ -513,7 +469,7 @@ bool ods_formula_node::EvaluateNOT(IODSCellEvaluator *poEvaluator)
         return false;
     }
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_INTEGER;
@@ -531,28 +487,28 @@ bool ods_formula_node::EvaluateIF(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_IF);
 
-    CPLAssert(nSubExprCount == 2 || nSubExprCount == 3);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2 || m_apoSubExpr.size() == 3);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
-    if (nSubExprCount == 3 && !(papoSubExpr[2]->Evaluate(poEvaluator)))
+    if (m_apoSubExpr.size() == 3 && !(m_apoSubExpr[2]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
-    if (nSubExprCount == 3)
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    if (m_apoSubExpr.size() == 3)
     {
-        CPLAssert(papoSubExpr[2]->eNodeType == SNT_CONSTANT);
+        CPLAssert(m_apoSubExpr[2]->eNodeType == SNT_CONSTANT);
     }
     bool bCond = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        bCond = (papoSubExpr[0]->int_value != 0);
+        bCond = (m_apoSubExpr[0]->int_value != 0);
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        bCond = (papoSubExpr[0]->float_value != 0);
+        bCond = (m_apoSubExpr[0]->float_value != 0);
     }
     else
     {
@@ -564,29 +520,29 @@ bool ods_formula_node::EvaluateIF(IODSCellEvaluator *poEvaluator)
     if (bCond)
     {
         eNodeType = SNT_CONSTANT;
-        field_type = papoSubExpr[1]->field_type;
+        field_type = m_apoSubExpr[1]->field_type;
         if (field_type == ODS_FIELD_TYPE_INTEGER)
-            int_value = papoSubExpr[1]->int_value;
+            int_value = m_apoSubExpr[1]->int_value;
         else if (field_type == ODS_FIELD_TYPE_FLOAT)
-            float_value = papoSubExpr[1]->float_value;
+            float_value = m_apoSubExpr[1]->float_value;
         else if (field_type == ODS_FIELD_TYPE_STRING)
         {
-            string_value = papoSubExpr[1]->string_value;
-            papoSubExpr[1]->string_value = nullptr;
+            string_value = m_apoSubExpr[1]->string_value;
+            m_apoSubExpr[1]->string_value = nullptr;
         }
     }
-    else if (nSubExprCount == 3)
+    else if (m_apoSubExpr.size() == 3)
     {
         eNodeType = SNT_CONSTANT;
-        field_type = papoSubExpr[2]->field_type;
+        field_type = m_apoSubExpr[2]->field_type;
         if (field_type == ODS_FIELD_TYPE_INTEGER)
-            int_value = papoSubExpr[2]->int_value;
+            int_value = m_apoSubExpr[2]->int_value;
         else if (field_type == ODS_FIELD_TYPE_FLOAT)
-            float_value = papoSubExpr[2]->float_value;
+            float_value = m_apoSubExpr[2]->float_value;
         else if (field_type == ODS_FIELD_TYPE_STRING)
         {
-            string_value = papoSubExpr[2]->string_value;
-            papoSubExpr[2]->string_value = nullptr;
+            string_value = m_apoSubExpr[2]->string_value;
+            m_apoSubExpr[2]->string_value = nullptr;
         }
     }
     else
@@ -596,7 +552,7 @@ bool ods_formula_node::EvaluateIF(IODSCellEvaluator *poEvaluator)
         int_value = FALSE;
     }
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -610,46 +566,47 @@ bool ods_formula_node::EvaluateEQ(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_EQ);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->int_value == papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->int_value == m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->int_value == papoSubExpr[1]->float_value);
+            bVal = (m_apoSubExpr[0]->int_value == m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->float_value == papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->float_value == m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->float_value == papoSubExpr[1]->float_value);
+            bVal =
+                (m_apoSubExpr[0]->float_value == m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
-             papoSubExpr[0]->string_value != nullptr)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
+             m_apoSubExpr[0]->string_value != nullptr)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
-            papoSubExpr[1]->string_value != nullptr)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
+            m_apoSubExpr[1]->string_value != nullptr)
         {
-            bVal = (strcmp(papoSubExpr[0]->string_value,
-                           papoSubExpr[1]->string_value) == 0);
+            bVal = (strcmp(m_apoSubExpr[0]->string_value,
+                           m_apoSubExpr[1]->string_value) == 0);
         }
     }
     else
@@ -663,7 +620,7 @@ bool ods_formula_node::EvaluateEQ(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = bVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -732,55 +689,56 @@ bool ods_formula_node::EvaluateLE(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_LE);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->int_value <= papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->int_value <= m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->int_value <= papoSubExpr[1]->float_value);
+            bVal = (m_apoSubExpr[0]->int_value <= m_apoSubExpr[1]->float_value);
         }
         else
             bVal = true;
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->float_value <= papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->float_value <= m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->float_value <= papoSubExpr[1]->float_value);
+            bVal =
+                (m_apoSubExpr[0]->float_value <= m_apoSubExpr[1]->float_value);
         }
         else
             bVal = true;
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
-             papoSubExpr[0]->string_value != nullptr)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
+             m_apoSubExpr[0]->string_value != nullptr)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
-            papoSubExpr[1]->string_value != nullptr)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
+            m_apoSubExpr[1]->string_value != nullptr)
         {
-            if (GetCase(papoSubExpr[0]->string_value) ==
-                GetCase(papoSubExpr[1]->string_value))
-                bVal = (strcmp(papoSubExpr[0]->string_value,
-                               papoSubExpr[1]->string_value) <= 0);
+            if (GetCase(m_apoSubExpr[0]->string_value) ==
+                GetCase(m_apoSubExpr[1]->string_value))
+                bVal = (strcmp(m_apoSubExpr[0]->string_value,
+                               m_apoSubExpr[1]->string_value) <= 0);
             else
-                bVal = (strcasecmp(papoSubExpr[0]->string_value,
-                                   papoSubExpr[1]->string_value) <= 0);
+                bVal = (strcasecmp(m_apoSubExpr[0]->string_value,
+                                   m_apoSubExpr[1]->string_value) <= 0);
         }
     }
     else
@@ -794,7 +752,7 @@ bool ods_formula_node::EvaluateLE(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = bVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -808,51 +766,52 @@ bool ods_formula_node::EvaluateGE(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_GE);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->int_value >= papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->int_value >= m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->int_value >= papoSubExpr[1]->float_value);
+            bVal = (m_apoSubExpr[0]->int_value >= m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->float_value >= papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->float_value >= m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->float_value >= papoSubExpr[1]->float_value);
+            bVal =
+                (m_apoSubExpr[0]->float_value >= m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
-             papoSubExpr[0]->string_value != nullptr)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
+             m_apoSubExpr[0]->string_value != nullptr)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
-            papoSubExpr[1]->string_value != nullptr)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
+            m_apoSubExpr[1]->string_value != nullptr)
         {
-            if (GetCase(papoSubExpr[0]->string_value) ==
-                GetCase(papoSubExpr[1]->string_value))
-                bVal = (strcmp(papoSubExpr[0]->string_value,
-                               papoSubExpr[1]->string_value) >= 0);
+            if (GetCase(m_apoSubExpr[0]->string_value) ==
+                GetCase(m_apoSubExpr[1]->string_value))
+                bVal = (strcmp(m_apoSubExpr[0]->string_value,
+                               m_apoSubExpr[1]->string_value) >= 0);
             else
-                bVal = (strcasecmp(papoSubExpr[0]->string_value,
-                                   papoSubExpr[1]->string_value) >= 0);
+                bVal = (strcasecmp(m_apoSubExpr[0]->string_value,
+                                   m_apoSubExpr[1]->string_value) >= 0);
         }
         else
             bVal = true;
@@ -868,7 +827,7 @@ bool ods_formula_node::EvaluateGE(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = bVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -882,55 +841,56 @@ bool ods_formula_node::EvaluateLT(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_LT);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->int_value < papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->int_value < m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->int_value < papoSubExpr[1]->float_value);
+            bVal = (m_apoSubExpr[0]->int_value < m_apoSubExpr[1]->float_value);
         }
         else
             bVal = true;
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->float_value < papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->float_value < m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->float_value < papoSubExpr[1]->float_value);
+            bVal =
+                (m_apoSubExpr[0]->float_value < m_apoSubExpr[1]->float_value);
         }
         else
             bVal = true;
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
-             papoSubExpr[0]->string_value != nullptr)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
+             m_apoSubExpr[0]->string_value != nullptr)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
-            papoSubExpr[1]->string_value != nullptr)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
+            m_apoSubExpr[1]->string_value != nullptr)
         {
-            if (GetCase(papoSubExpr[0]->string_value) ==
-                GetCase(papoSubExpr[1]->string_value))
-                bVal = (strcmp(papoSubExpr[0]->string_value,
-                               papoSubExpr[1]->string_value) < 0);
+            if (GetCase(m_apoSubExpr[0]->string_value) ==
+                GetCase(m_apoSubExpr[1]->string_value))
+                bVal = (strcmp(m_apoSubExpr[0]->string_value,
+                               m_apoSubExpr[1]->string_value) < 0);
             else
-                bVal = (strcasecmp(papoSubExpr[0]->string_value,
-                                   papoSubExpr[1]->string_value) < 0);
+                bVal = (strcasecmp(m_apoSubExpr[0]->string_value,
+                                   m_apoSubExpr[1]->string_value) < 0);
         }
     }
     else
@@ -944,7 +904,7 @@ bool ods_formula_node::EvaluateLT(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = bVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -958,51 +918,52 @@ bool ods_formula_node::EvaluateGT(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_GT);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
     bool bVal = false;
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->int_value > papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->int_value > m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->int_value > papoSubExpr[1]->float_value);
+            bVal = (m_apoSubExpr[0]->int_value > m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            bVal = (papoSubExpr[0]->float_value > papoSubExpr[1]->int_value);
+            bVal = (m_apoSubExpr[0]->float_value > m_apoSubExpr[1]->int_value);
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            bVal = (papoSubExpr[0]->float_value > papoSubExpr[1]->float_value);
+            bVal =
+                (m_apoSubExpr[0]->float_value > m_apoSubExpr[1]->float_value);
         }
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
-             papoSubExpr[0]->string_value != nullptr)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING &&
+             m_apoSubExpr[0]->string_value != nullptr)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
-            papoSubExpr[1]->string_value != nullptr)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_STRING &&
+            m_apoSubExpr[1]->string_value != nullptr)
         {
-            if (GetCase(papoSubExpr[0]->string_value) ==
-                GetCase(papoSubExpr[1]->string_value))
-                bVal = (strcmp(papoSubExpr[0]->string_value,
-                               papoSubExpr[1]->string_value) > 0);
+            if (GetCase(m_apoSubExpr[0]->string_value) ==
+                GetCase(m_apoSubExpr[1]->string_value))
+                bVal = (strcmp(m_apoSubExpr[0]->string_value,
+                               m_apoSubExpr[1]->string_value) > 0);
             else
-                bVal = (strcasecmp(papoSubExpr[0]->string_value,
-                                   papoSubExpr[1]->string_value) > 0);
+                bVal = (strcasecmp(m_apoSubExpr[0]->string_value,
+                                   m_apoSubExpr[1]->string_value) > 0);
         }
         else
             bVal = true;
@@ -1018,7 +979,7 @@ bool ods_formula_node::EvaluateGT(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = bVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1034,20 +995,20 @@ bool ods_formula_node::EvaluateSingleArgOp(IODSCellEvaluator *poEvaluator)
     const SingleOpStruct *psSingleOp = ODSGetSingleOpEntry(eOp);
     CPLAssert(psSingleOp);
 
-    CPLAssert(nSubExprCount == 1);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 1);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
     double dfVal = 0.0;
 
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        dfVal = psSingleOp->pfnEval(papoSubExpr[0]->int_value);
+        dfVal = psSingleOp->pfnEval(m_apoSubExpr[0]->int_value);
     }
-    else if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    else if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        dfVal = psSingleOp->pfnEval(papoSubExpr[0]->float_value);
+        dfVal = psSingleOp->pfnEval(m_apoSubExpr[0]->float_value);
     }
     else
     {
@@ -1060,7 +1021,7 @@ bool ods_formula_node::EvaluateSingleArgOp(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_FLOAT;
     float_value = dfVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1074,18 +1035,18 @@ bool ods_formula_node::EvaluateBinaryArithmetic(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp >= ODS_ADD && eOp <= ODS_MODULUS);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_INTEGER)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
             double dfVal = 0.0;
             int nVal = 0;
@@ -1096,75 +1057,78 @@ bool ods_formula_node::EvaluateBinaryArithmetic(IODSCellEvaluator *poEvaluator)
                 case ODS_ADD:
                     try
                     {
-                        nVal = (CPLSM(papoSubExpr[0]->int_value) +
-                                CPLSM(papoSubExpr[1]->int_value))
+                        nVal = (CPLSM(m_apoSubExpr[0]->int_value) +
+                                CPLSM(m_apoSubExpr[1]->int_value))
                                    .v();
                     }
                     catch (const CPLSafeIntOverflow &)
                     {
                         bFloatRes = true;
-                        dfVal = static_cast<double>(papoSubExpr[0]->int_value) +
-                                papoSubExpr[1]->int_value;
+                        dfVal =
+                            static_cast<double>(m_apoSubExpr[0]->int_value) +
+                            m_apoSubExpr[1]->int_value;
                     }
                     break;
                 case ODS_SUBTRACT:
                     try
                     {
-                        nVal = (CPLSM(papoSubExpr[0]->int_value) -
-                                CPLSM(papoSubExpr[1]->int_value))
+                        nVal = (CPLSM(m_apoSubExpr[0]->int_value) -
+                                CPLSM(m_apoSubExpr[1]->int_value))
                                    .v();
                     }
                     catch (const CPLSafeIntOverflow &)
                     {
                         bFloatRes = true;
-                        dfVal = static_cast<double>(papoSubExpr[0]->int_value) -
-                                papoSubExpr[1]->int_value;
+                        dfVal =
+                            static_cast<double>(m_apoSubExpr[0]->int_value) -
+                            m_apoSubExpr[1]->int_value;
                     }
                     break;
                 case ODS_MULTIPLY:
                     try
                     {
-                        nVal = (CPLSM(papoSubExpr[0]->int_value) *
-                                CPLSM(papoSubExpr[1]->int_value))
+                        nVal = (CPLSM(m_apoSubExpr[0]->int_value) *
+                                CPLSM(m_apoSubExpr[1]->int_value))
                                    .v();
                     }
                     catch (const CPLSafeIntOverflow &)
                     {
                         bFloatRes = true;
-                        dfVal = static_cast<double>(papoSubExpr[0]->int_value) *
-                                papoSubExpr[1]->int_value;
+                        dfVal =
+                            static_cast<double>(m_apoSubExpr[0]->int_value) *
+                            m_apoSubExpr[1]->int_value;
                     }
                     break;
                 case ODS_DIVIDE:
-                    if (papoSubExpr[1]->int_value != 0)
+                    if (m_apoSubExpr[1]->int_value != 0)
                     {
                         try
                         {
-                            nVal = (CPLSM(papoSubExpr[0]->int_value) /
-                                    CPLSM(papoSubExpr[1]->int_value))
+                            nVal = (CPLSM(m_apoSubExpr[0]->int_value) /
+                                    CPLSM(m_apoSubExpr[1]->int_value))
                                        .v();
                         }
                         catch (const CPLSafeIntOverflow &)
                         {
                             bFloatRes = true;
-                            dfVal =
-                                static_cast<double>(papoSubExpr[0]->int_value) /
-                                papoSubExpr[1]->int_value;
+                            dfVal = static_cast<double>(
+                                        m_apoSubExpr[0]->int_value) /
+                                    m_apoSubExpr[1]->int_value;
                         }
                     }
                     else
                         return false;
                     break;
                 case ODS_MODULUS:
-                    if (papoSubExpr[0]->int_value == INT_MIN &&
-                        papoSubExpr[1]->int_value == -1)
+                    if (m_apoSubExpr[0]->int_value == INT_MIN &&
+                        m_apoSubExpr[1]->int_value == -1)
                     {
                         nVal = 0;
                     }
-                    else if (papoSubExpr[1]->int_value != 0)
+                    else if (m_apoSubExpr[1]->int_value != 0)
                     {
-                        nVal = papoSubExpr[0]->int_value %
-                               papoSubExpr[1]->int_value;
+                        nVal = m_apoSubExpr[0]->int_value %
+                               m_apoSubExpr[1]->int_value;
                     }
                     else
                         return false;
@@ -1185,14 +1149,14 @@ bool ods_formula_node::EvaluateBinaryArithmetic(IODSCellEvaluator *poEvaluator)
                 int_value = nVal;
             }
 
-            FreeSubExpr();
+            m_apoSubExpr.clear();
 
             return true;
         }
-        else if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        else if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
-            papoSubExpr[0]->field_type = ODS_FIELD_TYPE_FLOAT;
-            papoSubExpr[0]->float_value = papoSubExpr[0]->int_value;
+            m_apoSubExpr[0]->field_type = ODS_FIELD_TYPE_FLOAT;
+            m_apoSubExpr[0]->float_value = m_apoSubExpr[0]->int_value;
         }
         else
         {
@@ -1202,43 +1166,43 @@ bool ods_formula_node::EvaluateBinaryArithmetic(IODSCellEvaluator *poEvaluator)
         }
     }
 
-    if (papoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
+    if (m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_FLOAT)
     {
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_INTEGER)
         {
-            papoSubExpr[1]->field_type = ODS_FIELD_TYPE_FLOAT;
-            papoSubExpr[1]->float_value = papoSubExpr[1]->int_value;
+            m_apoSubExpr[1]->field_type = ODS_FIELD_TYPE_FLOAT;
+            m_apoSubExpr[1]->float_value = m_apoSubExpr[1]->int_value;
         }
 
-        if (papoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
+        if (m_apoSubExpr[1]->field_type == ODS_FIELD_TYPE_FLOAT)
         {
             double dfVal = 0.0;
             CPL_IGNORE_RET_VAL(dfVal);
             switch (eOp)
             {
                 case ODS_ADD:
-                    dfVal = (papoSubExpr[0]->float_value +
-                             papoSubExpr[1]->float_value);
+                    dfVal = (m_apoSubExpr[0]->float_value +
+                             m_apoSubExpr[1]->float_value);
                     break;
                 case ODS_SUBTRACT:
-                    dfVal = (papoSubExpr[0]->float_value -
-                             papoSubExpr[1]->float_value);
+                    dfVal = (m_apoSubExpr[0]->float_value -
+                             m_apoSubExpr[1]->float_value);
                     break;
                 case ODS_MULTIPLY:
-                    dfVal = (papoSubExpr[0]->float_value *
-                             papoSubExpr[1]->float_value);
+                    dfVal = (m_apoSubExpr[0]->float_value *
+                             m_apoSubExpr[1]->float_value);
                     break;
                 case ODS_DIVIDE:
-                    if (papoSubExpr[1]->float_value != 0)
-                        dfVal = (papoSubExpr[0]->float_value /
-                                 papoSubExpr[1]->float_value);
+                    if (m_apoSubExpr[1]->float_value != 0)
+                        dfVal = (m_apoSubExpr[0]->float_value /
+                                 m_apoSubExpr[1]->float_value);
                     else
                         return false;
                     break;
                 case ODS_MODULUS:
-                    if (papoSubExpr[1]->float_value != 0)
-                        dfVal = fmod(papoSubExpr[0]->float_value,
-                                     papoSubExpr[1]->float_value);
+                    if (m_apoSubExpr[1]->float_value != 0)
+                        dfVal = fmod(m_apoSubExpr[0]->float_value,
+                                     m_apoSubExpr[1]->float_value);
                     else
                         return false;
                     break;
@@ -1250,7 +1214,7 @@ bool ods_formula_node::EvaluateBinaryArithmetic(IODSCellEvaluator *poEvaluator)
             field_type = ODS_FIELD_TYPE_FLOAT;
             float_value = dfVal;
 
-            FreeSubExpr();
+            m_apoSubExpr.clear();
 
             return true;
         }
@@ -1305,23 +1269,23 @@ bool ods_formula_node::EvaluateCONCAT(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_CONCAT);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
-    const std::string osLeft(papoSubExpr[0]->TransformToString());
-    const std::string osRight(papoSubExpr[1]->TransformToString());
+    const std::string osLeft(m_apoSubExpr[0]->TransformToString());
+    const std::string osRight(m_apoSubExpr[1]->TransformToString());
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_STRING;
     string_value = CPLStrdup((osLeft + osRight).c_str());
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1369,33 +1333,27 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp >= ODS_SUM && eOp <= ODS_COUNTA);
 
-    CPLAssert(nSubExprCount == 1);
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_OPERATION);
-    CPLAssert(papoSubExpr[0]->eOp == ODS_LIST);
+    CPLAssert(m_apoSubExpr.size() == 1);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_OPERATION);
+    CPLAssert(m_apoSubExpr[0]->eOp == ODS_LIST);
 
     std::vector<double> adfVal;
 
     int nCount = 0;
     int nCountA = 0;
 
-    for (int i = 0; i < papoSubExpr[0]->nSubExprCount; i++)
+    for (auto &subExpr : m_apoSubExpr[0]->m_apoSubExpr)
     {
-        if (papoSubExpr[0]->papoSubExpr[i]->eNodeType == SNT_OPERATION &&
-            papoSubExpr[0]->papoSubExpr[i]->eOp == ODS_CELL_RANGE)
+        if (subExpr->eNodeType == SNT_OPERATION &&
+            subExpr->eOp == ODS_CELL_RANGE)
         {
-            CPLAssert(papoSubExpr[0]->papoSubExpr[i]->nSubExprCount == 2);
-            CPLAssert(
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[0]->eNodeType ==
-                SNT_CONSTANT);
-            CPLAssert(
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[0]->field_type ==
-                ODS_FIELD_TYPE_STRING);
-            CPLAssert(
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[1]->eNodeType ==
-                SNT_CONSTANT);
-            CPLAssert(
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[1]->field_type ==
-                ODS_FIELD_TYPE_STRING);
+            CPLAssert(subExpr->m_apoSubExpr.size() == 2);
+            CPLAssert(subExpr->m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+            CPLAssert(subExpr->m_apoSubExpr[0]->field_type ==
+                      ODS_FIELD_TYPE_STRING);
+            CPLAssert(subExpr->m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
+            CPLAssert(subExpr->m_apoSubExpr[1]->field_type ==
+                      ODS_FIELD_TYPE_STRING);
 
             if (poEvaluator == nullptr)
             {
@@ -1404,10 +1362,8 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
                 return false;
             }
 
-            const char *psz1 =
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[0]->string_value;
-            const char *psz2 =
-                papoSubExpr[0]->papoSubExpr[i]->papoSubExpr[1]->string_value;
+            const char *psz1 = subExpr->m_apoSubExpr[0]->string_value;
+            const char *psz2 = subExpr->m_apoSubExpr[1]->string_value;
             int nRow1 = 0;
             int nCol1 = 0;
             if (!GetRowCol(psz1, nRow1, nCol1))
@@ -1421,25 +1377,23 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
             if (poEvaluator->EvaluateRange(nRow1, nCol1, nRow2, nCol2,
                                            aoOutValues))
             {
-                for (size_t j = 0; j < aoOutValues.size(); j++)
+                for (auto &val : aoOutValues)
                 {
-                    if (aoOutValues[j].eNodeType == SNT_CONSTANT)
+                    if (val.eNodeType == SNT_CONSTANT)
                     {
-                        if (aoOutValues[j].field_type == ODS_FIELD_TYPE_INTEGER)
+                        if (val.field_type == ODS_FIELD_TYPE_INTEGER)
                         {
-                            adfVal.push_back(aoOutValues[j].int_value);
+                            adfVal.push_back(val.int_value);
                             nCount++;
                             nCountA++;
                         }
-                        else if (aoOutValues[j].field_type ==
-                                 ODS_FIELD_TYPE_FLOAT)
+                        else if (val.field_type == ODS_FIELD_TYPE_FLOAT)
                         {
-                            adfVal.push_back(aoOutValues[j].float_value);
+                            adfVal.push_back(val.float_value);
                             nCount++;
                             nCountA++;
                         }
-                        else if (aoOutValues[j].field_type ==
-                                 ODS_FIELD_TYPE_STRING)
+                        else if (val.field_type == ODS_FIELD_TYPE_STRING)
                         {
                             nCountA++;
                         }
@@ -1449,29 +1403,25 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
         }
         else
         {
-            if (!(papoSubExpr[0]->papoSubExpr[i]->Evaluate(poEvaluator)))
+            if (!(subExpr->Evaluate(poEvaluator)))
                 return false;
 
-            CPLAssert(papoSubExpr[0]->papoSubExpr[i]->eNodeType ==
-                      SNT_CONSTANT);
-            if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-                ODS_FIELD_TYPE_INTEGER)
+            CPLAssert(subExpr->eNodeType == SNT_CONSTANT);
+            if (subExpr->field_type == ODS_FIELD_TYPE_INTEGER)
             {
-                adfVal.push_back(papoSubExpr[0]->papoSubExpr[i]->int_value);
+                adfVal.push_back(subExpr->int_value);
                 nCount++;
                 nCountA++;
             }
-            else if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-                     ODS_FIELD_TYPE_FLOAT)
+            else if (subExpr->field_type == ODS_FIELD_TYPE_FLOAT)
             {
-                adfVal.push_back(papoSubExpr[0]->papoSubExpr[i]->float_value);
+                adfVal.push_back(subExpr->float_value);
                 nCount++;
                 nCountA++;
             }
             else if (eOp == ODS_COUNT || eOp == ODS_COUNTA)
             {
-                if (papoSubExpr[0]->papoSubExpr[i]->field_type ==
-                    ODS_FIELD_TYPE_STRING)
+                if (subExpr->field_type == ODS_FIELD_TYPE_STRING)
                     nCountA++;
             }
             else
@@ -1490,7 +1440,7 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
         field_type = ODS_FIELD_TYPE_INTEGER;
         int_value = nCount;
 
-        FreeSubExpr();
+        m_apoSubExpr.clear();
         return true;
     }
 
@@ -1500,7 +1450,7 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
         field_type = ODS_FIELD_TYPE_INTEGER;
         int_value = nCountA;
 
-        FreeSubExpr();
+        m_apoSubExpr.clear();
         return true;
     }
 
@@ -1510,10 +1460,7 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
     {
         case ODS_SUM:
         {
-            for (int i = 0; i < (int)adfVal.size(); i++)
-            {
-                dfVal += adfVal[i];
-            }
+            dfVal = std::accumulate(adfVal.begin(), adfVal.end(), 0.0);
             break;
         }
 
@@ -1523,36 +1470,43 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
             {
                 eNodeType = SNT_CONSTANT;
                 field_type = ODS_FIELD_TYPE_EMPTY;
-                FreeSubExpr();
+                m_apoSubExpr.clear();
                 return true;
             }
-            for (int i = 0; i < (int)adfVal.size(); i++)
-            {
-                dfVal += adfVal[i];
-            }
+            dfVal = std::accumulate(adfVal.begin(), adfVal.end(), 0.0);
             dfVal /= adfVal.size();
             break;
         }
 
         case ODS_MIN:
         {
-            dfVal = (adfVal.empty()) ? 0 : adfVal[0];
-            for (int i = 1; i < (int)adfVal.size(); i++)
-            {
-                if (adfVal[i] < dfVal)
-                    dfVal = adfVal[i];
-            }
+            dfVal = adfVal.empty()
+                        ? 0
+                        : *std::min_element(adfVal.begin(), adfVal.end(),
+                                            [](double a, double b)
+                                            {
+                                                if (std::isnan(a))
+                                                    return false;
+                                                if (std::isnan(b))
+                                                    return true;
+                                                return a < b;
+                                            });
             break;
         }
 
         case ODS_MAX:
         {
-            dfVal = (adfVal.empty()) ? 0 : adfVal[0];
-            for (int i = 1; i < (int)adfVal.size(); i++)
-            {
-                if (adfVal[i] > dfVal)
-                    dfVal = adfVal[i];
-            }
+            dfVal = adfVal.empty()
+                        ? 0
+                        : *std::max_element(adfVal.begin(), adfVal.end(),
+                                            [](double a, double b)
+                                            {
+                                                if (std::isnan(a))
+                                                    return true;
+                                                if (std::isnan(b))
+                                                    return false;
+                                                return a < b;
+                                            });
             break;
         }
 
@@ -1564,7 +1518,7 @@ bool ods_formula_node::EvaluateListArgOp(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_FLOAT;
     float_value = dfVal;
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1578,9 +1532,9 @@ bool ods_formula_node::EvaluateCELL(IODSCellEvaluator *poEvaluator)
     CPLAssert(eNodeType == SNT_OPERATION);
     CPLAssert(eOp == ODS_CELL);
 
-    CPLAssert(nSubExprCount == 1);
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING);
+    CPLAssert(m_apoSubExpr.size() == 1);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->field_type == ODS_FIELD_TYPE_STRING);
 
     if (poEvaluator == nullptr)
     {
@@ -1590,7 +1544,7 @@ bool ods_formula_node::EvaluateCELL(IODSCellEvaluator *poEvaluator)
 
     int nRow = 0;
     int nCol = 0;
-    if (!GetRowCol(papoSubExpr[0]->string_value, nRow, nCol))
+    if (!GetRowCol(m_apoSubExpr[0]->string_value, nRow, nCol))
         return false;
 
     std::vector<ods_formula_node> aoOutValues;
@@ -1599,7 +1553,7 @@ bool ods_formula_node::EvaluateCELL(IODSCellEvaluator *poEvaluator)
     {
         if (aoOutValues[0].eNodeType == SNT_CONSTANT)
         {
-            FreeSubExpr();
+            m_apoSubExpr.clear();
 
             eNodeType = aoOutValues[0].eNodeType;
             field_type = aoOutValues[0].field_type;
@@ -1624,19 +1578,19 @@ bool ods_formula_node::EvaluateLEN(IODSCellEvaluator *poEvaluator)
 {
     CPLAssert(eNodeType == SNT_OPERATION);
 
-    CPLAssert(nSubExprCount == 1);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 1);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
 
-    const std::string osVal = papoSubExpr[0]->TransformToString();
+    const std::string osVal = m_apoSubExpr[0]->TransformToString();
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_INTEGER;
     int_value = static_cast<int>(osVal.size());  // FIXME : UTF8 support
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1649,22 +1603,22 @@ bool ods_formula_node::EvaluateLEFT(IODSCellEvaluator *poEvaluator)
 {
     CPLAssert(eNodeType == SNT_OPERATION);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
-    std::string osVal = papoSubExpr[0]->TransformToString();
+    std::string osVal = m_apoSubExpr[0]->TransformToString();
 
-    if (papoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
         return false;
 
     // FIXME : UTF8 support
-    const int nVal = papoSubExpr[1]->int_value;
+    const int nVal = m_apoSubExpr[1]->int_value;
     if (nVal < 0)
         return false;
 
@@ -1674,7 +1628,7 @@ bool ods_formula_node::EvaluateLEFT(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_STRING;
     string_value = CPLStrdup(osVal.c_str());
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1687,34 +1641,34 @@ bool ods_formula_node::EvaluateRIGHT(IODSCellEvaluator *poEvaluator)
 {
     CPLAssert(eNodeType == SNT_OPERATION);
 
-    CPLAssert(nSubExprCount == 2);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 2);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
 
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
 
-    std::string osVal = papoSubExpr[0]->TransformToString();
+    std::string osVal = m_apoSubExpr[0]->TransformToString();
 
-    if (papoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
+    if (m_apoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
         return false;
 
     // FIXME : UTF8 support
     const size_t nLen = osVal.size();
-    const int nVal = papoSubExpr[1]->int_value;
+    const int nVal = m_apoSubExpr[1]->int_value;
     if (nVal < 0)
         return false;
 
-    if (nLen > (size_t)nVal)
+    if (nLen > static_cast<size_t>(nVal))
         osVal = osVal.substr(nLen - nVal);
 
     eNodeType = SNT_CONSTANT;
     field_type = ODS_FIELD_TYPE_STRING;
     string_value = CPLStrdup(osVal.c_str());
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
@@ -1727,38 +1681,38 @@ bool ods_formula_node::EvaluateMID(IODSCellEvaluator *poEvaluator)
 {
     CPLAssert(eNodeType == SNT_OPERATION);
 
-    CPLAssert(nSubExprCount == 3);
-    if (!(papoSubExpr[0]->Evaluate(poEvaluator)))
+    CPLAssert(m_apoSubExpr.size() == 3);
+    if (!(m_apoSubExpr[0]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[1]->Evaluate(poEvaluator)))
+    if (!(m_apoSubExpr[1]->Evaluate(poEvaluator)))
         return false;
-    if (!(papoSubExpr[2]->Evaluate(poEvaluator)))
-        return false;
-
-    CPLAssert(papoSubExpr[0]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[1]->eNodeType == SNT_CONSTANT);
-    CPLAssert(papoSubExpr[2]->eNodeType == SNT_CONSTANT);
-
-    std::string osVal = papoSubExpr[0]->TransformToString();
-
-    if (papoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
+    if (!(m_apoSubExpr[2]->Evaluate(poEvaluator)))
         return false;
 
-    if (papoSubExpr[2]->field_type != ODS_FIELD_TYPE_INTEGER)
+    CPLAssert(m_apoSubExpr[0]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[1]->eNodeType == SNT_CONSTANT);
+    CPLAssert(m_apoSubExpr[2]->eNodeType == SNT_CONSTANT);
+
+    std::string osVal = m_apoSubExpr[0]->TransformToString();
+
+    if (m_apoSubExpr[1]->field_type != ODS_FIELD_TYPE_INTEGER)
+        return false;
+
+    if (m_apoSubExpr[2]->field_type != ODS_FIELD_TYPE_INTEGER)
         return false;
 
     // FIXME : UTF8 support
     const size_t nLen = osVal.size();
-    const int nStart = papoSubExpr[1]->int_value;
-    const int nExtractLen = papoSubExpr[2]->int_value;
+    const int nStart = m_apoSubExpr[1]->int_value;
+    const int nExtractLen = m_apoSubExpr[2]->int_value;
     if (nStart <= 0 || nStart > 10 * 1024 * 1024)
         return false;
     if (nExtractLen < 0 || nExtractLen > 10 * 1024 * 1024)
         return false;
 
-    if ((size_t)nStart <= nLen)
+    if (static_cast<size_t>(nStart) <= nLen)
     {
-        if (nStart - 1 + nExtractLen >= (int)nLen)
+        if (nStart - 1 + nExtractLen >= static_cast<int>(nLen))
             osVal = osVal.substr(nStart - 1);
         else
             osVal = osVal.substr(nStart - 1, nExtractLen);
@@ -1770,7 +1724,7 @@ bool ods_formula_node::EvaluateMID(IODSCellEvaluator *poEvaluator)
     field_type = ODS_FIELD_TYPE_STRING;
     string_value = CPLStrdup(osVal.c_str());
 
-    FreeSubExpr();
+    m_apoSubExpr.clear();
 
     return true;
 }
