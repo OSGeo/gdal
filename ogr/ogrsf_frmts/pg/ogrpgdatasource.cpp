@@ -13,6 +13,7 @@
 
 #include <string.h>
 #include "ogr_pg.h"
+#include "ogr_feature.h"
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "cpl_hash_set.h"
@@ -2098,6 +2099,12 @@ bool OGRPGDataSource::TestCapability(const char *pszCap) const
         return TRUE;
     else if (EQUAL(pszCap, ODsCRandomLayerWrite))
         return TRUE;
+    else if (EQUAL(pszCap, ODsCAddFieldDomain))
+        return TRUE;
+    else if (EQUAL(pszCap, ODsCDeleteFieldDomain))
+        return TRUE;
+    else if (EQUAL(pszCap, ODsCUpdateFieldDomain))
+        return TRUE;
     else
         return FALSE;
 }
@@ -3471,4 +3478,625 @@ bool OGRPGDataSource::HasWritePermissionsOnMetadataTable()
         }
     }
     return m_bHasWritePermissionsOnMetadataTableSuccess;
+}
+
+/************************************************************************/
+/*                          SplitDomainName()                           */
+/************************************************************************/
+
+std::pair<std::string, std::string>
+OGRPGDataSource::SplitDomainName(const std::string &name) const
+{
+    const CPLStringList aosTokens(
+        cpl::tokenize_string(name, ".", CSLT_HONOURSTRINGS));
+    std::string osSchema, osDomain;
+    if (aosTokens.size() == 2)
+    {
+        osSchema = aosTokens[0];
+        osDomain = aosTokens[1];
+    }
+    else if (aosTokens.size() == 1)
+    {
+        osSchema = osCurrentSchema;
+        osDomain = aosTokens[0];
+    }
+    else
+    {
+        CPLError(CE_Warning, CPLE_AppDefined, "Domain name '%s' is not valid",
+                 name.c_str());
+        return std::pair<std::string, std::string>();
+    }
+    return std::pair<std::string, std::string>(osSchema, osDomain);
+}
+
+/************************************************************************/
+/*                        GetFieldDomainNames()                         */
+/************************************************************************/
+
+std::vector<std::string> OGRPGDataSource::GetFieldDomainNames(
+    [[maybe_unused]] CSLConstList papszOptions) const
+{
+
+    std::vector<std::string> ret;
+
+    // Search for ENUM types in PG
+    PGresult *hResult = OGRPG_PQexec(hPGConn, R"sql(
+            SELECT
+                n.nspname AS schema_name,
+                t.typname AS domain_name
+            FROM pg_type t
+                JOIN pg_enum e ON t.oid = e.enumtypid
+                JOIN pg_namespace n ON t.typnamespace = n.oid
+            GROUP BY n.nspname, t.typname
+            ORDER BY n.nspname, t.typname)sql");
+
+    if (!hResult || PQntuples(hResult) == 0)
+    {
+        OGRPGClearResult(hResult);
+        return ret;
+    }
+    else if (PQntuples(hResult) > 0)
+    {
+        for (int i = 0; i < PQntuples(hResult); ++i)
+        {
+            const std::string schemaName(PQgetvalue(hResult, i, 0));
+            const std::string domainName(PQgetvalue(hResult, i, 1));
+            const std::string fullName =
+                OGRPGEscapeColumnName(schemaName.c_str()) + "." +
+                OGRPGEscapeColumnName(domainName.c_str());
+            ret.emplace_back(fullName);
+        }
+    }
+    OGRPGClearResult(hResult);
+    return ret;
+}
+
+/************************************************************************/
+/*                           GetFieldDomain()                           */
+/************************************************************************/
+
+const OGRFieldDomain *
+OGRPGDataSource::GetFieldDomain(const std::string &name) const
+{
+    const auto baseRet = GDALDataset::GetFieldDomain(name);
+    if (baseRet)
+        return baseRet;
+
+    // Split the name into schema and type name
+    const CPLStringList aosTokens(
+        cpl::tokenize_string(name, ".", CSLT_HONOURSTRINGS));
+    std::string osSchema, osName;
+    if (aosTokens.size() == 2)
+    {
+        osSchema = aosTokens[0];
+        osName = aosTokens[1];
+    }
+    else if (aosTokens.size() == 1)
+    {
+        osSchema = osCurrentSchema;
+        osName = aosTokens[0];
+    }
+    else
+    {
+        CPLError(CE_Warning, CPLE_AppDefined, "Domain name '%s' is not valid",
+                 name.c_str());
+        return nullptr;
+    }
+
+    const std::string osFullName = OGRPGEscapeColumnName(osSchema.c_str()) +
+                                   "." + OGRPGEscapeColumnName(osName.c_str());
+
+    // Search for ENUM types in PG
+    // Domain is string type with a list of string values
+    PGresult *hResult = OGRPG_PQexec(
+        hPGConn,
+        CPLSPrintf(R"sql(
+            SELECT
+                t.typname AS domain_name,
+                e.enumlabel
+            FROM pg_type t
+            JOIN pg_enum e ON t.oid = e.enumtypid
+            JOIN pg_namespace n ON t.typnamespace = n.oid
+            WHERE t.typname = %s
+              AND n.nspname = %s
+            ORDER BY e.enumsortorder)sql",
+                   OGRPGEscapeString(hPGConn, osName.c_str()).c_str(),
+                   OGRPGEscapeString(hPGConn, osSchema.c_str()).c_str()));
+
+    if (!hResult || PQresultStatus(hResult) != PGRES_TUPLES_OK)
+    {
+        OGRPGClearResult(hResult);
+        return nullptr;
+    }
+    else if (PQntuples(hResult) > 0)
+    {
+        std::unique_ptr<OGRFieldDomain> poDomain;
+        std::vector<OGRCodedValue> asValues;
+        asValues.reserve(PQntuples(hResult));
+        bool error = false;
+        const OGRFieldType eFieldType = OFTString;
+        const OGRFieldSubType eSubType = OFSTNone;
+
+        for (int i = 0; i < PQntuples(hResult); ++i)
+        {
+            const std::string osRecordValue(PQgetvalue(hResult, i, 1));
+            OGRCodedValue oValue;
+            oValue.pszCode = CPLStrdup(std::to_string(i).c_str());
+            oValue.pszValue = CPLStrdup(osRecordValue.c_str());
+            if (oValue.pszValue == nullptr)
+            {
+                CPLFree(oValue.pszCode);
+                error = true;
+                break;
+            }
+            asValues.emplace_back(std::move(oValue));
+        }
+
+        if (!error)
+        {
+            poDomain = std::make_unique<OGRCodedFieldDomain>(
+                osFullName.c_str(), "", eFieldType, eSubType,
+                std::move(asValues));
+            m_oMapFieldDomains[osFullName] = std::move(poDomain);
+        }
+        else
+        {
+            for (auto &oValue : asValues)
+            {
+                CPLFree(oValue.pszCode);
+                CPLFree(oValue.pszValue);
+            }
+        }
+    }
+
+    OGRPGClearResult(hResult);
+    return GDALDataset::GetFieldDomain(osFullName);
+}
+
+/************************************************************************/
+/*                           AddFieldDomain()                           */
+/************************************************************************/
+
+bool OGRPGDataSource::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
+                                     std::string &failureReason)
+{
+
+    const std::string name(domain->GetName());
+    if (GetFieldDomain(name) != nullptr)
+    {
+        failureReason = "A domain of identical name already exists";
+        return false;
+    }
+
+    auto [osSchemaName, osDomainName] = SplitDomainName(name);
+
+    if (osSchemaName.empty() || osDomainName.empty())
+    {
+        failureReason = "Domain name '" + name + "' is not valid";
+        return false;
+    }
+
+    const std::string fullyQualifiedName =
+        OGRPGEscapeColumnName(osSchemaName.c_str()) + "." +
+        OGRPGEscapeColumnName(osDomainName.c_str());
+
+    // For OGRCodedFieldDomain, create an ENUM type in PG
+    switch (domain->GetDomainType())
+    {
+        case OFDT_CODED:
+        {
+            const OGRCodedFieldDomain *codedDomain =
+                cpl::down_cast<const OGRCodedFieldDomain *>(domain.get());
+
+            SoftStartTransaction();
+            std::string sql =
+                "CREATE TYPE " + fullyQualifiedName + " AS ENUM (";
+            const OGRCodedValue *psIter = codedDomain->GetEnumeration();
+            while (psIter && psIter->pszCode != nullptr)
+            {
+                sql += OGRPGEscapeString(hPGConn, psIter->pszValue);
+                psIter++;
+
+                if (psIter->pszCode == nullptr)
+                    break;
+
+                sql += ", ";
+            }
+            sql += ")";
+
+            PGresult *hResult = OGRPG_PQexec(hPGConn, sql.c_str());
+            if (!hResult || PQresultStatus(hResult) != PGRES_COMMAND_OK)
+            {
+                failureReason = "Failed to create ENUM type in PostgreSQL";
+                // Get error message from PostgreSQL
+                if (hResult)
+                {
+                    const char *pszErrorMessage = PQresultErrorMessage(hResult);
+                    if (pszErrorMessage)
+                    {
+                        failureReason += ": ";
+                        failureReason += pszErrorMessage;
+                    }
+                }
+                OGRPGClearResult(hResult);
+                SoftRollbackTransaction();
+                return false;
+            }
+            SoftCommitTransaction();
+            OGRPGClearResult(hResult);
+            break;
+        }
+        default:
+        {
+            failureReason = "Unsupported domain type";
+            return false;
+        }
+    }
+    return true;
+}
+
+/************************************************************************/
+/*                         DeleteFieldDomain()                          */
+/************************************************************************/
+
+bool OGRPGDataSource::DeleteFieldDomain(const std::string &name,
+                                        std::string &failureReason)
+{
+
+    if (GetFieldDomain(name) == nullptr)
+    {
+        failureReason = "No domain of that name exists";
+        return false;
+    }
+
+    auto [osSchemaName, osDomainName] = SplitDomainName(name);
+
+    if (osSchemaName.empty() || osDomainName.empty())
+    {
+        failureReason = "Domain name '" + name + "' is not valid";
+        return false;
+    }
+
+    const std::string fullyQualifiedName =
+        OGRPGEscapeColumnName(osSchemaName.c_str()) + "." +
+        OGRPGEscapeColumnName(osDomainName.c_str());
+
+    SoftStartTransaction();
+
+    // Note: no CASCADE here
+    const std::string sql = "DROP TYPE " + fullyQualifiedName;
+    PGresult *hResult = OGRPG_PQexec(hPGConn, sql.c_str());
+    if (!hResult || PQresultStatus(hResult) != PGRES_COMMAND_OK)
+    {
+        failureReason = "Failed to drop ENUM type in PostgreSQL";
+        // Get error message from PostgreSQL
+        if (hResult)
+        {
+            const char *pszErrorMessage = PQresultErrorMessage(hResult);
+            if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+            {
+                failureReason += ": ";
+                failureReason += pszErrorMessage;
+            }
+        }
+        OGRPGClearResult(hResult);
+        SoftRollbackTransaction();
+        return false;
+    }
+    m_oMapFieldDomains.erase(fullyQualifiedName);
+    OGRPGClearResult(hResult);
+    SoftCommitTransaction();
+    return true;
+}
+
+/************************************************************************/
+/*                         UpdateFieldDomain()                          */
+/************************************************************************/
+
+bool OGRPGDataSource::UpdateFieldDomain(
+    std::unique_ptr<OGRFieldDomain> &&domain, std::string &failureReason)
+{
+
+    if (GetFieldDomain(domain->GetName()) == nullptr)
+    {
+        failureReason = "No domain of that name exists";
+        return false;
+    }
+
+    if (domain->GetDomainType() != OFDT_CODED)
+    {
+        failureReason = "Unsupported domain type";
+        return false;
+    }
+
+    // Do not assume domain name is fully qualified, so parse it
+    auto [osSchemaName, osDomainName] = SplitDomainName(domain->GetName());
+
+    if (osSchemaName.empty() || osDomainName.empty())
+    {
+        failureReason = "Domain name '" + domain->GetName() + "' is not valid";
+        return false;
+    }
+
+    const std::string fullDomainName =
+        OGRPGEscapeColumnName(osSchemaName.c_str()) + "." +
+        OGRPGEscapeColumnName(osDomainName.c_str());
+
+    SoftStartTransaction();
+
+    // Find all tables that are using that domain
+    const std::string findSql =
+        R"sql(
+        SELECT
+            table_schema,
+            table_name,
+            column_name,
+            column_default
+        FROM information_schema.columns
+        WHERE udt_name = )sql" +
+        OGRPGEscapeString(hPGConn, osDomainName.c_str()) + R"sql(
+            AND udt_schema = )sql" +
+        OGRPGEscapeString(hPGConn, osSchemaName.c_str()) + R"sql(
+        ORDER BY table_schema, table_name;
+    )sql";
+
+    PGresult *hResult = OGRPG_PQexec(hPGConn, findSql.c_str());
+    if (!hResult || PQresultStatus(hResult) != PGRES_TUPLES_OK)
+    {
+        failureReason = "Failed to find columns using the domain";
+        if (hResult)
+        {
+            const char *pszErrorMessage = PQresultErrorMessage(hResult);
+            if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+            {
+                failureReason += ": ";
+                failureReason += pszErrorMessage;
+            }
+        }
+        OGRPGClearResult(hResult);
+        SoftRollbackTransaction();
+        return false;
+    }
+
+    if (PQntuples(hResult) == 0)
+    {
+        // No columns are using that domain, so we can safely drop and recreate it
+        OGRPGClearResult(hResult);
+        SoftRollbackTransaction();
+
+        if (!DeleteFieldDomain(domain->GetName(), failureReason))
+        {
+            return false;
+        }
+
+        if (!AddFieldDomain(std::move(domain), failureReason))
+        {
+            return false;
+        }
+    }
+    else
+    {
+
+        struct PGEnumTableInfo
+        {
+            std::string schemaName;
+            std::string tableName;
+            std::string columnName;
+            std::string defaultValue;
+
+            bool hasDefault() const
+            {
+                return !defaultValue.empty();
+            }
+
+            std::string fqTableName() const
+            {
+                return OGRPGEscapeColumnName(schemaName.c_str()) + "." +
+                       OGRPGEscapeColumnName(tableName.c_str());
+            }
+        };
+
+        std::vector<PGEnumTableInfo> columnsUsingDomain;
+        columnsUsingDomain.reserve(PQntuples(hResult));
+
+        for (int i = 0; i < PQntuples(hResult); ++i)
+        {
+            columnsUsingDomain.push_back({
+                PQgetvalue(hResult, i, 0),  // schemaName
+                PQgetvalue(hResult, i, 1),  // tableName
+                PQgetvalue(hResult, i, 2),  // columnName
+                PQgetvalue(hResult, i, 3),  // defaultValue
+            });
+        }
+
+        // Loop through all tables and try to convert the old enum to the new one
+        for (const auto &columnInfo : columnsUsingDomain)
+        {
+
+            // Drop the default constraint if it exists
+            if (columnInfo.hasDefault())
+            {
+                const std::string dropDefaultSql =
+                    "ALTER TABLE " + columnInfo.fqTableName() +
+                    " ALTER COLUMN " +
+                    OGRPGEscapeColumnName(columnInfo.columnName.c_str()) +
+                    " DROP DEFAULT";
+
+                PGresult *hDropDefaultResult =
+                    OGRPG_PQexec(hPGConn, dropDefaultSql.c_str());
+                if (!hDropDefaultResult ||
+                    PQresultStatus(hDropDefaultResult) != PGRES_COMMAND_OK)
+                {
+                    failureReason = "Failed to drop default constraint for "
+                                    "column (schema: " +
+                                    columnInfo.schemaName +
+                                    ", table: " + columnInfo.tableName +
+                                    ", column: " + columnInfo.columnName + ")";
+                    if (hDropDefaultResult)
+                    {
+                        const char *pszErrorMessage =
+                            PQresultErrorMessage(hDropDefaultResult);
+                        if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+                        {
+                            failureReason += ": ";
+                            failureReason += pszErrorMessage;
+                        }
+                    }
+                    OGRPGClearResult(hDropDefaultResult);
+                    SoftRollbackTransaction();
+                    return false;
+                }
+                OGRPGClearResult(hDropDefaultResult);
+            }
+
+            // Alter the column type to text to allow for conversion
+            const std::string alterSql =
+                "ALTER TABLE " + columnInfo.fqTableName() + " ALTER COLUMN " +
+                OGRPGEscapeColumnName(columnInfo.columnName.c_str()) +
+                " TYPE text USING " +
+                OGRPGEscapeColumnName(columnInfo.columnName.c_str()) + "::text";
+
+            PGresult *hAlterResult = OGRPG_PQexec(hPGConn, alterSql.c_str());
+            if (!hAlterResult ||
+                PQresultStatus(hAlterResult) != PGRES_COMMAND_OK)
+            {
+                failureReason = "Failed to alter column type to text for "
+                                "conversion (schema: " +
+                                columnInfo.schemaName +
+                                ", table: " + columnInfo.tableName +
+                                ", column: " + columnInfo.columnName + ")";
+                if (hAlterResult)
+                {
+                    const char *pszErrorMessage =
+                        PQresultErrorMessage(hAlterResult);
+                    if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+                    {
+                        failureReason += ": ";
+                        failureReason += pszErrorMessage;
+                    }
+                }
+                OGRPGClearResult(hAlterResult);
+                OGRPGClearResult(hResult);
+                SoftRollbackTransaction();
+                return false;
+            }
+            else
+            {
+                OGRPGClearResult(hAlterResult);
+            }
+        }
+
+        // Now drop and recreate the domain
+        if (!DeleteFieldDomain(fullDomainName, failureReason))
+        {
+
+            OGRPGClearResult(hResult);
+            SoftRollbackTransaction();
+            return false;
+        }
+
+        // Create a copy of the domain to use the fully qualified name
+        if (domain->GetName() != fullDomainName)
+        {
+            std::unique_ptr<OGRFieldDomain> domainCopy;
+            domainCopy.reset(domain->Clone());
+            domainCopy->SetName(fullDomainName);
+            if (!AddFieldDomain(std::move(domainCopy), failureReason))
+            {
+                OGRPGClearResult(hResult);
+                SoftRollbackTransaction();
+                return false;
+            }
+        }
+        else
+        {
+            if (!AddFieldDomain(std::move(domain), failureReason))
+            {
+                OGRPGClearResult(hResult);
+                SoftRollbackTransaction();
+                return false;
+            }
+        }
+
+        for (const auto &columnInfo : columnsUsingDomain)
+        {
+            // Alter the column type back to the new domain type
+            const std::string alterBackSql =
+                "ALTER TABLE " + columnInfo.fqTableName() + " ALTER COLUMN " +
+                OGRPGEscapeColumnName(columnInfo.columnName.c_str()) +
+                " TYPE " + fullDomainName + " USING " +
+                OGRPGEscapeColumnName(columnInfo.columnName.c_str()) +
+                "::" + fullDomainName;
+
+            PGresult *hAlterBackResult =
+                OGRPG_PQexec(hPGConn, alterBackSql.c_str());
+            if (!hAlterBackResult ||
+                PQresultStatus(hAlterBackResult) != PGRES_COMMAND_OK)
+            {
+                failureReason =
+                    "Failed to alter column type back to new domain (schema: " +
+                    columnInfo.schemaName + ", table: " + columnInfo.tableName +
+                    ", column: " + columnInfo.columnName + ")";
+                if (hAlterBackResult)
+                {
+                    const char *pszErrorMessage =
+                        PQresultErrorMessage(hAlterBackResult);
+                    if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+                    {
+                        failureReason += ": ";
+                        failureReason += pszErrorMessage;
+                    }
+                }
+                OGRPGClearResult(hAlterBackResult);
+                OGRPGClearResult(hResult);
+                SoftRollbackTransaction();
+                return false;
+            }
+            else
+            {
+                OGRPGClearResult(hAlterBackResult);
+            }
+
+            // Re-add the default (casted to the new enum type)
+            if (columnInfo.hasDefault())
+            {
+                const std::string addDefaultSql =
+                    "ALTER TABLE " + columnInfo.fqTableName() +
+                    " ALTER COLUMN " +
+                    OGRPGEscapeColumnName(columnInfo.columnName.c_str()) +
+                    " SET DEFAULT " + columnInfo.defaultValue;
+
+                PGresult *hAddDefaultResult =
+                    OGRPG_PQexec(hPGConn, addDefaultSql.c_str());
+                if (!hAddDefaultResult ||
+                    PQresultStatus(hAddDefaultResult) != PGRES_COMMAND_OK)
+                {
+                    failureReason = "Failed to re-add default constraint for "
+                                    "column (schema: " +
+                                    columnInfo.schemaName +
+                                    ", table: " + columnInfo.tableName +
+                                    ", column: " + columnInfo.columnName + ")";
+                    if (hAddDefaultResult)
+                    {
+                        const char *pszErrorMessage =
+                            PQresultErrorMessage(hAddDefaultResult);
+                        if (pszErrorMessage && strlen(pszErrorMessage) > 0)
+                        {
+                            failureReason += ": ";
+                            failureReason += pszErrorMessage;
+                        }
+                    }
+                    OGRPGClearResult(hAddDefaultResult);
+                    OGRPGClearResult(hResult);
+                    SoftRollbackTransaction();
+                    return false;
+                }
+                OGRPGClearResult(hAddDefaultResult);
+            }
+        }
+        OGRPGClearResult(hResult);
+        SoftCommitTransaction();
+    }
+
+    return true;
 }

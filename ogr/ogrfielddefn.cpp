@@ -2680,6 +2680,25 @@ const char *OGR_FldDomain_GetName(OGRFieldDomainH hFieldDomain)
 }
 
 /************************************************************************/
+/*                       OGR_FldDomain_SetName()                        */
+/************************************************************************/
+
+/** Set the name of the field domain.
+ *
+ * This is the same as the C++ method OGRFieldDomain::SetName()
+ *
+ * @param hFieldDomain Field domain handle.
+ * @param pszName      New field domain name. Should not be NULL.
+ * @since GDAL 3.14
+ */
+
+void OGR_FldDomain_SetName(OGRFieldDomainH hFieldDomain, const char *pszName)
+{
+    VALIDATE_POINTER0(pszName, __func__);
+    OGRFieldDomain::FromHandle(hFieldDomain)->SetName(pszName);
+}
+
+/************************************************************************/
 /*                    OGR_FldDomain_GetDescription()                    */
 /************************************************************************/
 
