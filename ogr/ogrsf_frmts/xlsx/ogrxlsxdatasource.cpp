@@ -1709,32 +1709,35 @@ void OGRXLSXDataSource::startElementWBCbk(const char *pszNameIn,
     {
         const char *pszSheetName = GetAttributeValue(ppszAttr, "name", nullptr);
         const char *pszId = GetAttributeValue(ppszAttr, "r:id", nullptr);
-        if (pszSheetName && pszId &&
-            oMapRelsIdToTarget.find(pszId) != oMapRelsIdToTarget.end() &&
-            m_oSetSheetId.find(pszId) == m_oSetSheetId.end())
+        if (pszSheetName && pszId)
         {
-            const auto &osTarget(oMapRelsIdToTarget[pszId]);
-            m_oSetSheetId.insert(pszId);
-            CPLString osFilename;
-            if (osTarget.empty())
-                return;
-            if (osTarget[0] == '/')
+            const auto oTargetIter = oMapRelsIdToTarget.find(pszId);
+            if (oTargetIter != oMapRelsIdToTarget.end() &&
+                m_oSetSheetId.insert(pszId).second)
             {
-                int nIdx = 1;
-                while (osTarget[nIdx] == '/')
-                    nIdx++;
-                if (osTarget[nIdx] == '\0')
+                const auto &osTarget(oTargetIter->second);
+                CPLString osFilename;
+                if (osTarget.empty())
                     return;
-                // Is it an "absolute" path ?
-                osFilename = osPrefixedFilename + osTarget;
+                if (osTarget[0] == '/')
+                {
+                    int nIdx = 1;
+                    while (osTarget[nIdx] == '/')
+                        nIdx++;
+                    if (osTarget[nIdx] == '\0')
+                        return;
+                    // Is it an "absolute" path ?
+                    osFilename = osPrefixedFilename + osTarget;
+                }
+                else
+                {
+                    // or relative to the /xl subdirectory
+                    osFilename =
+                        osPrefixedFilename + CPLString("/xl/") + osTarget;
+                }
+                m_apoLayers.push_back(std::make_unique<OGRXLSXLayer>(
+                    this, osFilename, pszSheetName));
             }
-            else
-            {
-                // or relative to the /xl subdirectory
-                osFilename = osPrefixedFilename + CPLString("/xl/") + osTarget;
-            }
-            m_apoLayers.push_back(
-                std::make_unique<OGRXLSXLayer>(this, osFilename, pszSheetName));
         }
     }
 }
