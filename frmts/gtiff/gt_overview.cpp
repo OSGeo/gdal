@@ -941,9 +941,15 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         panBlue = nullptr;
     }
 
+    const auto hTIFFHandle = TIFFClientdata(hOTIFF);
+    const bool bWriteFailed = !VSI_TIFFFlushBufferedWrite(hTIFFHandle) ||
+                              VSI_TIFFHasWriteError(hTIFFHandle);
+
     XTIFFClose(hOTIFF);
-    if (VSIFCloseL(fpL) != 0)
+
+    if (VSIFCloseL(fpL) != 0 || bWriteFailed)
         return CE_Failure;
+
     fpL = nullptr;
 
     if (EQUAL(pszResampling, "NONE"))
@@ -1317,8 +1323,10 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     /*      Cleanup                                                         */
     /* -------------------------------------------------------------------- */
     if (eErr == CE_None)
-        hODS->FlushCache(true);
-    delete hODS;
+        eErr = hODS->FlushCache(true);
+
+    if (GDALClose(GDALDataset::ToHandle(hODS)) != CE_None && eErr == CE_None)
+        eErr = CE_Failure;
 
     GTIFFSetThreadLocalInExternalOvr(false);
 
