@@ -11415,37 +11415,38 @@ bool GDALMDRasterIOFromBand(GDALRasterBand *poBand, GDALRWFlag eRWFlag,
 {
     const auto eDT(bufferDataType.GetNumericDataType());
     const auto nDTSize(GDALGetDataTypeSizeBytes(eDT));
-    const int nX =
-        arrayStep[iDimX] > 0
-            ? static_cast<int>(arrayStartIdx[iDimX])
-            : static_cast<int>(arrayStartIdx[iDimX] -
-                               (count[iDimX] - 1) * -arrayStep[iDimX]);
-    const int nY =
-        arrayStep[iDimY] > 0
-            ? static_cast<int>(arrayStartIdx[iDimY])
-            : static_cast<int>(arrayStartIdx[iDimY] -
-                               (count[iDimY] - 1) * -arrayStep[iDimY]);
+    const int nCountX = std::max(1, static_cast<int>(count[iDimX]));
+    const int nCountY = std::max(1, static_cast<int>(count[iDimY]));
+    const int nX = arrayStep[iDimX] > 0
+                       ? static_cast<int>(arrayStartIdx[iDimX])
+                       : static_cast<int>(arrayStartIdx[iDimX] -
+                                          (nCountX - 1) * -arrayStep[iDimX]);
+    const int nY = arrayStep[iDimY] > 0
+                       ? static_cast<int>(arrayStartIdx[iDimY])
+                       : static_cast<int>(arrayStartIdx[iDimY] -
+                                          (nCountY - 1) * -arrayStep[iDimY]);
     const int nSizeX =
-        static_cast<int>(count[iDimX] * std::abs(arrayStep[iDimX]));
+        std::clamp(static_cast<int>(nCountX * std::abs(arrayStep[iDimX])), 1,
+                   poBand->GetXSize() - nX);
     const int nSizeY =
-        static_cast<int>(count[iDimY] * std::abs(arrayStep[iDimY]));
+        std::clamp(static_cast<int>(nCountY * std::abs(arrayStep[iDimY])), 1,
+                   poBand->GetYSize() - nY);
     GByte *pabyBuffer = static_cast<GByte *>(pBuffer);
     int nStrideXSign = 1;
     if (arrayStep[iDimX] < 0)
     {
-        pabyBuffer += (count[iDimX] - 1) * bufferStride[iDimX] * nDTSize;
+        pabyBuffer += (nCountX - 1) * bufferStride[iDimX] * nDTSize;
         nStrideXSign = -1;
     }
     int nStrideYSign = 1;
     if (arrayStep[iDimY] < 0)
     {
-        pabyBuffer += (count[iDimY] - 1) * bufferStride[iDimY] * nDTSize;
+        pabyBuffer += (nCountY - 1) * bufferStride[iDimY] * nDTSize;
         nStrideYSign = -1;
     }
 
     return poBand->RasterIO(eRWFlag, nX, nY, nSizeX, nSizeY, pabyBuffer,
-                            static_cast<int>(count[iDimX]),
-                            static_cast<int>(count[iDimY]), eDT,
+                            nCountX, nCountY, eDT,
                             static_cast<GSpacing>(
                                 nStrideXSign * bufferStride[iDimX] * nDTSize),
                             static_cast<GSpacing>(

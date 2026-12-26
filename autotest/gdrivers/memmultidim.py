@@ -1205,6 +1205,7 @@ def test_mem_md_band_as_mdarray():
         band.WriteRaster(0, 0, 10, 5, struct.pack("H", 1), 1, 1)
         band.WriteRaster(0, 1, 1, 1, struct.pack("H", 2))
         band.WriteRaster(1, 0, 1, 1, struct.pack("H", 3))
+        band.WriteRaster(1, 2, 1, 1, struct.pack("H", 4))
         return (band.AsMDArray(), band.ReadRaster())
 
     ar, expected_data = get_array()
@@ -1255,6 +1256,18 @@ def test_mem_md_band_as_mdarray():
             array_start_idx=[1, 1], count=[2, 2], array_step=[-1, -1]
         ),
     ) == (1, 3, 2, 1)
+    assert struct.unpack("H" * 10, ar[1::2, 1::2].Read()) == (
+        4,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+    )
     assert ar.Write(expected_data) == gdal.CE_None
     assert ar.Read() == expected_data
     assert ar.GetUnit() == "foo"
