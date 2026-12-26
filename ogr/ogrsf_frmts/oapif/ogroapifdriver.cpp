@@ -1883,6 +1883,12 @@ void OGROAPIFLayer::EstablishFeatureDefn()
     if (!m_poDS->DownloadJSon(osURL, oDoc))
         return;
 
+    CPLJSONObject oProperties = oDoc.GetRoot().GetObj("properties");
+    if (oProperties.IsValid())
+    {
+        oProperties.Delete("exceededTransferLimit");
+    }
+
     const CPLString osTmpFilename(VSIMemGenerateHiddenFilename("oapif.json"));
     oDoc.Save(osTmpFilename);
     std::unique_ptr<GDALDataset> poDS(GDALDataset::FromHandle(
@@ -2134,6 +2140,12 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                              "JSON response contains %s. It will be ignored.",
                              oJsonCRS.ToString().c_str());
                 }
+            }
+
+            CPLJSONObject oProperties = m_oCurDoc.GetRoot().GetObj("properties");
+            if (oProperties.IsValid())
+            {
+                oProperties.Delete("exceededTransferLimit");
             }
 
             const CPLString osTmpFilename(
