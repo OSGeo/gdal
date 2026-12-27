@@ -62,6 +62,7 @@ Vector drivers
    libkml
    lvbag
    mapml
+   mbtiles
    mem
    memory
    miramon
