@@ -140,6 +140,10 @@ bool ZarrV3CodecSequence::InitFromJson(const std::string &osArrayName,
         {
             poCodec = std::make_unique<ZarrV3CodecImagecodecsDelta>();
         }
+        else if (osName == ZarrV3CodecImagecodecsFloatpred::NAME)
+        {
+            poCodec = std::make_unique<ZarrV3CodecImagecodecsFloatpred>();
+        }
         else
         {
             CPLError(CE_Failure, CPLE_NotSupported, "%s: Unsupported codec: %s",
