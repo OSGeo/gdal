@@ -456,22 +456,31 @@ static void checkNoDataValues(const std::vector<BandProperty> &asProperties)
     {
         if (oProps.bHasNoData && GDALDataTypeIsInteger(oProps.dataType))
         {
-            std::visit(
-                [&oProps](auto v)
-                {
-                    if constexpr (std::is_same_v<decltype(v), double>)
+            try
+            {
+                std::visit(
+                    [&oProps](auto v)
                     {
-                        if (!GDALIsValueExactAs(v, oProps.dataType))
+                        if constexpr (std::is_same_v<decltype(v), double>)
                         {
-                            CPLError(CE_Warning, CPLE_NotSupported,
-                                     "Band data type of %s cannot represent "
-                                     "the specified "
-                                     "NoData value of %g",
-                                     GDALGetDataTypeName(oProps.dataType), v);
+                            if (!GDALIsValueExactAs(v, oProps.dataType))
+                            {
+                                CPLError(CE_Warning, CPLE_NotSupported,
+                                         "Band data type of %s cannot "
+                                         "represent the specified "
+                                         "NoData value of %g",
+                                         GDALGetDataTypeName(oProps.dataType),
+                                         v);
+                            }
                         }
-                    }
-                },
-                oProps.noDataValue);
+                    },
+                    oProps.noDataValue);
+            }
+            catch (const std::bad_variant_access &)
+            {
+                // to please Coverity Scan
+                CPLAssert(false);
+            }
         }
     }
 }
