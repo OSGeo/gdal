@@ -844,6 +844,49 @@ def test_zarr_read_imagecodecs_floatpred(dtype):
 
 
 @gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_f2_too_short_chunk_file():
+
+    with pytest.raises(
+        Exception,
+        match="input buffer too small",
+    ):
+        ds = gdal.Open(
+            "data/zarr/v3/imagecodecs_floatpred_f2_too_short_chunk_file.zarr"
+        )
+        ds.GetRasterBand(1).Checksum()
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_f2_config_not_object():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: configuration is not an object",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_f2_config_not_object.zarr")
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_f2_axis_not_int():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: axis is not an integer",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_f2_axis_not_int.zarr")
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_f2_dist_not_int():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: dist is not an integer",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_f2_dist_not_int.zarr")
+
+
+@gdaltest.enable_exceptions()
 def test_zarr_read_imagecodecs_floatpred_int16_invalid():
 
     with pytest.raises(
@@ -871,6 +914,22 @@ def test_zarr_read_imagecodecs_floatpred_dist_unsupported():
         match="Codec imagecodecs_floatpred: current implementation only supports dist=1, not 0",
     ):
         gdal.Open("data/zarr/v3/imagecodecs_floatpred_dist_unsupported.zarr")
+
+
+@gdaltest.disable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_update_not_supported(tmp_vsimem):
+
+    gdal.Mkdir(tmp_vsimem / "test", 0o755)
+    gdal.FileFromMemBuffer(
+        tmp_vsimem / "test" / "zarr.json",
+        open("data/zarr/v3/imagecodecs_floatpred_f2.zarr/zarr.json", "rb").read(),
+    )
+    ds = gdal.Open(tmp_vsimem / "test", gdal.GA_Update)
+    ds.GetRasterBand(1).Fill(1)
+    with gdaltest.error_raised(
+        gdal.CE_Failure, match="Codec imagecodecs_floatpred does not support encoding"
+    ):
+        ds.Close()
 
 
 @pytest.mark.parametrize("name", ["u1", "u2", "u4", "u8"])
