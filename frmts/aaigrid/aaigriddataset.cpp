@@ -1006,8 +1006,8 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
 /*                             CommonOpen()                             */
 /************************************************************************/
 
-GDALDataset *AAIGDataset::CommonOpen(GDALOpenInfo *poOpenInfo,
-                                     GridFormat eFormat)
+GDALPamDataset *AAIGDataset::CommonOpen(GDALOpenInfo *poOpenInfo,
+                                        GridFormat eFormat)
 {
     if (poOpenInfo->fpL == nullptr)
         return nullptr;
@@ -1580,17 +1580,16 @@ GDALDataset *AAIGDataset::CreateCopy(const char *pszFilename,
 
     // If writing to stdout, we can't reopen it, so return
     // a fake dataset to make the caller happy.
-    CPLPushErrorHandler(CPLQuietErrorHandler);
-    GDALPamDataset *poDS =
-        cpl::down_cast<GDALPamDataset *>(GDALDataset::Open(pszFilename));
-    CPLPopErrorHandler();
-    if (poDS)
     {
-        poDS->CloneInfo(poSrcDS, GCIF_PAM_DEFAULT);
-        return poDS;
+        CPLErrorStateBackuper oBackuper(CPLQuietErrorHandler);
+        GDALOpenInfo oOpenInfo(pszFilename, GA_ReadOnly);
+        auto poDS = CommonOpen(&oOpenInfo, FORMAT_AAIG);
+        if (poDS)
+        {
+            poDS->CloneInfo(poSrcDS, GCIF_PAM_DEFAULT);
+            return poDS;
+        }
     }
-
-    CPLErrorReset();
 
     AAIGDataset *poAAIG_DS = new AAIGDataset();
     poAAIG_DS->nRasterXSize = nXSize;

@@ -93,8 +93,8 @@ class AAIGDataset CPL_NON_FINAL : public GDALPamDataset
 
     char **GetFileList(void) override;
 
-    static GDALDataset *CommonOpen(GDALOpenInfo *poOpenInfo,
-                                   GridFormat eFormat);
+    static GDALPamDataset *CommonOpen(GDALOpenInfo *poOpenInfo,
+                                      GridFormat eFormat);
 
     static GDALDataset *Open(GDALOpenInfo *);
     static int Identify(GDALOpenInfo *);
