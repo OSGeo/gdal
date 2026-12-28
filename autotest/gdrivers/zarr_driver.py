@@ -809,6 +809,70 @@ def test_zarr_read_imagecodecs_delta(dtype):
     ) == array.array("b", [1, 2, 1, 13, 12, 11])
 
 
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("dtype", ["f2", "f4", "f8"])
+def test_zarr_read_imagecodecs_floatpred(dtype):
+
+    if False:
+        import zarr
+        from imagecodecs.zarr import Floatpred, register_codecs
+
+        register_codecs()
+
+        z = zarr.create_array(
+            store=f"data/zarr/v3/imagecodecs_floatpred_{dtype}.zarr",
+            shape=[2, 3],
+            chunks=[2, 3],
+            dtype=dtype,
+            zarr_format=3,
+            serializer=Floatpred(),
+            compressors=None,
+            overwrite=True,
+        )
+
+        z[:] = [[1.5, 2.5, 1.5], [13.5, 12.5, 11.5]]
+
+    filename = f"data/zarr/v3/imagecodecs_floatpred_{dtype}.zarr"
+    ds = gdal.Open(filename, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    assert rg
+    ar = rg.OpenMDArray(rg.GetMDArrayNames()[0])
+    assert ar
+    assert ar.Read(
+        buffer_datatype=gdal.ExtendedDataType.Create(gdal.GDT_Float32)
+    ) == array.array("f", [1.5, 2.5, 1.5, 13.5, 12.5, 11.5])
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_int16_invalid():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: only supports floating point data type",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_int16_invalid.zarr")
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_axis_unsupported():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: current implementation only supports axis=-1, not 0",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_axis_unsupported.zarr")
+
+
+@gdaltest.enable_exceptions()
+def test_zarr_read_imagecodecs_floatpred_dist_unsupported():
+
+    with pytest.raises(
+        Exception,
+        match="Codec imagecodecs_floatpred: current implementation only supports dist=1, not 0",
+    ):
+        gdal.Open("data/zarr/v3/imagecodecs_floatpred_dist_unsupported.zarr")
+
+
 @pytest.mark.parametrize("name", ["u1", "u2", "u4", "u8"])
 def test_zarr_read_fortran_order(name):
 

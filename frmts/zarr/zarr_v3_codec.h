@@ -613,6 +613,43 @@ class ZarrV3CodecImagecodecsDelta final : public ZarrV3Codec
 };
 
 /************************************************************************/
+/*                   ZarrV3CodecImagecodecsFloatpred                    */
+/************************************************************************/
+
+// Implements https://www.cgohlke.com/docs/imagecodecs/#imagecodecs.FLOATPRED
+// (~ TIFF Predict 3=Float)
+class ZarrV3CodecImagecodecsFloatpred final : public ZarrV3Codec
+{
+  public:
+    static constexpr const char *NAME = "imagecodecs_floatpred";
+
+    ZarrV3CodecImagecodecsFloatpred();
+
+    IOType GetInputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    IOType GetOutputType() const override
+    {
+        return IOType::BYTES;
+    }
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+
+    bool Encode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+    bool Decode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+};
+
+/************************************************************************/
 /*                         ZarrV3CodecSequence                          */
 /************************************************************************/
 
