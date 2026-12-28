@@ -3981,6 +3981,19 @@ static GDALDataset *GetSharedDS(const char *pszFilename,
  * parent directory. If the target object does not have filesystem semantics
  * then the file list should be NULL.
  *
+ * Starting with GDAL 3.14, if papszAllowedDrivers is NULL, the
+ * GDAL_ALLOWED_DRIVERS_ON_OPEN configuration option will be examined to get
+ * the list of allowed drivers. Its value is a comma separated string of
+ * driver short names. An empty list disables all drivers.
+ * The GDAL_BLOCKED_DRIVERS_ON_OPEN configuration option
+ * will be examined to get the list of drivers that are disabled to open a
+ * dataset. Its value is a comma separated string of driver short names.
+ * That list applies on top of drivers allowed/blocked through
+ * papszAllowedDrivers or GDAL_ALLOWED_DRIVERS_ON_OPEN.
+ * The difference with the GDAL_SKIP configuration option
+ * is that drivers allowed with GDAL_ALLOWED_DRIVERS_ON_OPEN / blocked with
+ * GDAL_BLOCKED_DRIVERS_ON_OPEN are only for dataset opening, and not creation.
+ *
  * @param pszFilename the name of the file to access.  In the case of
  * exotic drivers this may not refer to a physical file, but instead contain
  * information for the driver on how to access a dataset.  It should be in UTF-8
@@ -4149,6 +4162,19 @@ GDALDatasetH CPL_STDCALL GDALOpenEx(const char *pszFilename,
  * .tar/.tar.gz/.tgz archive (see VSIInstallTarFileHandler()) or on a HTTP / FTP
  * server (see VSIInstallCurlFileHandler())
  *
+ * Starting with GDAL 3.14, if papszAllowedDrivers is NULL, the
+ * GDAL_ALLOWED_DRIVERS_ON_OPEN configuration option will be examined to get
+ * the list of allowed drivers. Its value is a comma separated string of
+ * driver short names. An empty list disables all drivers.
+ * The GDAL_BLOCKED_DRIVERS_ON_OPEN configuration option
+ * will be examined to get the list of drivers that are disabled to open a
+ * dataset. Its value is a comma separated string of driver short names.
+ * That list applies on top of drivers allowed/blocked through
+ * papszAllowedDrivers or GDAL_ALLOWED_DRIVERS_ON_OPEN.
+ * The difference with the GDAL_SKIP configuration option
+ * is that drivers allowed with GDAL_ALLOWED_DRIVERS_ON_OPEN / blocked with
+ * GDAL_BLOCKED_DRIVERS_ON_OPEN are only for dataset opening, and not creation.
+ *
  * @param poOpenInfo a pointer to an open info instance. Must NOT be NULL,
  * and the GDAL_OF_SHARED flag must NOT be set in poOpenInfo->nOpenFlags.
  * If shared dataset is needed, use GDALOpenEx() or the other variant of
@@ -4195,6 +4221,52 @@ GDALDataset::Open(GDALOpenInfo *poOpenInfo,
     GDALDriverManager *poDM = GetGDALDriverManager();
 
     CPLAssert(nullptr != poDM);
+
+    CPLStringList aosAllowedDriversFromConfigOption;  // keep in that scope
+    if (!papszAllowedDrivers)
+    {
+        const char *papszAllowedDriversFromConfigOption =
+            CPLGetConfigOption("GDAL_ALLOWED_DRIVERS_ON_OPEN", nullptr);
+        if (papszAllowedDriversFromConfigOption)
+        {
+            aosAllowedDriversFromConfigOption =
+                CSLTokenizeString2(papszAllowedDriversFromConfigOption, ",", 0);
+            if (aosAllowedDriversFromConfigOption.empty())
+            {
+                static const char *const empty[] = {nullptr};
+                papszAllowedDrivers = empty;
+            }
+            else
+            {
+                papszAllowedDrivers = aosAllowedDriversFromConfigOption.List();
+                for (const char *pszDriverName :
+                     cpl::Iterate(papszAllowedDrivers))
+                {
+                    if (poDM->GetDriverByName(pszDriverName) == nullptr)
+                    {
+                        CPLDebug(
+                            "GDAL",
+                            "Driver '%s' listed in "
+                            "GDAL_ALLOWED_DRIVERS_ON_OPEN is not registered",
+                            pszDriverName);
+                    }
+                }
+            }
+        }
+    }
+
+    const CPLStringList aosBlockerDrivers(CSLTokenizeString2(
+        CPLGetConfigOption("GDAL_BLOCKED_DRIVERS_ON_OPEN", nullptr), ",", 0));
+    for (const char *pszDriverName : aosBlockerDrivers)
+    {
+        if (poDM->GetDriverByName(pszDriverName) == nullptr)
+        {
+            CPLDebug("GDAL",
+                     "Driver '%s' listed in GDAL_BLOCKED_DRIVERS_ON_OPEN is "
+                     "not registered",
+                     pszDriverName);
+        }
+    }
 
     GDALOpenInfo &oOpenInfo = *poOpenInfo;
     const char *pszFilename = poOpenInfo->pszFilename;
@@ -4278,7 +4350,7 @@ retry:
         {
             bool bDriverMatchedPositively = false;
             bool bDriverMatchedNegatively = false;
-            bool bOnlyExcludedDrivers = true;
+            bool bOnlyExcludedDrivers = *papszAllowedDrivers != nullptr;
             for (const char *pszAllowedDriver :
                  cpl::Iterate(papszAllowedDrivers))
             {
@@ -4301,6 +4373,8 @@ retry:
                 continue;
             }
         }
+        if (pszDriverName && aosBlockerDrivers.FindString(pszDriverName) >= 0)
+            continue;
 
         if (poDriver->GetMetadataItem(GDAL_DCAP_OPEN) == nullptr)
             continue;
