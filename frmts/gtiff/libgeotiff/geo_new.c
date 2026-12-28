@@ -138,6 +138,11 @@ GTIF* GTIFNewWithMethodsEx(void *tif, TIFFMethod* methods,
     }
     else
     {
+        if (gt->gt_nshorts > 4 + MAX_VALUES)
+        {
+            _GTIFFree(data);
+            goto failure;
+        }
         /* resize data array so it can be extended if needed */
         data = (pinfo_t*) _GTIFrealloc(data,(4+MAX_VALUES)*sizeof(pinfo_t));
     }
@@ -161,7 +166,8 @@ GTIF* GTIFNewWithMethodsEx(void *tif, TIFFMethod* methods,
     gt->gt_rev_major  = header->hdr_rev_major;
     gt->gt_rev_minor  = header->hdr_rev_minor;
 
-    const int bufcount = count + MAX_KEYS; /* allow for expansion */
+    /* allow for expansion, and for the unused key at index 0 */
+    const int bufcount = count + MAX_KEYS + 1;
 
     /* Get the PARAMS Tags, if any */
     if (tif == NULL

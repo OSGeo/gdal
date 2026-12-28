@@ -139,12 +139,27 @@ int GTIFKeySet(GTIF *gtif, geokey_t keyID, tagtype_t type, int count,...)
     {
         /* Key already exists */
         key = gtif->gt_keys+nIndex;
+
+        if (type!=key->gk_type || count > key->gk_count)
+        {
+            if (type == TYPE_DOUBLE && count > MAX_VALUES - gtif->gt_ndoubles)
+                return 0;
+        }
+
+        if (key->gk_type == TYPE_ASCII)
+        {
+            /* throw away existing data */
+            _GTIFFree(key->gk_data);
+            key->gk_data = NULL;
+        }
+
         if (type!=key->gk_type || count > key->gk_count)
         {
             /* need to reset data pointer */
             key->gk_type = type;
             key->gk_count = count;
             key->gk_size = _gtiff_size[ type ];
+            key->gk_data = NULL;
 
             if( type == TYPE_DOUBLE )
             {
@@ -156,7 +171,11 @@ int GTIFKeySet(GTIF *gtif, geokey_t keyID, tagtype_t type, int count,...)
     else
     {
         /* We need to create the key */
-        if (gtif->gt_num_keys == MAX_KEYS) return 0;
+        if (gtif->gt_num_keys >= MAX_KEYS) return 0;
+        if (gtif->gt_nshorts + sizeof(KeyEntry)/sizeof(pinfo_t)
+            > 4 + MAX_VALUES) return 0;
+        if (type == TYPE_DOUBLE && count > MAX_VALUES - gtif->gt_ndoubles)
+            return 0;
         key = gtif->gt_keys + ++gtif->gt_num_keys;
         nIndex = gtif->gt_num_keys;
         gtif->gt_keyindex[ keyID ] = nIndex;
@@ -164,6 +183,7 @@ int GTIFKeySet(GTIF *gtif, geokey_t keyID, tagtype_t type, int count,...)
         key->gk_type = type;
         key->gk_count = count;
         key->gk_size = _gtiff_size[ type ];
+        key->gk_data = NULL;
         if ((geokey_t)gtif->gt_keymin > keyID)  gtif->gt_keymin=keyID;
         if ((geokey_t)gtif->gt_keymax < keyID)  gtif->gt_keymax=keyID;
         gtif->gt_nshorts += sizeof(KeyEntry)/sizeof(pinfo_t);
@@ -184,11 +204,8 @@ int GTIFKeySet(GTIF *gtif, geokey_t keyID, tagtype_t type, int count,...)
             data = key->gk_data;
             break;
         case TYPE_ASCII:
-            /* throw away existing data and allocate room for new data */
-            if (key->gk_data != 0)
-            {
-                _GTIFFree(key->gk_data);
-            }
+            /* allocate room for new data */
+            assert( key->gk_data == NULL );
             key->gk_data = (char *)_GTIFcalloc(count);
             key->gk_count = count;
             data = key->gk_data;
