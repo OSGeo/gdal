@@ -1546,7 +1546,8 @@ GDALDataset *AAIGDataset::CreateCopy(const char *pszFilename,
 
     // Try to write projection file.
     const char *pszOriginalProjection = poSrcDS->GetProjectionRef();
-    if (!EQUAL(pszOriginalProjection, ""))
+    if (!EQUAL(pszOriginalProjection, "") &&
+        strcmp(pszFilename, "/vsistdout/") != 0)
     {
         char *pszDirname = CPLStrdup(CPLGetPathSafe(pszFilename).c_str());
         char *pszBasename = CPLStrdup(CPLGetBasenameSafe(pszFilename).c_str());
