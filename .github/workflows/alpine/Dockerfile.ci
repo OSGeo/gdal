@@ -77,6 +77,8 @@ RUN apk add \
 #    py3-setuptools \
 #    python3-dev \
 
+RUN mv /usr/bin/python /usr/bin/python.dis && mv /usr/bin/python3 /usr/bin/python3.dis
+
 # Build a free-standing/no-gil Python
 RUN wget https://www.python.org/ftp/python/3.14.0/Python-3.14.0.tar.xz && \
     tar xJvf Python-3.14.0.tar.xz && \
