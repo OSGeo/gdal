@@ -12,6 +12,7 @@
  ****************************************************************************/
 
 #include "ogr_mssqlspatial.h"
+#include "ogr_p.h"
 
 /************************************************************************/
 /*                     OGRMSSQLSpatialDataSource()                      */
@@ -711,6 +712,12 @@ int OGRMSSQLSpatialDataSource::Open(const char *pszNewName, bool bUpdate,
     char *pszPWD = nullptr;
     int nCurrent, nNext, nTerm;
     nCurrent = nNext = nTerm = static_cast<int>(strlen(pszConnectionName));
+
+    if (OGRHasODBCConnectionStringFileBasedDriver(pszConnectionName))
+    {
+        CPLFree(pszConnectionName);
+        return false;
+    }
 
     while (nCurrent > 0)
     {

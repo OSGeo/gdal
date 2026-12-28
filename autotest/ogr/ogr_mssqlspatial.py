@@ -757,3 +757,17 @@ def test_ogr_mssqlspatial_setfeature_native_geometry(mssql_ds):
     feat_read = mssqlspatial_lyr.GetFeature(fid)
     assert feat_read is not None
     ogrtest.check_feature_geometry(feat_read, geom, max_error=0.001)
+
+
+###############################################################################
+#
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_mssqlspatial_driver_by_filename():
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
+    ):
+        ogr.Open(f"MSSQL:DRIVER={__file__};DBQ=x;database=x")

@@ -18,6 +18,7 @@
 #include <unordered_set>
 #include "filegdb_fielddomain.h"
 #include "filegdb_relationship.h"
+#include "ogr_p.h"
 
 #ifdef __linux
 #include <sys/types.h>
@@ -98,6 +99,12 @@ int OGRPGeoDataSource::Open(GDALOpenInfo *poOpenInfo)
     if (STARTS_WITH_CI(pszNewName, "PGEO:"))
     {
         const std::string osDSN = pszNewName + 5;
+
+        if (OGRHasODBCConnectionStringFileBasedDriver(osDSN.c_str()))
+        {
+            return false;
+        }
+
         CPLDebug("PGeo", "EstablishSession(%s)", osDSN.c_str());
         if (!oSession.EstablishSession(osDSN.c_str(), nullptr, nullptr))
         {

@@ -127,6 +127,8 @@ bool CPL_DLL OGRIsGeoJSONMediaType(const char *pszMediaType);
 int CPL_DLL OGRGeneralCmdLineProcessor(int nArgc, char ***ppapszArgv,
                                        int nOptions);
 
+bool OGRHasODBCConnectionStringFileBasedDriver(const char *pszStr);
+
 /************************************************************************/
 /*     Support for special attributes (feature query and selection)     */
 /************************************************************************/

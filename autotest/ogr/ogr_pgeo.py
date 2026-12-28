@@ -976,3 +976,17 @@ def test_ogr_pgeo_non_ascii(tmp_path):
     assert pgeo_ds is not None
 
     assert pgeo_ds.GetLayerCount() == 4
+
+
+###############################################################################
+#
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_pgeo_driver_by_filename():
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
+    ):
+        ogr.Open(f"PGEO:Driver={__file__}")

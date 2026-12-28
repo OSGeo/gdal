@@ -686,7 +686,13 @@ def test_ogr_odbc_driver_by_filename():
         Exception,
         match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
     ):
-        ogr.Open(f"ODBC:x=y;Driver={__file__};z=w")
+        ogr.Open(f"ODBC:x=y;Driver={{{__file__}}}")
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot load ODBC driver specified with a filename\. Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES configuration option to allow it",
+    ):
+        ogr.Open(f"ODBC:Driver=foo;x=y;Driver={__file__};z=w")
 
     with gdal.config_option("OGR_ODBC_ALLOW_DRIVER_FILENAME", "NO"):
         with pytest.raises(
