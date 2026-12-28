@@ -1575,7 +1575,7 @@ CPLErr GDALDataset::RasterIOResampled(
     {
         nPSMem = GDALGetDataTypeSizeBytes(eDataType);
         nLSMem = nPSMem * nBufXSize;
-        nBandSpaceMEM = nLSMem * nBandCount;
+        nBandSpaceMEM = nLSMem * nBufYSize;
         pTempBuffer.reset(VSI_MALLOC3_VERBOSE(nBandCount, nBufYSize,
                                               static_cast<size_t>(nLSMem)));
         if (pTempBuffer == nullptr)
@@ -1865,7 +1865,7 @@ CPLErr GDALDataset::RasterIOResampled(
                                             iBand * nBandSpaceMEM +
                                             nLSMem * (j + nDstYOff) +
                                             nDstXOff * nPSMem,
-                                        eBufType, static_cast<int>(nPSMem),
+                                        eDTMem, static_cast<int>(nPSMem),
                                         nDstXCount);
                                 }
                             }
@@ -1959,11 +1959,10 @@ CPLErr GDALDataset::RasterIOResampled(
                         args.poColorTable = nullptr;
                         args.bPropagateNoData = bPropagateNoData;
 
-                        eErr =
-                            pfnResampleFunc(args,
-                                            reinterpret_cast<GByte *>(pChunk) +
-                                                i * nChunkBandOffset,
-                                            &pDstBuffer, &eDstBufferDataType);
+                        eErr = pfnResampleFunc(
+                            args,
+                            static_cast<GByte *>(pChunk) + i * nChunkBandOffset,
+                            &pDstBuffer, &eDstBufferDataType);
                         if (eErr == CE_None)
                         {
                             eErr = poMEMBand->RasterIO(
