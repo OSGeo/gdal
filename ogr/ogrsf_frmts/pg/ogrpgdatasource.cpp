@@ -3688,7 +3688,29 @@ bool OGRPGDataSource::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
             const OGRCodedFieldDomain *codedDomain =
                 cpl::down_cast<const OGRCodedFieldDomain *>(domain.get());
 
+            if (!codedDomain->HasUniqueValues())
+            {
+                failureReason = "Failed to create ENUM in PostgreSQL: ENUM "
+                                "type cannot have duplicate values";
+                return false;
+            }
+
+            if (codedDomain->HasNullValues())
+            {
+                failureReason = "Failed to create ENUM in PostgreSQL: ENUM "
+                                "type cannot have NULL values";
+                return false;
+            }
+
+            if (codedDomain->GetEnumeration()->pszCode == nullptr)
+            {
+                failureReason = "Failed to create ENUM in PostgreSQL: ENUM "
+                                "type must have at least one value";
+                return false;
+            }
+
             SoftStartTransaction();
+
             std::string sql =
                 "CREATE TYPE " + fullyQualifiedName + " AS ENUM (";
             const OGRCodedValue *psIter = codedDomain->GetEnumeration();
@@ -3722,9 +3744,9 @@ bool OGRPGDataSource::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
                 SoftRollbackTransaction();
                 return false;
             }
-            SoftCommitTransaction();
+            const auto retVal = SoftCommitTransaction();
             OGRPGClearResult(hResult);
-            break;
+            return retVal == OGRERR_NONE;
         }
         default:
         {
@@ -3785,8 +3807,7 @@ bool OGRPGDataSource::DeleteFieldDomain(const std::string &name,
     }
     m_oMapFieldDomains.erase(fullyQualifiedName);
     OGRPGClearResult(hResult);
-    SoftCommitTransaction();
-    return true;
+    return SoftCommitTransaction() == OGRERR_NONE;
 }
 
 /************************************************************************/
@@ -4095,8 +4116,7 @@ bool OGRPGDataSource::UpdateFieldDomain(
             }
         }
         OGRPGClearResult(hResult);
-        SoftCommitTransaction();
+        return SoftCommitTransaction() == OGRERR_NONE;
     }
-
     return true;
 }

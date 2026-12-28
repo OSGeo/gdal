@@ -1110,6 +1110,18 @@ typedef enum
  */
 #define GDAL_DMD_UPDATE_ITEMS "DMD_UPDATE_ITEMS"
 
+/** Capability set by drivers for formats which only support unique
+ *  values in coded domains.
+ * @since GDAL 3.14
+ */
+#define GDAL_DMD_UNIQUE_DOMAIN_VALUES "DMD_UNIQUE_DOMAIN_VALUES"
+
+/** Capability set by drivers for formats which only support not NULL
+ *  values in coded domains.
+ * @since GDAL 3.14
+ */
+#define GDAL_DMD_NOT_NULL_DOMAIN_VALUES "DMD_NOT_NULL_DOMAIN_VALUES"
+
 /** Value for GDALDimension::GetType() specifying the X axis of a horizontal
  * CRS.
  * @since GDAL 3.1

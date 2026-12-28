@@ -6465,6 +6465,10 @@ def test_ogr_pg_field_domains_generic(pg_ds):
     assert ds.TestCapability(ogr.ODsCDeleteFieldDomain)
     assert ds.TestCapability(ogr.ODsCUpdateFieldDomain)
 
+    # Test metadata for field domains at the driver level
+    assert ds.GetDriver().GetMetadataItem(gdal.DMD_UNIQUE_DOMAIN_VALUES) == "YES"
+    assert ds.GetDriver().GetMetadataItem(gdal.DMD_NOT_NULL_DOMAIN_VALUES) == "YES"
+
     # Remove domain if it exists, to ensure a clean state
     if ds.GetFieldDomain("enum_domain"):
         ds.DeleteFieldDomain("enum_domain")
@@ -6533,7 +6537,6 @@ def test_ogr_pg_field_domains_generic(pg_ds):
     "default, expected_success", [("one", False), ("xxx", True), (None, True)]
 )
 def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_success):
-    # Create a memory datasource with a layer that has a field domain
 
     lyr = pg_ds.CreateLayer("test_ogr_pg_field_domains")
     assert lyr is not None
@@ -6817,3 +6820,61 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
 
     # Remove the tmp_schema schema, which should also remove the domain and the layer that uses it
     pg_ds.ExecuteSQL(f'DROP SCHEMA IF EXISTS "{tmp_schema}" CASCADE')
+
+
+###########################################################################
+# Test failures when the domain values is not unique or it has NULLs
+
+
+def test_ogr_pg_field_domains_invalid(pg_ds):
+
+    # Remove domain if it exists, to ensure a clean state
+    if pg_ds.GetFieldDomain("enum_domain"):
+        pg_ds.DeleteFieldDomain("enum_domain")
+
+    # Try to create a domain with duplicate values, which should fail
+    domain = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "one", "2": "two", 3: "three", 4: "two"},
+    )
+
+    with gdal.quiet_errors():
+        assert not pg_ds.AddFieldDomain(domain)
+        assert (
+            gdal.GetLastErrorMsg()
+            == "Failed to create ENUM in PostgreSQL: ENUM type cannot have duplicate values"
+        )
+
+    # Try to create a domain with NULL values, which should fail
+    domain = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {1: "one", "2": None, 3: "three", 4: "four"},
+    )
+
+    with gdal.quiet_errors():
+        assert not pg_ds.AddFieldDomain(domain)
+        assert (
+            gdal.GetLastErrorMsg()
+            == "Failed to create ENUM in PostgreSQL: ENUM type cannot have NULL values"
+        )
+
+    # Check for an empty coded domain
+    domain = ogr.CreateCodedFieldDomain(
+        "enum_domain",
+        "",
+        ogr.OFTString,
+        ogr.OFSTNone,
+        {},
+    )
+    with gdal.quiet_errors():
+        assert not pg_ds.AddFieldDomain(domain)
+        assert (
+            gdal.GetLastErrorMsg()
+            == "Failed to create ENUM in PostgreSQL: ENUM type must have at least one value"
+        )

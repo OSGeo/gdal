@@ -1962,6 +1962,14 @@ class CPL_DLL OGRCodedFieldDomain final : public OGRFieldDomain
     {
         return m_asValues.data();
     }
+
+    /** Returns TRUE if the enumeration has only unique values, FALSE otherwise.
+     */
+    bool HasUniqueValues() const;
+
+    /** Returns TRUE if the enumeration contains NULL values, FALSE otherwise.
+     */
+    bool HasNullValues() const;
 };
 
 /** Definition of a numeric field domain with a range of validity for values.
