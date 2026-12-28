@@ -34,7 +34,7 @@
 
   Returns a nullptr if the file could not be opened.
 */
-GDALDataset *PCRasterDataset::open(GDALOpenInfo *info)
+PCRasterDataset *PCRasterDataset::openInternal(GDALOpenInfo *info)
 {
     PCRasterDataset *dataset = nullptr;
 
@@ -68,6 +68,11 @@ GDALDataset *PCRasterDataset::open(GDALOpenInfo *info)
     }
 
     return dataset;
+}
+
+GDALDataset *PCRasterDataset::open(GDALOpenInfo *info)
+{
+    return openInternal(info);
 }
 
 //! Writes a raster to \a filename as a PCRaster raster file.
@@ -267,9 +272,8 @@ GDALDataset *PCRasterDataset::createCopy(char const *filename,
     /* -------------------------------------------------------------------- */
     /*      Re-open dataset, and copy any auxiliary pam information.        */
     /* -------------------------------------------------------------------- */
-    GDALPamDataset *poDS = cpl::down_cast<GDALPamDataset *>(
-        GDALDataset::Open(filename, GDAL_OF_RASTER | GDAL_OF_UPDATE));
-
+    GDALOpenInfo oOpenInfo(filename, GA_Update);
+    auto poDS = openInternal(&oOpenInfo);
     if (poDS)
         poDS->CloneInfo(source, GCIF_PAM_DEFAULT);
 
@@ -493,7 +497,8 @@ GDALDataset *PCRasterDataset::create(const char *filename, int nr_cols,
     Mclose(map);
     map = nullptr;
 
-    return GDALDataset::Open(filename, GDAL_OF_RASTER | GDAL_OF_UPDATE);
+    GDALOpenInfo oOpenInfo(filename, GA_Update);
+    return open(&oOpenInfo);
 }
 
 CPLErr PCRasterDataset::SetGeoTransform(const GDALGeoTransform &gt)
