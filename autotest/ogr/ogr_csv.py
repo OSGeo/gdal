@@ -3530,7 +3530,7 @@ def test_ogr_csv_64_bit_integer_invalid_value(tmp_vsimem):
             f = lyr.GetNextFeature()
             assert (
                 gdal.GetLastErrorMsg()
-                == "Invalid value type found in record 1 for field field. This warning will no longer be emitted"
+                == "Invalid value type found in record 1 for field field. This warning will no longer be emitted for the remainder of the current process."
             )
         assert f["field"] is None
 

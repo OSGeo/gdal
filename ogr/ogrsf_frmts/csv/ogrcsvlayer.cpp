@@ -1453,7 +1453,8 @@ OGRFeature *OGRCSVLayer::GetNextUnfilteredFeature()
                 CPLError(CE_Warning, CPLE_AppDefined,
                          "Invalid value type found in record %" PRId64
                          " for field %s. "
-                         "This warning will no longer be emitted",
+                         "This warning will no longer be emitted for "
+                         "the remainder of the current process.",
                          m_nNextFID, poFieldDefn->GetNameRef());
             };
         };
@@ -1466,7 +1467,8 @@ OGRFeature *OGRCSVLayer::GetNextUnfilteredFeature()
                 CPLError(CE_Warning, CPLE_AppDefined,
                          "Value with a width greater than field width "
                          "found in record %" PRId64 " for field %s. "
-                         "This warning will no longer be emitted",
+                         "This warning will no longer be emitted for "
+                         "the remainder of the current process.",
                          m_nNextFID, poFieldDefn->GetNameRef());
             };
         };
@@ -1552,7 +1554,9 @@ OGRFeature *OGRCSVLayer::GetNextUnfilteredFeature()
                                      "Value with a precision greater than "
                                      "field precision found in record %" PRId64
                                      " for field %s. "
-                                     "This warning will no longer be emitted",
+                                     "This warning will no longer be emitted "
+                                     "for the remainder of the current "
+                                     "process.",
                                      m_nNextFID, poFieldDefn->GetNameRef());
                         }
                     }

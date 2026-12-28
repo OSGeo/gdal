@@ -2225,7 +2225,8 @@ void OGRGeoPackageTableLayer::CheckGeometryType(const OGRFeature *poFeature)
                          "the -nlt option can be used to override the layer "
                          "geometry type. "
                          "This warning will no longer be emitted for this "
-                         "combination of layer and feature geometry type.",
+                         "combination of layer and feature geometry type for "
+                         "the remainder of the current process.",
                          OGRToOGCGeomType(eGeomType), GetName(),
                          OGRToOGCGeomType(eFlattenLayerGeomType));
                 m_eSetBadGeomTypeWarned.insert(eGeomType);
