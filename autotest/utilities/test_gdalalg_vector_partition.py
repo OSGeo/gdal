@@ -790,7 +790,7 @@ def test_gdalalg_vector_partition_max_file_size_sqlite(tmp_vsimem):
     f["strlist_field"] = ["foo", "bar"]
     f["intlist_field"] = [1]
     f["int64list_field"] = [1234567890123]
-    f["int64list_field"] = [1.5]
+    f["reallist_field"] = [1.5]
     f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (1 2)"))
     for i in range(5000):
         f.SetFID(-1)
