@@ -756,7 +756,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        poDS.release();
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Failed to read global attributes from HDF4 file \"%s\".",
