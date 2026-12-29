@@ -2217,15 +2217,13 @@ static bool IsASCII(const char *pszStr)
     return true;
 }
 
-static bool safe_png_set_text(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr, png_const_textp text_ptr,
-                              int num_text)
+template <class Func, class... Args>
+static bool safe_png_call(jmp_buf sSetJmpContext, Func func, Args... args)
 {
     if (setjmp(sSetJmpContext) != 0)
-    {
         return false;
-    }
-    png_set_text(png_ptr, info_ptr, text_ptr, num_text);
+
+    func(args...);
     return true;
 }
 
@@ -2243,17 +2241,8 @@ void PNGDataset::WriteMetadataAsText(jmp_buf sSetJmpContext, png_structp hPNG,
     if (!IsASCII(pszValue) && CPLIsUTF8(pszValue, -1))
         sText.compression = PNG_ITXT_COMPRESSION_NONE;
 
-    safe_png_set_text(sSetJmpContext, hPNG, psPNGInfo, &sText, 1);
-}
-
-template <class Func, class... Args>
-static bool safe_png_call(jmp_buf sSetJmpContext, Func func, Args... args)
-{
-    if (setjmp(sSetJmpContext) != 0)
-        return false;
-
-    func(args...);
-    return true;
+    CPL_IGNORE_RET_VAL(safe_png_call(sSetJmpContext, png_set_text, hPNG,
+                                     psPNGInfo, &sText, 1));
 }
 
 /************************************************************************/
