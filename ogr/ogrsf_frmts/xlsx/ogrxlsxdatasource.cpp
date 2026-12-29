@@ -2531,7 +2531,7 @@ static bool WriteStyles(const char *pszName)
         return false;
     VSIFWriteL(XML_HEADER, strlen(XML_HEADER), 1, fp);
     VSIFPrintfL(fp, "<styleSheet %s>\n", MAIN_NS);
-    VSIFPrintfL(fp, "<numFmts count=\"4\">\n");
+    VSIFPrintfL(fp, "<numFmts count=\"6\">\n");
     VSIFPrintfL(fp, "<numFmt formatCode=\"GENERAL\" numFmtId=\"164\"/>\n");
     VSIFPrintfL(fp, "<numFmt formatCode=\"DD/MM/YY\" numFmtId=\"165\"/>\n");
     VSIFPrintfL(
