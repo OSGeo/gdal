@@ -8559,7 +8559,7 @@ static void OGRGeoPackageSTArea(sqlite3_context *pContext, int /*argc*/,
         }
 
         // For curve geometries, fallback to OGRGeometry methods
-        poGeom.reset(GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+        poGeom = GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr);
     }
     else
     {

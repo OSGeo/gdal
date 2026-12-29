@@ -371,8 +371,7 @@ OGRFeature *OGRGeoPackageLayer::TranslateFeature(sqlite3_stmt *hStmt)
             // coverity[tainted_data_return]
             const GByte *pabyGpkg = static_cast<const GByte *>(
                 sqlite3_column_blob(hStmt, m_iGeomCol));
-            auto poGeom = std::unique_ptr<OGRGeometry>(
-                GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr));
+            auto poGeom = GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr);
             if (poGeom == nullptr)
             {
                 // Try also spatialite geometry blobs
@@ -677,8 +676,7 @@ int OGRGeoPackageLayer::GetNextArrowArray(struct ArrowArrayStream *stream,
                 }
                 else
                 {
-                    poGeom.reset(
-                        GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr));
+                    poGeom = GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr);
                     if (poGeom == nullptr)
                     {
                         // Try also spatialite geometry blobs
@@ -1166,7 +1164,7 @@ void OGRGeoPackageLayer::BuildFeatureDefn(const char *pszLayerName,
                 if (GPkgHeaderFromWKB(pabyGpkg, nBytes, &oHeader) ==
                     OGRERR_NONE)
                 {
-                    poGeom.reset(GPkgGeometryToOGR(pabyGpkg, nBytes, nullptr));
+                    poGeom = GPkgGeometryToOGR(pabyGpkg, nBytes, nullptr);
                     nSRID = oHeader.iSrsId;
                 }
                 else

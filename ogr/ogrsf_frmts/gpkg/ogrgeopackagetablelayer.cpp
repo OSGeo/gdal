@@ -7763,8 +7763,7 @@ static void OGR_GPKG_GeometryTypeAggregate_Step(sqlite3_context *pContext,
             if (eGeometryType == wkbGeometryCollection25D &&
                 (poContext->m_nFlags & OGR_GGT_GEOMCOLLECTIONZ_TINZ) != 0)
             {
-                auto poGeom = std::unique_ptr<OGRGeometry>(
-                    GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+                auto poGeom = GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr);
                 if (poGeom)
                 {
                     const auto poGC = poGeom->toGeometryCollection();
@@ -8073,18 +8072,17 @@ begin:
             {
                 if (psFillArrowArray->poLayer->m_bUndoDiscardCoordLSBOnReading)
                 {
-                    OGRGeometry *poGeomPtr =
+                    auto poGeom =
                         GPkgGeometryToOGR(pabyBlob, nBlobSize, nullptr);
-                    if (poGeomPtr)
+                    if (poGeom)
                     {
-                        poGeomPtr->roundCoordinates(
+                        poGeom->roundCoordinates(
                             psFillArrowArray->poFeatureDefn->GetGeomFieldDefn(0)
                                 ->GetCoordinatePrecision());
-                        nWKBSize = poGeomPtr->WkbSize();
+                        nWKBSize = poGeom->WkbSize();
                         abyWkb.resize(nWKBSize);
-                        if (poGeomPtr->exportToWkb(wkbNDR, abyWkb.data(),
-                                                   wkbVariantIso) !=
-                            OGRERR_NONE)
+                        if (poGeom->exportToWkb(wkbNDR, abyWkb.data(),
+                                                wkbVariantIso) != OGRERR_NONE)
                         {
                             nWKBSize = 0;
                         }
@@ -8092,7 +8090,6 @@ begin:
                         {
                             pabyWkb = abyWkb.data();
                         }
-                        delete poGeomPtr;
                     }
                 }
                 else
