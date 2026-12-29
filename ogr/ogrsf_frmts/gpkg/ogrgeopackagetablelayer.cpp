@@ -8112,19 +8112,19 @@ begin:
             {
                 // Try also spatialite geometry blobs, although that is
                 // not really expected...
-                OGRGeometry *poGeomPtr = nullptr;
-                if (OGRSQLiteImportSpatiaLiteGeometry(
-                        pabyBlob, nBlobSize, &poGeomPtr) != OGRERR_NONE)
+                auto poGeom =
+                    OGRSQLiteImportSpatiaLiteGeometry(pabyBlob, nBlobSize);
+                if (!poGeom)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
                              "Unable to read geometry");
                 }
                 else
                 {
-                    nWKBSize = poGeomPtr->WkbSize();
+                    nWKBSize = poGeom->WkbSize();
                     abyWkb.resize(nWKBSize);
-                    if (poGeomPtr->exportToWkb(wkbNDR, abyWkb.data(),
-                                               wkbVariantIso) != OGRERR_NONE)
+                    if (poGeom->exportToWkb(wkbNDR, abyWkb.data(),
+                                            wkbVariantIso) != OGRERR_NONE)
                     {
                         nWKBSize = 0;
                     }
@@ -8133,7 +8133,6 @@ begin:
                         pabyWkb = abyWkb.data();
                     }
                 }
-                delete poGeomPtr;
             }
 
             if (nWKBSize != 0)
@@ -9216,16 +9215,13 @@ static void OGR_GPKG_GeometryExtent3DAggregate_Step(sqlite3_context *pContext,
         {
             // Try also spatialite geometry blobs
             const int nBLOBLen = sqlite3_value_bytes(argv[0]);
-            OGRGeometry *poGeom = nullptr;
-            if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                                  &poGeom) == OGRERR_NONE &&
-                poGeom && !poGeom->IsEmpty())
+            auto poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen);
+            if (poGeom && !poGeom->IsEmpty())
             {
                 OGREnvelope3D extent3D;
                 poGeom->getEnvelope(&extent3D);
                 poContext->m_oExtent3D.Merge(extent3D);
             }
-            delete poGeom;
         }
     }
 }

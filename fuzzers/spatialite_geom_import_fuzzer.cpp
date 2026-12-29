@@ -44,11 +44,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len);
 
 int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
 {
-    OGRGeometry *poGeom = nullptr;
     CPLPushErrorHandler(CPLQuietErrorHandler);
     OGRSQLiteImportSpatiaLiteGeometry(const_cast<unsigned char *>(buf),
-                                      static_cast<int>(len), &poGeom);
+                                      static_cast<int>(len));
     CPLPopErrorHandler();
-    delete poGeom;
     return 0;
 }

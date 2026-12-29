@@ -1869,22 +1869,10 @@ static OGRFeature *OGR2SQLITE_FeatureFromArgs(OGR2SQLITE_vtab *pMyVTab,
             const GByte *pabyBlob = reinterpret_cast<const GByte *>(
                 sqlite3_value_blob(argv[iArgc]));
             int nLen = sqlite3_value_bytes(argv[iArgc]);
-            OGRGeometry *poGeom = nullptr;
-            if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(
-                    pabyBlob, nLen, &poGeom) == OGRERR_NONE)
+            if (auto poGeom =
+                    OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyBlob, nLen))
             {
-                /*                OGRwkbGeometryType eGeomFieldType =
-                                    poFeature->GetDefnRef()->GetGeomFieldDefn(i)->GetType();
-                                if( OGR_GT_IsCurve(eGeomFieldType) &&
-                   !OGR_GT_IsCurve(poGeom->getGeometryType()) )
-                                {
-                                    OGRGeometry* poCurveGeom =
-                   poGeom->getCurveGeometry();
-                                    poFeature->SetGeomFieldDirectly(i,
-                   poCurveGeom); delete poCurveGeom;
-                                }
-                                else*/
-                poFeature->SetGeomFieldDirectly(i, poGeom);
+                poFeature->SetGeomField(i, std::move(poGeom));
             }
         }
     }
@@ -2212,15 +2200,8 @@ OGR2SQLITE_GetGeom(sqlite3_context * /*pContext*/, int /* argc */,
     const GByte *pabySLBLOB =
         reinterpret_cast<const GByte *>(sqlite3_value_blob(argv[iGeomArg]));
     int nBLOBLen = sqlite3_value_bytes(argv[iGeomArg]);
-    OGRGeometry *poGeom = nullptr;
-    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen, &poGeom,
-                                                 pnSRSId) != OGRERR_NONE)
-    {
-        delete poGeom;
-        return nullptr;
-    }
-
-    return std::unique_ptr<OGRGeometry>(poGeom);
+    return OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen,
+                                                    pnSRSId);
 }
 
 /************************************************************************/

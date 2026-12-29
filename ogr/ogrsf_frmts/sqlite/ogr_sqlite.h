@@ -134,9 +134,9 @@ class OGRSQLiteLayer CPL_NON_FINAL : public OGRLayer,
                                      public IOGRSQLiteGetSpatialWhere
 {
   private:
-    static OGRErr
-    createFromSpatialiteInternal(const GByte *pabyData, OGRGeometry **ppoReturn,
-                                 int nBytes, OGRwkbByteOrder eByteOrder,
+    static std::unique_ptr<OGRGeometry>
+    createFromSpatialiteInternal(const GByte *pabyData, int nBytes,
+                                 OGRwkbByteOrder eByteOrder,
                                  int *pnBytesConsumed, int nRecLevel);
 
     static int CanBeCompressedSpatialiteGeometry(const OGRGeometry *poGeometry);
@@ -271,9 +271,8 @@ class OGRSQLiteLayer CPL_NON_FINAL : public OGRLayer,
                                               bool *pbIsEmpty, double *pdfMinX,
                                               double *pdfMinY, double *pdfMaxX,
                                               double *pdfMaxY);
-    static OGRErr ImportSpatiaLiteGeometry(const GByte *, int, OGRGeometry **);
-    static OGRErr ImportSpatiaLiteGeometry(const GByte *, int, OGRGeometry **,
-                                           int *pnSRID);
+    static std::unique_ptr<OGRGeometry>
+    ImportSpatiaLiteGeometry(const GByte *, int, int *pnSRID = nullptr);
     static OGRErr ExportSpatiaLiteGeometry(const OGRGeometry *, GInt32,
                                            OGRwkbByteOrder, bool,
                                            bool bUseComprGeom, GByte **, int *);

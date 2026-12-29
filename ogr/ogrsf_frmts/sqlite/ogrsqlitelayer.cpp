@@ -174,8 +174,7 @@ static bool OGRIsBinaryGeomCol(sqlite3_stmt *hStmt, int iCol,
     CPLPushErrorHandler(CPLQuietErrorHandler);
     /* Try as spatialite first since createFromWkb() can sometimes */
     /* interpret spatialite blobs as WKB for certain SRID values */
-    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyBlob, nBytes,
-                                                 &poGeometry) == OGRERR_NONE)
+    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyBlob, nBytes))
     {
         eGeomFormat = OSGF_SpatiaLite;
     }
@@ -859,12 +858,12 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                             /* If the layer is the result of a sql select, we cannot be
                              * sure if it is */
                             /* WKB or SpatialLite format */
-                            if (ImportSpatiaLiteGeometry(pabyBlob, nBytes,
-                                                         &poGeometry) ==
-                                OGRERR_NONE)
+                            if (auto poGeomUnique =
+                                    ImportSpatiaLiteGeometry(pabyBlob, nBytes))
                             {
                                 poGeomFieldDefn->m_eGeomFormat =
                                     OSGF_SpatiaLite;
+                                poGeometry = poGeomUnique.release();
                             }
                             poGeomFieldDefn->m_bTriedAsSpatiaLite = true;
                         }
@@ -912,8 +911,11 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                         const GByte *pabyBlob =
                             reinterpret_cast<const GByte *>(sqlite3_column_blob(
                                 m_hStmt, poGeomFieldDefn->m_iCol));
-                        CPL_IGNORE_RET_VAL(ImportSpatiaLiteGeometry(
-                            pabyBlob, nBytes, &poGeometry));
+                        if (auto poGeomUnique =
+                                ImportSpatiaLiteGeometry(pabyBlob, nBytes))
+                        {
+                            poGeometry = poGeomUnique.release();
+                        }
                     }
                     else
                     {
@@ -932,9 +934,10 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                         const GByte *pabyBlob =
                             reinterpret_cast<const GByte *>(sqlite3_column_blob(
                                 m_hStmt, poGeomFieldDefn->m_iCol));
-                        if (ImportSpatiaLiteGeometry(
-                                pabyBlob, nBytes, &poGeometry) == OGRERR_NONE)
+                        if (auto poGeomUnique =
+                                ImportSpatiaLiteGeometry(pabyBlob, nBytes))
                         {
+                            poGeometry = poGeomUnique.release();
                             poGeomFieldDefn->m_eGeomFormat = OSGF_SpatiaLite;
                         }
                         else if (OGRGeometryFactory::createFromWkb(
@@ -1103,16 +1106,12 @@ OGRFeature *OGRSQLiteLayer::GetNextRawFeature()
                         if (pabyBlob && QuickCheckForSpatialiteGeometryValidity(
                                             pabyBlob, nBytes))
                         {
-                            OGRGeometry *poGeometry = nullptr;
-                            CPL_IGNORE_RET_VAL(ImportSpatiaLiteGeometry(
-                                pabyBlob, nBytes, &poGeometry));
-                            if (poGeometry)
+                            if (auto poGeom =
+                                    ImportSpatiaLiteGeometry(pabyBlob, nBytes))
                             {
                                 OGRWktOptions opts;
                                 opts.variant = wkbVariantIso;
-                                std::string osWKT =
-                                    poGeometry->exportToWkt(opts);
-                                delete poGeometry;
+                                std::string osWKT = poGeom->exportToWkt(opts);
                                 if (!osWKT.empty())
                                 {
                                     poFeature->SetField(iField, osWKT.c_str());
@@ -1210,12 +1209,10 @@ OGRFeature *OGRSQLiteLayer::GetFeature(GIntBig nFeatureId)
 #define NEED_SWAP_SPATIALITE() (eByteOrder == wkbNDR)
 #endif
 
-OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
-    const GByte *pabyData, OGRGeometry **ppoReturn, int nBytes,
-    OGRwkbByteOrder eByteOrder, int *pnBytesConsumed, int nRecLevel)
+std::unique_ptr<OGRGeometry> OGRSQLiteLayer::createFromSpatialiteInternal(
+    const GByte *pabyData, int nBytes, OGRwkbByteOrder eByteOrder,
+    int *pnBytesConsumed, int nRecLevel)
 {
-    *ppoReturn = nullptr;
-
     /* Arbitrary value, but certainly large enough for reasonable usages ! */
     if (nRecLevel == 32)
     {
@@ -1223,11 +1220,11 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                  "Too many recursion levels (%d) while parsing "
                  "Spatialite geometry.",
                  nRecLevel);
-        return OGRERR_CORRUPT_DATA;
+        return nullptr;
     }
 
     if (nBytes < 4)
-        return OGRERR_NOT_ENOUGH_DATA;
+        return nullptr;
 
     /* -------------------------------------------------------------------- */
     /*      Decode the geometry type.                                       */
@@ -1255,18 +1252,18 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
          nGType <= OGRSpliteComprGeometryCollectionXYZM))  // XYZM compressed
         ;
     else
-        return OGRERR_UNSUPPORTED_GEOMETRY_TYPE;
+        return nullptr;
 
     /* -------------------------------------------------------------------- */
     /*      Point [XY]                                                      */
     /* -------------------------------------------------------------------- */
-    OGRGeometry *poGeom = nullptr;
+    std::unique_ptr<OGRGeometry> poGeom;
     GInt32 compressedSize = 0;
 
     if (nGType == OGRSplitePointXY)
     {
         if (nBytes < 4 + 2 * 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         double adfTuple[2] = {0.0, 0.0};
 
@@ -1277,7 +1274,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP64PTR(adfTuple + 1);
         }
 
-        poGeom = new OGRPoint(adfTuple[0], adfTuple[1]);
+        poGeom = std::make_unique<OGRPoint>(adfTuple[0], adfTuple[1]);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = 4 + 2 * 8;
@@ -1288,7 +1285,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePointXYZ)
     {
         if (nBytes < 4 + 3 * 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         double adfTuple[3] = {0.0, 0.0, 0.0};
 
@@ -1300,7 +1297,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP64PTR(adfTuple + 2);
         }
 
-        poGeom = new OGRPoint(adfTuple[0], adfTuple[1], adfTuple[2]);
+        poGeom =
+            std::make_unique<OGRPoint>(adfTuple[0], adfTuple[1], adfTuple[2]);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = 4 + 3 * 8;
@@ -1312,7 +1310,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePointXYM)
     {
         if (nBytes < 4 + 3 * 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         double adfTuple[3] = {0.0, 0.0, 0.0};
         memcpy(adfTuple, pabyData + 4, 3 * 8);
@@ -1323,9 +1321,9 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP64PTR(adfTuple + 2);
         }
 
-        OGRPoint *poPoint = new OGRPoint(adfTuple[0], adfTuple[1]);
+        auto poPoint = std::make_unique<OGRPoint>(adfTuple[0], adfTuple[1]);
         poPoint->setM(adfTuple[2]);
-        poGeom = poPoint;
+        poGeom = std::move(poPoint);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = 4 + 3 * 8;
@@ -1337,7 +1335,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePointXYZM)
     {
         if (nBytes < 4 + 4 * 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         double adfTuple[4];
         memcpy(adfTuple, pabyData + 4, 4 * 8);
@@ -1349,8 +1347,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP64PTR(adfTuple + 3);
         }
 
-        poGeom =
-            new OGRPoint(adfTuple[0], adfTuple[1], adfTuple[2], adfTuple[3]);
+        poGeom = std::make_unique<OGRPoint>(adfTuple[0], adfTuple[1],
+                                            adfTuple[2], adfTuple[3]);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = 4 + 4 * 8;
@@ -1362,7 +1360,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteLineStringXY)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1370,13 +1368,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > INT_MAX / (2 * 8))
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         if (nBytes - 8 < 2 * 8 * nPointCount)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         if (!NEED_SWAP_SPATIALITE())
         {
             poLS->setPoints(nPointCount,
@@ -1396,6 +1393,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             }
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = 8 + 2 * 8 * nPointCount;
     }
@@ -1406,7 +1405,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteLineStringXYZ)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1414,13 +1413,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > INT_MAX / (3 * 8))
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         if (nBytes - 8 < 3 * 8 * nPointCount)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -1437,6 +1435,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             poLS->setPoint(iPoint, adfTuple[0], adfTuple[1], adfTuple[2]);
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = 8 + 3 * 8 * nPointCount;
     }
@@ -1448,7 +1448,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     {
 
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1456,13 +1456,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > INT_MAX / (3 * 8))
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         if (nBytes - 8 < 3 * 8 * nPointCount)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -1479,6 +1478,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             poLS->setPointM(iPoint, adfTuple[0], adfTuple[1], adfTuple[2]);
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = 8 + 3 * 8 * nPointCount;
     }
@@ -1489,7 +1490,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteLineStringXYZM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1497,13 +1498,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > INT_MAX / (4 * 8))
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         if (nBytes - 8 < 4 * 8 * nPointCount)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -1522,6 +1522,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                            adfTuple[3]);
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = 8 + 4 * 8 * nPointCount;
     }
@@ -1532,7 +1534,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprLineStringXY)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1540,16 +1542,15 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > (INT_MAX - 16 * 2) / 8 + 2)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         compressedSize = 16 * 2;                  // first and last Points
         compressedSize += 8 * (nPointCount - 2);  // intermediate Points
 
         if (nBytes - 8 < compressedSize)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         int nNextByte = 8;
@@ -1592,6 +1593,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             adfTupleBase[1] = adfTuple[1];
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
     }
@@ -1602,7 +1605,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprLineStringXYZ)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1610,16 +1613,15 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > (INT_MAX - 24 * 2) / 12 + 2)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         compressedSize = 24 * 2;                   // first and last Points
         compressedSize += 12 * (nPointCount - 2);  // intermediate Points
 
         if (nBytes - 8 < compressedSize)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         int nNextByte = 8;
@@ -1666,6 +1668,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             adfTupleBase[2] = adfTuple[2];
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
     }
@@ -1676,7 +1680,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprLineStringXYM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1684,16 +1688,15 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > (INT_MAX - 24 * 2) / 16 + 2)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         compressedSize = 24 * 2;                   // first and last Points
         compressedSize += 16 * (nPointCount - 2);  // intermediate Points
 
         if (nBytes - 8 < compressedSize)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         int nNextByte = 8;
@@ -1740,6 +1743,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             adfTupleBase[1] = adfTuple[1];
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
     }
@@ -1750,7 +1755,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprLineStringXYZM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nPointCount = 0;
         memcpy(&nPointCount, pabyData + 4, 4);
@@ -1758,17 +1763,16 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nPointCount);
 
         if (nPointCount < 0 || nPointCount > (INT_MAX - 32 * 2) / 20 + 2)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         compressedSize = 32 * 2;  // first and last Points
         /* Note 20 is not an error : x,y,z are float and the m is a double */
         compressedSize += 20 * (nPointCount - 2);  // intermediate Points
 
         if (nBytes - 8 < compressedSize)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
-        OGRLineString *poLS = new OGRLineString();
-        poGeom = poLS;
+        auto poLS = std::make_unique<OGRLineString>();
         poLS->setNumPoints(nPointCount);
 
         int nNextByte = 8;
@@ -1821,6 +1825,8 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             adfTupleBase[2] = adfTuple[2];
         }
 
+        poGeom = std::move(poLS);
+
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
     }
@@ -1831,7 +1837,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePolygonXY)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -1839,23 +1845,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -1865,19 +1869,17 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > INT_MAX / (2 * 8))
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             nNextByte += 4;
 
             if (nBytes - nNextByte < 2 * 8 * nPointCount)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
-            OGRLinearRing *poLR = new OGRLinearRing();
+            auto poLR = std::make_unique<OGRLinearRing>();
             if (!NEED_SWAP_SPATIALITE())
             {
                 poLR->setPoints(
@@ -1900,8 +1902,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 }
             }
 
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -1913,7 +1917,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePolygonXYZ)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -1921,23 +1925,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -1947,19 +1949,17 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > INT_MAX / (3 * 8))
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             nNextByte += 4;
 
             if (nBytes - nNextByte < 3 * 8 * nPointCount)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
-            OGRLinearRing *poLR = new OGRLinearRing();
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -1978,8 +1978,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 poLR->setPoint(iPoint, adfTuple[0], adfTuple[1], adfTuple[2]);
             }
 
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -1991,7 +1993,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePolygonXYM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -1999,23 +2001,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2025,19 +2025,17 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > INT_MAX / (3 * 8))
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             nNextByte += 4;
 
             if (nBytes - nNextByte < 3 * 8 * nPointCount)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
-            OGRLinearRing *poLR = new OGRLinearRing();
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2056,8 +2054,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 poLR->setPointM(iPoint, adfTuple[0], adfTuple[1], adfTuple[2]);
             }
 
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2069,7 +2069,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSplitePolygonXYZM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -2077,23 +2077,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2103,19 +2101,17 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > INT_MAX / (4 * 8))
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             nNextByte += 4;
 
             if (nBytes - nNextByte < 4 * 8 * nPointCount)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
-            OGRLinearRing *poLR = new OGRLinearRing();
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2137,8 +2133,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                                adfTuple[3]);
             }
 
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2150,7 +2148,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprPolygonXY)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -2158,23 +2156,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2184,8 +2180,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > (INT_MAX - 16 * 2) / 8 + 2)
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             compressedSize = 16 * 2;                  // first and last Points
@@ -2195,12 +2190,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nBytes - nNextByte < compressedSize)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             double adfTupleBase[2] = {0.0, 0.0};
-            OGRLinearRing *poLR = new OGRLinearRing();
+
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2239,8 +2234,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 adfTupleBase[1] = adfTuple[1];
             }
 
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2252,7 +2249,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprPolygonXYZ)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -2260,23 +2257,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2286,8 +2281,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > (INT_MAX - 24 * 2) / 12 + 2)
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             compressedSize = 24 * 2;                   // first and last Points
@@ -2297,12 +2291,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nBytes - nNextByte < compressedSize)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             double adfTupleBase[3] = {0.0, 0.0, 0.0};
-            OGRLinearRing *poLR = new OGRLinearRing();
+
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2344,9 +2338,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 adfTupleBase[1] = adfTuple[1];
                 adfTupleBase[2] = adfTuple[2];
             }
-
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2358,7 +2353,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprPolygonXYM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -2366,23 +2361,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2392,8 +2385,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > (INT_MAX - 24 * 2) / 16 + 2)
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             compressedSize = 24 * 2;                   // first and last Points
@@ -2403,12 +2395,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nBytes - nNextByte < compressedSize)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             double adfTupleBase[2] = {0.0, 0.0};
-            OGRLinearRing *poLR = new OGRLinearRing();
+
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2451,9 +2443,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 adfTupleBase[0] = adfTuple[0];
                 adfTupleBase[1] = adfTuple[1];
             }
-
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2465,7 +2458,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
     else if (nGType == OGRSpliteComprPolygonXYZM)
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nRingCount = 0;
         memcpy(&nRingCount, pabyData + 4, 4);
@@ -2473,23 +2466,21 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nRingCount);
 
         if (nRingCount < 0 || nRingCount > INT_MAX / 4)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each ring has a minimum of 4 bytes
         if (nBytes - 8 < nRingCount * 4)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nNextByte = 8;
 
-        OGRPolygon *poPoly = new OGRPolygon();
-        poGeom = poPoly;
+        auto poPoly = std::make_unique<OGRPolygon>();
 
         for (int iRing = 0; iRing < nRingCount; iRing++)
         {
             if (nBytes - nNextByte < 4)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             GInt32 nPointCount = 0;
@@ -2499,8 +2490,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nPointCount < 0 || nPointCount > (INT_MAX - 32 * 2) / 20 + 2)
             {
-                delete poPoly;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             compressedSize = 32 * 2;  // first and last Points
@@ -2512,12 +2502,12 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
             if (nBytes - nNextByte < compressedSize)
             {
-                delete poPoly;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             double adfTupleBase[3] = {0.0, 0.0, 0.0};
-            OGRLinearRing *poLR = new OGRLinearRing();
+
+            auto poLR = std::make_unique<OGRLinearRing>();
             poLR->setNumPoints(nPointCount, FALSE);
 
             for (int iPoint = 0; iPoint < nPointCount; iPoint++)
@@ -2565,9 +2555,10 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                 adfTupleBase[1] = adfTuple[1];
                 adfTupleBase[2] = adfTuple[2];
             }
-
-            poPoly->addRingDirectly(poLR);
+            poPoly->addRing(std::move(poLR));
         }
+
+        poGeom = std::move(poPoly);
 
         if (pnBytesConsumed)
             *pnBytesConsumed = nNextByte;
@@ -2597,7 +2588,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
                   OGRSpliteComprGeometryCollectionXYZM))  // XYZM compressed
     {
         if (nBytes < 8)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         GInt32 nGeomCount = 0;
         memcpy(&nGeomCount, pabyData + 4, 4);
@@ -2605,14 +2596,14 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             CPL_SWAP32PTR(&nGeomCount);
 
         if (nGeomCount < 0 || nGeomCount > INT_MAX / 9)
-            return OGRERR_CORRUPT_DATA;
+            return nullptr;
 
         // Each sub geometry takes at least 9 bytes
         if (nBytes - 8 < nGeomCount * 9)
-            return OGRERR_NOT_ENOUGH_DATA;
+            return nullptr;
 
         int nBytesUsed = 8;
-        OGRGeometryCollection *poGC = nullptr;
+        std::unique_ptr<OGRGeometryCollection> poGC;
 
         switch (nGType)
         {
@@ -2620,7 +2611,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             case OGRSpliteMultiPointXYZ:
             case OGRSpliteMultiPointXYM:
             case OGRSpliteMultiPointXYZM:
-                poGC = new OGRMultiPoint();
+                poGC = std::make_unique<OGRMultiPoint>();
                 break;
             case OGRSpliteMultiLineStringXY:
             case OGRSpliteMultiLineStringXYZ:
@@ -2630,7 +2621,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             case OGRSpliteComprMultiLineStringXYZ:
             case OGRSpliteComprMultiLineStringXYM:
             case OGRSpliteComprMultiLineStringXYZM:
-                poGC = new OGRMultiLineString();
+                poGC = std::make_unique<OGRMultiLineString>();
                 break;
             case OGRSpliteMultiPolygonXY:
             case OGRSpliteMultiPolygonXYZ:
@@ -2640,7 +2631,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             case OGRSpliteComprMultiPolygonXYZ:
             case OGRSpliteComprMultiPolygonXYM:
             case OGRSpliteComprMultiPolygonXYZM:
-                poGC = new OGRMultiPolygon();
+                poGC = std::make_unique<OGRMultiPolygon>();
                 break;
             case OGRSpliteGeometryCollectionXY:
             case OGRSpliteGeometryCollectionXYZ:
@@ -2650,7 +2641,7 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
             case OGRSpliteComprGeometryCollectionXYZ:
             case OGRSpliteComprGeometryCollectionXYM:
             case OGRSpliteComprGeometryCollectionXYZM:
-                poGC = new OGRGeometryCollection();
+                poGC = std::make_unique<OGRGeometryCollection>();
                 break;
         }
 
@@ -2658,57 +2649,40 @@ OGRErr OGRSQLiteLayer::createFromSpatialiteInternal(
 
         for (int iGeom = 0; iGeom < nGeomCount; iGeom++)
         {
-            OGRGeometry *poThisGeom = nullptr;
-
             if (nBytes - nBytesUsed < 5)
             {
-                delete poGC;
-                return OGRERR_NOT_ENOUGH_DATA;
+                return nullptr;
             }
 
             if (pabyData[nBytesUsed] != 0x69)
             {
-                delete poGC;
-                return OGRERR_CORRUPT_DATA;
+                return nullptr;
             }
 
             nBytesUsed++;
 
             int nThisGeomSize = 0;
-            OGRErr eErr = createFromSpatialiteInternal(
-                pabyData + nBytesUsed, &poThisGeom, nBytes - nBytesUsed,
-                eByteOrder, &nThisGeomSize, nRecLevel + 1);
-            if (eErr != OGRERR_NONE)
+            auto poSubGeom = createFromSpatialiteInternal(
+                pabyData + nBytesUsed, nBytes - nBytesUsed, eByteOrder,
+                &nThisGeomSize, nRecLevel + 1);
+            if (!poSubGeom)
             {
-                delete poGC;
-                return eErr;
+                return nullptr;
             }
 
             nBytesUsed += nThisGeomSize;
-            eErr = poGC->addGeometryDirectly(poThisGeom);
-            if (eErr != OGRERR_NONE)
+            if (poGC->addGeometry(std::move(poSubGeom)) != OGRERR_NONE)
             {
-                delete poThisGeom;
-                delete poGC;
-                return eErr;
+                return nullptr;
             }
         }
 
-        poGeom = poGC;
+        poGeom = std::move(poGC);
         if (pnBytesConsumed)
             *pnBytesConsumed = nBytesUsed;
     }
 
-    /* -------------------------------------------------------------------- */
-    /*      Currently unsupported geometry.                                 */
-    /* -------------------------------------------------------------------- */
-    else
-    {
-        return OGRERR_UNSUPPORTED_GEOMETRY_TYPE;
-    }
-
-    *ppoReturn = poGeom;
-    return OGRERR_NONE;
+    return poGeom;
 }
 
 /************************************************************************/
@@ -2875,28 +2849,13 @@ OGRErr OGRSQLiteLayer::GetSpatialiteGeometryHeader(
 /*                      ImportSpatiaLiteGeometry()                      */
 /************************************************************************/
 
-OGRErr OGRSQLiteLayer::ImportSpatiaLiteGeometry(const GByte *pabyData,
-                                                int nBytes,
-                                                OGRGeometry **ppoGeometry)
+std::unique_ptr<OGRGeometry>
+OGRSQLiteLayer::ImportSpatiaLiteGeometry(const GByte *pabyData, int nBytes,
+                                         int *pnSRID)
 
 {
-    return ImportSpatiaLiteGeometry(pabyData, nBytes, ppoGeometry, nullptr);
-}
-
-/************************************************************************/
-/*                      ImportSpatiaLiteGeometry()                      */
-/************************************************************************/
-
-OGRErr OGRSQLiteLayer::ImportSpatiaLiteGeometry(const GByte *pabyData,
-                                                int nBytes,
-                                                OGRGeometry **ppoGeometry,
-                                                int *pnSRID)
-
-{
-    *ppoGeometry = nullptr;
-
     if (!QuickCheckForSpatialiteGeometryValidity(pabyData, nBytes))
-        return OGRERR_CORRUPT_DATA;
+        return nullptr;
 
     const OGRwkbByteOrder eByteOrder =
         static_cast<OGRwkbByteOrder>(pabyData[1]);
@@ -2914,10 +2873,9 @@ OGRErr OGRSQLiteLayer::ImportSpatiaLiteGeometry(const GByte *pabyData,
     }
 
     int nBytesConsumed = 0;
-    OGRErr eErr =
-        createFromSpatialiteInternal(pabyData + 39, ppoGeometry, nBytes - 39,
-                                     eByteOrder, &nBytesConsumed, 0);
-    if (eErr == OGRERR_NONE)
+    auto poGeom = createFromSpatialiteInternal(pabyData + 39, nBytes - 39,
+                                               eByteOrder, &nBytesConsumed, 0);
+    if (poGeom)
     {
         /* This is a hack: in OGR2SQLITE_ExportGeometry(), we may have added */
         /* the original curve geometry after the spatialite blob, so in case */
@@ -2928,21 +2886,21 @@ OGRErr OGRSQLiteLayer::ImportSpatiaLiteGeometry(const GByte *pabyData,
             pabyData[39 + nBytesConsumed] == 0xFE)
         {
             OGRGeometry *poOriginalGeometry = nullptr;
-            eErr = OGRGeometryFactory::createFromWkb(
+            const OGRErr eErr = OGRGeometryFactory::createFromWkb(
                 pabyData + 39 + nBytesConsumed + 1, nullptr,
                 &poOriginalGeometry, nBytes - (39 + nBytesConsumed + 1 + 1));
-            delete *ppoGeometry;
             if (eErr == OGRERR_NONE)
             {
-                *ppoGeometry = poOriginalGeometry;
+                poGeom.reset(poOriginalGeometry);
             }
             else
             {
-                *ppoGeometry = nullptr;
+                delete poOriginalGeometry;
+                poGeom.reset();
             }
         }
     }
-    return eErr;
+    return poGeom;
 }
 
 /************************************************************************/
@@ -3782,11 +3740,11 @@ OGRErr OGRSQLiteGetSpatialiteGeometryHeader(const GByte *pabyData, int nBytes,
 /*                 OGRSQLiteImportSpatiaLiteGeometry()                  */
 /************************************************************************/
 
-OGRErr OGRSQLiteImportSpatiaLiteGeometry(const GByte *pabyData, int nBytes,
-                                         OGRGeometry **ppoGeometry, int *pnSRID)
+std::unique_ptr<OGRGeometry>
+OGRSQLiteImportSpatiaLiteGeometry(const GByte *pabyData, int nBytes,
+                                  int *pnSRID)
 {
-    return OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyData, nBytes,
-                                                    ppoGeometry, pnSRID);
+    return OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyData, nBytes, pnSRID);
 }
 
 /************************************************************************/
