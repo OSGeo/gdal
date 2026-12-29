@@ -8449,6 +8449,29 @@ static void OGRGeoPackageSetSRID(sqlite3_context *pContext, int /* argc */,
 }
 
 /************************************************************************/
+/*                           ImportGeometry()                           */
+/************************************************************************/
+
+static std::unique_ptr<OGRGeometry> ImportGeometry(const GByte *pabyBLOB,
+                                                   int nBLOBLen)
+{
+    auto poGeom = std::unique_ptr<OGRGeometry>(
+        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    if (poGeom == nullptr)
+    {
+        // Try also spatialite geometry blobs
+        OGRGeometry *poGeomPtr = nullptr;
+        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen, &poGeomPtr) !=
+            OGRERR_NONE)
+        {
+            return nullptr;
+        }
+        poGeom.reset(poGeomPtr);
+    }
+    return poGeom;
+}
+
+/************************************************************************/
 /*                      OGRGeoPackageSTMakeValid()                      */
 /************************************************************************/
 
@@ -8471,19 +8494,11 @@ static void OGRGeoPackageSTMakeValid(sqlite3_context *pContext, int argc,
         return;
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomPtr = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen, &poGeomPtr) !=
-            OGRERR_NONE)
-        {
-            sqlite3_result_null(pContext);
-            return;
-        }
-        poGeom.reset(poGeomPtr);
+        sqlite3_result_null(pContext);
+        return;
     }
     auto poValid = std::unique_ptr<OGRGeometry>(poGeom->MakeValid());
     if (poValid == nullptr)
@@ -8635,20 +8650,12 @@ static void OGRGeoPackageGeodesicArea(sqlite3_context *pContext, int argc,
         return;
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomSpatialite = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                              &poGeomSpatialite) != OGRERR_NONE)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
-            sqlite3_result_blob(pContext, nullptr, 0, nullptr);
-            return;
-        }
-        poGeom.reset(poGeomSpatialite);
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
+        sqlite3_result_null(pContext);
+        return;
     }
 
     poGeom->assignSpatialReference(poSrcSRS.get());
@@ -8702,20 +8709,12 @@ static void OGRGeoPackageLengthOrGeodesicLength(sqlite3_context *pContext,
         }
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomSpatialite = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                              &poGeomSpatialite) != OGRERR_NONE)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
-            sqlite3_result_blob(pContext, nullptr, 0, nullptr);
-            return;
-        }
-        poGeom.reset(poGeomSpatialite);
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
+        sqlite3_result_null(pContext);
+        return;
     }
 
     if (argc == 2)
