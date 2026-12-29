@@ -1970,6 +1970,12 @@ class CPL_DLL OGRCodedFieldDomain final : public OGRFieldDomain
     /** Returns TRUE if the enumeration contains NULL values, FALSE otherwise.
      */
     bool HasNullValues() const;
+
+    /**
+     * Returns the value associated with a code, or nullptr if not found.
+     * The returned pointer is owned by the OGRCodedFieldDomain object and should not be freed.
+     */
+    const char *GetValueForCode(const char *pszCode) const;
 };
 
 /** Definition of a numeric field domain with a range of validity for values.

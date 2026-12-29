@@ -43,12 +43,12 @@ typedef CPLString (*OGRPGCommonEscapeStringCbk)(void *userdata,
                                                 const char *pszLayerName,
                                                 const char *pszFieldRef);
 void CPL_DLL OGRPGCommonAppendCopyRegularFields(
-    CPLString &osCommand, OGRFeature *poFeature, const char *pszFIDColumn,
-    const std::vector<bool> &abFieldsToInclude,
+    CPLString &osCommand, OGRFeature *poFeature, GDALDataset *poDS,
+    const char *pszFIDColumn, const std::vector<bool> &abFieldsToInclude,
     OGRPGCommonEscapeStringCbk pfnEscapeString, void *userdata);
 
 void CPL_DLL OGRPGCommonAppendFieldValue(
-    CPLString &osCommand, OGRFeature *poFeature, int i,
+    CPLString &osCommand, GDALDataset *poDS, OGRFeature *poFeature, int i,
     OGRPGCommonEscapeStringCbk pfnEscapeString, void *userdata);
 
 char CPL_DLL *OGRPGCommonLaunderName(const char *pszSrcName,

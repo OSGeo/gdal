@@ -6536,7 +6536,10 @@ def test_ogr_pg_field_domains_generic(pg_ds):
 @pytest.mark.parametrize(
     "default, expected_success", [("one", False), ("xxx", True), (None, True)]
 )
-def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_success):
+@pytest.mark.parametrize("use_copy", ("YES", "NO"))
+def test_ogr_pg_field_domains_operations(
+    pg_ds, tmp_schema, default, expected_success, use_copy
+):
 
     lyr = pg_ds.CreateLayer("test_ogr_pg_field_domains")
     assert lyr is not None
@@ -6552,7 +6555,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
         ogr.CreateCodedFieldDomain(
             "enum_domain",
             "",
-            ogr.OFTString,
+            ogr.OFTInteger,
             ogr.OFSTNone,
             {1: "one", "2": "two", 3: "three", 4: "xxx"},
         )
@@ -6564,7 +6567,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
         ogr.CreateCodedFieldDomain(
             f"{tmp_schema}.enum_domain",
             "",
-            ogr.OFTString,
+            ogr.OFTInteger,
             ogr.OFSTNone,
             {1: "uno", "2": "due", 3: "tre", 4: "xxx"},
         )
@@ -6573,7 +6576,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
     domain = pg_ds.GetFieldDomain("enum_domain")
     # Check this is the domain in the default schema, not the one in the temp schema
     assert domain.GetName() == f'"{schema_name}"."enum_domain"'
-    assert domain.GetFieldType() == ogr.OFTString
+    assert domain.GetFieldType() == ogr.OFTInteger
     assert domain.GetFieldSubType() == ogr.OFSTNone
 
     # Note: keys are 0 based in the returned dictionary, not 1 based as in the input dictionary
@@ -6584,13 +6587,14 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
     # Retrieve the domain in the temp schema, which should succeed
     domain = pg_ds.GetFieldDomain(f"{tmp_schema}.enum_domain")
     assert domain.GetName() == f'"{tmp_schema}"."enum_domain"'
+    assert domain.GetFieldType() == ogr.OFTInteger
     # Try variations
     domain = pg_ds.GetFieldDomain(f'"{tmp_schema}".enum_domain')
     assert domain.GetName() == f'"{tmp_schema}"."enum_domain"'
     domain = pg_ds.GetFieldDomain(f'{tmp_schema}."enum_domain"')
     assert domain.GetName() == f'"{tmp_schema}"."enum_domain"'
 
-    fld_defn = ogr.FieldDefn("enum_field", ogr.OFTString)
+    fld_defn = ogr.FieldDefn("enum_field", ogr.OFTInteger)
     if default is not None:
         fld_defn.SetDefault(f"'{default}'")
     fld_defn.SetDomainName("enum_domain")
@@ -6598,8 +6602,10 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
 
     # Create a feature with a value that is in the domain
     f = ogr.Feature(lyr.GetLayerDefn())
-    f["enum_field"] = "one"
-    assert lyr.CreateFeature(f) == ogr.OGRERR_NONE
+    f["enum_field"] = 1
+
+    with gdal.config_option("PG_USE_COPY", use_copy):
+        assert lyr.CreateFeature(f) == ogr.OGRERR_NONE
 
     lyr.ResetReading()
 
@@ -6609,7 +6615,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
 
     # Check the feature we created has the correct value
     f = lyr.GetNextFeature()
-    assert f["enum_field"] == "one"
+    assert f["enum_field"] == 1
 
     lyr.ResetReading()
 
@@ -6619,7 +6625,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
         "",
         ogr.OFTString,
         ogr.OFSTNone,
-        {1: "uno", "2": "due", 3: "tre", 4: "xxx"},
+        {1: "uno", 2: "due", 3: "tre", 4: "xxx"},
     )
     assert not pg_ds.UpdateFieldDomain(domain_new)
     domain = pg_ds.GetFieldDomain("enum_domain")
@@ -6631,7 +6637,7 @@ def test_ogr_pg_field_domains_operations(pg_ds, tmp_schema, default, expected_su
         "",
         ogr.OFTString,
         ogr.OFSTNone,
-        {1: "one", "2": "two", 3: "three", 4: "four", 5: "xxx"},
+        {1: "one", 2: "two", 3: "three", 4: "four", 5: "xxx"},
     )
     assert pg_ds.UpdateFieldDomain(domain_new)
     domain = pg_ds.GetFieldDomain("enum_domain")
@@ -6751,21 +6757,21 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
 
     # Create a feature in each layer that uses the domain
     f1 = ogr.Feature(lyr1.GetLayerDefn())
-    f1["enum_field1"] = "one"
-    f1["enum_field1_b"] = "three"
+    f1["enum_field1"] = 1
+    f1["enum_field1_b"] = 3
     lyr1.CreateFeature(f1)
 
     f2 = ogr.Feature(lyr2.GetLayerDefn())
-    f2["enum_field2"] = "two"
+    f2["enum_field2"] = 2
     lyr2.CreateFeature(f2)
 
     # Check that the features in both layers have the correct values
     f1 = lyr1.GetNextFeature()
-    assert f1["enum_field1"] == "one"
-    assert f1["enum_field1_b"] == "three"
+    assert f1["enum_field1"] == 1
+    assert f1["enum_field1_b"] == 3
 
     f2 = lyr2.GetNextFeature()
-    assert f2["enum_field2"] == "two"
+    assert f2["enum_field2"] == 2
 
     lyr1.ResetReading()
     lyr2.ResetReading()
@@ -6809,11 +6815,11 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
 
     # Check that the features in both layers still have the correct values
     f1 = lyr1.GetNextFeature()
-    assert f1["enum_field1"] == "one"
-    assert f1["enum_field1_b"] == "three"
+    assert f1["enum_field1"] == 1
+    assert f1["enum_field1_b"] == 3
 
     f2 = lyr2.GetNextFeature()
-    assert f2["enum_field2"] == "two"
+    assert f2["enum_field2"] == 2
 
     lyr1.ResetReading()
     lyr2.ResetReading()

@@ -3614,7 +3614,7 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
         std::vector<OGRCodedValue> asValues;
         asValues.reserve(PQntuples(hResult));
         bool error = false;
-        const OGRFieldType eFieldType = OFTString;
+        const OGRFieldType eFieldType = OFTInteger;
         const OGRFieldSubType eSubType = OFSTNone;
 
         for (int i = 0; i < PQntuples(hResult); ++i)

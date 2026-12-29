@@ -1616,7 +1616,7 @@ OGRErr OGRPGTableLayer::IUpdateFeature(OGRFeature *poFeature,
         }
         else
         {
-            OGRPGCommonAppendFieldValue(osCommand, poFeature, iField,
+            OGRPGCommonAppendFieldValue(osCommand, poDS, poFeature, iField,
                                         OGRPGEscapeString, hPGConn);
         }
     }
@@ -2090,8 +2090,8 @@ OGRErr OGRPGTableLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
         else
             bNeedComma = TRUE;
 
-        OGRPGCommonAppendFieldValue(osCommand, poFeature, i, OGRPGEscapeString,
-                                    hPGConn);
+        OGRPGCommonAppendFieldValue(osCommand, poDS, poFeature, i,
+                                    OGRPGEscapeString, hPGConn);
     }
 
     osCommand += ")";
@@ -2238,7 +2238,7 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
     {
         OGRPGCommonAppendCopyFID(osCommand, poFeature);
     }
-    OGRPGCommonAppendCopyRegularFields(osCommand, poFeature, pszFIDColumn,
+    OGRPGCommonAppendCopyRegularFields(osCommand, poFeature, poDS, pszFIDColumn,
                                        abFieldsToInclude, OGRPGEscapeString,
                                        hPGConn);
 

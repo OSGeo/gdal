@@ -2572,6 +2572,22 @@ bool OGRCodedFieldDomain::HasNullValues() const
 }
 
 /************************************************************************/
+/*                OGRCodedFieldDomain::GetValueForCode()                */
+/************************************************************************/
+
+const char *OGRCodedFieldDomain::GetValueForCode(const char *pszCode) const
+{
+    for (size_t i = 0; m_asValues[i].pszCode != nullptr; ++i)
+    {
+        if (strcmp(m_asValues[i].pszCode, pszCode) == 0)
+        {
+            return m_asValues[i].pszValue;
+        }
+    }
+    return nullptr;
+}
+
+/************************************************************************/
 /*                        ~OGRCodedFieldDomain()                        */
 /************************************************************************/
 
