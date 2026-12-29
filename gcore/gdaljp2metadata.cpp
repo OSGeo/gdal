@@ -2890,7 +2890,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         !aoGMLFiles[i].osSchemaLocation.empty())
                     {
                         osSchemaLocation += papszTokens[0];
-                        osSchemaLocation += " ";
+                        osSchemaLocation += ' ';
                         osSchemaLocation += aoGMLFiles[i].osSchemaLocation;
                     }
 
@@ -2928,7 +2928,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                             oDesc.osFile = std::move(osXSD);
                             oDesc.osLabel = CPLGetFilename(oDesc.osFile);
                             osSchemaLocation += papszTokens[0];
-                            osSchemaLocation += " ";
+                            osSchemaLocation += ' ';
                             osSchemaLocation += "gmljp2://xml/";
                             osSchemaLocation += oDesc.osLabel;
                             int j = 0;  // Used after for.
@@ -2948,21 +2948,21 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                              papszIter += 2)
                         {
                             if (!osSchemaLocation.empty())
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                             if (!aoGMLFiles[i].osNamespace.empty() &&
                                 !aoGMLFiles[i].osSchemaLocation.empty() &&
                                 strcmp(papszIter[0],
                                        aoGMLFiles[i].osNamespace) == 0)
                             {
                                 osSchemaLocation += papszIter[0];
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                                 osSchemaLocation +=
                                     aoGMLFiles[i].osSchemaLocation;
                             }
                             else
                             {
                                 osSchemaLocation += papszIter[0];
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                                 osSchemaLocation += papszIter[1];
                             }
                         }

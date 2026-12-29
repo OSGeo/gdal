@@ -67,7 +67,7 @@ StdioIOInterface::Open( const std::string& filename, const std::string& access )
 {
     std::string adjusted_access = access;
 
-    adjusted_access += "b";
+    adjusted_access += 'b';
 
     FILE *fp = fopen( filename.c_str(), adjusted_access.c_str() );
 

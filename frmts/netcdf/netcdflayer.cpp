@@ -316,7 +316,7 @@ bool netCDFLayer::Create(CSLConstList papszOptions,
             m_uYVarNoData.dfVal = NC_FILL_DOUBLE;
 
             m_osCoordinatesValue = pszXVarName;
-            m_osCoordinatesValue += " ";
+            m_osCoordinatesValue += ' ';
             m_osCoordinatesValue += pszYVarName;
 
             if (poSRS == nullptr || poSRS->IsGeographic())
@@ -366,7 +366,7 @@ bool netCDFLayer::Create(CSLConstList papszOptions,
                                          strlen("m"), "m");
                 NCDF_ERR(status);
 
-                m_osCoordinatesValue += " ";
+                m_osCoordinatesValue += ' ';
                 m_osCoordinatesValue += pszZVarName;
             }
 
@@ -720,7 +720,7 @@ void netCDFLayer::SetXYZVars(int nXVarId, int nYVarId, int nZVarId)
 
         szVarName[0] = '\0';
         CPL_IGNORE_RET_VAL(nc_inq_varname(m_nLayerCDFId, m_nYVarID, szVarName));
-        m_osCoordinatesValue += " ";
+        m_osCoordinatesValue += ' ';
         m_osCoordinatesValue += szVarName;
 
         if (m_nZVarID >= 0)
@@ -728,7 +728,7 @@ void netCDFLayer::SetXYZVars(int nXVarId, int nYVarId, int nZVarId)
             szVarName[0] = '\0';
             CPL_IGNORE_RET_VAL(
                 nc_inq_varname(m_nLayerCDFId, m_nZVarID, szVarName));
-            m_osCoordinatesValue += " ";
+            m_osCoordinatesValue += ' ';
             m_osCoordinatesValue += szVarName;
         }
     }

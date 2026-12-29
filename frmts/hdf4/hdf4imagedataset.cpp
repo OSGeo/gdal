@@ -2679,7 +2679,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
     CPLString osSubdatasetName = papszSubdatasetName[3];
     if (papszSubdatasetName[4] != nullptr)
     {
-        osSubdatasetName += ":";
+        osSubdatasetName += ':';
         osSubdatasetName += papszSubdatasetName[4];
     }
 

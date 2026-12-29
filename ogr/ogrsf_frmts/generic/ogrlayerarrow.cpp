@@ -4124,7 +4124,7 @@ BuildMapFieldNameToArrowPath(const struct ArrowSchema *schema,
         {
             std::string osNewPrefix(osPrefix);
             osNewPrefix += psChild->name;
-            osNewPrefix += ".";
+            osNewPrefix += '.';
             BuildMapFieldNameToArrowPath(psChild, oMap, osNewPrefix,
                                          anArrowPath);
         }
@@ -6228,7 +6228,7 @@ static bool IsArrowSchemaSupportedInternal(const struct ArrowSchema *schema,
     const auto AppendError = [&osErrorMsg](const std::string &osMsg)
     {
         if (!osErrorMsg.empty())
-            osErrorMsg += " ";
+            osErrorMsg += ' ';
         osErrorMsg += osMsg;
     };
 

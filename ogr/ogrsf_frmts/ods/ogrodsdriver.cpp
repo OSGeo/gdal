@@ -99,7 +99,7 @@ static GDALDataset *OGRODSDriverOpen(GDALOpenInfo *poOpenInfo)
         {
             osPrefixedFilename = "/vsizip/{";
             osPrefixedFilename += pszFilename;
-            osPrefixedFilename += "}";
+            osPrefixedFilename += '}';
         }
         else
         {

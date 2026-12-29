@@ -5901,7 +5901,7 @@ char **VSICurlFilesystemHandlerBase::GetFileList(const char *pszDirname,
         {
             CPLStringList osFileList;
             std::string osBaseURL(pszDirname);
-            osBaseURL += "/";
+            osBaseURL += '/';
             bool bIsTruncated = true;
             bool ret = AnalyseS3FileList(
                 osBaseURL, sWriteFuncData.pBuffer, osFileList, nMaxFiles,
@@ -6090,7 +6090,7 @@ char **VSICurlFilesystemHandlerBase::ReadDirInternal(const char *pszDirname,
     std::string osDirnameOri(osDirname);
     if (osDirname + "/" == GetFSPrefix())
     {
-        osDirname += "/";
+        osDirname += '/';
     }
     else if (osDirname != GetFSPrefix())
     {

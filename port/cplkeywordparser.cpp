@@ -253,7 +253,7 @@ bool CPLKeywordParser::ReadPair(CPLString &osName, CPLString &osValue)
 
     CPLString osWord;
 
-    osValue += " ";
+    osValue += ' ';
 
     while (ReadWord(osWord))
     {

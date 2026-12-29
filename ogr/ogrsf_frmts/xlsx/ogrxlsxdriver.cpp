@@ -104,7 +104,7 @@ static GDALDataset *OGRXLSXDriverOpen(GDALOpenInfo *poOpenInfo)
     {
         osPrefixedFilename = "/vsizip/{";
         osPrefixedFilename += pszFilename;
-        osPrefixedFilename += "}";
+        osPrefixedFilename += '}';
     }
     else
     {

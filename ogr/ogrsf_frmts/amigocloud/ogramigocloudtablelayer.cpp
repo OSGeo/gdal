@@ -270,7 +270,7 @@ OGRErr OGRAmigoCloudTableLayer::SetAttributeFilter(const char *pszQuery)
     {
         osQuery = "(";
         osQuery += pszQuery;
-        osQuery += ")";
+        osQuery += ')';
     }
 
     BuildWhere();
@@ -1125,7 +1125,7 @@ OGRErr OGRAmigoCloudTableLayer::RunDeferredCreationIfNecessary()
     {
         CPLString osGeomType = OGRToOGCGeomType(eGType);
         if (wkbHasZ(eGType))
-            osGeomType += "Z";
+            osGeomType += 'Z';
 
         OGRAmigoCloudGeomFieldDefn *poFieldDefn =
             cpl::down_cast<OGRAmigoCloudGeomFieldDefn *>(

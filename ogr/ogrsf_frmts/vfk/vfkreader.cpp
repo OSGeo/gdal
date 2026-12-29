@@ -393,7 +393,7 @@ int64_t VFKReader::ReadDataRecords(IVFKDataBlock *poDataBlock)
                             nLength--;
                         pszLineTrim[nLength] = '\0';
                         /* append a space and the trimmed line */
-                        osMultiLine += " ";
+                        osMultiLine += ' ';
                         osMultiLine += pszLineTrim;
 
                         CPLFree(pszLine);
@@ -410,7 +410,7 @@ int64_t VFKReader::ReadDataRecords(IVFKDataBlock *poDataBlock)
                         while (*pszLineTrim == ' ')
                             pszLineTrim++;
                         /* append a space and the trimmed line */
-                        osMultiLine += " ";
+                        osMultiLine += ' ';
                         osMultiLine += pszLineTrim;
                     }
                     CPLFree(pszLine);

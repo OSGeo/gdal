@@ -332,7 +332,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
              i++)
         {
             if (ch == '%')
-                osVal += "*";
+                osVal += '*';
             else if (ch == '!')
                 osVal += "!!";
             else if (ch == '*')
@@ -401,10 +401,10 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
             default:
                 break;
         }
-        osFilter += "<";
+        osFilter += '<';
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         if (!WFS_ExprDumpAsOGCFilter(osFilter, poExpr->papoSubExpr[0], FALSE,
                                      psOptions))
             return false;
@@ -414,7 +414,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
         osFilter += "</";
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         if (bAddClosingNot)
             osFilter += CPLSPrintf("</%sNot>", psOptions->pszNSPrefix);
         return true;
@@ -423,10 +423,10 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
     if (poExpr->nOperation == SWQ_AND || poExpr->nOperation == SWQ_OR)
     {
         const char *pszName = (poExpr->nOperation == SWQ_AND) ? "And" : "Or";
-        osFilter += "<";
+        osFilter += '<';
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         if (!WFS_ExprDumpAsOGCFilter(osFilter, poExpr->papoSubExpr[0], TRUE,
                                      psOptions))
             return false;
@@ -436,7 +436,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
         osFilter += "</";
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         return true;
     }
 
@@ -458,12 +458,12 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
                  oSRS.EPSGTreatsAsNorthingEasting()))
                 bAxisSwap = true;
         }
-        osFilter += ">";
+        osFilter += '>';
         osFilter += "<gml:lowerCorner>";
         if (!WFS_ExprDumpRawLitteral(osFilter,
                                      poExpr->papoSubExpr[bAxisSwap ? 1 : 0]))
             return false;
-        osFilter += " ";
+        osFilter += ' ';
         if (!WFS_ExprDumpRawLitteral(osFilter,
                                      poExpr->papoSubExpr[bAxisSwap ? 0 : 1]))
             return false;
@@ -472,7 +472,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
         if (!WFS_ExprDumpRawLitteral(osFilter,
                                      poExpr->papoSubExpr[bAxisSwap ? 3 : 2]))
             return false;
-        osFilter += " ";
+        osFilter += ' ';
         if (!WFS_ExprDumpRawLitteral(osFilter,
                                      poExpr->papoSubExpr[bAxisSwap ? 2 : 3]))
             return false;
@@ -532,10 +532,10 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
                                                            : nullptr;
         if (pszName == nullptr)
             return false;
-        osFilter += "<";
+        osFilter += '<';
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         for (int i = 0; i < 2; i++)
         {
             if (i == 1 && poExpr->papoSubExpr[0]->eNodeType == SNT_COLUMN &&
@@ -596,7 +596,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
         osFilter += "</";
         osFilter += psOptions->pszNSPrefix;
         osFilter += pszName;
-        osFilter += ">";
+        osFilter += '>';
         return true;
     }
 

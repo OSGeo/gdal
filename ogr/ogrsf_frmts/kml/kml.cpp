@@ -256,13 +256,13 @@ void XMLCALL KML::startElement(void *pUserData, const char *pszName,
             sNewContent += pszName;
             for (int i = 0; ppszAttr[i]; i += 2)
             {
-                sNewContent += " ";
+                sNewContent += ' ';
                 sNewContent += ppszAttr[i];
                 sNewContent += "=\"";
                 sNewContent += ppszAttr[i + 1];
                 sNewContent += "\"";
             }
-            sNewContent += ">";
+            sNewContent += '>';
             if (poKML->poCurrent_->numContent() == 0)
                 poKML->poCurrent_->addContent(sNewContent);
             else
@@ -492,7 +492,7 @@ void XMLCALL KML::endElement(void *pUserData, const char *pszName)
         {
             std::string sNewContent = "</";
             sNewContent += pszName;
-            sNewContent += ">";
+            sNewContent += '>';
             if (poKML->poCurrent_->numContent() == 0)
                 poKML->poCurrent_->addContent(sNewContent);
             else

@@ -155,7 +155,7 @@ std::string CPLAWSGetHeaderVal(const struct curl_slist *psExistingHeaders,
                                const char *pszKey)
 {
     std::string osKey(pszKey);
-    osKey += ":";
+    osKey += ':';
     const struct curl_slist *psIter = psExistingHeaders;
     for (; psIter != nullptr; psIter = psIter->next)
     {
@@ -208,7 +208,7 @@ static std::string CPLGetAWS_SIGN4_Signature(
     for (; oIter != oSortedMapHeaders.end(); ++oIter)
     {
         if (!osSignedHeaders.empty())
-            osSignedHeaders += ";";
+            osSignedHeaders += ';';
         osSignedHeaders += oIter->first;
     }
 
@@ -232,7 +232,7 @@ static std::string CPLGetAWS_SIGN4_Signature(
 
     std::string osScope = osYYMMDD + "/";
     osScope += osRegion;
-    osScope += "/";
+    osScope += '/';
     osScope += osService;
     osScope += "/aws4_request";
     osStringToSign += osScope + "\n";
@@ -321,18 +321,18 @@ static std::string CPLGetAWS_SIGN4_Authorization(
     std::string osAuthorization;
     osAuthorization = "AWS4-HMAC-SHA256 Credential=";
     osAuthorization += osAccessKeyId;
-    osAuthorization += "/";
+    osAuthorization += '/';
     osAuthorization += osYYMMDD;
-    osAuthorization += "/";
+    osAuthorization += '/';
     osAuthorization += osRegion;
-    osAuthorization += "/";
+    osAuthorization += '/';
     osAuthorization += osService;
-    osAuthorization += "/";
+    osAuthorization += '/';
     osAuthorization += "aws4_request";
-    osAuthorization += ",";
+    osAuthorization += ',';
     osAuthorization += "SignedHeaders=";
     osAuthorization += osSignedHeaders;
-    osAuthorization += ",";
+    osAuthorization += ',';
     osAuthorization += "Signature=";
     osAuthorization += osSignature;
 
@@ -1454,11 +1454,11 @@ static bool GetTemporaryCredentialsForRole(
     for (const auto &kv : oMap)
     {
         if (osQueryString.empty())
-            osQueryString += "?";
+            osQueryString += '?';
         else
-            osQueryString += "&";
+            osQueryString += '&';
         osQueryString += kv.first;
-        osQueryString += "=";
+        osQueryString += '=';
         osQueryString += CPLAWSURLEncode(kv.second);
     }
     std::string osCanonicalQueryString(osQueryString.substr(1));
@@ -2449,13 +2449,13 @@ IVSIS3LikeHandleHelper::GetQueryString(bool bAddEmptyValueAfterEqual) const
     for (; oIter != m_oMapQueryParameters.end(); ++oIter)
     {
         if (oIter == m_oMapQueryParameters.begin())
-            osQueryString += "?";
+            osQueryString += '?';
         else
-            osQueryString += "&";
+            osQueryString += '&';
         osQueryString += oIter->first;
         if (!oIter->second.empty() || bAddEmptyValueAfterEqual)
         {
-            osQueryString += "=";
+            osQueryString += '=';
             osQueryString += CPLAWSURLEncode(oIter->second);
         }
     }

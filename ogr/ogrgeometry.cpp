@@ -344,7 +344,7 @@ std::string OGRGeometry::dumpReadable(const char *pszPrefix,
                     {
                         osRet += " (";
                         osRet += poRing->dumpReadable(nullptr, papszOptions);
-                        osRet += ")";
+                        osRet += ')';
                     }
                     if (nRings)
                     {
@@ -362,10 +362,10 @@ std::string OGRGeometry::dumpReadable(const char *pszPrefix,
                                 osRet += " (";
                                 osRet +=
                                     poRing->dumpReadable(nullptr, papszOptions);
-                                osRet += ")";
+                                osRet += ')';
                             }
                         }
-                        osRet += ")";
+                        osRet += ')';
                     }
                 }
                 osRet += "\n";
@@ -1934,12 +1934,12 @@ std::string OGRGeometry::wktTypeString(OGRwkbVariant variant) const
     if (variant == wkbVariantIso)
     {
         if (flags & OGR_G_3D)
-            s += "Z";
+            s += 'Z';
         if (flags & OGR_G_MEASURED)
-            s += "M";
+            s += 'M';
     }
     if (s.size() > 1)
-        s += " ";
+        s += ' ';
     return s;
 }
 

@@ -195,9 +195,9 @@ OGRPGTableLayer::OGRPGTableLayer(OGRPGDataSource *poDSIn,
     }
     if (pszGeomColForced != nullptr)
     {
-        osDefnName += "(";
+        osDefnName += '(';
         osDefnName += pszGeomColForced;
-        osDefnName += ")";
+        osDefnName += ')';
     }
 
     poFeatureDefn = new OGRPGTableFeatureDefn(this, osDefnName);
@@ -1116,7 +1116,7 @@ void OGRPGTableLayer::BuildWhere()
         {
             osWHERE += "AND (";
             osWHERE += osQuery;
-            osWHERE += ")";
+            osWHERE += ')';
         }
     }
 }
@@ -2094,7 +2094,7 @@ OGRErr OGRPGTableLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
                                     hPGConn);
     }
 
-    osCommand += ")";
+    osCommand += ')';
 
     if (bEmptyInsert)
         osCommand.Printf("INSERT INTO %s DEFAULT VALUES", pszSqlTableName);
@@ -2469,7 +2469,7 @@ OGRErr OGRPGTableLayer::CreateField(const OGRFieldDefn *poFieldIn,
         {
             osCreateTable += ", ";
             osCreateTable += OGRPGEscapeColumnName(oField.GetNameRef());
-            osCreateTable += " ";
+            osCreateTable += ' ';
             osCreateTable += osFieldType;
             osCreateTable += osConstraints;
 
@@ -3115,12 +3115,12 @@ OGRPGTableLayer::AlterGeomFieldDefn(int iGeomFieldToAlter,
         if (OGR_GT_HasM(poNewGeomFieldDefn->GetType()))
             nGeomTypeFlags |= OGRGeometry::OGR_G_MEASURED;
         if (nGeomTypeFlags & OGRGeometry::OGR_G_3D)
-            osType += "Z";
+            osType += 'Z';
         else if (nGeomTypeFlags & OGRGeometry::OGR_G_MEASURED)
-            osType += "M";
+            osType += 'M';
         if (poGeomFieldDefn->nSRSId > 0)
             osType += CPLSPrintf(",%d", poGeomFieldDefn->nSRSId);
-        osType += ")";
+        osType += ')';
 
         osCommand.Printf(
             "ALTER TABLE %s ALTER COLUMN %s TYPE %s", pszSqlTableName,
@@ -3840,7 +3840,7 @@ OGRErr OGRPGTableLayer::RunDeferredCreationIfNecessary()
 
             osCreateTable += ", ";
             osCreateTable += OGRPGEscapeColumnName(poGeomField->GetNameRef());
-            osCreateTable += " ";
+            osCreateTable += ' ';
             if (poGeomField->ePostgisType == GEOM_TYPE_GEOMETRY)
                 osCreateTable += "geometry(";
             else
@@ -3850,13 +3850,13 @@ OGRErr OGRPGTableLayer::RunDeferredCreationIfNecessary()
                 (poGeomField->GeometryTypeFlags & OGRGeometry::OGR_G_MEASURED))
                 osCreateTable += "ZM";
             else if (poGeomField->GeometryTypeFlags & OGRGeometry::OGR_G_3D)
-                osCreateTable += "Z";
+                osCreateTable += 'Z';
             else if (poGeomField->GeometryTypeFlags &
                      OGRGeometry::OGR_G_MEASURED)
-                osCreateTable += "M";
+                osCreateTable += 'M';
             if (poGeomField->nSRSId > 0)
                 osCreateTable += CPLSPrintf(",%d", poGeomField->nSRSId);
-            osCreateTable += ")";
+            osCreateTable += ')';
             if (!poGeomField->IsNullable())
                 osCreateTable += " NOT NULL";
         }

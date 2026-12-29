@@ -230,7 +230,7 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         }
         if (iCandidate >= 0)
         {
-            m_osDirName += "/";
+            m_osDirName += '/';
             m_osDirName += papszDir[iCandidate];
         }
         CSLDestroy(papszDir);
@@ -573,7 +573,7 @@ OGRLayer *OGROpenFileGDBDataSource::AddLayer(
                                         poMissingPluginDriver->GetMetadataItem(
                                             GDAL_DMD_PLUGIN_INSTALLATION_MESSAGE))
                                 {
-                                    osFileGDBDriverMsg += " ";
+                                    osFileGDBDriverMsg += ' ';
                                     osFileGDBDriverMsg += pszInstallationMsg;
                                 }
                                 break;

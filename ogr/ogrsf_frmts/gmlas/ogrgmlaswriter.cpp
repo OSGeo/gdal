@@ -717,7 +717,7 @@ bool GMLASWriter::WriteXMLHeader(
         const CPLString osWFS20SchemaLocation(m_aosOptions.FetchNameValueDef(
             szWFS20_SCHEMALOCATION_OPTION, m_oConf.m_osWFS20SchemaLocation));
         osSchemaURI += szWFS20_URI;
-        osSchemaURI += " ";
+        osSchemaURI += ' ';
         osSchemaURI += osWFS20SchemaLocation;
     }
     else if (bGenerateXSD || !osXSDFilenameIn.empty())
@@ -728,7 +728,7 @@ bool GMLASWriter::WriteXMLHeader(
                 : CPLString(CPLGetFilename(
                       CPLResetExtensionSafe(m_osFilename, "xsd").c_str())));
         osSchemaURI += m_osTargetNameSpace;
-        osSchemaURI += " ";
+        osSchemaURI += ' ';
         osSchemaURI += osXSDFilename;
     }
 
@@ -786,9 +786,9 @@ bool GMLASWriter::WriteXMLHeader(
             if (!osLocation.empty())
             {
                 if (!osSchemaURI.empty())
-                    osSchemaURI += " ";
+                    osSchemaURI += ' ';
                 osSchemaURI += osURI;
-                osSchemaURI += " ";
+                osSchemaURI += ' ';
                 osSchemaURI += osLocation;
             }
         }

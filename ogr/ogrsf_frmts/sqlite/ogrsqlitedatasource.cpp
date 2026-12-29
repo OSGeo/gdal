@@ -1383,7 +1383,7 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
 #endif
 
         m_osFilenameForSQLiteOpen += osFilenameForURI;
-        m_osFilenameForSQLiteOpen += "?";
+        m_osFilenameForSQLiteOpen += '?';
         if (bNoLock)
             m_osFilenameForSQLiteOpen += "nolock=1";
         if (bImmutable)

@@ -844,7 +844,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMLEADER()
                     // Store the attribute tag and the text value as
                     // a space-separated entry in the BlockAttributes field
                     CPLString osAttribString = oIt->first->osAttributeTag;
-                    osAttribString += " ";
+                    osAttribString += ' ';
                     osAttribString += oIt->second;
 
                     apszAttribs.push_back(
@@ -1029,7 +1029,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMLEADER()
     osStyle += ",c:";
     osStyle += poLabelFeature->GetColor(poDS);
 
-    osStyle += ")";
+    osStyle += ')';
 
     poLabelFeature->SetStyleString(osStyle);
 

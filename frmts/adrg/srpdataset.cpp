@@ -886,7 +886,7 @@ void SRPDataset::AddSubDataset(const char *pszGENFileName,
 
     CPLString osSubDatasetName = "SRP:";
     osSubDatasetName += pszGENFileName;
-    osSubDatasetName += ",";
+    osSubDatasetName += ',';
     osSubDatasetName += pszIMGFileName;
 
     char szName[80];

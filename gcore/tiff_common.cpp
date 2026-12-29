@@ -177,7 +177,7 @@ CPLStringList TIFFRPCTagToRPCMetadata(const double adfRPC[92])
     {
         osField.Printf("%.15g", adfRPC[12 + i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -188,7 +188,7 @@ CPLStringList TIFFRPCTagToRPCMetadata(const double adfRPC[92])
     {
         osField.Printf("%.15g", adfRPC[32 + i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -199,7 +199,7 @@ CPLStringList TIFFRPCTagToRPCMetadata(const double adfRPC[92])
     {
         osField.Printf("%.15g", adfRPC[52 + i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -210,7 +210,7 @@ CPLStringList TIFFRPCTagToRPCMetadata(const double adfRPC[92])
     {
         osField.Printf("%.15g", adfRPC[72 + i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;

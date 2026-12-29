@@ -1450,7 +1450,7 @@ static bool gmlHugeResolveEdges(CPL_UNUSED huge_helper *helper,
         osCommand += "'";
         pItem = pItem->pNext;
     }
-    osCommand += ")";
+    osCommand += ')';
     sqlite3_stmt *hStmtEdges = nullptr;
     {
         const int rc = sqlite3_prepare_v2(hDB, osCommand.c_str(), -1,

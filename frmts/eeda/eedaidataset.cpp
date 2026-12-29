@@ -1363,7 +1363,7 @@ bool GDALEEDAIDataset::Open(GDALOpenInfo *poOpenInfo)
             for (size_t i = 0; i < oIter->second.size(); ++i)
             {
                 if (!osSubDSSuffix.empty())
-                    osSubDSSuffix += ",";
+                    osSubDSSuffix += ',';
                 osSubDSSuffix += aoBandDesc[oIter->second[i]].osName;
             }
             aoSubDSList.AddNameValue(

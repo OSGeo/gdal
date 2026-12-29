@@ -438,7 +438,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
             return OGRERR_FAILURE;
     }
 
-    osCommand += ")";
+    osCommand += ')';
 
     if (m_bSkipConflicts)
         osCommand += " ON CONFLICT DO NOTHING";
@@ -960,7 +960,7 @@ OGRPGDumpEscapeStringList(char **papszItems, bool bForInsertOrUpdate,
     if (bForInsertOrUpdate)
         osStr += "ARRAY[";
     else
-        osStr += "{";
+        osStr += '{';
     while (papszItems && *papszItems)
     {
         if (!bFirstItem)
@@ -997,12 +997,12 @@ OGRPGDumpEscapeStringList(char **papszItems, bool bForInsertOrUpdate,
     }
     if (bForInsertOrUpdate)
     {
-        osStr += "]";
+        osStr += ']';
         if (papszItems == nullptr)
             osStr += "::varchar[]";
     }
     else
-        osStr += "}";
+        osStr += '}';
     return osStr;
 }
 

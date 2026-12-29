@@ -379,7 +379,7 @@ bool GDALGeoPackageDataset::ConvertGpkgSpatialRefSysToExtensionWkt2(
                           "definition_12_063 TEXT NOT NULL");
         if (bAddEpoch)
             osSQL += ", epoch DOUBLE";
-        osSQL += ")";
+        osSQL += ')';
         bRet = SQLCommand(hDB, osSQL.c_str()) == OGRERR_NONE;
     }
 
@@ -4472,7 +4472,7 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
         "END";
     if (bCreateTriggers)
     {
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszMetadataTriggers;
     }
 
@@ -4591,14 +4591,14 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
         "END";
     if (bCreateTriggers)
     {
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszMetadataReferenceTriggers;
     }
 
     if (CreateExtensionsTableIfNecessary() != OGRERR_NONE)
         return false;
 
-    osSQL += ";";
+    osSQL += ';';
     osSQL += "INSERT INTO gpkg_extensions "
              "(table_name, column_name, extension_name, definition, scope) "
              "VALUES "
@@ -4606,7 +4606,7 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
              "'http://www.geopackage.org/spec120/#extension_metadata', "
              "'read-write')";
 
-    osSQL += ";";
+    osSQL += ';';
     osSQL += "INSERT INTO gpkg_extensions "
              "(table_name, column_name, extension_name, definition, scope) "
              "VALUES "
@@ -5266,7 +5266,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
         if (bCreateGeometryColumns)
         {
             m_bHasGPKGGeometryColumns = true;
-            osSQL += ";";
+            osSQL += ';';
             osSQL += pszCREATE_GPKG_GEOMETRY_COLUMNS;
         }
     }
@@ -5283,7 +5283,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
          CPLTestBool(CPLGetConfigOption("CREATE_RASTER_TABLES", "YES"))))
     {
         if (!osSQL.empty())
-            osSQL += ";";
+            osSQL += ';';
 
         /* From C.5. gpkg_tile_matrix_set Table 28. gpkg_tile_matrix_set Table
          * Creation SQL  */
@@ -5392,7 +5392,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
                 "violates constraint: pixel_y_size must be greater than 0') "
                 "WHERE NOT (NEW.pixel_y_size > 0); "
                 "END;";
-            osSQL += ";";
+            osSQL += ';';
             osSQL += pszTileMatrixTrigger;
         }
     }
@@ -5489,7 +5489,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
 
         if (bCreateTriggers)
         {
-            osSQL += ";";
+            osSQL += ';';
             osSQL += CreateRasterTriggersSQL(m_osRasterTable);
         }
 
@@ -5780,7 +5780,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
         "'read-write')",
         m_osRasterTable.c_str());
     osSQL += pszSQL;
-    osSQL += ";";
+    osSQL += ';';
     sqlite3_free(pszSQL);
 
     // Requirement 7 /gpkg-2d-gridded-coverage-ancillary
@@ -5844,7 +5844,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
             "definition,definition_12_063) VALUES "
             "('WGS 84 3D', 4979, 'EPSG', 4979, 'undefined', '%q')",
             pszWKT);
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
     }

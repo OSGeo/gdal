@@ -696,10 +696,10 @@ void ACAdjustText(const double dfAngle, const double dfScaleX,
     while (papszTokens[iIndex])
     {
         if (iIndex > 0)
-            osNewStyle += ",";
+            osNewStyle += ',';
         osNewStyle += papszTokens[iIndex++];
     }
-    osNewStyle += ")";
+    osNewStyle += ')';
 
     poFeature->SetStyleString(osNewStyle);
 

@@ -547,8 +547,8 @@ void RRASTERDataset::RewriteHeader()
             static_cast<RRASTERRasterBand *>(GetRasterBand(i));
         if (i > 1)
         {
-            osMinValue += ":";
-            osMaxValue += ":";
+            osMinValue += ':';
+            osMaxValue += ':';
         }
         if (poBand->m_dfMin > poBand->m_dfMax)
         {
@@ -587,8 +587,8 @@ void RRASTERDataset::RewriteHeader()
             {
                 if (!osRatNames.empty())
                 {
-                    osRatNames += ":";
-                    osRatTypes += ":";
+                    osRatNames += ':';
+                    osRatTypes += ':';
                 }
                 osRatNames +=
                     CPLString(poRAT->GetNameOfCol(i)).replaceAll(':', '.');
@@ -609,7 +609,7 @@ void RRASTERDataset::RewriteHeader()
                 for (int j = 0; j < poRAT->GetRowCount(); j++)
                 {
                     if (i != 0 || j != 0)
-                        osRatValues += ":";
+                        osRatValues += ':';
                     if (eColType == GFT_Integer)
                     {
                         osRatValues +=
@@ -667,11 +667,11 @@ void RRASTERDataset::RewriteHeader()
                 const GDALColorEntry *psEntry = poCT->GetColorEntry(i);
                 if (i > 0)
                 {
-                    osRatID += ":";
-                    osRatR += ":";
-                    osRatG += ":";
-                    osRatB += ":";
-                    osRatA += ":";
+                    osRatID += ':';
+                    osRatR += ':';
+                    osRatG += ':';
+                    osRatB += ':';
+                    osRatA += ':';
                 }
                 osRatID += CPLSPrintf("%d", i);
                 osRatR += CPLSPrintf("%d", psEntry->c1);
@@ -735,7 +735,7 @@ void RRASTERDataset::RewriteHeader()
             bGotSignificantBandDesc = true;
         }
         if (i > 1)
-            osLayerName += ":";
+            osLayerName += ':';
         osLayerName += CPLString(pszDesc).replaceAll(':', '.');
     }
     if (bGotSignificantBandDesc)

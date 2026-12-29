@@ -105,7 +105,7 @@ bool PostGISRasterRasterBand::QueryStats()
     osCommand += std::to_string(nBand);
     osCommand += ", TRUE) FROM ";
     osCommand += osSchemaI;
-    osCommand += ".";
+    osCommand += '.';
     osCommand += osTableI;
     PGresult *poResult = PQexec(poRDS->poConn, osCommand.c_str());
     if (PQresultStatus(poResult) != PGRES_TUPLES_OK)
@@ -435,7 +435,7 @@ CPLErr PostGISRasterRasterBand::IRasterIO(
             if (poTile->pszPKID != nullptr)
             {
                 if (!osIDsToFetch.empty())
-                    osIDsToFetch += ",";
+                    osIDsToFetch += ',';
                 osIDsToFetch += "'";
                 osIDsToFetch += poTile->pszPKID;
                 osIDsToFetch += "'";
@@ -554,7 +554,7 @@ CPLErr PostGISRasterRasterBand::IRasterIO(
                 osWHERE += poRDS->pszPrimaryKeyName;
                 osWHERE += " IN (";
                 osWHERE += osIDsToFetch;
-                osWHERE += ")";
+                osWHERE += ')';
             }
         }
         else
@@ -585,9 +585,9 @@ CPLErr PostGISRasterRasterBand::IRasterIO(
         {
             if (!osWHERE.empty())
                 osWHERE += " AND ";
-            osWHERE += "(";
+            osWHERE += '(';
             osWHERE += poRDS->pszWhere;
-            osWHERE += ")";
+            osWHERE += ')';
         }
 
         bool bCanUseClientSide = true;

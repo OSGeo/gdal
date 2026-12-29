@@ -1649,7 +1649,7 @@ CADGeometry * DWGFileR2000::GetGeometry( size_t iLayerIndex, long dHandle, long 
                     }
                     else
                     {
-                        sEED += "?";
+                        sEED += '?';
                     }
                 }
                 break;

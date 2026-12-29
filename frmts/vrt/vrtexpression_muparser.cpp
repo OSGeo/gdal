@@ -308,7 +308,7 @@ void MuParserExpression::RegisterVector(std::string_view osVariable,
 
         if (i > 0)
         {
-            osElementsList += ",";
+            osElementsList += ',';
         }
         osElementsList += osElementVarName;
     }

@@ -1000,7 +1000,7 @@ GDALDataset *HDF5ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         (STARTS_WITH(aosFilenameTokens[1], "/vsicurl/http") &&
          aosFilenameTokens[3] != nullptr))
     {
-        osFilename += ":";
+        osFilename += ':';
         osFilename += aosFilenameTokens[2];
         osSubdatasetName = aosFilenameTokens[3];
     }

@@ -611,7 +611,7 @@ void OGRGMLASLayer::PostInit(bool bIncludeGeometryXML)
             for (size_t j = 0; j < aoXPaths.size(); j++)
             {
                 if (j != 0)
-                    osXPath += ",";
+                    osXPath += ',';
                 osXPath += aoXPaths[j];
             }
             poFieldDescFeature->SetField(szFIELD_XPATH, osXPath.c_str());
@@ -959,7 +959,7 @@ void OGRGMLASLayer::CreateCompoundFoldedMappings()
                      papszTokens[k] != nullptr && papszTokens[k + 1] != nullptr;
                      k++)
                 {
-                    osSubXPath += "/";
+                    osSubXPath += '/';
                     osSubXPath += papszTokens[k];
                     m_oMapFieldXPathToOGRFieldIdx.try_emplace(
                         osSubXPath, IDX_COMPOUND_FOLDED);
@@ -1316,7 +1316,7 @@ CPLString OGRGMLASLayer::CreateLinkForAttrToOtherLayer(
     {
         osNewFieldName.resize(nPos);
     }
-    osNewFieldName += "_";
+    osNewFieldName += '_';
     OGRGMLASLayer *poTargetLayer = m_poDS->GetLayerByXPath(osTargetLayerXPath);
     CPLAssert(poTargetLayer);
     osNewFieldName += poTargetLayer->GetName();

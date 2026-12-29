@@ -754,7 +754,7 @@ std::string GetKeywords(CPLXMLNode *root, const std::string &path,
 
                 if (words != "")
                 {
-                    words += ",";
+                    words += ',';
                 }
                 words += word;
             }
@@ -774,7 +774,7 @@ std::string GetKeywords(CPLXMLNode *root, const std::string &path,
                     {
                         if (codes != "")
                         {
-                            codes += ",";
+                            codes += ',';
                         }
                         codes += CPLString().Printf("%i", a);
                         a = c;
@@ -791,7 +791,7 @@ std::string GetKeywords(CPLXMLNode *root, const std::string &path,
                     {
                         if (codes != "")
                         {
-                            codes += ",";
+                            codes += ',';
                         }
                         codes += CPLString().Printf("%i:%i", a, b);
                         a = c;
@@ -812,7 +812,7 @@ std::string GetKeywords(CPLXMLNode *root, const std::string &path,
                     // must empty the pajazzo before leaving
                     if (codes != "")
                     {
-                        codes += ",";
+                        codes += ',';
                     }
                     if (pajazzo == 1)
                     {
@@ -828,7 +828,7 @@ std::string GetKeywords(CPLXMLNode *root, const std::string &path,
             }
             if (words != "")
             {
-                words += ",";
+                words += ',';
             }
             words += "EPSG:" + codes;
         }

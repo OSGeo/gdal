@@ -224,10 +224,10 @@ char *swq_select::Unparse()
             {
                 osSelect +=
                     swq_expr_node::QuoteIfNecessary(def->table_name, '"');
-                osSelect += ".";
+                osSelect += '.';
             }
             osSelect += swq_expr_node::QuoteIfNecessary(def->field_name, '"');
-            osSelect += ")";
+            osSelect += ')';
         }
 
         if (def->field_alias != nullptr &&

@@ -962,7 +962,7 @@ CPLErr VRTDerivedRasterBand::GetPixelFunctionArguments(
 
                             if (iBuffer > 0)
                             {
-                                osVal += "|";
+                                osVal += '|';
                             }
 
                             const auto &osSourceName = poSource->GetName();

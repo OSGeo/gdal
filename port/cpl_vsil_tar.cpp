@@ -585,9 +585,9 @@ VSITarFilesystemHandler::Open(const char *pszFilename, const char *pszAccess,
     VSITarEntryFileOffset *pOffset =
         reinterpret_cast<VSITarEntryFileOffset *>(poReader->GetFileOffset());
     osSubFileName += CPLString().Printf(CPL_FRMT_GUIB, pOffset->m_nOffset);
-    osSubFileName += "_";
+    osSubFileName += '_';
     osSubFileName += CPLString().Printf(CPL_FRMT_GUIB, poReader->GetFileSize());
-    osSubFileName += ",";
+    osSubFileName += ',';
     delete pOffset;
 
     if (VSIIsTGZ(tarFilename.get()))

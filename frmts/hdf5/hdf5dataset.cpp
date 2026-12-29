@@ -986,7 +986,7 @@ static herr_t HDF5AttrIterate(hid_t hH5ObjID, const char *pszAttrName,
                         papszStrings[0] ? papszStrings[0] : "{NULL}";
                     for (hsize_t i = 1; i < nAttrElmts; i++)
                     {
-                        psContext->m_osValue += " ";
+                        psContext->m_osValue += ' ';
                         psContext->m_osValue +=
                             papszStrings[i] ? papszStrings[i] : "{NULL}";
                     }

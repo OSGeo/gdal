@@ -205,7 +205,7 @@ void GDALApplyENVIHeaders(GDALDataset *poDS, const CPLStringList &aosHeaders,
                 osWavelength = aosWL[i];
                 if (pszWLUnits)
                 {
-                    osWavelength += " ";
+                    osWavelength += ' ';
                     osWavelength += pszWLUnits;
                 }
             }
@@ -221,7 +221,7 @@ void GDALApplyENVIHeaders(GDALDataset *poDS, const CPLStringList &aosHeaders,
                     {
                         osBandName += " (";
                         osBandName += osWavelength;
-                        osBandName += ")";
+                        osBandName += ')';
                     }
                 }
                 else

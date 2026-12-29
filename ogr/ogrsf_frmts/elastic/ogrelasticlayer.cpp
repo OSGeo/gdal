@@ -392,7 +392,7 @@ void OGRElasticLayer::InitFeatureDefnFromMapping(
                 if (pszPrefix[0])
                 {
                     osFieldName = pszPrefix;
-                    osFieldName += ".";
+                    osFieldName += '.';
                 }
                 osFieldName += it.key;
 
@@ -427,7 +427,7 @@ void OGRElasticLayer::InitFeatureDefnFromMapping(
                 if (pszPrefix[0])
                 {
                     osPrefix = pszPrefix;
-                    osPrefix += ".";
+                    osPrefix += '.';
                 }
                 osPrefix += it.key;
 
@@ -527,7 +527,7 @@ void OGRElasticLayer::CreateFieldFromSchema(const char *pszName,
     if (pszPrefix[0])
     {
         osFieldName = pszPrefix;
-        osFieldName += ".";
+        osFieldName += '.';
     }
     osFieldName += pszName;
 
@@ -882,7 +882,7 @@ OGRElasticLayer::BuildPathFromArray(const std::vector<CPLString> &aosPath)
     CPLString osPath(aosPath[0]);
     for (size_t i = 1; i < aosPath.size(); i++)
     {
-        osPath += ".";
+        osPath += '.';
         osPath += aosPath[i];
     }
     return osPath;

@@ -228,7 +228,7 @@ static struct curl_slist *GetGSHeaders(const std::string &osPathForOption,
     char *pszBase64 = CPLBase64Encode(sizeof(abySignature), abySignature);
     std::string osAuthorization("GOOG1 ");
     osAuthorization += osAccessKeyId;
-    osAuthorization += ":";
+    osAuthorization += ':';
     osAuthorization += pszBase64;
     CPLFree(pszBase64);
 
@@ -257,7 +257,7 @@ VSIGSHandleHelper::VSIGSHandleHelper(const std::string &osEndpoint,
       m_oManager(oManager), m_osUserProject(osUserProject)
 {
     if (m_osBucketObjectKey.find('/') == std::string::npos)
-        m_osURL += "/";
+        m_osURL += '/';
 }
 
 /************************************************************************/
@@ -835,7 +835,7 @@ void VSIGSHandleHelper::RebuildURL()
     m_osURL = m_osEndpoint + CPLAWSURLEncode(m_osBucketObjectKey, false);
     if (!m_osBucketObjectKey.empty() &&
         m_osBucketObjectKey.find('/') == std::string::npos)
-        m_osURL += "/";
+        m_osURL += '/';
     m_osURL += GetQueryString(false);
 }
 
@@ -884,7 +884,7 @@ VSIGSHandleHelper::GetCurlHeaders(const std::string &osVerb,
         "/" + CPLAWSURLEncode(m_osBucketObjectKey, false));
     if (!m_osBucketObjectKey.empty() &&
         m_osBucketObjectKey.find('/') == std::string::npos)
-        osCanonicalResource += "/";
+        osCanonicalResource += '/';
     else
     {
         // Per the XML API V2 signing process, only subresources participate

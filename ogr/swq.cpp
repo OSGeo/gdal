@@ -57,8 +57,8 @@ void swqerror(swq_parse_context *context, const char *msg)
         osMsg += context->pszInput[i];
     osMsg += "\n";
     for (int i = 0; i < std::min(n, 40); i++)
-        osMsg += " ";
-    osMsg += "^";
+        osMsg += ' ';
+    osMsg += '^';
 
     CPLError(CE_Failure, CPLE_AppDefined, "%s", osMsg.c_str());
 }

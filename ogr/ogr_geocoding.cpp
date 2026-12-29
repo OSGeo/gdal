@@ -1234,7 +1234,7 @@ static OGRLayerH OGRGeocodeCommon(OGRGeocodingSessionH hSession,
         OGRGeocodeGetParameter(papszOptions, "EXTRA_QUERY_PARAMETERS", nullptr);
     if (pszExtraQueryParameters != nullptr)
     {
-        osURL += "&";
+        osURL += '&';
         osURL += pszExtraQueryParameters;
     }
 

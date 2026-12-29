@@ -6509,7 +6509,7 @@ GDALAlgorithm::GetArgNamesForCLI() const
         {
             if (addComma)
                 opt += ", ";
-            opt += "-";
+            opt += '-';
             opt += alias;
             addComma = true;
         }

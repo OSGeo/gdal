@@ -1383,11 +1383,11 @@ static CPLString SENTINEL2GetPolygonWKTFromPosList(const char *pszPosList)
             if (papszIter != papszTokens)
                 osPolygon += ", ";
             osPolygon += papszIter[1];
-            osPolygon += " ";
+            osPolygon += ' ';
             osPolygon += papszIter[0];
             if (nDim == 3)
             {
-                osPolygon += " ";
+                osPolygon += ' ';
                 osPolygon += papszIter[2];
             }
         }
@@ -1773,7 +1773,7 @@ SENTINEL2GetTilename(const std::string &osGranulePath,
         }
         else if (!procBaseLineIs1)
         {
-            osTile += "_";
+            osTile += '_';
             osTile += osBandName;
         }
         if (nPrecisionL2A)
@@ -3373,7 +3373,7 @@ static CPLString LaunderUnit(const char *pszUnit)
                     2) == 0) /* square / 2 */
         {
             i += 2;
-            osUnit += "2";
+            osUnit += '2';
         }
         else if (strncmp(pszUnit + i,
                          "\xC2"
@@ -3381,7 +3381,7 @@ static CPLString LaunderUnit(const char *pszUnit)
                          2) == 0) /* micro */
         {
             i += 2;
-            osUnit += "u";
+            osUnit += 'u';
         }
         else
         {

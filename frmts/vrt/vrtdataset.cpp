@@ -288,7 +288,7 @@ CPLXMLNode *VRTDataset::SerializeToXML(const char *pszVRTPathIn)
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",
@@ -386,7 +386,7 @@ CPLXMLNode *VRTDataset::SerializeToXML(const char *pszVRTPathIn)
         for (int nOvFactor : m_anOverviewFactors)
         {
             if (!osOverviewList.empty())
-                osOverviewList += " ";
+                osOverviewList += ' ';
             osOverviewList += CPLSPrintf("%d", nOvFactor);
         }
         CPLXMLNode *psOverviewList = CPLCreateXMLElementAndValue(

@@ -403,7 +403,7 @@ void AIGDataset::ReadRAT()
         return;
     }
 
-    osInfoPath += "/";
+    osInfoPath += '/';
 
     /* -------------------------------------------------------------------- */
     /*      Attempt to open the VAT table associated with this coverage.    */

@@ -1539,7 +1539,7 @@ int OGRWFSDataSource::Open(const char *pszFilename, int bUpdateIn,
                     if (pszLC != nullptr && pszUC != nullptr)
                     {
                         CPLString osConcat(pszLC);
-                        osConcat += " ";
+                        osConcat += ' ';
                         osConcat += pszUC;
                         char **papszTokens = CSLTokenizeStringComplex(
                             osConcat, " ,", FALSE, FALSE);
@@ -1580,14 +1580,14 @@ int OGRWFSDataSource::Open(const char *pszFilename, int bUpdateIn,
                 osLayerMetadataCSV += pszCSVEscaped;
                 CPLFree(pszCSVEscaped);
 
-                osLayerMetadataCSV += ",";
+                osLayerMetadataCSV += ',';
                 if (pszTitle)
                 {
                     pszCSVEscaped = CPLEscapeString(pszTitle, -1, CPLES_CSV);
                     osLayerMetadataCSV += pszCSVEscaped;
                     CPLFree(pszCSVEscaped);
                 }
-                osLayerMetadataCSV += ",";
+                osLayerMetadataCSV += ',';
                 if (pszAbstract)
                 {
                     pszCSVEscaped = CPLEscapeString(pszAbstract, -1, CPLES_CSV);
@@ -1793,7 +1793,7 @@ void OGRWFSDataSource::LoadMultipleLayerDefn(const char *pszLayerName,
 
 #if USE_GET_FOR_DESCRIBE_FEATURE_TYPE == 1
                 if (nLayersToFetch > 0)
-                    osLayerToFetch += ",";
+                    osLayerToFetch += ',';
                 osLayerToFetch += papoLayers[i]->GetName();
 #else
                 osTypeNameToPost += "  <TypeName>";
@@ -1829,9 +1829,9 @@ void OGRWFSDataSource::LoadMultipleLayerDefn(const char *pszLayerName,
         /* This has been now corrected */
         CPLString osValue("xmlns(");
         osValue += pszNS;
-        osValue += "=";
+        osValue += '=';
         osValue += pszNSVal;
-        osValue += ")";
+        osValue += ')';
         osURL = CPLURLAddKVP(osURL, "NAMESPACE", WFS_EscapeURL(osValue));
     }
 
@@ -1966,7 +1966,7 @@ void OGRWFSDataSource::LoadMultipleLayerDefn(const char *pszLayerName,
                 strchr(poClass->GetName(), ':') == nullptr)
             {
                 CPLString osWithPrefix(pszNS);
-                osWithPrefix += ":";
+                osWithPrefix += ':';
                 osWithPrefix += poClass->GetName();
                 poLayer =
                     dynamic_cast<OGRWFSLayer *>(GetLayerByName(osWithPrefix));

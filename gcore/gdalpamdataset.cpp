@@ -259,7 +259,7 @@ CPLXMLNode *GDALPamDataset::SerializeToXML(const char *pszUnused)
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",

@@ -1244,7 +1244,7 @@ CPLXMLNode *VRTPansharpenedDataset::SerializeToXML(const char *pszVRTPathIn)
         for (int i = 0; i < psOptions->nWeightCount; i++)
         {
             if (i)
-                osWeights += ",";
+                osWeights += ',';
             osWeights += CPLSPrintf("%.16g", psOptions->padfWeights[i]);
         }
         CPLCreateXMLElementAndValue(

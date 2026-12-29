@@ -573,7 +573,7 @@ static bool OGR2GML3GeometryAppend(
             {
                 osAttributes += " srsName=\"";
                 osAttributes += pszAuthName;
-                osAttributes += ":";
+                osAttributes += ':';
                 osAttributes += pszAuthCode;
                 osAttributes += '"';
             }

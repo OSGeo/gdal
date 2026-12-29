@@ -178,9 +178,9 @@ CPLString OGRWFSLayer::GetDescribeFeatureTypeURL(CPL_UNUSED int bWithNS)
         /* This has been now corrected */
         CPLString osValue("xmlns(");
         osValue += pszNS;
-        osValue += "=";
+        osValue += '=';
         osValue += pszNSVal;
-        osValue += ")";
+        osValue += ')';
         osURL = CPLURLAddKVP(osURL, "NAMESPACE", WFS_EscapeURL(osValue));
     }
 
@@ -413,9 +413,9 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
         /* This has been now corrected */
         CPLString osValue("xmlns(");
         osValue += pszNS;
-        osValue += "=";
+        osValue += '=';
         osValue += pszNSVal;
-        osValue += ")";
+        osValue += ')';
         osURL = CPLURLAddKVP(osURL, "NAMESPACE", WFS_EscapeURL(osValue));
     }
 
@@ -439,7 +439,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
         if (pszNS)
         {
             osGeomFilter += pszNS;
-            osGeomFilter += ":";
+            osGeomFilter += ':';
         }
         osGeomFilter += osGeometryColumnName;
         if (atoi(poDS->GetVersion()) >= 2)
@@ -459,7 +459,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
                 osGeomFilter += "\"";
             }
 
-            osGeomFilter += ">";
+            osGeomFilter += '>';
             if (bAxisOrderAlreadyInverted)
             {
                 osGeomFilter +=
@@ -601,7 +601,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             else
             {
                 if (!osPropertyName.empty())
-                    osPropertyName += ",";
+                    osPropertyName += ',';
                 osPropertyName +=
                     poFeatureDefn->GetFieldDefn(iField)->GetNameRef();
             }
@@ -615,7 +615,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             else
             {
                 if (!osPropertyName.empty())
-                    osPropertyName += ",";
+                    osPropertyName += ',';
                 osPropertyName += osGeometryColumnName;
             }
         }
@@ -1916,7 +1916,7 @@ CPLString OGRWFSLayer::GetPostHeader()
     osPost += poDS->GetVersion();
     osPost += "/wfs.xsd ";
     osPost += osTargetNamespace;
-    osPost += " ";
+    osPost += ' ';
 
     char *pszXMLEncoded =
         CPLEscapeString(GetDescribeFeatureTypeURL(FALSE), -1, CPLES_XML);
@@ -2059,7 +2059,7 @@ OGRErr OGRWFSLayer::ICreateFeature(OGRFeature *poFeature)
                     pszGML = OGR_G_ExportToGML(OGRGeometry::ToHandle(poGeom));
                 osPost += "      <feature:";
                 osPost += osGeometryColumnName;
-                osPost += ">";
+                osPost += '>';
                 osPost += pszGML;
                 osPost += "</feature:";
                 osPost += osGeometryColumnName;
@@ -2085,7 +2085,7 @@ OGRErr OGRWFSLayer::ICreateFeature(OGRFeature *poFeature)
             const OGRFieldDefn *poFDefn = poFeature->GetFieldDefnRef(i);
             osPost += "      <feature:";
             osPost += poFDefn->GetNameRef();
-            osPost += ">";
+            osPost += '>';
             osPost += SerializeFieldValueAsXML(poFeature, i, poFDefn);
             osPost += "</feature:";
             osPost += poFDefn->GetNameRef();

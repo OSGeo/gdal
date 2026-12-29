@@ -87,7 +87,7 @@ CPLGetOSSHeaders(const std::string &osSecretAccessKey,
 
     std::string osAuthorization("OSS ");
     osAuthorization += osAccessKeyId;
-    osAuthorization += ":";
+    osAuthorization += ':';
     osAuthorization += GetSignature(osStringToSign, osSecretAccessKey);
 
 #ifdef DEBUG_VERBOSE

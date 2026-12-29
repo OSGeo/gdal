@@ -1561,7 +1561,7 @@ static bool CheckIsKMZ(const char *pszFilename)
         else
         {
             CPLString osFilename(pszFilename);
-            osFilename += "/";
+            osFilename += '/';
             osFilename += *papszIter;
             if (CheckIsKMZ(osFilename))
             {

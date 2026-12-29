@@ -355,7 +355,7 @@ void GDALPDFDumper::Dump(GDALPDFArray *poArray, int nDepth)
     int i;
     CPLString osIndent;
     for (i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     for (i = 0; i < nLength; i++)
     {
         fprintf(f, "%sItem[%d]:", osIndent.c_str(), i);
@@ -424,7 +424,7 @@ void GDALPDFDumper::Dump(GDALPDFObject *poObj, int nDepth)
     int i;
     CPLString osIndent;
     for (i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     fprintf(f, "%sType = %s", osIndent.c_str(), poObj->GetTypeName());
     int nRefNum = poObj->GetRefNum().toInt();
     if (nRefNum != 0)
@@ -483,7 +483,7 @@ void GDALPDFDumper::Dump(GDALPDFDictionary *poDict, int nDepth)
 
     CPLString osIndent;
     for (int i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     int i = 0;
     const auto &oMap = poDict->GetValues();
     for (const auto &[osKey, poObj] : oMap)
@@ -7794,7 +7794,7 @@ CPLString PDFSanitizeLayerName(const char *pszName)
     for (int i = 0; pszName[i] != '\0'; i++)
     {
         if (pszName[i] == ' ' || pszName[i] == '.' || pszName[i] == ',')
-            osName += "_";
+            osName += '_';
         else if (pszName[i] != '"')
             osName += pszName[i];
     }

@@ -4538,7 +4538,7 @@ OGRLayer *OGROSMDataSource::ExecuteSQL(const char *pszSQLCommand,
                 if (oLayerDesc.osDSName.empty())
                 {
                     if (bLayerAlreadyAdded)
-                        osInterestLayers += ",";
+                        osInterestLayers += ',';
                     bLayerAlreadyAdded = true;
                     osInterestLayers += oLayerDesc.osLayerName;
                 }
@@ -4565,7 +4565,7 @@ OGRLayer *OGROSMDataSource::ExecuteSQL(const char *pszSQLCommand,
                         if (psTableDef->data_source == nullptr)
                         {
                             if (bLayerAlreadyAdded)
-                                osInterestLayers += ",";
+                                osInterestLayers += ',';
                             bLayerAlreadyAdded = true;
                             osInterestLayers += psTableDef->table_name;
                         }

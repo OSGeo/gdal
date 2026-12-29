@@ -652,7 +652,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     osSQL += "\"";
     osSQL += SQLEscapeName(argv[2]);
     osSQL += "\"";
-    osSQL += "(";
+    osSQL += '(';
 
     bool bAddComma = false;
 
@@ -679,7 +679,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         const OGRFieldDefn *poFieldDefn = poFDefn->GetFieldDefn(i);
 
         if (bAddComma)
-            osSQL += ",";
+            osSQL += ',';
         bAddComma = true;
 
         if (EQUAL(poFieldDefn->GetNameRef(), "OGR_STYLE"))
@@ -701,7 +701,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         osSQL += "\"";
         osSQL += SQLEscapeName(osFieldName);
         osSQL += "\"";
-        osSQL += " ";
+        osSQL += ' ';
 
         std::string osType(OGRSQLiteFieldDefnToSQliteFieldDefn(
             poFieldDefn, bInternalUse, false));
@@ -730,7 +730,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     }
 
     if (bAddComma)
-        osSQL += ",";
+        osSQL += ',';
 
     if (bHasOGR_STYLEField)
     {
@@ -745,7 +745,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
 
     for (int i = 0; i < poFDefn->GetGeomFieldCount(); i++)
     {
-        osSQL += ",";
+        osSQL += ',';
 
         const OGRGeomFieldDefn *poFieldDefn = poFDefn->GetGeomFieldDefn(i);
 
@@ -763,20 +763,20 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         /* and thus for internal use only. */
         if (bInternalUse)
         {
-            osSQL += "_";
+            osSQL += '_';
             osSQL += OGRToOGCGeomType(poFieldDefn->GetType());
             osSQL += "_XY";
             if (wkbHasZ(poFieldDefn->GetType()))
-                osSQL += "Z";
+                osSQL += 'Z';
             if (wkbHasM(poFieldDefn->GetType()))
-                osSQL += "M";
+                osSQL += 'M';
             const OGRSpatialReference *poSRS = poFieldDefn->GetSpatialRef();
             if (poSRS == nullptr && i == 0)
                 poSRS = poLayer->GetSpatialRef();
             int nSRID = poModule->FetchSRSId(poSRS);
             if (nSRID >= 0)
             {
-                osSQL += "_";
+                osSQL += '_';
                 osSQL += CPLSPrintf("%d", nSRID);
             }
         }
@@ -789,7 +789,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     if (!bExposeOGRNativeData)
         osSQL += " HIDDEN";
 
-    osSQL += ")";
+    osSQL += ')';
 
     CPLDebug("OGR2SQLITE", "sqlite3_declare_vtab(%s)", osSQL.c_str());
     if (sqlite3_declare_vtab(hDB, osSQL.c_str()) != SQLITE_OK)
@@ -940,7 +940,7 @@ static int OGR2SQLITE_BestIndex(sqlite3_vtab *pVTab, sqlite3_index_info *pIndex)
                 osQueryPatternUsable += " AND ";
             osQueryPatternUsable += pszFieldName;
             osQueryPatternUsable += pszOp;
-            osQueryPatternUsable += "?";
+            osQueryPatternUsable += '?';
         }
         else
         {
@@ -948,7 +948,7 @@ static int OGR2SQLITE_BestIndex(sqlite3_vtab *pVTab, sqlite3_index_info *pIndex)
                 osQueryPatternNotUsable += " AND ";
             osQueryPatternNotUsable += pszFieldName;
             osQueryPatternNotUsable += pszOp;
-            osQueryPatternNotUsable += "?";
+            osQueryPatternNotUsable += '?';
         }
     }
     CPLDebug("OGR2SQLITE", "BestIndex, usable ( %s ), not usable ( %s )",
@@ -2429,24 +2429,24 @@ static int OGR2SQLITESpatialIndex_ConnectCreate(sqlite3 *hDB, void *pAux,
     osSQL += "\"";
     osSQL += SQLEscapeName(argv[2]);
     osSQL += "\"";
-    osSQL += "(";
+    osSQL += '(';
 
     bool bAddComma = false;
 
     for (i = 0; i < 5; i++)
     {
         if (bAddComma)
-            osSQL += ",";
+            osSQL += ',';
         bAddComma = true;
 
         osSQL += "\"";
         osSQL += SQLEscapeName(SQLUnescape(argv[5 + i]));
         osSQL += "\"";
-        osSQL += " ";
+        osSQL += ' ';
         osSQL += (i == 0) ? "INTEGER" : "FLOAT";
     }
 
-    osSQL += ")";
+    osSQL += ')';
 
     CPLDebug("OGR2SQLITE", "sqlite3_declare_vtab(%s)", osSQL.c_str());
     if (sqlite3_declare_vtab(hDB, osSQL.c_str()) != SQLITE_OK)

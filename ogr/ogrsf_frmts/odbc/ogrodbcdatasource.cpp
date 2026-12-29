@@ -125,7 +125,7 @@ int OGRODBCDataSource::OpenMDB(GDALOpenInfo *poOpenInfo)
                 if (pszSchema != nullptr && strlen(pszSchema) > 0)
                 {
                     osLayerName = pszSchema;
-                    osLayerName += ".";
+                    osLayerName += '.';
                 }
 
                 osLayerName += pszTableName;
@@ -361,7 +361,7 @@ int OGRODBCDataSource::Open(GDALOpenInfo *poOpenInfo)
                 if (pszSchema != nullptr && strlen(pszSchema) > 0)
                 {
                     osLayerName = pszSchema;
-                    osLayerName += ".";
+                    osLayerName += '.';
                 }
 
                 osLayerName += oTableList.GetColData(2);

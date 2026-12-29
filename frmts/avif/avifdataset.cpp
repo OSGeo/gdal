@@ -447,7 +447,7 @@ void GDALAVIFDataset::extractUserDescription(const uint8_t *payload,
         std::string domain = "DESCRIPTION";
         if (!lang.empty())
         {
-            domain += "_";
+            domain += '_';
             domain += lang;
         }
         GDALDataset::SetMetadataItem("NAME", name.c_str(), domain.c_str());

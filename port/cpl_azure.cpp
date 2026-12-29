@@ -130,7 +130,7 @@ static struct curl_slist *GetAzureBlobHeaders(
     {
         osCanonicalizedResource += "\n";
         osCanonicalizedResource += oIter->first;
-        osCanonicalizedResource += ":";
+        osCanonicalizedResource += ':';
         osCanonicalizedResource += oIter->second;
     }
 
@@ -883,7 +883,7 @@ std::string VSIAzureBlobHandleHelper::BuildURL(const std::string &osEndpoint,
                                                const std::string &osSAS)
 {
     std::string osURL = osEndpoint;
-    osURL += "/";
+    osURL += '/';
     osURL += CPLAWSURLEncode(osBucket, false);
     if (!osObjectKey.empty())
         osURL += "/" + CPLAWSURLEncode(osObjectKey, false);

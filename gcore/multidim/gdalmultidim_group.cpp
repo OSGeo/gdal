@@ -1499,7 +1499,7 @@ void GDALGroup::BaseRename(const std::string &osNewName)
 void GDALGroup::ParentRenamed(const std::string &osNewParentFullName)
 {
     m_osFullName = osNewParentFullName;
-    m_osFullName += "/";
+    m_osFullName += '/';
     m_osFullName += m_osName;
 
     NotifyChildrenOfRenaming();

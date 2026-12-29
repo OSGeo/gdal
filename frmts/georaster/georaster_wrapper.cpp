@@ -3028,7 +3028,7 @@ void GeoRasterWrapper::SetRPC()
     {
         osField.Printf("%.15g", phRPC->adfLINE_NUM_COEFF[anOrder[i] - 1]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -3047,7 +3047,7 @@ void GeoRasterWrapper::SetRPC()
     {
         osField.Printf("%.15g", phRPC->adfLINE_DEN_COEFF[anOrder[i] - 1]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -3066,7 +3066,7 @@ void GeoRasterWrapper::SetRPC()
     {
         osField.Printf("%.15g", phRPC->adfSAMP_NUM_COEFF[anOrder[i] - 1]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -3085,7 +3085,7 @@ void GeoRasterWrapper::SetRPC()
     {
         osField.Printf("%.15g", phRPC->adfSAMP_DEN_COEFF[anOrder[i] - 1]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;

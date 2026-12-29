@@ -1272,7 +1272,7 @@ bool OGRVRTLayer::ResetSourceReading()
 
         osMerged += " AND (";
         osMerged += pszAttrFilter;
-        osMerged += ")";
+        osMerged += ')';
 
         bSuccess = poSrcLayer->SetAttributeFilter(osMerged) == OGRERR_NONE;
     }

@@ -267,13 +267,13 @@ void OGRDWGDataSource::ReadLineTypeDefinitions()
             for (int i = 0; i < poLT->numDashes(); i++)
             {
                 if (i > 0)
-                    osLineTypeDef += " ";
+                    osLineTypeDef += ' ';
 
                 CPLString osValue;
                 osValue.Printf("%g", fabs(poLT->dashLengthAt(i)));
                 osLineTypeDef += osValue;
 
-                osLineTypeDef += "g";
+                osLineTypeDef += 'g';
             }
 
             oLineTypeTable[osLineTypeName] = osLineTypeDef;

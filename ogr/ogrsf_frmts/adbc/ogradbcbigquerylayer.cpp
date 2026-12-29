@@ -318,7 +318,7 @@ OGRErr OGRADBCBigQueryLayer::IGetExtent(int iGeomField, OGREnvelope *psExtent,
     osSQL += OGRDuplicateCharacter(pszGeomColName, '`');
     osSQL += "`) FROM (";
     osSQL += m_osBaseStatement;
-    osSQL += ")";
+    osSQL += ')';
     auto poExtentLayer = m_poDS->CreateInternalLayer(osSQL.c_str());
     if (poExtentLayer->GetLayerDefn()->GetFieldCount() == 4)
     {

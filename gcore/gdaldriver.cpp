@@ -3416,7 +3416,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
     if (const char *pszInstallationMsg = poMissingPluginDriver->GetMetadataItem(
             GDAL_DMD_PLUGIN_INSTALLATION_MESSAGE))
     {
-        osMsg += " ";
+        osMsg += ' ';
         osMsg += pszInstallationMsg;
     }
 
@@ -3427,7 +3427,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
         if (VSIStat(pszGDALDriverPath, &sStat) != 0)
         {
             if (osMsg.back() != '.')
-                osMsg += ".";
+                osMsg += '.';
             osMsg += " Directory '";
             osMsg += pszGDALDriverPath;
             osMsg += "' pointed by GDAL_DRIVER_PATH does not exist.";
@@ -3436,7 +3436,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
     else
     {
         if (osMsg.back() != '.')
-            osMsg += ".";
+            osMsg += '.';
 #ifdef INSTALL_PLUGIN_FULL_DIR
         if (VSIStat(INSTALL_PLUGIN_FULL_DIR, &sStat) != 0)
         {

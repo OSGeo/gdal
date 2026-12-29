@@ -352,7 +352,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
                     osConnectionName += ' ';
             }
             osConnectionName += pszOpenOption;
-            osConnectionName += "=";
+            osConnectionName += '=';
             if (bIsURI)
             {
                 char *pszTmp = CPLEscapeString(pszVal, -1, CPLES_URL);
@@ -1704,7 +1704,7 @@ OGRLayer *OGRPGDataSource::ICreateLayer(const char *pszLayerName,
     else
     {
         osSQLLayerName = pszSchemaName;
-        osSQLLayerName += ".";
+        osSQLLayerName += '.';
         osSQLLayerName += pszTableName;
     }
 

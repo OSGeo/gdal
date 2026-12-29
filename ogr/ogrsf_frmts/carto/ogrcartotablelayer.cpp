@@ -422,7 +422,7 @@ OGRErr OGRCARTOTableLayer::SetAttributeFilter(const char *pszQuery)
     {
         osQuery = "(";
         osQuery += pszQuery;
-        osQuery += ")";
+        osQuery += ')';
     }
 
     BuildWhere();
@@ -533,7 +533,7 @@ OGRErr OGRCARTOTableLayer::FlushDeferredInsert(bool bReset)
         osDeferredBuffer = "BEGIN;" + osDeferredBuffer;
         if (eDeferredInsertState == INSERT_MULTIPLE_FEATURE)
         {
-            osDeferredBuffer += ";";
+            osDeferredBuffer += ';';
             eDeferredInsertState = INSERT_UNINIT;
         }
         osDeferredBuffer += "COMMIT;";
@@ -939,10 +939,10 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
                 continue;
 
             if (bMustComma)
-                osCopySQL += ",";
+                osCopySQL += ',';
             else
             {
-                osCopySQL += "(";
+                osCopySQL += '(';
                 bMustComma = true;
             }
 
@@ -953,7 +953,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
         for (int i = 0; i < poFeatureDefn->GetGeomFieldCount(); i++)
         {
             if (bMustComma)
-                osCopySQL += ",";
+                osCopySQL += ',';
             else
                 bMustComma = true;
 
@@ -966,10 +966,10 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
              (m_nNextFIDWrite >= 0 && bHasJustGotNextFID)))
         {
             if (bMustComma)
-                osCopySQL += ",";
+                osCopySQL += ',';
             else
             {
-                osCopySQL += "(";
+                osCopySQL += '(';
                 bMustComma = true;
             }
 
@@ -979,7 +979,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
         if (!bMustComma)
             return OGRERR_FAILURE;
         else
-            osCopySQL += ")";
+            osCopySQL += ')';
 
         osCopySQL += " FROM STDIN WITH (FORMAT text, ENCODING UTF8)";
         CPLDebug("CARTO", "ICreateFeatureCopy(%s)", osCopySQL.c_str());
@@ -1148,7 +1148,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
                 osSQL += ", ";
             else
             {
-                osSQL += "(";
+                osSQL += '(';
                 bMustComma = true;
             }
 
@@ -1166,7 +1166,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
                 osSQL += ", ";
             else
             {
-                osSQL += "(";
+                osSQL += '(';
                 bMustComma = true;
             }
 
@@ -1182,7 +1182,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
                 osSQL += ", ";
             else
             {
-                osSQL += "(";
+                osSQL += '(';
                 bMustComma = true;
             }
 
@@ -1297,7 +1297,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
             }
         }
 
-        osSQL += ")";
+        osSQL += ')';
     }
 
     if (!bHasUserFieldMatchingFID && !osFIDColName.empty() &&
@@ -1321,7 +1321,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
 
         osDeferredBuffer += osSQL;
         if (eDeferredInsertState == INSERT_SINGLE_FEATURE)
-            osDeferredBuffer += ";";
+            osDeferredBuffer += ';';
 
         if ((int)osDeferredBuffer.size() > nMaxChunkSize)
         {
@@ -1935,7 +1935,7 @@ OGRErr OGRCARTOTableLayer::RunDeferredCreationIfNecessary()
         if (strcmp(poFieldDefn->GetNameRef(), osFIDColName) != 0)
         {
             osSQL += OGRCARTOEscapeIdentifier(poFieldDefn->GetNameRef());
-            osSQL += " ";
+            osSQL += ' ';
             osSQL += OGRPGCommonLayerGetType(*poFieldDefn, false, true);
             if (!poFieldDefn->IsNullable())
                 osSQL += " NOT NULL";
@@ -1945,7 +1945,7 @@ OGRErr OGRCARTOTableLayer::RunDeferredCreationIfNecessary()
                 osSQL += " DEFAULT ";
                 osSQL += poFieldDefn->GetDefault();
             }
-            osSQL += ",";
+            osSQL += ',';
         }
     }
 
@@ -1954,16 +1954,16 @@ OGRErr OGRCARTOTableLayer::RunDeferredCreationIfNecessary()
     CPLString osSeqName(OGRCARTOEscapeIdentifier(
         CPLSPrintf("%s_%s_seq", osName.c_str(), osFIDColName.c_str())));
 
-    osSQL += ";";
+    osSQL += ';';
     osSQL +=
         CPLSPrintf("DROP SEQUENCE IF EXISTS %s CASCADE", osSeqName.c_str());
-    osSQL += ";";
+    osSQL += ';';
     osSQL += CPLSPrintf("CREATE SEQUENCE %s START 1", osSeqName.c_str());
-    osSQL += ";";
+    osSQL += ';';
     osSQL += CPLSPrintf("ALTER SEQUENCE %s OWNED BY %s.%s", osSeqName.c_str(),
                         OGRCARTOEscapeIdentifier(osName).c_str(),
                         osFIDColName.c_str());
-    osSQL += ";";
+    osSQL += ';';
     osSQL +=
         CPLSPrintf("ALTER TABLE %s ALTER COLUMN %s SET DEFAULT nextval('%s')",
                    OGRCARTOEscapeIdentifier(osName).c_str(),

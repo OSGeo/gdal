@@ -157,7 +157,7 @@ void GDALPamProxyDB::LoadDB()
         iNext++;
 
         CPLString osProxy = osProxyDBDir;
-        osProxy += "/";
+        osProxy += '/';
         osProxy += pszDBData + iNext;
 
         for (; iNext < nBufLength && pszDBData[iNext] != '\0'; iNext++)

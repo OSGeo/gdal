@@ -1504,7 +1504,7 @@ static CPLString GetArgument(const char *pszFilename, const char *pszParamName,
                              const char *pszDefault = "")
 {
     CPLString osParamName(pszParamName);
-    osParamName += "=";
+    osParamName += '=';
 
     const char *pszNeedle = strstr(pszFilename, osParamName);
     if (pszNeedle == nullptr)
@@ -1584,7 +1584,7 @@ VSICryptFilesystemHandler::Open(const char *pszFilename, const char *pszAccess,
 
     CPLString osAccess(pszAccess);
     if (strchr(pszAccess, 'b') == nullptr)
-        osAccess += "b";
+        osAccess += 'b';
     if (strchr(pszAccess, 'r'))
     {
         auto fpBase = VSIFilesystemHandler::OpenStatic(osFilename, osAccess);

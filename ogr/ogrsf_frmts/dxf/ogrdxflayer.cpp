@@ -131,7 +131,7 @@ void OGRDXFLayer::TranslateGenericProperty(OGRDXFFeature *poFeature, int nCode,
         {
             CPLString osSubClass = poFeature->GetFieldAsString("SubClasses");
             if (!osSubClass.empty())
-                osSubClass += ":";
+                osSubClass += ':';
             osSubClass += pszValue;
             poFeature->SetField("SubClasses", osSubClass.c_str());
         }
@@ -402,7 +402,7 @@ void OGRDXFLayer::PrepareBrushStyle(
         osStyle += ",id:\"ogr-brush-1\"";
     }
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 }
@@ -524,7 +524,7 @@ void OGRDXFLayer::PrepareLineStyle(
         osStyle += "\"";
     }
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 }
@@ -737,7 +737,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMTEXT()
     osStyle += ",c:";
     osStyle += poFeature->GetColor(poDS);
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 
@@ -1005,7 +1005,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateTEXT(const bool bIsAttribOrAttdef)
     osStyle += ",c:";
     osStyle += poFeature->GetColor(poDS);
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 
@@ -3500,7 +3500,7 @@ bool OGRDXFLayer::TranslateINSERT()
         for (const auto &poAttr : m_oInsertState.m_apoAttribs)
         {
             CPLString osAttribString = poAttr->osAttributeTag;
-            osAttribString += " ";
+            osAttribString += ' ';
             osAttribString += poAttr->GetFieldAsString("Text");
 
             m_oInsertState.m_aosAttribs.AddString(osAttribString);

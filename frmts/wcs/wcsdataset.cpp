@@ -318,7 +318,7 @@ CPLErr WCSDataset::GetCoverage(int nXOff, int nYOff, int nXSize, int nYSize,
         for (iBand = 0; iBand < nBandCount; iBand++)
         {
             if (iBand > 0)
-                osBandList += ",";
+                osBandList += ',';
             osBandList += CPLString().Printf("%d", panBandList[iBand]);
         }
     }
@@ -1142,7 +1142,7 @@ static void ParseURL(std::string &url, std::string &version,
     size_t pos = url.find("?");
     if (pos == std::string::npos)
     {
-        url += "?";
+        url += '?';
         return;
     }
     parameters = url.substr(pos + 1, std::string::npos);

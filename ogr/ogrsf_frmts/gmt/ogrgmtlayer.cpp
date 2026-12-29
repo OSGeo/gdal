@@ -742,8 +742,8 @@ OGRErr OGRGmtLayer::CompleteHeader(OGRGeometry *poThisGeom)
     {
         if (iField > 0)
         {
-            osFieldNames += "|";
-            osFieldTypes += "|";
+            osFieldNames += '|';
+            osFieldTypes += '|';
         }
 
         osFieldNames += poFeatureDefn->GetFieldDefn(iField)->GetNameRef();
@@ -842,7 +842,7 @@ OGRErr OGRGmtLayer::ICreateFeature(OGRFeature *poFeature)
             const char *pszRawValue = poFeature->GetFieldAsString(iField);
 
             if (iField > 0)
-                osFieldData += "|";
+                osFieldData += '|';
 
             // We do not want prefix spaces for numeric values.
             if (eFType == OFTInteger || eFType == OFTReal)

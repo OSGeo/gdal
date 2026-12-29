@@ -1098,7 +1098,7 @@ void GDALDAASDataset::ReadRPCs(const CPLJSONObject &oProperties)
                 for (int j = 0; j < 20; j++)
                 {
                     if (j > 0)
-                        osVal += " ";
+                        osVal += ' ';
                     osVal += CPLSPrintf("%.17g", oRPCArray[j].ToDouble());
                 }
                 aoRPC.SetNameValue(asRPCArrayValues[i].pszGDALName,

@@ -134,7 +134,7 @@ void OGRJSONCollectionStreamingParser::StartObject()
     {
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
-            m_osJson += "{";
+            m_osJson += '{';
             m_abFirstMember.push_back(true);
         }
 
@@ -173,7 +173,7 @@ void OGRJSONCollectionStreamingParser::EndObject()
         if (m_bStoreNativeData)
         {
             m_abFirstMember.pop_back();
-            m_osJson += "}";
+            m_osJson += '}';
             m_nTotalOGRFeatureMemEstimate +=
                 m_osJson.size() + strlen("application/geo+json");
         }
@@ -205,7 +205,7 @@ void OGRJSONCollectionStreamingParser::EndObject()
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
             m_abFirstMember.pop_back();
-            m_osJson += "}";
+            m_osJson += '}';
         }
 
         m_apoCurObj.pop_back();
@@ -264,7 +264,7 @@ void OGRJSONCollectionStreamingParser::StartObjectMember(std::string_view sKey)
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
             if (!m_abFirstMember.back())
-                m_osJson += ",";
+                m_osJson += ',';
             m_abFirstMember.back() = false;
             m_osJson += CPLJSonStreamingParser::GetSerializedString(sKey) + ":";
         }
@@ -295,7 +295,7 @@ void OGRJSONCollectionStreamingParser::StartArray()
     {
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
-            m_osJson += "[";
+            m_osJson += '[';
             m_abFirstMember.push_back(true);
         }
 
@@ -321,7 +321,7 @@ void OGRJSONCollectionStreamingParser::StartArrayMember()
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
             if (!m_abFirstMember.back())
-                m_osJson += ",";
+                m_osJson += ',';
             m_abFirstMember.back() = false;
         }
     }
@@ -349,7 +349,7 @@ void OGRJSONCollectionStreamingParser::EndArray()
         if (m_bInFeaturesArray && m_bStoreNativeData && m_nDepth >= 3)
         {
             m_abFirstMember.pop_back();
-            m_osJson += "]";
+            m_osJson += ']';
         }
 
         m_apoCurObj.pop_back();

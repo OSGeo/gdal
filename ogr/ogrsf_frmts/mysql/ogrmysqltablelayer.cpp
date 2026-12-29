@@ -920,7 +920,7 @@ OGRErr OGRMySQLTableLayer::ICreateFeature(OGRFeature *poFeature)
         }
     }
 
-    osCommand += ")";
+    osCommand += ')';
 
     // CPLDebug("MYSQL", "%s", osCommand.c_str());
     int nQueryResult = mysql_query(poDS->GetConn(), osCommand.c_str());

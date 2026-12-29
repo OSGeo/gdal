@@ -366,7 +366,7 @@ char **GDALMDReaderALOS::LoadRPCTxtFile()
                 nOffset += RPC_COEFF_SIZE;
 
                 if (!osValue.empty())
-                    osValue += " ";
+                    osValue += ' ';
                 osValue += buff;
             }
             aosRPB.SetNameValue(pszItem, osValue.c_str());

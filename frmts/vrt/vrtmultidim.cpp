@@ -2819,7 +2819,7 @@ void VRTMDArray::Serialize(CPLXMLNode *psParent, const char *pszVRTPath) const
             break;
         }
         if (!osBlockSize.empty())
-            osBlockSize += ",";
+            osBlockSize += ',';
         osBlockSize += std::to_string(v);
     }
     if (!osBlockSize.empty())
@@ -2840,7 +2840,7 @@ void VRTMDArray::Serialize(CPLXMLNode *psParent, const char *pszVRTPath) const
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",

@@ -422,7 +422,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateDIMENSION()
     osStyle += ",c:";
     osStyle += poLabelFeature->GetColor(poDS, poFeature);
 
-    osStyle += ")";
+    osStyle += ')';
 
     poLabelFeature->SetStyleString(osStyle);
 

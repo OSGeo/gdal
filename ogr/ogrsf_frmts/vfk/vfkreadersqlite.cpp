@@ -662,7 +662,7 @@ void VFKReaderSQLite::AddDataBlock(IVFKDataBlock *poDataBlock,
             {
                 VFKPropertyDefn *poPropertyDefn = poDataBlock->GetProperty(i);
                 if (i > 0)
-                    osCommand += ",";
+                    osCommand += ',';
                 osColumn.Printf("%s %s", poPropertyDefn->GetName(),
                                 poPropertyDefn->GetTypeSQL().c_str());
                 osCommand += osColumn;
@@ -674,7 +674,7 @@ void VFKReaderSQLite::AddDataBlock(IVFKDataBlock *poDataBlock,
                 osColumn.Printf(",%s blob", GEOM_COLUMN);
                 osCommand += osColumn;
             }
-            osCommand += ")";
+            osCommand += ')';
             ExecuteSQL(osCommand.c_str()); /* CREATE TABLE */
 
             /* update VFK_DB_TABLE meta-table */
@@ -819,7 +819,7 @@ OGRErr VFKReaderSQLite::AddFeature(IVFKDataBlock *poDataBlock,
         const OGRFieldType ftype = poDataBlock->GetProperty(i)->GetType();
         const VFKProperty *poProperty = poFeature->GetProperty(i);
         if (i > 0)
-            osCommand += ",";
+            osCommand += ',';
 
         if (!poProperty || poProperty->IsNull())
         {
@@ -854,7 +854,7 @@ OGRErr VFKReaderSQLite::AddFeature(IVFKDataBlock *poDataBlock,
         osValue += ",NULL";
     }
     osCommand += osValue;
-    osCommand += ")";
+    osCommand += ')';
 
     if (ExecuteSQL(osCommand.c_str(), CE_Warning) != OGRERR_NONE)
         return OGRERR_FAILURE;

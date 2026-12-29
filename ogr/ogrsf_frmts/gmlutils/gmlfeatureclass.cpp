@@ -839,7 +839,7 @@ CPLXMLNode *GMLFeatureClass::SerializeToXML()
 
                 CPLString osStr(OGRToOGCGeomType(eType));
                 if (wkbHasZ(eType))
-                    osStr += "Z";
+                    osStr += 'Z';
                 CPLCreateXMLNode(psPDefnNode, CXT_Comment, osStr.c_str());
 
                 snprintf(szValue, sizeof(szValue), "%d", eType);
@@ -869,7 +869,7 @@ CPLXMLNode *GMLFeatureClass::SerializeToXML()
 
             CPLString osStr(OGRToOGCGeomType(eType));
             if (wkbHasZ(eType))
-                osStr += "Z";
+                osStr += 'Z';
             CPLCreateXMLNode(psRoot, CXT_Comment, osStr.c_str());
 
             snprintf(szValue, sizeof(szValue), "%d", eType);

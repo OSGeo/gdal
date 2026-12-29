@@ -225,7 +225,7 @@ OGRGenSQLResultsLayer::OGRGenSQLResultsLayer(
             if (psColDef->table_name[0])
             {
                 osName = psColDef->table_name;
-                osName += ".";
+                osName += '.';
             }
             osName += psColDef->field_name;
 

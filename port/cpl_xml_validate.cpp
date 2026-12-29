@@ -626,7 +626,7 @@ static CPLString CPLFindLocalXSD(const char *pszXSDFilename)
         else
         {
             osTmp = pszSchemasOpenGIS;
-            osTmp += "/";
+            osTmp += '/';
             osTmp += pszXSDFilename;
         }
     }
@@ -634,7 +634,7 @@ static CPLString CPLFindLocalXSD(const char *pszXSDFilename)
              nullptr)
     {
         osTmp = pszSchemasOpenGIS;
-        osTmp += "/";
+        osTmp += '/';
         osTmp += pszXSDFilename;
     }
 
@@ -839,7 +839,7 @@ static xmlParserInputPtr CPLExternalEntityLoader(const char *URL,
             else
             {
                 osModURL = pszSchemasOpenGIS;
-                osModURL += "/";
+                osModURL += '/';
                 osModURL += pszAfterOpenGIS;
             }
         }
@@ -847,7 +847,7 @@ static xmlParserInputPtr CPLExternalEntityLoader(const char *URL,
                       CPLFindFile("gdal", "SCHEMAS_OPENGIS_NET")) != nullptr)
         {
             osModURL = pszSchemasOpenGIS;
-            osModURL += "/";
+            osModURL += '/';
             osModURL += pszAfterOpenGIS;
         }
         else if ((pszSchemasOpenGIS = CPLFindFile(
@@ -855,7 +855,7 @@ static xmlParserInputPtr CPLExternalEntityLoader(const char *URL,
         {
             osModURL = "/vsizip/";
             osModURL += pszSchemasOpenGIS;
-            osModURL += "/";
+            osModURL += '/';
             osModURL += pszAfterOpenGIS;
         }
         else

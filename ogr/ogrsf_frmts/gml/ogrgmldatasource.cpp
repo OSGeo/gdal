@@ -1493,7 +1493,7 @@ void OGRGMLDataSource::BuildJointClassFromXSD()
     CPLString osJointClassName = "join";
     for (int i = 0; i < poReader->GetClassCount(); i++)
     {
-        osJointClassName += "_";
+        osJointClassName += '_';
         osJointClassName += poReader->GetClass(i)->GetName();
     }
     GMLFeatureClass *poJointClass = new GMLFeatureClass(osJointClassName);
@@ -1589,7 +1589,7 @@ void OGRGMLDataSource::BuildJointClassFromScannedSchema()
         }
         if (iSubClass == static_cast<int>(aapoProps.size()))
         {
-            osJointClassName += "_";
+            osJointClassName += '_';
             osJointClassName += osPrefix;
             aapoProps.push_back(std::vector<GMLPropertyDefn *>());
         }

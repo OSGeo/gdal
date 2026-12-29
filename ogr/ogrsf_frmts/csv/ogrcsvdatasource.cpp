@@ -928,13 +928,13 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
     // Create a layer.
     if (pszNfdcRunwaysGeomField != nullptr)
     {
-        osLayerName += "_";
+        osLayerName += '_';
         osLayerName += pszNfdcRunwaysGeomField;
     }
     else if (pszGeonamesGeomFieldPrefix != nullptr &&
              !EQUAL(pszGeonamesGeomFieldPrefix, ""))
     {
-        osLayerName += "_";
+        osLayerName += '_';
         osLayerName += pszGeonamesGeomFieldPrefix;
     }
     if (EQUAL(pszFilename, "/vsistdin/"))

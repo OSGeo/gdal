@@ -59,7 +59,7 @@ static CPLString GDALPDFGetPDFString(const char *pszStr)
     {
         osStr = "(";
         osStr += pszStr;
-        osStr += ")";
+        osStr += ')';
         return osStr;
     }
 
@@ -87,7 +87,7 @@ static CPLString GDALPDFGetPDFString(const char *pszStr)
             osStr += CPLSPrintf("%02X", static_cast<int>(pwszDest[i]) & 0xff);
         }
     }
-    osStr += ">";
+    osStr += '>';
     CPLFree(pwszDest);
     return osStr;
 }

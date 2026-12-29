@@ -51,9 +51,9 @@ GeoRasterDriver::GetConnection(const char *pszUserIn, const char *pszPasswordIn,
     OWSessionPool *poPool = nullptr;
 
     CPLString osKey = pszUserIn;
-    osKey += "/";
+    osKey += '/';
     osKey += pszPasswordIn;
-    osKey += "@";
+    osKey += '@';
     osKey += pszServerIn;
 
     bool bConfigPool = false;

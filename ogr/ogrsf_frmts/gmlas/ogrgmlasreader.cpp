@@ -1021,7 +1021,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
 {
     if (FillTextContent())
     {
-        m_osTextContent += "<";
+        m_osTextContent += '<';
         m_osTextContent += osXPath;
     }
 
@@ -1052,7 +1052,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
             osAttrXPath.reserve(osAttrNSPrefix.size() + 1 +
                                 osAttrLocalname.size());
             osAttrXPath = osAttrNSPrefix;
-            osAttrXPath += ":";
+            osAttrXPath += ':';
             osAttrXPath += osAttrLocalname;
         }
         else
@@ -1079,7 +1079,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
 
         if (FillTextContent())
         {
-            m_osTextContent += " ";
+            m_osTextContent += ' ';
             m_osTextContent += osAttrXPath;
             m_osTextContent += "=\"";
             char *pszEscaped = CPLEscapeString(
@@ -1091,7 +1091,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
         }
     }
     if (FillTextContent())
-        m_osTextContent += ">";
+        m_osTextContent += '>';
 
     if (psNode != nullptr)
     {
@@ -1241,7 +1241,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
     {
         m_osXPath.reserve(osNSPrefix.size() + 1 + osLocalname.size());
         m_osXPath = osNSPrefix;
-        m_osXPath += ":";
+        m_osXPath += ':';
         m_osXPath += osLocalname;
     }
     const CPLString &osXPath(m_osXPath);
@@ -1251,7 +1251,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
 #endif
     m_anStackXPathLength.push_back(osXPath.size());
     if (!m_osCurXPath.empty())
-        m_osCurXPath += "/";
+        m_osCurXPath += '/';
     m_osCurXPath += osXPath;
 
 #if 0
@@ -1259,7 +1259,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
 #endif
     if (!m_osCurSubXPath.empty())
     {
-        m_osCurSubXPath += "/";
+        m_osCurSubXPath += '/';
         m_osCurSubXPath += osXPath;
     }
 
@@ -2047,7 +2047,7 @@ void GMLASReader::ProcessAttributes(const Attributes &attrs)
             osAttrXPath = m_osCurSubXPath;
             osAttrXPath += "/@";
             osAttrXPath += osAttrNSPrefix;
-            osAttrXPath += ":";
+            osAttrXPath += ':';
             osAttrXPath += osAttrLocalname;
         }
         else
@@ -2524,7 +2524,7 @@ void GMLASReader::endElement(const XMLCh *const uri,
         {
             m_osXPath.reserve(osNSPrefix.size() + 1 + osLocalname.size());
             m_osXPath = osNSPrefix;
-            m_osXPath += ":";
+            m_osXPath += ':';
             m_osXPath += osLocalname;
         }
     }
@@ -2596,10 +2596,10 @@ void GMLASReader::endElement(const XMLCh *const uri,
                 if (!osNSPrefix.empty())
                 {
                     m_osTextContent += osNSPrefix;
-                    m_osTextContent += ":";
+                    m_osTextContent += ':';
                 }
                 m_osTextContent += osLocalname;
-                m_osTextContent += ">";
+                m_osTextContent += '>';
             }
 
             SetField(m_oCurCtxt.m_poFeature, m_oCurCtxt.m_poLayer,
@@ -2650,10 +2650,10 @@ void GMLASReader::endElement(const XMLCh *const uri,
             if (!osNSPrefix.empty())
             {
                 m_osTextContent += osNSPrefix;
-                m_osTextContent += ":";
+                m_osTextContent += ':';
             }
             m_osTextContent += osLocalname;
-            m_osTextContent += ">";
+            m_osTextContent += '>';
 
             if (m_osTextContent.size() > m_nMaxContentSize)
             {
@@ -2885,7 +2885,7 @@ void GMLASReader::ProcessSWEDataArray(CPLXMLNode *psRoot)
             CPLGetXMLValue(psElementType, "name", nullptr);
         if (pszElementTypeName != nullptr)
         {
-            osLayerName += "_";
+            osLayerName += '_';
             osLayerName += pszElementTypeName;
         }
         osLayerName = osLayerName.tolower();

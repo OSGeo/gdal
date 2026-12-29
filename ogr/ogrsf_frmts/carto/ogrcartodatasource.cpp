@@ -89,7 +89,7 @@ static CPLString OGRCARTOGetOptionValue(const char *pszFilename,
                                         const char *pszOptionName)
 {
     CPLString osOptionName(pszOptionName);
-    osOptionName += "=";
+    osOptionName += '=';
     const char *pszOptionValue = strstr(pszFilename, osOptionName);
     if (!pszOptionValue)
         return "";

@@ -142,7 +142,7 @@ char **RPCInfoV2ToMD(GDALRPCInfoV2 *psRPCInfo)
     {
         osField.Printf("%.15g", psRPCInfo->adfLINE_NUM_COEFF[i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -153,7 +153,7 @@ char **RPCInfoV2ToMD(GDALRPCInfoV2 *psRPCInfo)
     {
         osField.Printf("%.15g", psRPCInfo->adfLINE_DEN_COEFF[i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -164,7 +164,7 @@ char **RPCInfoV2ToMD(GDALRPCInfoV2 *psRPCInfo)
     {
         osField.Printf("%.15g", psRPCInfo->adfSAMP_NUM_COEFF[i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;
@@ -175,7 +175,7 @@ char **RPCInfoV2ToMD(GDALRPCInfoV2 *psRPCInfo)
     {
         osField.Printf("%.15g", psRPCInfo->adfSAMP_DEN_COEFF[i]);
         if (i > 0)
-            osMultiField += " ";
+            osMultiField += ' ';
         else
             osMultiField = "";
         osMultiField += osField;

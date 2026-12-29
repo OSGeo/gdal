@@ -270,7 +270,7 @@ void ADRGDataset::AddSubDataset(const char *pszGENFileName,
     CPLString osSubDatasetName;
     osSubDatasetName = "ADRG:";
     osSubDatasetName += pszGENFileName;
-    osSubDatasetName += ",";
+    osSubDatasetName += ',';
     osSubDatasetName += pszIMGFileName;
 
     snprintf(szName, sizeof(szName), "SUBDATASET_%d_NAME", nCount + 1);

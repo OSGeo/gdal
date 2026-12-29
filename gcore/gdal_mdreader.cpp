@@ -701,7 +701,7 @@ char **GDALLoadRPCFile(const CPLString &soFilePath)
                 while (*pszRPBVal == ' ' || *pszRPBVal == '\t')
                     pszRPBVal++;
                 soVal += pszRPBVal;
-                soVal += " ";
+                soVal += ' ';
             }
         }
         papszMD = CSLSetNameValue(papszMD, apszRPBMap[i], soVal.c_str());

@@ -820,7 +820,7 @@ bool OGRElasticDataSource::Open(GDALOpenInfo *poOpenInfo)
         const char *pszHost = CSLFetchNameValueDef(poOpenInfo->papszOpenOptions,
                                                    "HOST", "localhost");
         m_osURL = pszHost;
-        m_osURL += ":";
+        m_osURL += ':';
         const char *pszPort =
             CSLFetchNameValueDef(poOpenInfo->papszOpenOptions, "PORT", "9200");
         m_osURL += pszPort;

@@ -520,7 +520,7 @@ static void OGR2SQLITE_ogr_datasource_load_layers(sqlite3_context *pContext,
         if (pszPrefix != nullptr)
         {
             osTableName = pszPrefix;
-            osTableName += "_";
+            osTableName += '_';
             osTableName += SQLEscapeName(pszLayerName);
         }
         else

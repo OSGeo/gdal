@@ -403,7 +403,7 @@ void OGRPGResultLayer::ResolveSRID(const OGRPGGeomFieldDefn *poGFldDefn)
         if (pszGeomTableName != nullptr)
         {
             CPLString osName(pszGeomTableSchemaName);
-            osName += ".";
+            osName += '.';
             osName += pszGeomTableName;
             OGRPGLayer *poBaseLayer =
                 cpl::down_cast<OGRPGLayer *>(poDS->GetLayerByName(osName));
@@ -431,7 +431,7 @@ void OGRPGResultLayer::ResolveSRID(const OGRPGGeomFieldDefn *poGFldDefn)
 
             osGetSRID += "SELECT ";
             osGetSRID += psGetSRIDFct;
-            osGetSRID += "(";
+            osGetSRID += '(';
             osGetSRID += OGRPGEscapeColumnName(poGFldDefn->GetNameRef());
             if (poDS->sPostGISVersion.nMajor > 2 ||
                 (poDS->sPostGISVersion.nMajor == 2 &&

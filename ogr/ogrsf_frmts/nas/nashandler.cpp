@@ -136,7 +136,7 @@ CPLString NASHandler::GetAttributes(const Attributes *attrs)
 
     for (unsigned int i = 0; i < attrs->getLength(); i++)
     {
-        osRes += " ";
+        osRes += ' ';
         osRes += transcode(attrs->getQName(i));
         osRes += "=\"";
         osRes += transcode(attrs->getValue(i));

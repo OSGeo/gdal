@@ -679,7 +679,7 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
                         for (const auto &poDim : apoDims)
                         {
                             if (!osDim.empty())
-                                osDim += "x";
+                                osDim += 'x';
                             osDim += CPLSPrintf(
                                 "%" PRIu64,
                                 static_cast<uint64_t>(poDim->GetSize()));

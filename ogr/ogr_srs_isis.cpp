@@ -414,7 +414,7 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
 
     // Create projection name, i.e. MERCATOR MARS and set as ProjCS keyword
     CPLString osProjTargetName(map_proj_name);
-    osProjTargetName += " ";
+    osProjTargetName += ' ';
     osProjTargetName += target_name;
     SetProjCS(osProjTargetName);  // set ProjCS keyword
 

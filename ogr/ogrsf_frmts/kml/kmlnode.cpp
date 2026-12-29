@@ -132,7 +132,7 @@ void KMLNode::print(unsigned int what)
 {
     std::string indent;
     for (std::size_t l = 0; l < nLevel_; l++)
-        indent += " ";
+        indent += ' ';
 
     if (nLevel_ > 0)
     {

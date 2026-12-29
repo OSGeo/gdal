@@ -2828,7 +2828,7 @@ int IVSIS3LikeFSHandler::MkdirInternal(const char *pszDirname, long /*nMode*/,
     }
 
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     if (bDoStatCheck)
     {
@@ -2909,7 +2909,7 @@ int IVSIS3LikeFSHandler::Rmdir(const char *pszDirname)
     }
 
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     VSIStatBufL sStat;
     if (VSIStatL(osDirname.c_str(), &sStat) != 0)
@@ -2985,7 +2985,7 @@ int IVSIS3LikeFSHandler::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
     NetworkStatisticsAction oContextAction("Stat");
 
     if (osFilename.find('/', GetFSPrefix().size()) == std::string::npos)
-        osFilename += "/";
+        osFilename += '/';
 
     std::string osFilenameWithoutSlash(osFilename);
     if (osFilenameWithoutSlash.back() == '/')

@@ -944,7 +944,7 @@ OGRErr OGRADBCDataset::DeleteLayer(int iLayer)
         osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
         osSQL += OGRDuplicateCharacter(osTableId, '`');
-        osSQL += "`";
+        osSQL += '`';
         // CPLDebug("ADBC", "%s", osSQL.c_str());
         if (CreateInternalLayer(osSQL.c_str())->GotError())
         {

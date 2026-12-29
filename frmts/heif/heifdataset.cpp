@@ -624,7 +624,7 @@ void GDALHEIFDataset::ReadUserDescription()
             std::string domain = "DESCRIPTION";
             if (strlen(user_description->lang) != 0)
             {
-                domain += "_";
+                domain += '_';
                 domain += user_description->lang;
             }
             SetMetadataItem("NAME", user_description->name, domain.c_str());

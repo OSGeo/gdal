@@ -453,7 +453,7 @@ bool NASAKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
     // Append units keyword.  For lines that like like this:
     //  MAP_RESOLUTION               = 4.0 <PIXEL/DEGREE>
 
-    osValue += " ";
+    osValue += ' ';
 
     CPLString osWord;
     CPLString osUnit;

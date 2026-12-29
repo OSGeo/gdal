@@ -1324,7 +1324,7 @@ CPLErr KmlSuperOverlayReadDataset::IRasterIO(
                         {
                             osSubFilename = "/vsizip/";
                             osSubFilename += CPLGetPathSafe(pszBaseFilename);
-                            osSubFilename += "/";
+                            osSubFilename += '/';
                             osSubFilename += pszHref;
                         }
                         else

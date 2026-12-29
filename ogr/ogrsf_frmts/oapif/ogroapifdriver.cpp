@@ -2034,17 +2034,17 @@ CPLString OGROAPIFLayer::AddFilters(const CPLString &osURL)
     if (!m_osAttributeFilter.empty())
     {
         if (!cpl::contains(osURLNew, '?'))
-            osURLNew += "?";
+            osURLNew += '?';
         else
-            osURLNew += "&";
+            osURLNew += '&';
         osURLNew += m_osAttributeFilter;
     }
     if (!m_poDS->m_osDateTime.empty())
     {
         if (!cpl::contains(osURLNew, '?'))
-            osURLNew += "?";
+            osURLNew += '?';
         else
-            osURLNew += "&";
+            osURLNew += '&';
         osURLNew += "datetime=";
         osURLNew += m_poDS->m_osDateTime;
     }
@@ -2508,7 +2508,7 @@ static CPLString SerializeDateTime(int nDateComponents, int nYear, int nMonth,
             osRet += CPLSPrintf(":%02d", nMinute);
         if (nDateComponents >= 6)
             osRet += CPLSPrintf(":%02d", nSecond);
-        osRet += "Z";
+        osRet += 'Z';
     }
     return osRet;
 }
@@ -2626,7 +2626,7 @@ CPLString OGROAPIFLayer::BuildFilter(const swq_expr_node *poNode)
                 char *pszEscapedValue = CPLEscapeString(
                     poNode->papoSubExpr[1]->string_value, -1, CPLES_URL);
                 CPLString osRet(std::move(osEscapedFieldName));
-                osRet += "=";
+                osRet += '=';
                 osRet += pszEscapedValue;
                 CPLFree(pszEscapedValue);
                 return osRet;
@@ -2634,7 +2634,7 @@ CPLString OGROAPIFLayer::BuildFilter(const swq_expr_node *poNode)
             if (poNode->papoSubExpr[1]->field_type == SWQ_INTEGER)
             {
                 CPLString osRet(std::move(osEscapedFieldName));
-                osRet += "=";
+                osRet += '=';
                 osRet +=
                     CPLSPrintf("%" PRId64, poNode->papoSubExpr[1]->int_value);
                 return osRet;
@@ -2942,13 +2942,13 @@ CPLString OGROAPIFLayer::BuildFilterJSONFilterExpr(const swq_expr_node *poNode)
                 osRet += "!=";
                 break;
             case SWQ_GT:
-                osRet += ">";
+                osRet += '>';
                 break;
             case SWQ_GE:
                 osRet += ">=";
                 break;
             case SWQ_LT:
-                osRet += "<";
+                osRet += '<';
                 break;
             case SWQ_LE:
                 osRet += "<=";

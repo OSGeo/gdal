@@ -1391,7 +1391,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
                 swq_order_def *psKeyDef = oSelect.order_defs + iKey;
                 if (iKey > 0)
                 {
-                    osNgwSelect += ",";
+                    osNgwSelect += ',';
                 }
 
                 if (psKeyDef->ascending_flag == TRUE)
@@ -1408,7 +1408,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
             {
                 if (!osNgwSelect.empty())
                 {
-                    osNgwSelect += "&";
+                    osNgwSelect += '&';
                 }
                 osNgwSelect +=
                     OGRNGWLayer::TranslateSQLToFilter(oSelect.where_expr);

@@ -1265,7 +1265,7 @@ GBool PostGISRasterDataset::LoadSources(int nXOff, int nYOff, int nXSize,
             if (bFetchTile)
             {
                 if (!osIDsToFetch.empty())
-                    osIDsToFetch += ",";
+                    osIDsToFetch += ',';
                 osIDsToFetch += "'";
                 osIDsToFetch += pszPKID;
                 osIDsToFetch += "'";
@@ -1283,7 +1283,7 @@ GBool PostGISRasterDataset::LoadSources(int nXOff, int nYOff, int nXSize,
             osWHERE += osPrimaryKeyNameI;
             osWHERE += " IN (";
             osWHERE += osIDsToFetch;
-            osWHERE += ")";
+            osWHERE += ')';
         }
         else if (!osSpatialFilter.empty())
         {
@@ -1293,9 +1293,9 @@ GBool PostGISRasterDataset::LoadSources(int nXOff, int nYOff, int nXSize,
         {
             if (!osWHERE.empty())
                 osWHERE += " AND ";
-            osWHERE += "(";
+            osWHERE += '(';
             osWHERE += pszWhere;
-            osWHERE += ")";
+            osWHERE += ')';
         }
 
         bool bCanUseClientSide = true;
@@ -2962,7 +2962,7 @@ GetConnectionInfo(const char *pszFilename, char **ppszConnectionString,
     for (i = 0; i < CSLCount(papszParams); i++)
     {
         osConnectionString += papszParams[i];
-        osConnectionString += " ";
+        osConnectionString += ' ';
     }
 
     /**********************************************************
@@ -2978,7 +2978,7 @@ GetConnectionInfo(const char *pszFilename, char **ppszConnectionString,
         osConnectionString += "GDAL ";
         osConnectionString += GDALVersionInfo("RELEASE_NAME");
         osConnectionString += "'";
-        osConnectionString += " ";
+        osConnectionString += ' ';
     }
 
     *ppszConnectionString = CPLStrdup(osConnectionString);

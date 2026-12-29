@@ -927,7 +927,7 @@ vsi_l_offset VSIWebHDFSHandle::GetFileSize(bool bSetError)
         std::count(osURL.begin(), osURL.end(), '/') == 4)
     {
         // If this is the root directory, add a trailing slash
-        osURL += "/";
+        osURL += '/';
     }
 
     osURL += "?op=GETFILESTATUS" + m_osUsernameParam + m_osDelegationParam;

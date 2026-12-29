@@ -36,7 +36,7 @@ CPLErr WMSMiniDriver_TMS::Initialize(CPLXMLNode *config,
             {
                 if (m_base_url.back() != '/')
                 {
-                    m_base_url += "/";
+                    m_base_url += '/';
                 }
                 m_base_url += "${version}/${layer}/${z}/${x}/${y}.${format}";
             }

@@ -818,7 +818,7 @@ int VSIAzureFSHandler::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
     if (osFilename.size() > GetFSPrefix().size() &&
         osFilename.find('/', GetFSPrefix().size()) == std::string::npos)
     {
-        osFilename += "/";
+        osFilename += '/';
     }
 
     // Special case for container
@@ -1702,7 +1702,7 @@ int VSIAzureFSHandler::MkdirInternal(const char *pszDirname, long /* nMode */,
 
     std::string osDirname(pszDirname);
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     if (bDoStatCheck)
     {
@@ -1846,7 +1846,7 @@ int VSIAzureFSHandler::Rmdir(const char *pszDirname)
 
     std::string osDirname(pszDirname);
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     VSIStatBufL sStat;
     if (VSIStatL(osDirname.c_str(), &sStat) != 0)

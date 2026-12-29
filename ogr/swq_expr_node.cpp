@@ -698,9 +698,9 @@ CPLString swq_expr_node::UnparseOperationFromUnparsedSubExpr(char **apszSubExpr)
         case SWQ_MODULUS:
             CPLAssert(nSubExprCount >= 2);
             AddSubExpr(0);
-            osExpr += " ";
+            osExpr += ' ';
             osExpr += poOp->pszName;
-            osExpr += " ";
+            osExpr += ' ';
             AddSubExpr(1);
             if ((nOperation == SWQ_LIKE || nOperation == SWQ_ILIKE) &&
                 nSubExprCount == 3)
@@ -728,10 +728,10 @@ CPLString swq_expr_node::UnparseOperationFromUnparsedSubExpr(char **apszSubExpr)
             for (int i = 1; i < nSubExprCount; i++)
             {
                 if (i > 1)
-                    osExpr += ",";
+                    osExpr += ',';
                 AddSubExpr(i);
             }
-            osExpr += ")";
+            osExpr += ')';
             break;
 
         case SWQ_BETWEEN:
@@ -766,11 +766,11 @@ CPLString swq_expr_node::UnparseOperationFromUnparsedSubExpr(char **apszSubExpr)
                     AddSubExpr(i);
 
                 if (i == 1 && nSubExprCount > 2)
-                    osExpr += "(";
+                    osExpr += '(';
                 else if (i > 1 && i == nSubExprCount - 1)
-                    osExpr += ")";
+                    osExpr += ')';
             }
-            osExpr += ")";
+            osExpr += ')';
             break;
 
         default:  // function style.
@@ -781,10 +781,10 @@ CPLString swq_expr_node::UnparseOperationFromUnparsedSubExpr(char **apszSubExpr)
             for (int i = 0; i < nSubExprCount; i++)
             {
                 if (i > 0)
-                    osExpr += ",";
+                    osExpr += ',';
                 AddSubExpr(i);
             }
-            osExpr += ")";
+            osExpr += ')';
             break;
     }
 

@@ -2043,7 +2043,7 @@ GDALDataset *PCIDSK2Dataset::Create(const char *pszFilename, int nXSize,
         pszValue = CSLFetchNameValue(papszParamList, GDALMD_COMPRESSION);
         if (pszValue != nullptr)
         {
-            osOptions += " ";
+            osOptions += ' ';
             osOptions += pszValue;
         }
 

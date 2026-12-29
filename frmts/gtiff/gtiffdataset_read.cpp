@@ -6485,7 +6485,7 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
                 if (!anReachedVirtualMemIO[i])
                 {
                     if (!osMissing.empty())
-                        osMissing += ",";
+                        osMissing += ',';
                     osMissing += CPLSPrintf("%d", i);
                 }
             }
@@ -6505,7 +6505,7 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
                 for (int i = 0; i < static_cast<int>(count); ++i)
                 {
                     if (i > 0)
-                        osRet += ",";
+                        osRet += ',';
                     osRet += CPLSPrintf("%d", v[i]);
                 }
             }

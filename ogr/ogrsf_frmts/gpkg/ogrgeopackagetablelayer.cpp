@@ -687,7 +687,7 @@ CPLString OGRGeoPackageTableLayer::FeatureGenerateInsertSQL(
     {
         osSQLColumn.Printf("\"%s\"", SQLEscapeName(GetFIDColumn()).c_str());
         osSQLFront += osSQLColumn;
-        osSQLBack += "?";
+        osSQLBack += '?';
         bNeedComma = true;
     }
 
@@ -704,7 +704,7 @@ CPLString OGRGeoPackageTableLayer::FeatureGenerateInsertSQL(
             SQLEscapeName(poFeatureDefn->GetGeomFieldDefn(0)->GetNameRef())
                 .c_str());
         osSQLFront += osSQLColumn;
-        osSQLBack += "?";
+        osSQLBack += '?';
         bNeedComma = true;
     }
 
@@ -732,10 +732,10 @@ CPLString OGRGeoPackageTableLayer::FeatureGenerateInsertSQL(
             SQLEscapeName(poFeatureDefn->GetFieldDefn(i)->GetNameRef())
                 .c_str());
         osSQLFront += osSQLColumn;
-        osSQLBack += "?";
+        osSQLBack += '?';
     }
 
-    osSQLBack += ")";
+    osSQLBack += ')';
 
     if (!bNeedComma)
         return CPLSPrintf("INSERT INTO \"%s\" DEFAULT VALUES",
@@ -1372,7 +1372,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                     {
                         CPLString osDefault("(");
                         osDefault += pszDefault;
-                        osDefault += ")";
+                        osDefault += ')';
                         if (cpl::equals_ci(
                                 osDefault,
                                 "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"))
@@ -3923,7 +3923,7 @@ bool OGRGeoPackageTableLayer::StartDeferredSpatialIndexUpdate()
     const char *pszC = m_poFeatureDefn->GetGeomFieldDefn(0)->GetNameRef();
     m_osRTreeName = "rtree_";
     m_osRTreeName += pszT;
-    m_osRTreeName += "_";
+    m_osRTreeName += '_';
     m_osRTreeName += pszC;
 
     char *pszSQL = sqlite3_mprintf(
@@ -3984,7 +3984,7 @@ bool OGRGeoPackageTableLayer::FlushPendingSpatialIndexUpdate()
 
     m_osRTreeName = "rtree_";
     m_osRTreeName += pszT;
-    m_osRTreeName += "_";
+    m_osRTreeName += '_';
     m_osRTreeName += pszC;
 
     char *pszSQL = sqlite3_mprintf("INSERT INTO \"%w\" VALUES (?,?,?,?,?)",
@@ -4596,7 +4596,7 @@ bool OGRGeoPackageTableLayer::CreateSpatialIndex(const char *pszTableName)
 
     m_osRTreeName = "rtree_";
     m_osRTreeName += pszT;
-    m_osRTreeName += "_";
+    m_osRTreeName += '_';
     m_osRTreeName += pszC;
     m_osFIDForRTree = m_pszFidColumn;
 
@@ -4765,7 +4765,7 @@ void OGRGeoPackageTableLayer::WorkaroundUpdate1TriggerIssue()
 
     CPLString osRTreeName = "rtree_";
     osRTreeName += pszT;
-    osRTreeName += "_";
+    osRTreeName += '_';
     osRTreeName += pszC;
 
     // Check if update6 and update7 triggers are there
@@ -4860,7 +4860,7 @@ void OGRGeoPackageTableLayer::RevertWorkaroundUpdate1TriggerIssue()
 
     CPLString osRTreeName = "rtree_";
     osRTreeName += pszT;
-    osRTreeName += "_";
+    osRTreeName += '_';
     osRTreeName += pszC;
 
     char *pszSQL;
@@ -4897,7 +4897,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
 
     CPLString osRTreeName = "rtree_";
     osRTreeName += pszT;
-    osRTreeName += "_";
+    osRTreeName += '_';
     osRTreeName += pszC;
 
     /* Conditions: Insertion of non-empty geometry
@@ -4937,7 +4937,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
             "END",
             osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC, pszC, pszC,
             osRTreeName.c_str(), pszC, pszC, pszC, pszC, pszI);
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
 
@@ -4959,7 +4959,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
             "END",
             osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC, pszC, pszC,
             osRTreeName.c_str(), pszI, pszC, pszC, pszC, pszC);
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
     }
@@ -4981,7 +4981,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
             "END",
             osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC,
             osRTreeName.c_str(), pszI, pszC, pszC, pszC, pszC);
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
     }
@@ -4998,7 +4998,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
         "END",
         osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC,
         osRTreeName.c_str(), pszI);
-    osSQL += ";";
+    osSQL += ';';
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -5026,7 +5026,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
                             : "update3",
                         pszT, pszI, pszI, pszC, pszC, osRTreeName.c_str(), pszI,
                         osRTreeName.c_str(), pszI, pszC, pszC, pszC, pszC);
-    osSQL += ";";
+    osSQL += ';';
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -5043,7 +5043,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
         "END",
         osRTreeName.c_str(), pszT, pszI, pszI, pszC, pszC, osRTreeName.c_str(),
         pszI, pszI);
-    osSQL += ";";
+    osSQL += ';';
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -5056,7 +5056,7 @@ CPLString OGRGeoPackageTableLayer::ReturnSQLCreateSpatialIndexTriggers(
         "DELETE FROM \"%w\" WHERE id = OLD.\"%w\"; "
         "END",
         osRTreeName.c_str(), pszT, pszC, osRTreeName.c_str(), pszI);
-    osSQL += ";";
+    osSQL += ';';
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -5536,7 +5536,7 @@ OGRErr OGRGeoPackageTableLayer::Rename(const char *pszDstTableName)
     {
         osRTreeNameNew = "rtree_";
         osRTreeNameNew += pszDstTableName;
-        osRTreeNameNew += "_";
+        osRTreeNameNew += '_';
         osRTreeNameNew += m_poFeatureDefn->GetGeomFieldDefn(0)->GetNameRef();
 
         osSQL += ReturnSQLDropSpatialIndexTriggers();
@@ -5745,7 +5745,7 @@ void OGRGeoPackageTableLayer::BuildWhere()
         {
             m_soFilter += " AND (";
             m_soFilter += osQuery;
-            m_soFilter += ")";
+            m_soFilter += ')';
         }
     }
     CPLDebug("GPKG", "Filter: %s", m_soFilter.c_str());
@@ -6099,7 +6099,7 @@ OGRErr OGRGeoPackageTableLayer::RunDeferredCreationIfNecessary()
 
     osCommand += GetColumnsOfCreateTable(apoFields);
 
-    osCommand += ")";
+    osCommand += ')';
 
 #ifdef DEBUG
     CPLDebug("GPKG", "exec(%s)", osCommand.c_str());
@@ -7457,7 +7457,7 @@ OGRErr OGRGeoPackageTableLayer::AlterGeomFieldDefn(
         {
             osNewRTreeName = "rtree_";
             osNewRTreeName += m_pszTableName;
-            osNewRTreeName += "_";
+            osNewRTreeName += '_';
             osNewRTreeName += poNewGeomFieldDefn->GetNameRef();
 
             // Rename spatial index tables (not strictly needed, but for
@@ -7478,7 +7478,7 @@ OGRErr OGRGeoPackageTableLayer::AlterGeomFieldDefn(
             // consistency)
             std::string osTriggerSQL;
             osTriggerSQL = ReturnSQLDropSpatialIndexTriggers();
-            osTriggerSQL += ";";
+            osTriggerSQL += ';';
             osTriggerSQL += ReturnSQLCreateSpatialIndexTriggers(
                 nullptr, poNewGeomFieldDefn->GetNameRef());
             eErr = SQLCommand(m_poDS->GetDB(), osTriggerSQL.c_str());
@@ -9408,7 +9408,7 @@ OGRErr OGRGeoPackageTableLayer::Truncate()
 
         m_osRTreeName = "rtree_";
         m_osRTreeName += pszT;
-        m_osRTreeName += "_";
+        m_osRTreeName += '_';
         m_osRTreeName += pszC;
 
         {

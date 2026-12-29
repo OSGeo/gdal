@@ -233,7 +233,7 @@ static CPLString OGRAPISpyGetOptions(CSLConstList papszOptions)
         options += *papszIter;
         options += "'";
     }
-    options += "]";
+    options += ']';
 
     return options;
 }

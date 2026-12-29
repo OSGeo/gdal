@@ -269,7 +269,7 @@ static bool LoadPythonAPI()
                     std::string osPythonBinary(
                         CPLFormFilenameSafe(pszPathPart, "python", nullptr));
                     if (iTry == 0)
-                        osPythonBinary += "3";
+                        osPythonBinary += '3';
                     if (lstat(osPythonBinary.c_str(), &sStat) != 0)
                         continue;
 
@@ -536,7 +536,7 @@ static bool LoadPythonAPI()
                     std::string osPythonBinary(CPLFormFilenameSafe(
                         pszPathPart, "python.exe", nullptr));
                     if (iTry == 1)
-                        osPythonBinary += "3";
+                        osPythonBinary += '3';
                     if (VSIStatL(osPythonBinary.c_str(), &sStat) != 0)
                         continue;
 

@@ -932,26 +932,26 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             osSubdatasetName = "BETA0";
         else if (eCalibrationType == SAFECalibratedRasterBand::GAMMA)
             osSubdatasetName = "GAMMA";
-        osSubdatasetName += ":";
+        osSubdatasetName += ':';
         if (!osUnitValue.empty())
         {
             osSubdatasetName += osUnitValue;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS1.empty())
         {
             osSubdatasetName += osSelectedSubDS1;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS2.empty())
         {
             osSubdatasetName += osSelectedSubDS2;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS3.empty())
         {
             osSubdatasetName += osSelectedSubDS3;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSubdatasetName.empty())
         {
@@ -1503,7 +1503,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 for (const auto &pol : iterSwath.second)
                 {
                     if (!osSubDS2.empty())
-                        osSubDS2 += "+";
+                        osSubDS2 += '+';
                     osSubDS2 += pol;
                     // Create single band or multiband complex SubDataset
                     int i = 0;

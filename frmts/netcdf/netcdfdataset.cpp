@@ -8930,7 +8930,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
                     osExtraDimNames += szDimName;
                     if (j < nd - 3)
                     {
-                        osExtraDimNames += ",";
+                        osExtraDimNames += ',';
                     }
 
                     int nIdxGroupID = -1;
@@ -9008,7 +9008,7 @@ GDALDataset *netCDFDataset::Open(GDALOpenInfo *poOpenInfo)
                 nDim++;
             }
         }
-        osExtraDimNames += "}";
+        osExtraDimNames += '}';
         poDS->aosMetadata.SetNameValue("NETCDF_DIM_EXTRA", osExtraDimNames);
     }
 

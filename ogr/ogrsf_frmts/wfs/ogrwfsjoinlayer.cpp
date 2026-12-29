@@ -33,7 +33,7 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
     osName += osLayerName;
     for (int i = 0; i < psSelectInfo->join_count; i++)
     {
-        osName += "_";
+        osName += '_';
         osLayerName =
             psSelectInfo->table_defs[psSelectInfo->join_defs[i].secondary_table]
                 .table_name;
@@ -46,10 +46,10 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
     for (size_t i = 0; i < apoLayers.size(); i++)
     {
         if (i > 0)
-            osFeatureTypes += ",";
+            osFeatureTypes += ',';
         osFeatureTypes += apoLayers[i]->GetName();
     }
-    osFeatureTypes += ")";
+    osFeatureTypes += ')';
 
     SetDescription(osName);
 
@@ -153,7 +153,7 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
                                        ->GetFieldDefn(nFieldIndex)
                                        ->GetNameRef();
         if (!osSortBy.empty())
-            osSortBy += ",";
+            osSortBy += ',';
         osSortBy += pszFieldName;
         if (!psSelectInfo->order_defs[i].ascending_flag)
             osSortBy += " DESC";

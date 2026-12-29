@@ -71,7 +71,7 @@ void ECWDriverSetCommonMetadata(GDALDriver *poDriver)
 #else
     osLongName += "3.x";
 #endif
-    osLongName += ")";
+    osLongName += ')';
 
     poDriver->SetMetadataItem(GDAL_DMD_LONGNAME, osLongName);
     poDriver->SetMetadataItem(GDAL_DMD_HELPTOPIC, "drivers/raster/ecw.html");
@@ -168,7 +168,7 @@ void JP2ECWDriverSetCommonMetadata(GDALDriver *poDriver)
 #else
     osLongName += "3.x";
 #endif
-    osLongName += ")";
+    osLongName += ')';
 
     poDriver->SetMetadataItem(GDAL_DMD_LONGNAME, osLongName);
     poDriver->SetMetadataItem(GDAL_DMD_HELPTOPIC, "drivers/raster/jp2ecw.html");

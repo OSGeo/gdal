@@ -616,7 +616,7 @@ bool OGRSQLiteDataSource::OpenRasterSubDataset(
         for (int i = 0; i < l_nBands; i++)
         {
             if (!osNoDataValues.empty())
-                osNoDataValues += " ";
+                osNoDataValues += ' ';
             osNoDataValues += CPLSPrintf("%g", adfNoDataValues[i]);
         }
         GDALDataset::SetMetadataItem("NODATA_VALUES", osNoDataValues.c_str());

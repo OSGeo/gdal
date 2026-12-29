@@ -294,7 +294,7 @@ GIntBig OGRSQLiteSelectLayerCommonBehaviour::GetFeatureCount(int bForce)
 
     CPLString osFeatureCountSQL("SELECT COUNT(*) FROM (");
     osFeatureCountSQL += m_osSQLCurrent;
-    osFeatureCountSQL += ")";
+    osFeatureCountSQL += ')';
 
     CPLDebug("SQLITE", "Running %s", osFeatureCountSQL.c_str());
 
@@ -552,7 +552,7 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
             osCustomWhere += " AND (";
         osCustomWhere += m_poLayer->GetAttrQueryString();
         if (!osSpatialWhere.empty())
-            osCustomWhere += ")";
+            osCustomWhere += ')';
     }
 
     /* Nothing to do */
@@ -578,12 +578,12 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
         if (nEndOfWhere == std::string::npos)
         {
             m_osSQLCurrent += m_osSQLBase.substr(i + 6);
-            m_osSQLCurrent += ")";
+            m_osSQLCurrent += ')';
         }
         else
         {
             m_osSQLCurrent += m_osSQLBase.substr(i + 6, nEndOfWhere - (i + 6));
-            m_osSQLCurrent += ")";
+            m_osSQLCurrent += ')';
             m_osSQLCurrent += m_osSQLBase.substr(nEndOfWhere);
         }
     }
@@ -595,7 +595,7 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
         m_osSQLCurrent = m_osSQLBase.substr(0, i);
         m_osSQLCurrent += " WHERE ";
         m_osSQLCurrent += osCustomWhere;
-        m_osSQLCurrent += " ";
+        m_osSQLCurrent += ' ';
         m_osSQLCurrent += m_osSQLBase.substr(i);
     }
     else if (i == m_osSQLBase.size())

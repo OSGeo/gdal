@@ -4783,14 +4783,14 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
     if (poODS == nullptr)
     {
         osAuxFilename = pszBasename;
-        osAuxFilename += ".";
+        osAuxFilename += '.';
         osAuxFilename += pszAuxSuffixLC;
         fp = VSIFOpenL(osAuxFilename, "rb");
         if (fp == nullptr && VSIIsCaseSensitiveFS(osAuxFilename))
         {
             // Can't found file with lower case suffix. Try the upper case one.
             osAuxFilename = pszBasename;
-            osAuxFilename += ".";
+            osAuxFilename += '.';
             osAuxFilename += pszAuxSuffixUC;
             fp = VSIFOpenL(osAuxFilename, "rb");
         }
@@ -4963,7 +4963,7 @@ void GDALSerializeGCPListToXML(CPLXMLNode *psParentNode,
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLSetXMLValue(psPamGCPList, "#dataAxisToSRSAxisMapping",

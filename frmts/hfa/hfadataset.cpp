@@ -2106,7 +2106,7 @@ void HFARasterBand::ReadAuxMetadata()
                                 "%.14g", dfValue);
 
                     if (iValue > 0)
-                        osValueList += ",";
+                        osValueList += ',';
                     osValueList += szValueAsString;
                 }
                 if (eErr == CE_None)
@@ -2140,7 +2140,7 @@ void HFARasterBand::ReadAuxMetadata()
                              nValue);
 
                     if (iValue > 0)
-                        osValueList += ",";
+                        osValueList += ',';
                     osValueList += szValueAsString;
                 }
                 if (eErr == CE_None)

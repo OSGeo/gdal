@@ -1067,7 +1067,7 @@ CPLString OGRLIBKMLLayer::LaunderFieldNames(CPLString osName)
             (ch >= 'A' && ch <= 'Z') || (ch == '_'))
             osLaunderedName += ch;
         else
-            osLaunderedName += "_";
+            osLaunderedName += '_';
     }
     return osLaunderedName;
 }

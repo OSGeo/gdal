@@ -3100,11 +3100,11 @@ void ISIS3Dataset::BuildLabel()
             if (!m_osExternalFilename.empty())
             {
                 CPLString osDstFilename(CPLGetBasenameSafe(GetDescription()));
-                osDstFilename += ".";
+                osDstFilename += '.';
                 osDstFilename += osContainerName;
                 if (!osName.empty())
                 {
-                    osDstFilename += ".";
+                    osDstFilename += '.';
                     osDstFilename += osName;
                 }
 
