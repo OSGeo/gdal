@@ -15,6 +15,8 @@
 
 #include "zarr.h"
 
+#include <set>
+
 struct VSIVirtualHandle;
 
 /************************************************************************/
@@ -47,6 +49,10 @@ class ZarrV3Codec CPL_NON_FINAL
     ZarrArrayMetadata m_oInputArrayMetadata{};
 
     ZarrV3Codec(const std::string &osName);
+
+    bool CheckConfigurationIsValid(
+        const CPLJSONObject &configuration,
+        const std::set<std::string> &oSetValidMembers) const;
 
   public:
     virtual ~ZarrV3Codec();

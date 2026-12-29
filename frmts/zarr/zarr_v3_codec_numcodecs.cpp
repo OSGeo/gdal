@@ -47,23 +47,9 @@ bool ZarrV3CodecNumcodecsZlib::InitFromConfiguration(
     int nLevel = 1;  // numcodecs.zlib default
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec %s: configuration is not an object", NAME);
+        if (!CheckConfigurationIsValid(configuration, {"level"}))
             return false;
-        }
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "level")
-            {
-                CPLError(CE_Failure, CPLE_AppDefined,
-                         "Codec %s: configuration contains a unhandled "
-                         "member: %s",
-                         NAME, oChild.GetName().c_str());
-                return false;
-            }
-        }
+
         const auto oLevel = configuration.GetObj("level");
         if (oLevel.IsValid())
         {
@@ -122,23 +108,9 @@ bool ZarrV3CodecNumcodecsShuffle::InitFromConfiguration(
     int nElementSize = 4;  // numcodecs.shuffle default
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec %s: configuration is not an object", NAME);
+        if (!CheckConfigurationIsValid(configuration, {"elementsize"}))
             return false;
-        }
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "elementsize")
-            {
-                CPLError(CE_Failure, CPLE_AppDefined,
-                         "Codec %s: configuration contains a unhandled "
-                         "member: %s",
-                         NAME, oChild.GetName().c_str());
-                return false;
-            }
-        }
+
         const auto oSize = configuration.GetObj("elementsize");
         if (oSize.IsValid())
         {

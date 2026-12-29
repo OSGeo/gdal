@@ -7414,11 +7414,11 @@ def mutate_wrong_index_location(j):
     [
         (
             mutate_missing_configuration,
-            "Codec sharding_indexed: configuration missing or not an object",
+            "Codec sharding_indexed: configuration missing",
         ),
         (
             mutate_configuration_not_object,
-            "Codec sharding_indexed: configuration missing or not an object",
+            "Codec sharding_indexed: configuration is not an object",
         ),
         (
             mutate_missing_chunk_shape,

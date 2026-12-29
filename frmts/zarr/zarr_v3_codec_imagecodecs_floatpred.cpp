@@ -46,24 +46,8 @@ bool ZarrV3CodecImagecodecsFloatpred::InitFromConfiguration(
 
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec %s: configuration is not an object", NAME);
+        if (!CheckConfigurationIsValid(configuration, {"axis", "dist"}))
             return false;
-        }
-
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "axis" && oChild.GetName() != "dist")
-            {
-                CPLError(CE_Failure, CPLE_AppDefined,
-                         "Codec %s: configuration contains a unhandled "
-                         "member: %s",
-                         NAME, oChild.GetName().c_str());
-                return false;
-            }
-        }
 
         const auto oAxis = configuration.GetObj("axis");
         if (oAxis.IsValid())
