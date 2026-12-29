@@ -2246,111 +2246,13 @@ void PNGDataset::WriteMetadataAsText(jmp_buf sSetJmpContext, png_structp hPNG,
     safe_png_set_text(sSetJmpContext, hPNG, psPNGInfo, &sText, 1);
 }
 
-static bool safe_png_set_IHDR(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr, png_uint_32 width,
-                              png_uint_32 height, int bit_depth, int color_type,
-                              int interlace_type, int compression_type,
-                              int filter_type)
+template <class Func, class... Args>
+static bool safe_png_call(jmp_buf sSetJmpContext, Func func, Args... args)
 {
     if (setjmp(sSetJmpContext) != 0)
-    {
         return false;
-    }
-    png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth, color_type,
-                 interlace_type, compression_type, filter_type);
-    return true;
-}
 
-static bool safe_png_set_compression_level(jmp_buf sSetJmpContext,
-                                           png_structp png_ptr, int level)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_set_compression_level(png_ptr, level);
-    return true;
-}
-
-static bool safe_png_set_tRNS(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr, png_const_bytep trans,
-                              int num_trans, png_color_16p trans_values)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_set_tRNS(png_ptr, info_ptr, trans, num_trans, trans_values);
-    return true;
-}
-
-static bool safe_png_set_bKGD(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr,
-                              png_const_color_16p background)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_set_bKGD(png_ptr, info_ptr, background);
-    return true;
-}
-
-static bool safe_png_set_iCCP(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr, png_const_charp name,
-                              int compression_type, png_const_bytep profile,
-                              png_uint_32 proflen)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_set_iCCP(png_ptr, info_ptr, name, compression_type, profile, proflen);
-    return true;
-}
-
-static bool safe_png_set_PLTE(jmp_buf sSetJmpContext, png_structp png_ptr,
-                              png_infop info_ptr, png_const_colorp palette,
-                              int num_palette)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_set_PLTE(png_ptr, info_ptr, palette, num_palette);
-    return true;
-}
-
-static bool safe_png_write_info(jmp_buf sSetJmpContext, png_structp png_ptr,
-                                png_infop info_ptr)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_write_info(png_ptr, info_ptr);
-    return true;
-}
-
-static bool safe_png_write_rows(jmp_buf sSetJmpContext, png_structp png_ptr,
-                                png_bytepp row, png_uint_32 num_rows)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_write_rows(png_ptr, row, num_rows);
-    return true;
-}
-
-static bool safe_png_write_end(jmp_buf sSetJmpContext, png_structp png_ptr,
-                               png_infop info_ptr)
-{
-    if (setjmp(sSetJmpContext) != 0)
-    {
-        return false;
-    }
-    png_write_end(png_ptr, info_ptr);
+    func(args...);
     return true;
 }
 
@@ -2471,9 +2373,9 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
     const int nXSize = poSrcDS->GetRasterXSize();
     const int nYSize = poSrcDS->GetRasterYSize();
 
-    if (!safe_png_set_IHDR(sSetJmpContext, hPNG, psPNGInfo, nXSize, nYSize,
-                           nBitDepth, nColorType, PNG_INTERLACE_NONE,
-                           PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE))
+    if (!safe_png_call(sSetJmpContext, png_set_IHDR, hPNG, psPNGInfo, nXSize,
+                       nYSize, nBitDepth, nColorType, PNG_INTERLACE_NONE,
+                       PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE))
     {
         fpImage->CancelCreation();
         png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2495,7 +2397,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
             return nullptr;
         }
 
-        if (!safe_png_set_compression_level(sSetJmpContext, hPNG, nLevel))
+        if (!safe_png_call(sSetJmpContext, png_set_compression_level, hPNG,
+                           nLevel))
         {
             fpImage->CancelCreation();
             png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2517,8 +2420,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
         if (bHaveNoData && dfNoDataValue >= 0 && dfNoDataValue < 65536)
         {
             sTRNSColor.gray = static_cast<png_uint_16>(dfNoDataValue);
-            if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo, nullptr, 0,
-                                   &sTRNSColor))
+            if (!safe_png_call(sSetJmpContext, png_set_tRNS, hPNG, psPNGInfo,
+                               nullptr, 0, &sTRNSColor))
             {
                 fpImage->CancelCreation();
                 png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2543,8 +2446,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
                     static_cast<png_uint_16>(atoi(papszValues[1]));
                 sTRNSColor.blue =
                     static_cast<png_uint_16>(atoi(papszValues[2]));
-                if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo, nullptr,
-                                       0, &sTRNSColor))
+                if (!safe_png_call(sSetJmpContext, png_set_tRNS, hPNG,
+                                   psPNGInfo, nullptr, 0, &sTRNSColor))
                 {
                     fpImage->CancelCreation();
                     png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2580,8 +2483,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
                 sTRNSColor.red = static_cast<png_uint_16>(dfNoDataValueRed);
                 sTRNSColor.green = static_cast<png_uint_16>(dfNoDataValueGreen);
                 sTRNSColor.blue = static_cast<png_uint_16>(dfNoDataValueBlue);
-                if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo, nullptr,
-                                       0, &sTRNSColor))
+                if (!safe_png_call(sSetJmpContext, png_set_tRNS, hPNG,
+                                   psPNGInfo, nullptr, 0, &sTRNSColor))
                 {
                     fpImage->CancelCreation();
                     png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2601,15 +2504,15 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
         {
             backgroundColor.gray =
                 static_cast<png_uint_16>(atoi(pszBackgroundColor));
-            ret_set_bKGD = safe_png_set_bKGD(sSetJmpContext, hPNG, psPNGInfo,
-                                             &backgroundColor);
+            ret_set_bKGD = safe_png_call(sSetJmpContext, png_set_bKGD, hPNG,
+                                         psPNGInfo, &backgroundColor);
         }
         else if (nColorType == PNG_COLOR_TYPE_PALETTE)
         {
             backgroundColor.index =
                 static_cast<png_byte>(atoi(pszBackgroundColor));
-            ret_set_bKGD = safe_png_set_bKGD(sSetJmpContext, hPNG, psPNGInfo,
-                                             &backgroundColor);
+            ret_set_bKGD = safe_png_call(sSetJmpContext, png_set_bKGD, hPNG,
+                                         psPNGInfo, &backgroundColor);
         }
         else if (nColorType == PNG_COLOR_TYPE_RGB ||
                  nColorType == PNG_COLOR_TYPE_RGB_ALPHA)
@@ -2624,8 +2527,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
                     static_cast<png_uint_16>(atoi(aosTokens[1]));
                 backgroundColor.blue =
                     static_cast<png_uint_16>(atoi(aosTokens[2]));
-                ret_set_bKGD = safe_png_set_bKGD(sSetJmpContext, hPNG,
-                                                 psPNGInfo, &backgroundColor);
+                ret_set_bKGD = safe_png_call(sSetJmpContext, png_set_bKGD, hPNG,
+                                             psPNGInfo, &backgroundColor);
             }
         }
         if (!ret_set_bKGD)
@@ -2665,9 +2568,10 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
         const char *pszLocalICCProfileName =
             (pszICCProfileName != nullptr) ? pszICCProfileName : "ICC Profile";
 
-        if (!safe_png_set_iCCP(
-                sSetJmpContext, hPNG, psPNGInfo, pszLocalICCProfileName, 0,
-                reinterpret_cast<png_const_bytep>(pEmbedBuffer), nEmbedLen))
+        if (!safe_png_call(sSetJmpContext, png_set_iCCP, hPNG, psPNGInfo,
+                           pszLocalICCProfileName, 0,
+                           reinterpret_cast<png_const_bytep>(pEmbedBuffer),
+                           nEmbedLen))
         {
             CPLFree(pEmbedBuffer);
             fpImage->CancelCreation();
@@ -2806,8 +2710,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
             asPNGColors[iColor].blue = static_cast<png_byte>(sEntry.c3);
         }
 
-        if (!safe_png_set_PLTE(sSetJmpContext, hPNG, psPNGInfo,
-                               asPNGColors.data(), nEntryCount))
+        if (!safe_png_call(sSetJmpContext, png_set_PLTE, hPNG, psPNGInfo,
+                           asPNGColors.data(), nEntryCount))
         {
             fpImage->CancelCreation();
             png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2829,8 +2733,8 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
                     abyAlpha[iColor] = 0;
             }
 
-            if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo,
-                                   abyAlpha.data(), nEntryCount, nullptr))
+            if (!safe_png_call(sSetJmpContext, png_set_tRNS, hPNG, psPNGInfo,
+                               abyAlpha.data(), nEntryCount, nullptr))
             {
                 fpImage->CancelCreation();
                 png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2876,7 +2780,7 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
     }
 
     // Write the PNG info.
-    if (!safe_png_write_info(sSetJmpContext, hPNG, psPNGInfo))
+    if (!safe_png_call(sSetJmpContext, png_write_info, hPNG, psPNGInfo))
     {
         fpImage->CancelCreation();
         png_destroy_write_struct(&hPNG, &psPNGInfo);
@@ -2912,7 +2816,7 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
 #endif
         if (eErr == CE_None)
         {
-            if (!safe_png_write_rows(sSetJmpContext, hPNG, &row, 1))
+            if (!safe_png_call(sSetJmpContext, png_write_rows, hPNG, &row, 1))
             {
                 eErr = CE_Failure;
             }
@@ -2930,7 +2834,7 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
 
     CPLFree(pabyScanline);
 
-    if (!safe_png_write_end(sSetJmpContext, hPNG, psPNGInfo))
+    if (!safe_png_call(sSetJmpContext, png_write_end, hPNG, psPNGInfo))
     {
         eErr = CE_Failure;
     }
