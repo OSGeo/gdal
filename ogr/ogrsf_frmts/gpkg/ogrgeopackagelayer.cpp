@@ -518,7 +518,13 @@ OGRFeature *OGRGeoPackageLayer::TranslateFeature(sqlite3_stmt *hStmt)
                 break;
             }
 
-            default:
+            case OFTIntegerList:
+            case OFTRealList:
+            case OFTStringList:
+            case OFTWideString:
+            case OFTWideStringList:
+            case OFTTime:
+            case OFTInteger64List:
                 break;
         }
     }
@@ -938,7 +944,13 @@ int OGRGeoPackageLayer::GetNextArrowArray(struct ArrowArrayStream *stream,
                     break;
                 }
 
-                default:
+                case OFTIntegerList:
+                case OFTRealList:
+                case OFTStringList:
+                case OFTWideString:
+                case OFTWideStringList:
+                case OFTTime:
+                case OFTInteger64List:
                     break;
             }
         }

@@ -355,218 +355,210 @@ OGRErr OGRGeoPackageTableLayer::FeatureBindParameters(
                                             szBlob, SQLITE_STATIC);
                     break;
                 }
-                default:
+
+                case OFTDate:
                 {
-                    const char *pszVal = "";
-                    CPL_IGNORE_RET_VAL(pszVal);  // Make CSA happy
+                    int nValLengthBytes = -1;
+                    const auto psFieldRaw = poFeature->GetRawFieldRef(iField);
+                    char *pszValEdit =
+                        &m_osInsertionBuffer[nInsertionBufferPos];
+                    const char *pszVal = pszValEdit;
+                    if (psFieldRaw->Date.Year < 0 ||
+                        psFieldRaw->Date.Year >= 10000)
+                    {
+                        CPLError(
+                            CE_Failure, CPLE_AppDefined,
+                            "OGRGetISO8601DateTime(): year %d unsupported ",
+                            psFieldRaw->Date.Year);
+                        nValLengthBytes = 0;
+                    }
+                    else
+                    {
+                        int nYear = psFieldRaw->Date.Year;
+                        pszValEdit[3] = (nYear % 10) + '0';
+                        nYear /= 10;
+                        pszValEdit[2] = (nYear % 10) + '0';
+                        nYear /= 10;
+                        pszValEdit[1] = (nYear % 10) + '0';
+                        nYear /= 10;
+                        pszValEdit[0] = static_cast<char>(nYear /*% 10*/ + '0');
+                        pszValEdit[4] = '-';
+                        pszValEdit[5] =
+                            ((psFieldRaw->Date.Month / 10) % 10) + '0';
+                        pszValEdit[6] = (psFieldRaw->Date.Month % 10) + '0';
+                        pszValEdit[7] = '-';
+                        pszValEdit[8] =
+                            ((psFieldRaw->Date.Day / 10) % 10) + '0';
+                        pszValEdit[9] = (psFieldRaw->Date.Day % 10) + '0';
+                        nValLengthBytes = 10;
+                        nInsertionBufferPos += 10;
+                    }
+                    err = sqlite3_bind_text(poStmt, nColCount++, pszVal,
+                                            nValLengthBytes, SQLITE_STATIC);
+                    break;
+                }
+
+                case OFTDateTime:
+                {
+                    int nValLengthBytes = -1;
+                    const auto psFieldRaw = poFeature->GetRawFieldRef(iField);
+                    char *pszValEdit =
+                        &m_osInsertionBuffer[nInsertionBufferPos];
+                    const char *pszVal = pszValEdit;
+                    if (m_poDS->m_bDateTimeWithTZ ||
+                        psFieldRaw->Date.TZFlag == 100)
+                    {
+                        nValLengthBytes = OGRGetISO8601DateTime(
+                            psFieldRaw, m_sDateTimeFormat, pszValEdit);
+                    }
+                    else
+                    {
+                        OGRField sField(*psFieldRaw);
+                        if (sField.Date.TZFlag == 0 || sField.Date.TZFlag == 1)
+                        {
+                            sField.Date.TZFlag = 100;
+                        }
+                        else
+                        {
+                            struct tm brokendowntime;
+                            brokendowntime.tm_year = sField.Date.Year - 1900;
+                            brokendowntime.tm_mon = sField.Date.Month - 1;
+                            brokendowntime.tm_mday = sField.Date.Day;
+                            brokendowntime.tm_hour = sField.Date.Hour;
+                            brokendowntime.tm_min = sField.Date.Minute;
+                            brokendowntime.tm_sec = 0;
+                            GIntBig nDT = CPLYMDHMSToUnixTime(&brokendowntime);
+                            const int TZOffset =
+                                std::abs(sField.Date.TZFlag - 100) * 15;
+                            nDT -= TZOffset * 60;
+                            CPLUnixTimeToYMDHMS(nDT, &brokendowntime);
+                            sField.Date.Year = static_cast<GInt16>(
+                                brokendowntime.tm_year + 1900);
+                            sField.Date.Month =
+                                static_cast<GByte>(brokendowntime.tm_mon + 1);
+                            sField.Date.Day =
+                                static_cast<GByte>(brokendowntime.tm_mday);
+                            sField.Date.Hour =
+                                static_cast<GByte>(brokendowntime.tm_hour);
+                            sField.Date.Minute =
+                                static_cast<GByte>(brokendowntime.tm_min);
+                            sField.Date.TZFlag = 100;
+                        }
+
+                        nValLengthBytes = OGRGetISO8601DateTime(
+                            &sField, m_sDateTimeFormat, pszValEdit);
+                    }
+                    nInsertionBufferPos += nValLengthBytes;
+                    err = sqlite3_bind_text(poStmt, nColCount++, pszVal,
+                                            nValLengthBytes, SQLITE_STATIC);
+                    break;
+                }
+
+                case OFTString:
+                {
                     int nValLengthBytes = -1;
                     sqlite3_destructor_type destructorType = SQLITE_TRANSIENT;
-                    if (eType == OFTDate)
+                    const char *pszVal =
+                        poFeature->GetFieldAsStringUnsafe(iField);
+                    if (poFieldDefn->GetWidth() > 0)
                     {
-                        destructorType = SQLITE_STATIC;
-                        const auto psFieldRaw =
-                            poFeature->GetRawFieldRef(iField);
-                        char *pszValEdit =
-                            &m_osInsertionBuffer[nInsertionBufferPos];
-                        pszVal = pszValEdit;
-                        if (psFieldRaw->Date.Year < 0 ||
-                            psFieldRaw->Date.Year >= 10000)
+                        if (!CPLIsUTF8(pszVal, -1))
+                        {
+                            CPLError(CE_Warning, CPLE_AppDefined,
+                                     "Value of field '%s' is not a valid "
+                                     "UTF-8 string.%s",
+                                     poFeatureDefn->GetFieldDefn(iField)
+                                         ->GetNameRef(),
+                                     m_bTruncateFields
+                                         ? " Value will be laundered."
+                                         : "");
+                            if (m_bTruncateFields)
+                            {
+                                pszValToFree = CPLForceToASCII(pszVal, -1, '_');
+                                pszVal = pszValToFree;
+                                destructorType = CPLFree;
+                            }
+                        }
+
+                        if (CPLStrlenUTF8Ex(pszVal) >
+                            static_cast<size_t>(poFieldDefn->GetWidth()))
                         {
                             CPLError(
-                                CE_Failure, CPLE_AppDefined,
-                                "OGRGetISO8601DateTime(): year %d unsupported ",
-                                psFieldRaw->Date.Year);
-                            nValLengthBytes = 0;
-                        }
-                        else
-                        {
-                            int nYear = psFieldRaw->Date.Year;
-                            pszValEdit[3] = (nYear % 10) + '0';
-                            nYear /= 10;
-                            pszValEdit[2] = (nYear % 10) + '0';
-                            nYear /= 10;
-                            pszValEdit[1] = (nYear % 10) + '0';
-                            nYear /= 10;
-                            pszValEdit[0] =
-                                static_cast<char>(nYear /*% 10*/ + '0');
-                            pszValEdit[4] = '-';
-                            pszValEdit[5] =
-                                ((psFieldRaw->Date.Month / 10) % 10) + '0';
-                            pszValEdit[6] = (psFieldRaw->Date.Month % 10) + '0';
-                            pszValEdit[7] = '-';
-                            pszValEdit[8] =
-                                ((psFieldRaw->Date.Day / 10) % 10) + '0';
-                            pszValEdit[9] = (psFieldRaw->Date.Day % 10) + '0';
-                            nValLengthBytes = 10;
-                            nInsertionBufferPos += 10;
-                        }
-                    }
-                    else if (eType == OFTDateTime)
-                    {
-                        destructorType = SQLITE_STATIC;
-                        const auto psFieldRaw =
-                            poFeature->GetRawFieldRef(iField);
-                        char *pszValEdit =
-                            &m_osInsertionBuffer[nInsertionBufferPos];
-                        pszVal = pszValEdit;
-                        if (m_poDS->m_bDateTimeWithTZ ||
-                            psFieldRaw->Date.TZFlag == 100)
-                        {
-                            nValLengthBytes = OGRGetISO8601DateTime(
-                                psFieldRaw, m_sDateTimeFormat, pszValEdit);
-                        }
-                        else
-                        {
-                            OGRField sField(*psFieldRaw);
-                            if (sField.Date.TZFlag == 0 ||
-                                sField.Date.TZFlag == 1)
+                                CE_Warning, CPLE_AppDefined,
+                                "Value of field '%s' has %" PRIu64
+                                " characters, "
+                                "whereas maximum allowed is %d.%s",
+                                poFeatureDefn->GetFieldDefn(iField)
+                                    ->GetNameRef(),
+                                static_cast<uint64_t>(CPLStrlenUTF8Ex(pszVal)),
+                                poFieldDefn->GetWidth(),
+                                m_bTruncateFields ? " Value will be truncated."
+                                                  : "");
+                            if (m_bTruncateFields)
                             {
-                                sField.Date.TZFlag = 100;
-                            }
-                            else
-                            {
-                                struct tm brokendowntime;
-                                brokendowntime.tm_year =
-                                    sField.Date.Year - 1900;
-                                brokendowntime.tm_mon = sField.Date.Month - 1;
-                                brokendowntime.tm_mday = sField.Date.Day;
-                                brokendowntime.tm_hour = sField.Date.Hour;
-                                brokendowntime.tm_min = sField.Date.Minute;
-                                brokendowntime.tm_sec = 0;
-                                GIntBig nDT =
-                                    CPLYMDHMSToUnixTime(&brokendowntime);
-                                const int TZOffset =
-                                    std::abs(sField.Date.TZFlag - 100) * 15;
-                                nDT -= TZOffset * 60;
-                                CPLUnixTimeToYMDHMS(nDT, &brokendowntime);
-                                sField.Date.Year = static_cast<GInt16>(
-                                    brokendowntime.tm_year + 1900);
-                                sField.Date.Month = static_cast<GByte>(
-                                    brokendowntime.tm_mon + 1);
-                                sField.Date.Day =
-                                    static_cast<GByte>(brokendowntime.tm_mday);
-                                sField.Date.Hour =
-                                    static_cast<GByte>(brokendowntime.tm_hour);
-                                sField.Date.Minute =
-                                    static_cast<GByte>(brokendowntime.tm_min);
-                                sField.Date.TZFlag = 100;
-                            }
-
-                            nValLengthBytes = OGRGetISO8601DateTime(
-                                &sField, m_sDateTimeFormat, pszValEdit);
-                        }
-                        nInsertionBufferPos += nValLengthBytes;
-                    }
-                    else if (eType == OFTString)
-                    {
-                        pszVal = poFeature->GetFieldAsStringUnsafe(iField);
-                        if (poFieldDefn->GetWidth() > 0)
-                        {
-                            if (!CPLIsUTF8(pszVal, -1))
-                            {
-                                CPLError(CE_Warning, CPLE_AppDefined,
-                                         "Value of field '%s' is not a valid "
-                                         "UTF-8 string.%s",
-                                         poFeatureDefn->GetFieldDefn(iField)
-                                             ->GetNameRef(),
-                                         m_bTruncateFields
-                                             ? " Value will be laundered."
-                                             : "");
-                                if (m_bTruncateFields)
+                                size_t countUTF8Chars = 0;
+                                nValLengthBytes = 0;
+                                while (pszVal[nValLengthBytes])
                                 {
-                                    pszValToFree =
-                                        CPLForceToASCII(pszVal, -1, '_');
-                                    pszVal = pszValToFree;
-                                    destructorType = CPLFree;
-                                }
-                            }
-
-                            if (CPLStrlenUTF8Ex(pszVal) >
-                                static_cast<size_t>(poFieldDefn->GetWidth()))
-                            {
-                                CPLError(CE_Warning, CPLE_AppDefined,
-                                         "Value of field '%s' has %" PRIu64
-                                         " characters, "
-                                         "whereas maximum allowed is %d.%s",
-                                         poFeatureDefn->GetFieldDefn(iField)
-                                             ->GetNameRef(),
-                                         static_cast<uint64_t>(
-                                             CPLStrlenUTF8Ex(pszVal)),
-                                         poFieldDefn->GetWidth(),
-                                         m_bTruncateFields
-                                             ? " Value will be truncated."
-                                             : "");
-                                if (m_bTruncateFields)
-                                {
-                                    size_t countUTF8Chars = 0;
-                                    nValLengthBytes = 0;
-                                    while (pszVal[nValLengthBytes])
+                                    if ((pszVal[nValLengthBytes] & 0xc0) !=
+                                        0x80)
                                     {
-                                        if ((pszVal[nValLengthBytes] & 0xc0) !=
-                                            0x80)
+                                        // Stop at the start of the
+                                        // character just beyond the maximum
+                                        // accepted
+                                        if (countUTF8Chars ==
+                                            static_cast<size_t>(
+                                                poFieldDefn->GetWidth()))
                                         {
-                                            // Stop at the start of the
-                                            // character just beyond the maximum
-                                            // accepted
-                                            if (countUTF8Chars ==
-                                                static_cast<size_t>(
-                                                    poFieldDefn->GetWidth()))
-                                            {
-                                                break;
-                                            }
-                                            countUTF8Chars++;
+                                            break;
                                         }
-                                        nValLengthBytes++;
+                                        countUTF8Chars++;
                                     }
+                                    nValLengthBytes++;
                                 }
                             }
-                        }
-                        else
-                        {
-                            destructorType = SQLITE_STATIC;
-                        }
-
-                        // If the field subtype is JSON and the current value cannot
-                        // be parsed as a valid JSON, encode it as a JSON string.
-                        if (poFieldDefn->GetSubType() == OFSTJSON)
-                        {
-                            json_object *poObjProp = nullptr;
-                            std::string osValue(pszVal);
-                            if (!OGRJSonParse(
-                                    osValue.c_str(), &poObjProp, false,
-                                    static_cast<int>(osValue.length() + 1)))
-                            {
-                                CPLErrorOnce(
-                                    CE_Warning, CPLE_AppDefined,
-                                    "Field %s is declared as JSON but the "
-                                    "value is not a valid JSON. Storing as "
-                                    "string.",
-                                    poFieldDefn->GetNameRef());
-                                // Escape and quote
-                                osValue = CPLJSONObject(pszVal).Format(
-                                    CPLJSONObject::PrettyFormat::Plain);
-                            }
-                            else
-                            {
-                                osValue = json_object_to_json_string(poObjProp);
-                            }
-                            err = sqlite3_bind_text(
-                                poStmt, nColCount++, osValue.c_str(),
-                                static_cast<int>(osValue.size()),
-                                SQLITE_TRANSIENT);
-                            bBound = true;
-                            json_object_put(poObjProp);
-                            CPLFree(pszValToFree);
-                            pszValToFree = nullptr;
-                            CPL_IGNORE_RET_VAL(pszValToFree);
-                            destructorType = SQLITE_TRANSIENT;
-                            pszVal = "";
-                            nValLengthBytes = 0;
                         }
                     }
                     else
                     {
-                        pszVal = poFeature->GetFieldAsString(iField);
+                        destructorType = SQLITE_STATIC;
+                    }
+
+                    // If the field subtype is JSON and the current value cannot
+                    // be parsed as a valid JSON, encode it as a JSON string.
+                    if (poFieldDefn->GetSubType() == OFSTJSON)
+                    {
+                        json_object *poObjProp = nullptr;
+                        std::string osValue(pszVal);
+                        if (!OGRJSonParse(
+                                osValue.c_str(), &poObjProp, false,
+                                static_cast<int>(osValue.length() + 1)))
+                        {
+                            CPLErrorOnce(
+                                CE_Warning, CPLE_AppDefined,
+                                "Field %s is declared as JSON but the "
+                                "value is not a valid JSON. Storing as "
+                                "string.",
+                                poFieldDefn->GetNameRef());
+                            // Escape and quote
+                            osValue = CPLJSONObject(pszVal).Format(
+                                CPLJSONObject::PrettyFormat::Plain);
+                        }
+                        else
+                        {
+                            osValue = json_object_to_json_string(poObjProp);
+                        }
+                        err = sqlite3_bind_text(
+                            poStmt, nColCount++, osValue.c_str(),
+                            static_cast<int>(osValue.size()), SQLITE_TRANSIENT);
+                        bBound = true;
+                        json_object_put(poObjProp);
+                        CPLFree(pszValToFree);
+                        pszValToFree = nullptr;
+                        CPL_IGNORE_RET_VAL(pszValToFree);
+                        destructorType = SQLITE_TRANSIENT;
+                        pszVal = "";
+                        nValLengthBytes = 0;
                     }
 
                     if (!bBound)
@@ -577,6 +569,15 @@ OGRErr OGRGeoPackageTableLayer::FeatureBindParameters(
                     }
                     break;
                 }
+
+                case OFTIntegerList:
+                case OFTRealList:
+                case OFTStringList:
+                case OFTWideString:
+                case OFTWideStringList:
+                case OFTTime:
+                case OFTInteger64List:
+                    break;
             }
         }
         else
@@ -8408,7 +8409,13 @@ begin:
                 break;
             }
 
-            default:
+            case OFTIntegerList:
+            case OFTRealList:
+            case OFTStringList:
+            case OFTWideString:
+            case OFTWideStringList:
+            case OFTTime:
+            case OFTInteger64List:
                 break;
         }
 
