@@ -3968,8 +3968,8 @@ CPLErr NITFDataset::ReadJPEGBlock(int iBlockX, int iBlockY)
     osFilename.Printf("JPEG_SUBFILE:Q%d," CPL_FRMT_GUIB ",%d,%s", nQLevel,
                       panJPEGBlockOffset[iBlock], 0, osNITFFilename.c_str());
 
-    GDALDataset *poDS =
-        GDALDataset::Open(osFilename, GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR);
+    auto poDS = std::unique_ptr<GDALDataset>(
+        GDALDataset::Open(osFilename, GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR));
     if (poDS == nullptr)
         return CE_Failure;
 
@@ -3978,7 +3978,6 @@ CPLErr NITFDataset::ReadJPEGBlock(int iBlockX, int iBlockY)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "JPEG block %d not same size as NITF blocksize.", iBlock);
-        delete poDS;
         return CE_Failure;
     }
 
@@ -3986,7 +3985,6 @@ CPLErr NITFDataset::ReadJPEGBlock(int iBlockX, int iBlockY)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "JPEG block %d has not enough bands.", iBlock);
-        delete poDS;
         return CE_Failure;
     }
 
@@ -4000,20 +3998,14 @@ CPLErr NITFDataset::ReadJPEGBlock(int iBlockX, int iBlockY)
             iBlock,
             GDALGetDataTypeName(poDS->GetRasterBand(1)->GetRasterDataType()),
             GDALGetDataTypeName(GetRasterBand(1)->GetRasterDataType()));
-        delete poDS;
         return CE_Failure;
     }
 
-    int anBands[3] = {1, 2, 3};
-    eErr = poDS->RasterIO(GF_Read, 0, 0, psImage->nBlockWidth,
+    return poDS->RasterIO(GF_Read, 0, 0, psImage->nBlockWidth,
                           psImage->nBlockHeight, pabyJPEGBlock,
                           psImage->nBlockWidth, psImage->nBlockHeight,
                           GetRasterBand(1)->GetRasterDataType(),
-                          psImage->nBands, anBands, 0, 0, 0, nullptr);
-
-    delete poDS;
-
-    return eErr;
+                          psImage->nBands, nullptr, 0, 0, 0, nullptr);
 }
 
 /************************************************************************/
