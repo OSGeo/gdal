@@ -2073,7 +2073,8 @@ CPLErr OGRODSDataSource::FlushCache(bool /* bAtClosing */)
     VSIFPrintfL(fp, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     VSIFPrintfL(fp, "<manifest:manifest "
                     "xmlns:manifest=\"urn:oasis:names:tc:"
-                    "opendocument:xmlns:manifest:1.0\">\n");
+                    "opendocument:xmlns:manifest:1.0\" "
+                    "manifest:version=\"1.2\">\n");
     VSIFPrintfL(fp, "<manifest:file-entry "
                     "manifest:media-type=\"application/vnd.oasis."
                     "opendocument.spreadsheet\" "
