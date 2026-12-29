@@ -117,7 +117,6 @@ class GDALECWCompressor final : public CNCSFile
     GByte *m_pabySwathBuf;
     JP2UserBox **papoJP2UserBox;
     int nJP2UserBox;
-    std::vector<int> m_anBandMap{};
 
   private:
     NCSFileViewFileInfoEx sFileInfo;
@@ -150,9 +149,6 @@ GDALECWCompressor::GDALECWCompressor()
 #else
     NCSInitFileInfoEx(&sFileInfo);
 #endif
-    m_anBandMap.resize(sFileInfo.nBands);
-    for (int iBand = 0; iBand < sFileInfo.nBands; iBand++)
-        m_anBandMap[iBand] = iBand + 1;
 }
 
 /************************************************************************/
@@ -236,11 +232,11 @@ CNCSError GDALECWCompressor::WriteReadLine(UINT32 nNextLine,
         {
             nSwathLines = sFileInfo.nSizeY - nNextLine;
         }
-        eErr = m_poSrcDS->RasterIO(
-            GF_Read, 0, nNextLine, sFileInfo.nSizeX, nSwathLines,
-            m_pabySwathBuf, sFileInfo.nSizeX, nSwathLines, eWorkDT,
-            sFileInfo.nBands, &m_anBandMap[0], nPixelSpace, nLineSpace,
-            nBandSpace, nullptr);
+        eErr =
+            m_poSrcDS->RasterIO(GF_Read, 0, nNextLine, sFileInfo.nSizeX,
+                                nSwathLines, m_pabySwathBuf, sFileInfo.nSizeX,
+                                nSwathLines, eWorkDT, sFileInfo.nBands, nullptr,
+                                nPixelSpace, nLineSpace, nBandSpace, nullptr);
         m_nSwathOffset = nNextLine;
         UINT32 nNextSwathLine = nNextLine + nSwathLines;
         if (nNextSwathLine < sFileInfo.nSizeY)
@@ -251,8 +247,7 @@ CNCSError GDALECWCompressor::WriteReadLine(UINT32 nNextLine,
             }
             m_poSrcDS->AdviseRead(0, nNextSwathLine, sFileInfo.nSizeX,
                                   nSwathLines, sFileInfo.nSizeX, nSwathLines,
-                                  eWorkDT, sFileInfo.nBands, &m_anBandMap[0],
-                                  nullptr);
+                                  eWorkDT, sFileInfo.nBands, nullptr, nullptr);
         }
     }
     else
