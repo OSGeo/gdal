@@ -3586,6 +3586,9 @@ OGRPGDataSource::GetFieldDomain(const std::string &name) const
     const std::string osFullName = OGRPGEscapeColumnName(osSchema.c_str()) +
                                    "." + OGRPGEscapeColumnName(osName.c_str());
 
+    // End any copy or the select instruction below could interrupt the copy.
+    const_cast<OGRPGDataSource *>(this)->EndCopy();
+
     // Search for ENUM types in PG
     // Domain is string type with a list of string values
     PGresult *hResult = OGRPG_PQexec(

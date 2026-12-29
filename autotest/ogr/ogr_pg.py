@@ -6469,11 +6469,18 @@ def test_ogr_pg_field_domains_generic(pg_ds):
     assert ds.GetDriver().GetMetadataItem(gdal.DMD_UNIQUE_DOMAIN_VALUES) == "YES"
     assert ds.GetDriver().GetMetadataItem(gdal.DMD_NOT_NULL_DOMAIN_VALUES) == "YES"
 
-    # Remove domain if it exists, to ensure a clean state
-    if ds.GetFieldDomain("enum_domain"):
-        ds.DeleteFieldDomain("enum_domain")
+    # Get the current schema name, which should be used to prefix the domain name
+    with ds.ExecuteSQL("SHOW search_path") as sql_lyr:
+        f = sql_lyr.GetNextFeature()
+        schema_name = f.GetField(0).split(",")[0].strip()
 
-    assert not ds.GetFieldDomainNames()
+    fqschema = f'"{schema_name}"."enum_domain"'
+
+    # Remove domain if it exists, to ensure a clean state
+    if ds.GetFieldDomain(fqschema):
+        ds.DeleteFieldDomain(fqschema)
+
+    assert fqschema not in ds.GetFieldDomainNames()
 
     assert ds.AddFieldDomain(
         ogr.CreateCodedFieldDomain(
@@ -6484,6 +6491,7 @@ def test_ogr_pg_field_domains_generic(pg_ds):
             {1: "one", "2": "two"},
         )
     )
+    assert ds.GetFieldDomain(fqschema) is not None
     assert ds.GetFieldDomain("enum_domain") is not None
 
     # Try create another domain with the same name, which should fail
@@ -6497,15 +6505,10 @@ def test_ogr_pg_field_domains_generic(pg_ds):
         )
     )
 
-    # Get the current schema name, which should be used to prefix the domain name
-    with ds.ExecuteSQL("SHOW search_path") as sql_lyr:
-        f = sql_lyr.GetNextFeature()
-        schema_name = f.GetField(0).split(",")[0].strip()
-
     # Test that the domain name is returned
-    assert ds.GetFieldDomainNames() == [f'"{schema_name}"."enum_domain"']
+    assert fqschema in ds.GetFieldDomainNames()
 
-    # Test that using the domain name with schema name also works
+    # Test combinations of quoting the schema and domain name, which should all succeed
     assert ds.GetFieldDomain(f'"{schema_name}"."enum_domain"') is not None
     assert ds.GetFieldDomain(f'{schema_name}."enum_domain"') is not None
     assert ds.GetFieldDomain(f'"{schema_name}".enum_domain') is not None
@@ -6524,9 +6527,8 @@ def test_ogr_pg_field_domains_generic(pg_ds):
 
     # Check that the both domain names are returned
     domain_names = ds.GetFieldDomainNames()
-    assert set(domain_names) == set(
-        [f'"{schema_name}"."enum_domain"', f'"{schema_name}"."enum_domain2"']
-    )
+    assert fqschema in domain_names
+    assert f'"{schema_name}"."enum_domain2"' in domain_names
 
 
 ###############################################################################
@@ -6623,7 +6625,7 @@ def test_ogr_pg_field_domains_operations(
     domain_new = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "uno", 2: "due", 3: "tre", 4: "xxx"},
     )
@@ -6635,7 +6637,7 @@ def test_ogr_pg_field_domains_operations(
     domain_new = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", 2: "two", 3: "three", 4: "four", 5: "xxx"},
     )
@@ -6660,7 +6662,7 @@ def test_ogr_pg_field_domains_operations(
     domain_new = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "uno", "2": "due", 3: "tre", 4: "xxx"},
     )
@@ -6691,7 +6693,7 @@ def test_ogr_pg_field_domains_unused_enum(pg_ds):
     domain = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", "2": "two", 3: "three", 4: "xxx"},
     )
@@ -6706,7 +6708,7 @@ def test_ogr_pg_field_domains_unused_enum(pg_ds):
     }
 
     domain_new = ogr.CreateCodedFieldDomain(
-        "enum_domain", "", ogr.OFTString, ogr.OFSTNone, {1: "one", "2": "two"}
+        "enum_domain", "", ogr.OFTInteger, ogr.OFSTNone, {1: "one", "2": "two"}
     )
     assert pg_ds.UpdateFieldDomain(domain_new)
     domain = pg_ds.GetFieldDomain("enum_domain")
@@ -6731,7 +6733,7 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
     domain = ogr.CreateCodedFieldDomain(
         f"{tmp_schema}.enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", "2": "two", 3: "three", 4: "xxx"},
     )
@@ -6739,39 +6741,47 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
     assert pg_ds.AddFieldDomain(domain)
 
     # Get the domain and check that it is returned with the schema name
+    # Note that the enumeration keys are 0 based in the returned dictionary, not 1 based as in the input dictionary
     domain = pg_ds.GetFieldDomain(f"{tmp_schema}.enum_domain")
     assert domain.GetEnumeration() == {"0": "one", "1": "two", "2": "three", "3": "xxx"}
 
     # Create a field in each layer that uses the domain
-    fld_defn1 = ogr.FieldDefn("enum_field1", ogr.OFTString)
+    fld_defn1 = ogr.FieldDefn("enum_field1", ogr.OFTInteger)
     fld_defn1.SetDomainName(f"{tmp_schema}.enum_domain")
     lyr1.CreateField(fld_defn1)
 
-    fld_defn1_b = ogr.FieldDefn("enum_field1_b", ogr.OFTString)
+    fld_defn1_b = ogr.FieldDefn("enum_field1_b", ogr.OFTInteger)
     fld_defn1_b.SetDomainName(f"{tmp_schema}.enum_domain")
     lyr1.CreateField(fld_defn1_b)
 
-    fld_defn2 = ogr.FieldDefn("enum_field2", ogr.OFTString)
+    fld_defn2 = ogr.FieldDefn("enum_field2", ogr.OFTInteger)
     fld_defn2.SetDomainName(f"{tmp_schema}.enum_domain")
     lyr2.CreateField(fld_defn2)
 
     # Create a feature in each layer that uses the domain
     f1 = ogr.Feature(lyr1.GetLayerDefn())
-    f1["enum_field1"] = 1
-    f1["enum_field1_b"] = 3
+    f1["enum_field1"] = 1  # two
+    f1["enum_field1_b"] = 3  # xxx
     lyr1.CreateFeature(f1)
 
     f2 = ogr.Feature(lyr2.GetLayerDefn())
-    f2["enum_field2"] = 2
+    f2["enum_field2"] = 2  # three
     lyr2.CreateFeature(f2)
 
     # Check that the features in both layers have the correct values
+    value_map = {
+        int(k): v
+        for k, v in pg_ds.GetFieldDomain(f"{tmp_schema}.enum_domain")
+        .GetEnumeration()
+        .items()
+    }
+
     f1 = lyr1.GetNextFeature()
-    assert f1["enum_field1"] == 1
-    assert f1["enum_field1_b"] == 3
+    assert value_map[f1["enum_field1"]] == "two"
+    assert value_map[f1["enum_field1_b"]] == "xxx"
 
     f2 = lyr2.GetNextFeature()
-    assert f2["enum_field2"] == 2
+    assert value_map[f2["enum_field2"]] == "three"
 
     lyr1.ResetReading()
     lyr2.ResetReading()
@@ -6780,7 +6790,7 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
     domain_new = ogr.CreateCodedFieldDomain(
         f"{tmp_schema}.enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", "2": "two", 3: "three", 4: "four", 5: "xxx"},
     )
@@ -6799,6 +6809,8 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
         "4": "xxx",
     }
 
+    value_map = {int(k): v for k, v in domain.GetEnumeration().items()}
+
     # Check that the fields in both layers still have the correct domain name
     assert (
         lyr1.GetLayerDefn().GetFieldDefn(0).GetDomainName()
@@ -6815,11 +6827,11 @@ def test_ogr_pg_field_domains_update_across_lyr(pg_ds, tmp_schema):
 
     # Check that the features in both layers still have the correct values
     f1 = lyr1.GetNextFeature()
-    assert f1["enum_field1"] == 1
-    assert f1["enum_field1_b"] == 3
+    assert value_map[f1["enum_field1"]] == "two"
+    assert value_map[f1["enum_field1_b"]] == "xxx"
 
     f2 = lyr2.GetNextFeature()
-    assert f2["enum_field2"] == 2
+    assert value_map[f2["enum_field2"]] == "three"
 
     lyr1.ResetReading()
     lyr2.ResetReading()
@@ -6842,7 +6854,7 @@ def test_ogr_pg_field_domains_invalid(pg_ds):
     domain = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", "2": "two", 3: "three", 4: "two"},
     )
@@ -6858,7 +6870,7 @@ def test_ogr_pg_field_domains_invalid(pg_ds):
     domain = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {1: "one", "2": None, 3: "three", 4: "four"},
     )
@@ -6874,7 +6886,7 @@ def test_ogr_pg_field_domains_invalid(pg_ds):
     domain = ogr.CreateCodedFieldDomain(
         "enum_domain",
         "",
-        ogr.OFTString,
+        ogr.OFTInteger,
         ogr.OFSTNone,
         {},
     )

@@ -1976,6 +1976,11 @@ class CPL_DLL OGRCodedFieldDomain final : public OGRFieldDomain
      * The returned pointer is owned by the OGRCodedFieldDomain object and should not be freed.
      */
     const char *GetValueForCode(const char *pszCode) const;
+
+    /**
+     * Returns the code associated with a value (the first occourrence if repeated), or nullptr if not found.
+     */
+    const char *GetCodeForValue(const char *pszValue) const;
 };
 
 /** Definition of a numeric field domain with a range of validity for values.
