@@ -322,7 +322,7 @@ OGRFeatureDefn *OGRMySQLTableLayer::ReadTableDefinition(const char *pszTable)
                     char *pszTmp = CPLEscapeString(pszDefault, -1, CPLES_SQL);
                     osDefault += pszTmp;
                     CPLFree(pszTmp);
-                    osDefault += "'";
+                    osDefault += '\'';
                     oField.SetDefault(osDefault);
                 }
             }
@@ -873,7 +873,7 @@ OGRErr OGRMySQLTableLayer::ICreateFeature(OGRFeature *poFeature)
                  poFeatureDefn->GetFieldDefn(i)->GetType() != OFTBinary)
         {
             // We need to quote and escape string fields.
-            osCommand += "'";
+            osCommand += '\'';
 
             for (int iChar = 0; pszStrValue[iChar] != '\0'; iChar++)
             {
@@ -900,7 +900,7 @@ OGRErr OGRMySQLTableLayer::ICreateFeature(OGRFeature *poFeature)
                     osCommand += pszStrValue[iChar];
             }
 
-            osCommand += "'";
+            osCommand += '\'';
         }
         else if (poFeatureDefn->GetFieldDefn(i)->GetType() == OFTBinary)
         {
@@ -910,7 +910,7 @@ OGRErr OGRMySQLTableLayer::ICreateFeature(OGRFeature *poFeature)
 
             osCommand += "x'";
             osCommand += pszHexValue;
-            osCommand += "'";
+            osCommand += '\'';
 
             CPLFree(pszHexValue);
         }

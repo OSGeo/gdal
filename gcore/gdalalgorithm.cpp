@@ -6983,7 +6983,7 @@ GDALAlgorithm::GetUsageForCLI(bool shortUsage,
 
             for (const auto &category : categories)
             {
-                osRet += "\n";
+                osRet += '\n';
                 if (category != GAAC_BASE)
                 {
                     osRet += category;

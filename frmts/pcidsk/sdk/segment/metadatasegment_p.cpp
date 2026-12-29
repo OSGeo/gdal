@@ -266,7 +266,7 @@ void MetadataSegment::Save()
         line = it->first;
         line += ": ";
         line += it->second;
-        line += "\n";
+        line += '\n';
 
         new_data += line;
     }

@@ -1594,7 +1594,7 @@ int OGRWFSDataSource::Open(const char *pszFilename, int bUpdateIn,
                     osLayerMetadataCSV += pszCSVEscaped;
                     CPLFree(pszCSVEscaped);
                 }
-                osLayerMetadataCSV += "\n";
+                osLayerMetadataCSV += '\n';
 
                 OGRWFSLayer *poLayer =
                     new OGRWFSLayer(this, poSRS, bAxisOrderAlreadyInverted,
@@ -1864,10 +1864,10 @@ void OGRWFSDataSource::LoadMultipleLayerDefn(const char *pszLayerName,
     const char *pszRequiredOutputFormat = poRefLayer->GetRequiredOutputFormat();
     if (pszRequiredOutputFormat)
     {
-        osPost += "\n";
+        osPost += '\n';
         osPost += "                 outputFormat=\"";
         osPost += pszRequiredOutputFormat;
-        osPost += "\"";
+        osPost += '\"';
     }
     osPost += ">\n";
     osPost += osTypeNameToPost;

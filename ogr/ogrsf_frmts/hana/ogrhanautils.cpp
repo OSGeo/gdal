@@ -98,7 +98,7 @@ CPLString Literal(const CPLString &value)
     char *tmp = CPLEscapeString(value, -1, CPLES_SQL);
     ret += tmp;
     CPLFree(tmp);
-    ret += "'";
+    ret += '\'';
     return ret;
 }
 

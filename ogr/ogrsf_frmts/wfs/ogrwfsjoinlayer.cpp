@@ -380,7 +380,7 @@ CPLString OGRWFSJoinLayer::MakeGetFeatureURL(int bRequestHits)
         osFilter += oIter->first;
         osFilter += "=\"";
         osFilter += oIter->second;
-        osFilter += "\"";
+        osFilter += '\"';
     }
     osFilter += " xmlns:gml=\"http://www.opengis.net/gml/3.2\">";
     osFilter += osGlobalFilter;

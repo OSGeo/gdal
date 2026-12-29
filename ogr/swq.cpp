@@ -55,7 +55,7 @@ void swqerror(swq_parse_context *context, const char *msg)
     for (int i = std::max(0, n - 40);
          i < n + 40 && context->pszInput[i] != '\0'; i++)
         osMsg += context->pszInput[i];
-    osMsg += "\n";
+    osMsg += '\n';
     for (int i = 0; i < std::min(n, 40); i++)
         osMsg += ' ';
     osMsg += '^';

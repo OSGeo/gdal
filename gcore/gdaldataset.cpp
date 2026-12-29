@@ -7454,7 +7454,7 @@ GDALDataset::ExecuteSQL(const char *pszStatement, OGRGeometry *poSpatialFilter,
                 {
                     osDialectList += ", '";
                     osDialectList += aosTokens[i];
-                    osDialectList += "'";
+                    osDialectList += '\'';
                 }
             }
         }

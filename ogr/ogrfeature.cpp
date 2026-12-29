@@ -5813,7 +5813,7 @@ std::string OGRFeature::DumpReadableAsString(CSLConstList papszOptions) const
         }
     }
 
-    osRet += "\n";
+    osRet += '\n';
     return osRet;
 }
 

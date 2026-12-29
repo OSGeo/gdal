@@ -140,7 +140,7 @@ CPLString NASHandler::GetAttributes(const Attributes *attrs)
         osRes += transcode(attrs->getQName(i));
         osRes += "=\"";
         osRes += transcode(attrs->getValue(i));
-        osRes += "\"";
+        osRes += '\"';
     }
     return osRes;
 }

@@ -852,14 +852,14 @@ OGRErr OGRGmtLayer::ICreateFeature(OGRFeature *poFeature)
             if (strchr(pszRawValue, ' ') || strchr(pszRawValue, '|') ||
                 strchr(pszRawValue, '\t') || strchr(pszRawValue, '\n'))
             {
-                osFieldData += "\"";
+                osFieldData += '\"';
 
                 char *pszEscapedVal =
                     CPLEscapeString(pszRawValue, -1, CPLES_BackslashQuotable);
                 osFieldData += pszEscapedVal;
                 CPLFree(pszEscapedVal);
 
-                osFieldData += "\"";
+                osFieldData += '\"';
             }
             else
                 osFieldData += pszRawValue;

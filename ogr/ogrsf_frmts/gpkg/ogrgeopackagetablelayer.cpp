@@ -164,7 +164,7 @@ OGRErr OGRGeoPackageTableLayer::BuildColumns()
                 soColumns += ", ";
             soColumns += "m.\"";
             soColumns += SQLEscapeName(poFieldDefn->GetNameRef());
-            soColumns += "\"";
+            soColumns += '\"';
             m_iGeomCol = iCurCol;
             iCurCol++;
         }
@@ -184,7 +184,7 @@ OGRErr OGRGeoPackageTableLayer::BuildColumns()
                 soColumns += ", ";
             soColumns += "m.\"";
             soColumns += SQLEscapeName(poFieldDefn->GetNameRef());
-            soColumns += "\"";
+            soColumns += '\"';
             m_anFieldOrdinals[i] = iCurCol;
             iCurCol++;
         }
@@ -787,7 +787,7 @@ CPLString OGRGeoPackageTableLayer::FeatureGenerateInsertSQL(
 #if SQLITE_VERSION_NUMBER >= 3035000L
         osSQLBack += " RETURNING \"";
         osSQLBack += SQLEscapeName(GetFIDColumn()).c_str();
-        osSQLBack += "\"";
+        osSQLBack += '\"';
 #endif
     }
 
@@ -1344,7 +1344,7 @@ OGRErr OGRGeoPackageTableLayer::ReadTableDefinition()
                             CPLEscapeString(pszDefault, -1, CPLES_SQL);
                         osDefault += pszTmp;
                         CPLFree(pszTmp);
-                        osDefault += "'";
+                        osDefault += '\'';
                         oField.SetDefault(osDefault);
                     }
                     else if (nType == OFTDateTime &&

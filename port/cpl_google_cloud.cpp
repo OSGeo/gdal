@@ -1075,8 +1075,8 @@ std::string VSIGSHandleHelper::GetSignedURL(CSLConstList papszOptions)
 
     std::string osStringToSign;
     osStringToSign += osVerb + "\n";
-    osStringToSign += "\n";  // Content_MD5
-    osStringToSign += "\n";  // Content_Type
+    osStringToSign += '\n';  // Content_MD5
+    osStringToSign += '\n';  // Content_Type
     osStringToSign += osExpires + "\n";
     // osStringToSign += // Canonicalized_Extension_Headers
     osStringToSign += osCanonicalizedResource;

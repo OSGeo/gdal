@@ -456,7 +456,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             {
                 osGeomFilter += " srsName=\"";
                 osGeomFilter += osSRSName;
-                osGeomFilter += "\"";
+                osGeomFilter += '\"';
             }
 
             osGeomFilter += '>';
@@ -540,7 +540,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             osFilter += pszNS;
             osFilter += "=\"";
             osFilter += pszNSVal;
-            osFilter += "\"";
+            osFilter += '\"';
         }
         if (atoi(poDS->GetVersion()) >= 2)
             osFilter += " xmlns:gml=\"http://www.opengis.net/gml/3.2\">";

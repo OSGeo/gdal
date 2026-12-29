@@ -970,7 +970,7 @@ std::string CPLJSonStreamingParser::GetSerializedString(std::string_view s)
         else
             osStr += ch;
     }
-    osStr += "\"";
+    osStr += '\"';
     return osStr;
 }
 

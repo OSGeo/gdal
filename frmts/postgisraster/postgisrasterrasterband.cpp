@@ -436,9 +436,9 @@ CPLErr PostGISRasterRasterBand::IRasterIO(
             {
                 if (!osIDsToFetch.empty())
                     osIDsToFetch += ',';
-                osIDsToFetch += "'";
+                osIDsToFetch += '\'';
                 osIDsToFetch += poTile->pszPKID;
-                osIDsToFetch += "'";
+                osIDsToFetch += '\'';
             }
 
             double dfTileMinX, dfTileMinY, dfTileMaxX, dfTileMaxY;

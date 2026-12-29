@@ -1058,7 +1058,7 @@ GDALDataset *RRASTERDataset::Open(GDALOpenInfo *poOpenInfo)
         if (bInLegend)
         {
             poDS->m_osLegend += pszLine;
-            poDS->m_osLegend += "\n";
+            poDS->m_osLegend += '\n';
         }
         char *pszKey = nullptr;
         const char *pszValue = CPLParseNameValue(pszLine, &pszKey);

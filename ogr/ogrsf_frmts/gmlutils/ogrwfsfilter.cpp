@@ -452,7 +452,7 @@ static bool WFS_ExprDumpAsOGCFilter(CPLString &osFilter,
         {
             osFilter += " srsName=\"";
             osFilter += pszSRSName;
-            osFilter += "\"";
+            osFilter += '\"';
             if (!STARTS_WITH_CI(pszSRSName, "EPSG:") &&
                 (oSRS.EPSGTreatsAsLatLong() ||
                  oSRS.EPSGTreatsAsNorthingEasting()))

@@ -1266,9 +1266,9 @@ GBool PostGISRasterDataset::LoadSources(int nXOff, int nYOff, int nXSize,
             {
                 if (!osIDsToFetch.empty())
                     osIDsToFetch += ',';
-                osIDsToFetch += "'";
+                osIDsToFetch += '\'';
                 osIDsToFetch += pszPKID;
-                osIDsToFetch += "'";
+                osIDsToFetch += '\'';
             }
         }
 
@@ -2974,10 +2974,10 @@ GetConnectionInfo(const char *pszFilename, char **ppszConnectionString,
         getenv("PGAPPNAME") == nullptr)
     {
         osConnectionString += "application_name=";
-        osConnectionString += "'";
+        osConnectionString += '\'';
         osConnectionString += "GDAL ";
         osConnectionString += GDALVersionInfo("RELEASE_NAME");
-        osConnectionString += "'";
+        osConnectionString += '\'';
         osConnectionString += ' ';
     }
 

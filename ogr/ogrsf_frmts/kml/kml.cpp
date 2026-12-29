@@ -260,7 +260,7 @@ void XMLCALL KML::startElement(void *pUserData, const char *pszName,
                 sNewContent += ppszAttr[i];
                 sNewContent += "=\"";
                 sNewContent += ppszAttr[i + 1];
-                sNewContent += "\"";
+                sNewContent += '\"';
             }
             sNewContent += '>';
             if (poKML->poCurrent_->numContent() == 0)

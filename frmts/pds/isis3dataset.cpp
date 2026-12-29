@@ -3220,13 +3220,13 @@ void ISIS3Dataset::BuildHistory()
     if (m_bAddGDALHistory && !m_osGDALHistory.empty())
     {
         if (!osHistory.empty())
-            osHistory += "\n";
+            osHistory += '\n';
         osHistory += m_osGDALHistory;
     }
     else if (m_bAddGDALHistory)
     {
         if (!osHistory.empty())
-            osHistory += "\n";
+            osHistory += '\n';
 
         CPLJSONObject oHistoryObj;
         char szFullFilename[2048] = {0};

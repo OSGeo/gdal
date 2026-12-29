@@ -229,9 +229,9 @@ static CPLString OGRAPISpyGetOptions(CSLConstList papszOptions)
     {
         if (papszIter != papszOptions)
             options += ", ";
-        options += "'";
+        options += '\'';
         options += *papszIter;
-        options += "'";
+        options += '\'';
     }
     options += ']';
 
@@ -253,7 +253,7 @@ static CPLString OGRAPISpyGetString(const char *pszStr)
             osRet += *pszStr;
         pszStr++;
     }
-    osRet += "'";
+    osRet += '\'';
     return osRet;
 }
 

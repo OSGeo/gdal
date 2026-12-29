@@ -138,7 +138,7 @@ void GDALGMLJP2Expr::ReportError(const char *pszOriStr, const char *pszStr,
         }
     }
     osErrMsg += osInvalidExpr;
-    osErrMsg += "\n";
+    osErrMsg += '\n';
     for (size_t i = 0; i < nDist; ++i)
         osErrMsg += ' ';
     osErrMsg += '^';

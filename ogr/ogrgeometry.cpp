@@ -368,7 +368,7 @@ std::string OGRGeometry::dumpReadable(const char *pszPrefix,
                         osRet += ')';
                     }
                 }
-                osRet += "\n";
+                osRet += '\n';
                 break;
             }
             case wkbCompoundCurve:

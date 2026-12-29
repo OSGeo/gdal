@@ -350,7 +350,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
                     char *pszHex =
                         OGRGeometryToHexEWKB(poGeom, poGFldDefn->m_nSRSId,
                                              m_nPostGISMajor, m_nPostGISMinor);
-                    osCommand += "'";
+                    osCommand += '\'';
                     if (!pszHex || pszHex[0] == 0)
                     {
                         CPLFree(pszHex);
@@ -367,7 +367,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
                         CPLFree(pszHex);
                         return false;
                     }
-                    osCommand += "'";
+                    osCommand += '\'';
                     CPLFree(pszHex);
                 }
                 else
@@ -493,7 +493,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
             }
 
             if (!osCommand.empty())
-                osCommand += "\t";
+                osCommand += '\t';
             if (!pszGeom || pszGeom[0] == 0)
             {
                 CPLFree(pszGeom);
@@ -550,7 +550,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
 void OGRPGCommonAppendCopyFID(CPLString &osCommand, OGRFeature *poFeature)
 {
     if (!osCommand.empty())
-        osCommand += "\t";
+        osCommand += '\t';
 
     /* Set the FID */
     if (poFeature->GetFID() != OGRNullFID)
@@ -592,7 +592,7 @@ void OGRPGCommonAppendCopyRegularFields(
         char *pszNeedToFree = nullptr;
 
         if (bAddTab)
-            osCommand += "\t";
+            osCommand += '\t';
         bAddTab = true;
 
         if (!poFeature->IsFieldSetAndNotNull(i))
@@ -888,7 +888,7 @@ CPLString OGRPGDumpEscapeColumnName(const char *pszColumnName)
         osStr.append(1, ch);
     }
 
-    osStr += "\"";
+    osStr += '\"';
 
     return osStr;
 }
@@ -980,7 +980,7 @@ OGRPGDumpEscapeStringList(char **papszItems, bool bForInsertOrUpdate,
                 while (*pszStr)
                 {
                     if (*pszStr == '"' || *pszStr == '\\')
-                        osStr += "\\";
+                        osStr += '\\';
                     osStr += *pszStr;
                     pszStr++;
                 }
@@ -1136,7 +1136,7 @@ void OGRPGCommonAppendFieldValue(CPLString &osCommand, OGRFeature *poFeature,
         osCommand += pszBytea;
 
         CPLFree(pszBytea);
-        osCommand += "'";
+        osCommand += '\'';
 
         return;
     }
@@ -1545,7 +1545,7 @@ void OGRPGCommonLayerNormalizeDefault(OGRFieldDefn *poFieldDefn,
             if (nPos != std::string::npos)
             {
                 osDefault.resize(nPos);
-                osDefault += "'";
+                osDefault += '\'';
             }
             int nYear = 0;
             int nMonth = 0;

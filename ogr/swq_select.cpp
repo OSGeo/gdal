@@ -241,7 +241,7 @@ char *swq_select::Unparse()
     osSelect += " FROM ";
     if (table_defs[0].data_source != nullptr)
     {
-        osSelect += "'";
+        osSelect += '\'';
         osSelect += table_defs[0].data_source;
         osSelect += "'.";
     }
@@ -260,7 +260,7 @@ char *swq_select::Unparse()
         osSelect += " JOIN ";
         if (table_defs[iTable].data_source != nullptr)
         {
-            osSelect += "'";
+            osSelect += '\'';
             osSelect += table_defs[iTable].data_source;
             osSelect += "'.";
         }

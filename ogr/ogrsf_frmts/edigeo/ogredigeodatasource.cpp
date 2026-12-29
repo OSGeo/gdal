@@ -993,7 +993,7 @@ int OGREDIGEODataSource::SetStyle(const CPLString &osFEA,
 
                         CPLString osStyle("LABEL(t:\"");
                         osStyle += fea_lnk.aosAttIdVal[j].second;
-                        osStyle += "\"";
+                        osStyle += '\"';
                         if (dfAngle != 0)
                         {
                             osStyle += ",a:";
@@ -1003,7 +1003,7 @@ int OGREDIGEODataSource::SetStyle(const CPLString &osFEA,
                         {
                             osStyle += ",f:\"";
                             osStyle += pszFontFamily;
-                            osStyle += "\"";
+                            osStyle += '\"';
                         }
                         osStyle += ",s:";
                         osStyle += CPLString().Printf("%.1f", dfSize);

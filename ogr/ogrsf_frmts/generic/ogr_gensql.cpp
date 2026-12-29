@@ -1383,7 +1383,7 @@ static CPLString GetFilterForJoin(swq_expr_node *poExpr, OGRFeature *poSrcFeat,
                             -1, CPLES_SQL);
                         osRes = "'";
                         osRes += pszEscaped;
-                        osRes += "'";
+                        osRes += '\'';
                         CPLFree(pszEscaped);
                         break;
                     }
@@ -1420,7 +1420,7 @@ static CPLString GetFilterForJoin(swq_expr_node *poExpr, OGRFeature *poSrcFeat,
                             CPLES_SQL);
                         osRet = "'";
                         osRet += pszEscaped;
-                        osRet += "'";
+                        osRet += '\'';
                         CPLFree(pszEscaped);
                         break;
                     }

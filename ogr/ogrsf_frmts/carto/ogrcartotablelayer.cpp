@@ -23,7 +23,7 @@ CPLString OGRCARTOEscapeIdentifier(const char *pszStr)
 {
     CPLString osStr;
 
-    osStr += "\"";
+    osStr += '\"';
 
     char ch = '\0';
     for (int i = 0; (ch = pszStr[i]) != '\0'; i++)
@@ -33,7 +33,7 @@ CPLString OGRCARTOEscapeIdentifier(const char *pszStr)
         osStr.append(1, ch);
     }
 
-    osStr += "\"";
+    osStr += '\"';
 
     return osStr;
 }
@@ -998,7 +998,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
 
         /* Tab separator for 'text' format as necessary */
         if (bMustTab)
-            osCopyFile += "\t";
+            osCopyFile += '\t';
         else
             bMustTab = true;
 
@@ -1027,7 +1027,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
     for (int i = 0; i < poFeatureDefn->GetGeomFieldCount(); i++)
     {
         if (bMustTab)
-            osCopyFile += "\t";
+            osCopyFile += '\t';
         else
             bMustTab = true;
 
@@ -1048,14 +1048,14 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
         if (poFeature->GetFID() != OGRNullFID)
         {
             if (bMustTab)
-                osCopyFile += "\t";
+                osCopyFile += '\t';
 
             osCopyFile += CPLSPrintf(CPL_FRMT_GIB, poFeature->GetFID());
         }
         else if (m_nNextFIDWrite >= 0 && bHasJustGotNextFID)
         {
             if (bMustTab)
-                osCopyFile += "\t";
+                osCopyFile += '\t';
 
             osCopyFile += CPLSPrintf(CPL_FRMT_GIB, m_nNextFIDWrite);
         }
@@ -1074,7 +1074,7 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureCopy(OGRFeature *poFeature,
     OGRErr eRet = OGRERR_NONE;
     /* Add current record to buffer */
     osDeferredBuffer += osCopyFile;
-    osDeferredBuffer += "\n";
+    osDeferredBuffer += '\n';
     if ((int)osDeferredBuffer.size() > nMaxChunkSize)
     {
         eRet = FlushDeferredBuffer(false);
@@ -1232,9 +1232,9 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
             else if (eType == OFTString || eType == OFTDateTime ||
                      eType == OFTDate || eType == OFTTime)
             {
-                osSQL += "'";
+                osSQL += '\'';
                 osSQL += OGRCARTOEscapeLiteral(poFeature->GetFieldAsString(i));
-                osSQL += "'";
+                osSQL += '\'';
             }
             else if ((eType == OFTInteger || eType == OFTInteger64) &&
                      poFeatureDefn->GetFieldDefn(i)->GetSubType() ==
@@ -1269,9 +1269,9 @@ OGRErr OGRCARTOTableLayer::ICreateFeatureInsert(OGRFeature *poFeature,
 
             char *pszEWKB = OGRCARTOGetHexGeometry(poGeom, i);
 
-            osSQL += "'";
+            osSQL += '\'';
             osSQL += pszEWKB;
-            osSQL += "'";
+            osSQL += '\'';
             CPLFree(pszEWKB);
         }
 
@@ -1438,9 +1438,9 @@ OGRErr OGRCARTOTableLayer::ISetFeature(OGRFeature *poFeature)
             if (eType == OFTString || eType == OFTDateTime ||
                 eType == OFTDate || eType == OFTTime)
             {
-                osSQL += "'";
+                osSQL += '\'';
                 osSQL += OGRCARTOEscapeLiteral(poFeature->GetFieldAsString(i));
-                osSQL += "'";
+                osSQL += '\'';
             }
             else if ((eType == OFTInteger || eType == OFTInteger64) &&
                      poFeatureDefn->GetFieldDefn(i)->GetSubType() ==
@@ -1480,9 +1480,9 @@ OGRErr OGRCARTOTableLayer::ISetFeature(OGRFeature *poFeature)
             char *pszEWKB =
                 OGRGeometryToHexEWKB(poGeom, nSRID, poDS->GetPostGISMajor(),
                                      poDS->GetPostGISMinor());
-            osSQL += "'";
+            osSQL += '\'';
             osSQL += pszEWKB;
-            osSQL += "'";
+            osSQL += '\'';
             CPLFree(pszEWKB);
         }
     }

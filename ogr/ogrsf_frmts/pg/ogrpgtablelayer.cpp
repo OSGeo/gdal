@@ -1839,7 +1839,7 @@ CPLString OGRPGEscapeColumnName(const char *pszColumnName)
         osStr.append(1, ch);
     }
 
-    osStr += "\"";
+    osStr += '\"';
 
     return osStr;
 }
@@ -1882,7 +1882,7 @@ CPLString OGRPGEscapeString(void *hPGConnIn, const char *pszStrValue,
     CPLString osCommand;
 
     /* We need to quote and escape string fields. */
-    osCommand += "'";
+    osCommand += '\'';
 
     int nError = 0;
     PQescapeStringConn(hPGConn, pszDestStr, pszStrValue, nSrcLen, &nError);
@@ -1897,7 +1897,7 @@ CPLString OGRPGEscapeString(void *hPGConnIn, const char *pszStrValue,
 
     CPLFree(pszDestStr);
 
-    osCommand += "'";
+    osCommand += '\'';
 
     return osCommand;
 }
@@ -2205,7 +2205,7 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
         }
 
         if (!osCommand.empty())
-            osCommand += "\t";
+            osCommand += '\t';
 
         if (pszGeom)
         {
@@ -2243,7 +2243,7 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
                                        hPGConn);
 
     /* Add end of line marker */
-    osCommand += "\n";
+    osCommand += '\n';
 
     // PostgreSQL doesn't provide very helpful reporting of invalid UTF-8
     // content in COPY mode.

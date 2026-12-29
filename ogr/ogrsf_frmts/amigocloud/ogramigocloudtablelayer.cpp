@@ -27,7 +27,7 @@ CPLString OGRAMIGOCLOUDEscapeIdentifier(const char *pszStr)
 {
     CPLString osStr;
 
-    osStr += "\"";
+    osStr += '\"';
 
     char ch = '\0';
     for (int i = 0; (ch = pszStr[i]) != '\0'; i++)
@@ -37,7 +37,7 @@ CPLString OGRAMIGOCLOUDEscapeIdentifier(const char *pszStr)
         osStr.append(1, ch);
     }
 
-    osStr += "\"";
+    osStr += '\"';
 
     return osStr;
 }
@@ -571,10 +571,10 @@ OGRErr OGRAmigoCloudTableLayer::ISetFeature(OGRFeature *poFeature)
                 if (eType == OFTString || eType == OFTDateTime ||
                     eType == OFTDate || eType == OFTTime)
                 {
-                    osSQL += "'";
+                    osSQL += '\'';
                     osSQL +=
                         OGRAMIGOCLOUDJsonEncode(poFeature->GetFieldAsString(i));
-                    osSQL += "'";
+                    osSQL += '\'';
                 }
                 else if ((eType == OFTInteger || eType == OFTInteger64) &&
                          poFeatureDefn->GetFieldDefn(i)->GetSubType() ==
@@ -612,9 +612,9 @@ OGRErr OGRAmigoCloudTableLayer::ISetFeature(OGRFeature *poFeature)
                 if (nSRID == 0)
                     nSRID = 4326;
                 char *pszEWKB = OGRGeometryToHexEWKB(poGeom, nSRID, 2, 1);
-                osSQL += "'";
+                osSQL += '\'';
                 osSQL += pszEWKB;
-                osSQL += "'";
+                osSQL += '\'';
                 CPLFree(pszEWKB);
             }
         }

@@ -106,7 +106,7 @@ void CPCIDSK_TEX::WriteText( const std::string &text_in )
     // make sure we have a newline at the end.
 
     if( i_out > 0 && text[i_out-1] != '\r' )
-        text += "\r";
+        text += '\r';
 
     // We really *ought* to ensure the rest of the segment
     // is zeroed out to properly adhere to the specification.

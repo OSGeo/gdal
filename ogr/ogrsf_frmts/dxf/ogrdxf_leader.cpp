@@ -988,7 +988,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMLEADER()
     // Preserve legacy behavior of specifying "Arial" as a default font name.
     osStyle += poDS->LookupTextStyleProperty(osStyleName, "Font", "Arial");
 
-    osStyle += "\"";
+    osStyle += '\"';
 
     // Bold, italic
     if (EQUAL(poDS->LookupTextStyleProperty(osStyleName, "Bold", "0"), "1"))

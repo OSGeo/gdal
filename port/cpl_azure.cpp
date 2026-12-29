@@ -128,7 +128,7 @@ static struct curl_slist *GetAzureBlobHeaders(
         oMapQueryParameters.begin();
     for (; oIter != oMapQueryParameters.end(); ++oIter)
     {
-        osCanonicalizedResource += "\n";
+        osCanonicalizedResource += '\n';
         osCanonicalizedResource += oIter->first;
         osCanonicalizedResource += ':';
         osCanonicalizedResource += oIter->second;
@@ -1285,16 +1285,16 @@ std::string VSIAzureBlobHandleHelper::GetSignedURL(CSLConstList papszOptions)
     osStringToSign += osEndDate + "\n";
     osStringToSign += osCanonicalizedResource + "\n";
     osStringToSign += osSignedIdentifier + "\n";
-    osStringToSign += "\n";  // signedIP
+    osStringToSign += '\n';  // signedIP
     osStringToSign += osSignedProtocol + "\n";
     osStringToSign += osSignedVersion + "\n";
     osStringToSign += osSignedResource + "\n";
-    osStringToSign += "\n";  // signedSnapshotTime
-    osStringToSign += "\n";  // signedEncryptionScope
-    osStringToSign += "\n";  // rscc
-    osStringToSign += "\n";  // rscd
-    osStringToSign += "\n";  // rsce
-    osStringToSign += "\n";  // rscl
+    osStringToSign += '\n';  // signedSnapshotTime
+    osStringToSign += '\n';  // signedEncryptionScope
+    osStringToSign += '\n';  // rscc
+    osStringToSign += '\n';  // rscd
+    osStringToSign += '\n';  // rsce
+    osStringToSign += '\n';  // rscl
 
 #ifdef DEBUG_VERBOSE
     CPLDebug("AZURE", "osStringToSign = %s", osStringToSign.c_str());

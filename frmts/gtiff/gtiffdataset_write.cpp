@@ -7906,7 +7906,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         {
             osHiddenStructuralMD += "INTERLEAVE=";
             osHiddenStructuralMD += CPLString(pszInterleave).toupper();
-            osHiddenStructuralMD += "\n";
+            osHiddenStructuralMD += '\n';
         }
         osHiddenStructuralMD +=
             "KNOWN_INCOMPATIBLE_EDITION=NO\n ";  // Final space intended, so

@@ -818,7 +818,7 @@ int PDSDataset::ParseImage(const CPLString &osPrefix,
     {
         osQube = "\"";
         osQube += GetKeywordSub(osPrefix + "^" + osImageKeyword, 1);
-        osQube += "\"";
+        osQube += '\"';
         nDetachedOffset =
             atoi(GetKeywordSub(osPrefix + "^" + osImageKeyword, 2, "1"));
         if (nDetachedOffset >= 1)

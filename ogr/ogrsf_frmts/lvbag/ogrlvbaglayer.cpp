@@ -485,7 +485,7 @@ void OGRLVBAGLayer::StartElementCbk(const char *pszName, const char **ppszAttr)
             osElementString += papszIter[0];
             osElementString += "=\"";
             osElementString += papszIter[1];
-            osElementString += "\"";
+            osElementString += '\"';
             papszIter += 2;
         }
 

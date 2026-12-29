@@ -2147,7 +2147,7 @@ CPLErr PDFDataset::ReadPixels(int nReqXOff, int nReqYOff, int nReqXSize,
             {
                 osCmd += " -upw \"";
                 osCmd += osUserPwd;
-                osCmd += "\"";
+                osCmd += '\"';
             }
 
             CPLString osTmpFilenamePrefix = CPLGenerateTempFilenameSafe("pdf");

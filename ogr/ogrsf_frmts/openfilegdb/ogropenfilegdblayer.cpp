@@ -706,7 +706,7 @@ int OGROpenFileGDBLayer::BuildLayerDefinition()
                     CPLEscapeString(psDefault->String, -1, CPLES_SQL);
                 osDefault += pszTmp;
                 CPLFree(pszTmp);
-                osDefault += "'";
+                osDefault += '\'';
                 oFieldDefn.SetDefault(osDefault);
             }
             else if (eType == OFTInteger || eType == OFTReal ||

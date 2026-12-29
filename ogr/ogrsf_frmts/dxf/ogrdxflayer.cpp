@@ -521,7 +521,7 @@ void OGRDXFLayer::PrepareLineStyle(
     {
         osStyle += ",p:\"";
         osStyle += osPattern;
-        osStyle += "\"";
+        osStyle += '\"';
     }
 
     osStyle += ')';
@@ -687,7 +687,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMTEXT()
     // Preserve legacy behavior of specifying "Arial" as a default font name.
     osStyle += poDS->LookupTextStyleProperty(osStyleName, "Font", "Arial");
 
-    osStyle += "\"";
+    osStyle += '\"';
 
     // Bold, italic
     if (EQUAL(poDS->LookupTextStyleProperty(osStyleName, "Bold", "0"), "1"))
@@ -702,7 +702,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMTEXT()
     // Text string itself
     osStyle += ",t:\"";
     osStyle += osText;
-    osStyle += "\"";
+    osStyle += '\"';
 
     if (dfAngle != 0.0)
     {
@@ -949,7 +949,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateTEXT(const bool bIsAttribOrAttdef)
     // Preserve legacy behavior of specifying "Arial" as a default font name.
     osStyle += poDS->LookupTextStyleProperty(osStyleName, "Font", "Arial");
 
-    osStyle += "\"";
+    osStyle += '\"';
 
     // Bold, italic
     if (EQUAL(poDS->LookupTextStyleProperty(osStyleName, "Bold", "0"), "1"))
@@ -964,7 +964,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateTEXT(const bool bIsAttribOrAttdef)
     // Text string itself
     osStyle += ",t:\"";
     osStyle += osText;
-    osStyle += "\"";
+    osStyle += '\"';
 
     // Other attributes
     osStyle += CPLString().Printf(",p:%d", nAnchorPosition);

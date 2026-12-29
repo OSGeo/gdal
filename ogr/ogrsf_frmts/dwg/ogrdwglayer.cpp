@@ -373,7 +373,7 @@ void OGRDWGLayer::PrepareLineStyle(OGRFeature *poFeature)
     {
         osStyle += ",p:\"";
         osStyle += pszPattern;
-        osStyle += "\"";
+        osStyle += '\"';
     }
 
     osStyle += ')';

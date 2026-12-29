@@ -603,7 +603,7 @@ CPLErr OGRSQLiteTableLayer::EstablishFeatureDefn(const char *pszGeomCol,
                                 CPLEscapeString(pszDefault, -1, CPLES_SQL);
                             osDefault += pszTmp;
                             CPLFree(pszTmp);
-                            osDefault += "'";
+                            osDefault += '\'';
                             poFieldDefn->SetDefault(osDefault);
                         }
                         else if ((poFieldDefn->GetType() == OFTDate ||
@@ -2948,7 +2948,7 @@ OGRErr OGRSQLiteTableLayer::ISetFeature(OGRFeature *poFeature)
         if (bNeedComma)
             osCommand += ',';
 
-        osCommand += "\"";
+        osCommand += '\"';
         osCommand += SQLEscapeName(
             m_poFeatureDefn->GetGeomFieldDefn(iField)->GetNameRef());
         osCommand += "\" = ?";
@@ -2969,7 +2969,7 @@ OGRErr OGRSQLiteTableLayer::ISetFeature(OGRFeature *poFeature)
         if (bNeedComma)
             osCommand += ',';
 
-        osCommand += "\"";
+        osCommand += '\"';
         osCommand +=
             SQLEscapeName(m_poFeatureDefn->GetFieldDefn(iField)->GetNameRef());
         osCommand += "\" = ?";
@@ -3334,9 +3334,9 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
          */
         if (m_pszFIDColumn != nullptr && poFeature->GetFID() != OGRNullFID)
         {
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(m_pszFIDColumn);
-            osCommand += "\"";
+            osCommand += '\"';
 
             osValues += CPLSPrintf(CPL_FRMT_GIB, poFeature->GetFID());
             bNeedComma = true;
@@ -3363,10 +3363,10 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
                 osValues += ',';
             }
 
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(
                 m_poFeatureDefn->GetGeomFieldDefn(iField)->GetNameRef());
-            osCommand += "\"";
+            osCommand += '\"';
 
             osValues += '?';
 
@@ -3392,10 +3392,10 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
                 osValues += ',';
             }
 
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(
                 m_poFeatureDefn->GetFieldDefn(iField)->GetNameRef());
-            osCommand += "\"";
+            osCommand += '\"';
 
             osValues += '?';
 

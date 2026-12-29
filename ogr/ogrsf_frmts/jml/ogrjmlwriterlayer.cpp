@@ -42,7 +42,7 @@ OGRJMLWriterLayer::OGRJMLWriterLayer(const char *pszLayerName,
         {
             osSRSAttr = " srsName=\"http://www.opengis.net/gml/srs/epsg.xml#";
             osSRSAttr += pszAuthCode;
-            osSRSAttr += "\"";
+            osSRSAttr += '\"';
         }
     }
 

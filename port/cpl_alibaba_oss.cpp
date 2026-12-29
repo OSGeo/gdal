@@ -414,8 +414,8 @@ std::string VSIOSSHandleHelper::GetSignedURL(CSLConstList papszOptions)
 
     std::string osStringToSign;
     osStringToSign += osVerb + "\n";
-    osStringToSign += "\n";
-    osStringToSign += "\n";
+    osStringToSign += '\n';
+    osStringToSign += '\n';
     osStringToSign += osExpires + "\n";
     // osStringToSign += ; // osCanonicalizedHeaders;
     osStringToSign += osCanonicalizedResource;

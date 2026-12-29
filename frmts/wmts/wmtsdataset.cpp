@@ -545,9 +545,9 @@ static CPLString QuoteIfNecessary(const char *pszVal)
     if (strchr(pszVal, ' ') || strchr(pszVal, ',') || strchr(pszVal, '='))
     {
         CPLString osVal;
-        osVal += "\"";
+        osVal += '\"';
         osVal += pszVal;
-        osVal += "\"";
+        osVal += '\"';
         return osVal;
     }
     else

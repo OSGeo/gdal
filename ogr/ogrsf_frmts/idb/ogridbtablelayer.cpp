@@ -79,7 +79,7 @@ CPLErr OGRIDBTableLayer::Initialize(const char *pszTableName,
                           " and si.part2 = 0"  // only one-column keys
                           " and st.tabname='";
         osSql += pszTableName;
-        osSql += "'";
+        osSql += '\'';
 
         if (oGetKey.Prepare(osSql.c_str()) && oGetKey.Open(ITCursor::ReadOnly))
         {

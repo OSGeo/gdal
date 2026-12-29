@@ -1445,9 +1445,9 @@ static bool gmlHugeResolveEdges(CPL_UNUSED huge_helper *helper,
             osCommand += ", ";
         else
             bIsComma = true;
-        osCommand += "'";
+        osCommand += '\'';
         osCommand += pItem->gmlId->c_str();
-        osCommand += "'";
+        osCommand += '\'';
         pItem = pItem->pNext;
     }
     osCommand += ')';
