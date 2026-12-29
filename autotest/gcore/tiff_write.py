@@ -2236,6 +2236,36 @@ def test_tiff_write_60(tmp_vsimem):
 
 
 ###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/15823
+
+
+def test_tiff_write_world_file_excessive_precision(tmp_vsimem):
+
+    gdal.GetDriverByName("GTiff").Create(tmp_vsimem / "in.tif", 1, 1)
+    gdal.FileFromMemBuffer(
+        tmp_vsimem / "in.tfw",
+        """0.100000
+0.000000
+0.000000
+-0.100000
+2511000.050000
+1141999.950000""",
+    )
+
+    src_ds = gdal.Open(tmp_vsimem / "in.tif")
+    assert src_ds.GetGeoTransform() == (2511000.0, 0.1, 0.0, 1142000.0, 0.0, -0.1)
+    gdal.GetDriverByName("GTiff").CreateCopy(
+        tmp_vsimem / "out.tif", src_ds, options=["WORLDFILE=YES"]
+    )
+
+    with gdal.VSIFile(tmp_vsimem / "out.wld", "rb") as f:
+        assert (
+            f.read()
+            == b"0.100000000000000\n0.000000000000000\n0.000000000000000\n-0.100000000000000\n2511000.050000000000000\n1141999.950000000000000\n"
+        )
+
+
+###############################################################################
 # Test BigTIFF=IF_NEEDED creation option
 
 
