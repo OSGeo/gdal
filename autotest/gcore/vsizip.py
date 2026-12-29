@@ -725,7 +725,12 @@ def test_vsizip_deflate64():
     size = gdal.VSIStatL(filename).size
     assert size == 2188890
 
-    f = gdal.VSIFOpenL(filename, "rb")
+    try:
+        f = gdal.VSIFOpenL(filename, "rb")
+    except RuntimeError as e:
+        if "unsupported compression method (9)" in str(e):
+            pytest.skip("GDAL built without ENABLE_DEFLATE64")
+        raise
     assert f
     try:
         data = gdal.VSIFReadL(1, size, f)
