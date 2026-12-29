@@ -8428,6 +8428,7 @@ static void OGRGeoPackageSetSRID(sqlite3_context *pContext, int /* argc */,
         size_t nBLOBDestLen = 0;
         GByte *pabyDestBLOB =
             GPkgGeometryFromOGR(poGeom, nDestSRID, nullptr, &nBLOBDestLen);
+        delete poGeom;
         if (!pabyDestBLOB)
         {
             sqlite3_result_null(pContext);

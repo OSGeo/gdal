@@ -1415,6 +1415,17 @@ def test_ogr_gpkg_SetSRID(tmp_vsimem):
             f = sql_lyr.GetNextFeature()
             assert f.GetField(0) == srid, srid
 
+    # Below is Spatialite encoding of POLYGON((0 0,0 1,1 1,0 0))
+    with ds.ExecuteSQL(
+        "SELECT ST_SRID(SetSRID(X'00010000000000000000000000000000000000000000000000000000f03f000000000000f03f7c030000000100000004000000000000000000000000000000000000000000000000000000000000000000f03f000000000000f03f000000000000f03f00000000000000000000000000000000fe', 32631)) FROM foo"
+    ) as sql_lyr:
+        f = sql_lyr.GetNextFeature()
+        assert f.GetField(0) == 32631
+
+    with ds.ExecuteSQL("SELECT ST_SRID(SetSRID(X'00', 32631)) FROM foo") as sql_lyr:
+        f = sql_lyr.GetNextFeature()
+        assert f.GetField(0) is None
+
     with ds.ExecuteSQL("SELECT ST_SRID(SetSRID(NULL, 32631)) FROM foo") as sql_lyr:
         f = sql_lyr.GetNextFeature()
         assert f.GetField(0) is None
