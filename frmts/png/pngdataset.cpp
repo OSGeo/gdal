@@ -2718,29 +2718,29 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
         {
             bool bOk = true;
             double faColour[8] = {0.0};
-            char **apapszTokenList[4] = {nullptr};
+            const std::vector<CPLStringList> apapszTokenList{
+                CPLStringList(CSLTokenizeString2(pszWhitepoint, ",",
+                                                 CSLT_ALLOWEMPTYTOKENS |
+                                                     CSLT_STRIPLEADSPACES |
+                                                     CSLT_STRIPENDSPACES)),
+                CPLStringList(CSLTokenizeString2(pszPrimariesRed, ",",
+                                                 CSLT_ALLOWEMPTYTOKENS |
+                                                     CSLT_STRIPLEADSPACES |
+                                                     CSLT_STRIPENDSPACES)),
+                CPLStringList(CSLTokenizeString2(pszPrimariesGreen, ",",
+                                                 CSLT_ALLOWEMPTYTOKENS |
+                                                     CSLT_STRIPLEADSPACES |
+                                                     CSLT_STRIPENDSPACES)),
+                CPLStringList(CSLTokenizeString2(pszPrimariesBlue, ",",
+                                                 CSLT_ALLOWEMPTYTOKENS |
+                                                     CSLT_STRIPLEADSPACES |
+                                                     CSLT_STRIPENDSPACES)),
+            };
 
-            apapszTokenList[0] = CSLTokenizeString2(pszWhitepoint, ",",
-                                                    CSLT_ALLOWEMPTYTOKENS |
-                                                        CSLT_STRIPLEADSPACES |
-                                                        CSLT_STRIPENDSPACES);
-            apapszTokenList[1] = CSLTokenizeString2(pszPrimariesRed, ",",
-                                                    CSLT_ALLOWEMPTYTOKENS |
-                                                        CSLT_STRIPLEADSPACES |
-                                                        CSLT_STRIPENDSPACES);
-            apapszTokenList[2] = CSLTokenizeString2(pszPrimariesGreen, ",",
-                                                    CSLT_ALLOWEMPTYTOKENS |
-                                                        CSLT_STRIPLEADSPACES |
-                                                        CSLT_STRIPENDSPACES);
-            apapszTokenList[3] = CSLTokenizeString2(pszPrimariesBlue, ",",
-                                                    CSLT_ALLOWEMPTYTOKENS |
-                                                        CSLT_STRIPLEADSPACES |
-                                                        CSLT_STRIPENDSPACES);
-
-            if ((CSLCount(apapszTokenList[0]) == 3) &&
-                (CSLCount(apapszTokenList[1]) == 3) &&
-                (CSLCount(apapszTokenList[2]) == 3) &&
-                (CSLCount(apapszTokenList[3]) == 3))
+            if ((apapszTokenList[0].size() == 3) &&
+                (apapszTokenList[1].size() == 3) &&
+                (apapszTokenList[2].size() == 3) &&
+                (apapszTokenList[3].size() == 3))
             {
                 for (int i = 0; i < 4; i++)
                 {
@@ -2774,11 +2774,6 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
                                  faColour[5], faColour[6], faColour[7]);
                 }
             }
-
-            CSLDestroy(apapszTokenList[0]);
-            CSLDestroy(apapszTokenList[1]);
-            CSLDestroy(apapszTokenList[2]);
-            CSLDestroy(apapszTokenList[3]);
         }
     }
 
@@ -2792,13 +2787,11 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
 
         GDALColorTable *poCT = poSrcDS->GetRasterBand(1)->GetColorTable();
 
-        int nEntryCount = poCT->GetColorEntryCount();
-        int nMaxEntryCount = 1 << nBitDepth;
-        if (nEntryCount > nMaxEntryCount)
-            nEntryCount = nMaxEntryCount;
+        const int nMaxEntryCount = 1 << nBitDepth;
+        const int nEntryCount =
+            std::min(poCT->GetColorEntryCount(), nMaxEntryCount);
 
-        png_color *pasPNGColors = reinterpret_cast<png_color *>(
-            CPLMalloc(sizeof(png_color) * nEntryCount));
+        std::vector<png_color> asPNGColors(nEntryCount);
 
         GDALColorEntry sEntry;
         bool bFoundTrans = false;
@@ -2808,58 +2801,51 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
             if (sEntry.c4 != 255)
                 bFoundTrans = true;
 
-            pasPNGColors[iColor].red = static_cast<png_byte>(sEntry.c1);
-            pasPNGColors[iColor].green = static_cast<png_byte>(sEntry.c2);
-            pasPNGColors[iColor].blue = static_cast<png_byte>(sEntry.c3);
+            asPNGColors[iColor].red = static_cast<png_byte>(sEntry.c1);
+            asPNGColors[iColor].green = static_cast<png_byte>(sEntry.c2);
+            asPNGColors[iColor].blue = static_cast<png_byte>(sEntry.c3);
         }
 
-        if (!safe_png_set_PLTE(sSetJmpContext, hPNG, psPNGInfo, pasPNGColors,
-                               nEntryCount))
+        if (!safe_png_set_PLTE(sSetJmpContext, hPNG, psPNGInfo,
+                               asPNGColors.data(), nEntryCount))
         {
-            CPLFree(pasPNGColors);
             fpImage->CancelCreation();
             png_destroy_write_struct(&hPNG, &psPNGInfo);
             return nullptr;
         }
 
-        CPLFree(pasPNGColors);
-
         // If we have transparent elements in the palette, we need to write a
         // transparency block.
         if (bFoundTrans || bHaveNoData)
         {
-            unsigned char *pabyAlpha =
-                static_cast<unsigned char *>(CPLMalloc(nEntryCount));
+            std::vector<unsigned char> abyAlpha(nEntryCount);
 
             for (int iColor = 0; iColor < nEntryCount; iColor++)
             {
                 poCT->GetColorEntryAsRGB(iColor, &sEntry);
-                pabyAlpha[iColor] = static_cast<unsigned char>(sEntry.c4);
+                abyAlpha[iColor] = static_cast<unsigned char>(sEntry.c4);
 
                 if (bHaveNoData && iColor == static_cast<int>(dfNoDataValue))
-                    pabyAlpha[iColor] = 0;
+                    abyAlpha[iColor] = 0;
             }
 
-            if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo, pabyAlpha,
-                                   nEntryCount, nullptr))
+            if (!safe_png_set_tRNS(sSetJmpContext, hPNG, psPNGInfo,
+                                   abyAlpha.data(), nEntryCount, nullptr))
             {
-                CPLFree(pabyAlpha);
                 fpImage->CancelCreation();
                 png_destroy_write_struct(&hPNG, &psPNGInfo);
                 return nullptr;
             }
-
-            CPLFree(pabyAlpha);
         }
     }
 
     // Add text info.
     // These are predefined keywords. See "4.2.7 tEXt Textual data" of
     // http://www.w3.org/TR/PNG-Chunks.html for more information.
-    const char *apszKeywords[] = {"Title",      "Author",        "Description",
-                                  "Copyright",  "Creation Time", "Software",
-                                  "Disclaimer", "Warning",       "Source",
-                                  "Comment",    nullptr};
+    const char *const apszKeywords[] = {
+        "Title",         "Author",   "Description", "Copyright",
+        "Creation Time", "Software", "Disclaimer",  "Warning",
+        "Source",        "Comment",  nullptr};
     const bool bWriteMetadataAsText = CPLTestBool(
         CSLFetchNameValueDef(papszOptions, "WRITE_METADATA_AS_TEXT", "FALSE"));
     for (int i = 0; apszKeywords[i] != nullptr; i++)
@@ -2877,21 +2863,14 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
     if (bWriteMetadataAsText)
     {
         CSLConstList papszSrcMD = poSrcDS->GetMetadata();
-        for (; papszSrcMD && *papszSrcMD; papszSrcMD++)
+        for (const auto [pszKey, pszValue] : cpl::IterateNameValue(papszSrcMD))
         {
-            char *pszKey = nullptr;
-            const char *pszValue = CPLParseNameValue(*papszSrcMD, &pszKey);
-            if (pszKey && pszValue)
+            if (CSLFindString(apszKeywords, pszKey) < 0 &&
+                !EQUAL(pszKey, "AREA_OR_POINT") &&
+                !EQUAL(pszKey, "NODATA_VALUES"))
             {
-                if (CSLFindString(const_cast<char **>(apszKeywords), pszKey) <
-                        0 &&
-                    !EQUAL(pszKey, "AREA_OR_POINT") &&
-                    !EQUAL(pszKey, "NODATA_VALUES"))
-                {
-                    WriteMetadataAsText(sSetJmpContext, hPNG, psPNGInfo, pszKey,
-                                        pszValue);
-                }
-                CPLFree(pszKey);
+                WriteMetadataAsText(sSetJmpContext, hPNG, psPNGInfo, pszKey,
+                                    pszValue);
             }
         }
     }
@@ -2999,14 +2978,10 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
             int nFlags = GCIF_PAM_DEFAULT & ~GCIF_METADATA;
             poDS->CloneInfo(poSrcDS, nFlags);
 
-            char **papszExcludedDomains =
-                CSLAddString(nullptr, "COLOR_PROFILE");
-            if (bWriteMetadataAsText)
-                papszExcludedDomains = CSLAddString(papszExcludedDomains, "");
+            const char *const apszExcludedDomains[] = {
+                "COLOR_PROFILE", bWriteMetadataAsText ? "" : nullptr, nullptr};
             GDALDriver::DefaultCopyMetadata(poSrcDS, poDS, papszOptions,
-                                            papszExcludedDomains);
-            CSLDestroy(papszExcludedDomains);
-
+                                            apszExcludedDomains);
             return poDS;
         }
         CPLErrorReset();
