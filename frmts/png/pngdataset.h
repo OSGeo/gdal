@@ -124,7 +124,9 @@ class PNGDataset final : public GDALPamDataset
     static void WriteMetadataAsText(jmp_buf sSetJmpContext, png_structp hPNG,
                                     png_infop psPNGInfo, const char *pszKey,
                                     const char *pszValue);
-    static GDALDataset *OpenStage2(GDALOpenInfo *, PNGDataset *&);
+    static PNGDataset *OpenInternal(GDALOpenInfo *);
+    static std::unique_ptr<PNGDataset> OpenStage2(GDALOpenInfo *,
+                                                  std::unique_ptr<PNGDataset>);
 
     CPL_DISALLOW_COPY_ASSIGN(PNGDataset)
 

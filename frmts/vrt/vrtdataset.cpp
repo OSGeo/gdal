@@ -78,9 +78,9 @@ VRTDataset::VRTDataset(int nXSize, int nYSize, int nBlockXSize, int nBlockYSize)
 VRTDatasetH CPL_STDCALL VRTCreate(int nXSize, int nYSize)
 
 {
-    auto poDS = new VRTDataset(nXSize, nYSize);
+    auto poDS = std::make_unique<VRTDataset>(nXSize, nYSize);
     poDS->eAccess = GA_Update;
-    return poDS;
+    return poDS.release();
 }
 
 /*! @cond Doxygen_Suppress */

@@ -1882,7 +1882,11 @@ const char *PNGDataset::GetMetadataItem(const char *pszName,
 /************************************************************************/
 
 GDALDataset *PNGDataset::Open(GDALOpenInfo *poOpenInfo)
+{
+    return OpenInternal(poOpenInfo);
+}
 
+PNGDataset *PNGDataset::OpenInternal(GDALOpenInfo *poOpenInfo)
 {
 #ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
     // During fuzzing, do not use Identify to reject crazy content.
@@ -1900,19 +1904,20 @@ GDALDataset *PNGDataset::Open(GDALOpenInfo *poOpenInfo)
     }
 
     // Create a corresponding GDALDataset.
-    PNGDataset *poDS = new PNGDataset();
-    return OpenStage2(poOpenInfo, poDS);
+    return OpenStage2(poOpenInfo, std::make_unique<PNGDataset>()).release();
 }
 
-GDALDataset *PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo, PNGDataset *&poDS)
+std::unique_ptr<PNGDataset>
+PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo,
+                       std::unique_ptr<PNGDataset> poDS)
 
 {
     poDS->fpImage = poOpenInfo->fpL;
     poOpenInfo->fpL = nullptr;
     poDS->eAccess = poOpenInfo->eAccess;
 
-    poDS->hPNG =
-        png_create_read_struct(PNG_LIBPNG_VER_STRING, poDS, nullptr, nullptr);
+    poDS->hPNG = png_create_read_struct(PNG_LIBPNG_VER_STRING, poDS.get(),
+                                        nullptr, nullptr);
     if (poDS->hPNG == nullptr)
     {
         int version = static_cast<int>(png_access_version_number());
@@ -1920,7 +1925,6 @@ GDALDataset *PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo, PNGDataset *&poDS)
                  "The PNG driver failed to access libpng with version '%s',"
                  " library is actually version '%d'.\n",
                  PNG_LIBPNG_VER_STRING, version);
-        delete poDS;
         return nullptr;
     }
 
@@ -1936,7 +1940,6 @@ GDALDataset *PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo, PNGDataset *&poDS)
 
     if (setjmp(poDS->sSetJmpContext) != 0)
     {
-        delete poDS;
         return nullptr;
     }
 
@@ -1976,7 +1979,8 @@ GDALDataset *PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo, PNGDataset *&poDS)
 
     // Create band information objects.
     for (int iBand = 0; iBand < poDS->nBands; iBand++)
-        poDS->SetBand(iBand + 1, new PNGRasterBand(poDS, iBand + 1));
+        poDS->SetBand(iBand + 1,
+                      std::make_unique<PNGRasterBand>(poDS.get(), iBand + 1));
 
     // Is there a palette?  Note: we should also read back and apply
     // transparency values if available.
@@ -2121,14 +2125,14 @@ GDALDataset *PNGDataset::OpenStage2(GDALOpenInfo *poOpenInfo, PNGDataset *&poDS)
         }
         poDS->TryLoadXML();
 
-        poDS->oOvManager.Initialize(poDS, ":::VIRTUAL:::");
+        poDS->oOvManager.Initialize(poDS.get(), ":::VIRTUAL:::");
     }
     else
     {
         poDS->TryLoadXML(poOpenInfo->GetSiblingFiles());
 
         // Open overviews.
-        poDS->oOvManager.Initialize(poDS, poOpenInfo);
+        poDS->oOvManager.Initialize(poDS.get(), poOpenInfo);
     }
 
     // Used by JPEG FLIR
@@ -2988,8 +2992,7 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
     {
         CPLPushErrorHandler(CPLQuietErrorHandler);
         GDALOpenInfo oOpenInfo(pszFilename, GA_ReadOnly);
-        PNGDataset *poDS =
-            cpl::down_cast<PNGDataset *>(PNGDataset::Open(&oOpenInfo));
+        PNGDataset *poDS = PNGDataset::OpenInternal(&oOpenInfo);
         CPLPopErrorHandler();
         if (poDS)
         {
@@ -3009,13 +3012,14 @@ GDALDataset *PNGDataset::CreateCopy(const char *pszFilename,
         CPLErrorReset();
     }
 
-    PNGDataset *poPNG_DS = new PNGDataset();
+    auto poPNG_DS = std::make_unique<PNGDataset>();
     poPNG_DS->nRasterXSize = nXSize;
     poPNG_DS->nRasterYSize = nYSize;
     poPNG_DS->nBitDepth = nBitDepth;
     for (int i = 0; i < nBands; i++)
-        poPNG_DS->SetBand(i + 1, new PNGRasterBand(poPNG_DS, i + 1));
-    return poPNG_DS;
+        poPNG_DS->SetBand(
+            i + 1, std::make_unique<PNGRasterBand>(poPNG_DS.get(), i + 1));
+    return poPNG_DS.release();
 }
 
 /************************************************************************/

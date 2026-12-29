@@ -71,7 +71,7 @@ int PhPrfBand::GetOverviewCount()
 
 class PhPrfDataset final : public VRTDataset
 {
-    std::vector<GDALDataset *> osSubTiles{};
+    std::vector<std::unique_ptr<GDALDataset>> m_apoSubTiles{};
 
   public:
     PhPrfDataset(GDALAccess eAccess, int nSizeX, int nSizeY, int nBandCount,
@@ -96,8 +96,8 @@ PhPrfDataset::PhPrfDataset(GDALAccess _eAccess, int nSizeX, int nSizeY,
 
     for (int i = 0; i != nBandCount; ++i)
     {
-        PhPrfBand *poBand = new PhPrfBand(this, i + 1, eType, nSizeX, nSizeY);
-        SetBand(i + 1, poBand);
+        SetBand(i + 1, std::make_unique<PhPrfBand>(this, i + 1, eType, nSizeX,
+                                                   nSizeY));
     }
 }
 
@@ -110,9 +110,8 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
                            int nWidth, int nHeight, int nOffsetX, int nOffsetY,
                            int nScale)
 {
-    GDALProxyPoolDataset *poTileDataset;
-    poTileDataset = new GDALProxyPoolDataset(pszPartName, nWidth, nHeight,
-                                             eAccessType, FALSE);
+    auto poTileDataset = std::make_unique<GDALProxyPoolDataset>(
+        pszPartName, nWidth, nHeight, eAccessType, FALSE);
 
     for (int nBand = 1; nBand != GetRasterCount() + 1; ++nBand)
     {
@@ -120,7 +119,6 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
 
         if (poBand == nullptr)
         {
-            delete poTileDataset;
             return false;
         }
 
@@ -141,7 +139,7 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
         }
     }
 
-    osSubTiles.push_back(poTileDataset);
+    m_apoSubTiles.push_back(std::move(poTileDataset));
 
     return true;
 }
@@ -149,13 +147,9 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
 int PhPrfDataset::CloseDependentDatasets()
 {
     int bDroppedRef = VRTDataset::CloseDependentDatasets();
-    for (std::vector<GDALDataset *>::iterator ii(osSubTiles.begin());
-         ii != osSubTiles.end(); ++ii)
-    {
-        delete (*ii);
+    if (!m_apoSubTiles.empty())
         bDroppedRef = TRUE;
-    }
-    osSubTiles.clear();
+    m_apoSubTiles.clear();
     return bDroppedRef;
 }
 
@@ -488,14 +482,13 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    PhPrfDataset *poDataset =
-        new PhPrfDataset(GA_ReadOnly, nSizeX, nSizeY, nBandCount,
-                         eResultDatatype, poOpenInfo->pszFilename);
+    auto poDataset = std::make_unique<PhPrfDataset>(GA_ReadOnly, nSizeX, nSizeY,
+                                                    nBandCount, eResultDatatype,
+                                                    poOpenInfo->pszFilename);
 
     if (!GDALCheckDatasetDimensions(poDataset->GetRasterXSize(),
                                     poDataset->GetRasterYSize()))
     {
-        delete poDataset;
         return nullptr;
     }
 
@@ -549,7 +542,6 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         if (!poDataset->AddTile(osPartName, GA_ReadOnly, nWidth, nHeight,
                                 nOffsetX, nOffsetY, nScale))
         {
-            delete poDataset;
             return nullptr;
         }
     }
@@ -632,7 +624,7 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLFree(pszWKT);
     }
 
-    return poDataset;
+    return poDataset.release();
 }
 
 void GDALRegister_PRF()

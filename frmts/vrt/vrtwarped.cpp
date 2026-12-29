@@ -405,12 +405,12 @@ GDALDatasetH CPL_STDCALL GDALCreateWarpedVRT(GDALDatasetH hSrcDS, int nPixels,
     /* -------------------------------------------------------------------- */
     /*      Create the VRTDataset and populate it with bands.               */
     /* -------------------------------------------------------------------- */
-    VRTWarpedDataset *poDS = new VRTWarpedDataset(nPixels, nLines);
+    auto poDS = std::make_unique<VRTWarpedDataset>(nPixels, nLines);
 
     // Call this before assigning hDstDS
     GDALWarpResolveWorkingDataType(psOptions);
 
-    psOptions->hDstDS = poDS;
+    psOptions->hDstDS = GDALDataset::ToHandle(poDS.get());
     poDS->SetGeoTransform(GDALGeoTransform(padfGeoTransform));
 
     for (int i = 0; i < psOptions->nBandCount; i++)
@@ -446,11 +446,10 @@ GDALDatasetH CPL_STDCALL GDALCreateWarpedVRT(GDALDatasetH hSrcDS, int nPixels,
     if (eErr == CE_Failure)
     {
         psOptions->hDstDS = nullptr;
-        delete poDS;
         return nullptr;
     }
 
-    return poDS;
+    return poDS.release();
 }
 
 /*! @cond Doxygen_Suppress */
@@ -1277,16 +1276,17 @@ CPLErr VRTWarpedDataset::IBuildOverviews(
         /*      Create the overview dataset. */
         /* --------------------------------------------------------------------
          */
-        VRTWarpedDataset *poOverviewDS = new VRTWarpedDataset(nOXSize, nOYSize);
+        auto poOverviewDS =
+            std::make_unique<VRTWarpedDataset>(nOXSize, nOYSize);
 
         for (int iBand = 0; iBand < GetRasterCount(); iBand++)
         {
             GDALRasterBand *const poOldBand = GetRasterBand(iBand + 1);
-            VRTWarpedRasterBand *const poNewBand = new VRTWarpedRasterBand(
-                poOverviewDS, iBand + 1, poOldBand->GetRasterDataType());
+            auto poNewBand = std::make_unique<VRTWarpedRasterBand>(
+                poOverviewDS.get(), iBand + 1, poOldBand->GetRasterDataType());
 
             poNewBand->CopyCommonInfoFrom(poOldBand);
-            poOverviewDS->SetBand(iBand + 1, poNewBand);
+            poOverviewDS->SetBand(iBand + 1, std::move(poNewBand));
         }
 
         /* --------------------------------------------------------------------
@@ -1320,11 +1320,10 @@ CPLErr VRTWarpedDataset::IBuildOverviews(
 
         if (eErr != CE_None)
         {
-            delete poOverviewDS;
             break;
         }
 
-        m_apoOverviews.push_back(poOverviewDS);
+        m_apoOverviews.push_back(poOverviewDS.release());
     }
 
     CPLFree(panNewOverviewList);

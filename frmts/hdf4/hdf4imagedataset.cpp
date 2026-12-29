@@ -2562,7 +2562,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         poOpenInfo->fpL = nullptr;
     }
 
-    HDF4ImageDataset *poDS = new HDF4ImageDataset();
+    auto poDS = std::make_unique<HDF4ImageDataset>();
     CPLMutexHolderD(&hHDF4Mutex);
 
     char **papszSubdatasetName = CSLTokenizeString2(
@@ -2575,7 +2575,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         CSLDestroy(papszSubdatasetName);
         // Release mutex otherwise we deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -2667,7 +2667,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         CSLDestroy(papszSubdatasetName);
         // Release mutex otherwise we deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -2705,7 +2705,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex.  Otherwise it will deadlock with GDALDataset's own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
         }
@@ -2747,7 +2747,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2761,7 +2761,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2781,7 +2781,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2797,7 +2797,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2901,7 +2901,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -3166,7 +3166,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3177,7 +3177,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3187,7 +3187,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3199,7 +3199,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3212,7 +3212,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3308,7 +3308,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3371,7 +3371,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3382,7 +3382,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3395,7 +3395,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3442,7 +3442,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         default:
             // Release mutex otherwise we'll deadlock with GDALDataset own mutex
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
     }
@@ -3475,7 +3475,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         else
         {
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
         }
@@ -3485,7 +3485,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         (poDS->nRasterXSize <= 0 || poDS->nRasterYSize <= 0))
     {
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3495,9 +3495,8 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     for (int i = 1; i <= poDS->nBandCount; i++)
     {
-        HDF4ImageRasterBand *poBand =
-            new HDF4ImageRasterBand(poDS, i, poDS->GetDataType(poDS->iNumType));
-        poDS->SetBand(i, poBand);
+        auto poBand = std::make_unique<HDF4ImageRasterBand>(
+            poDS.get(), i, poDS->GetDataType(poDS->iNumType));
 
         if (bNoDataSet)
             poBand->SetNoDataValue(dfNoData);
@@ -3515,6 +3514,8 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             poBand->osUnitType = pszUnits;
         if (pszDescription)
             poBand->SetDescription(pszDescription);
+
+        poDS->SetBand(i, std::move(poBand));
     }
 
     /* -------------------------------------------------------------------- */
@@ -3719,12 +3720,12 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
     CPLReleaseMutex(hHDF4Mutex);
     poDS->TryLoadXML();
 
-    poDS->oOvManager.Initialize(poDS, ":::VIRTUAL:::");
+    poDS->oOvManager.Initialize(poDS.get(), ":::VIRTUAL:::");
     CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
     poDS->poDriver = GetGDALDriverManager()->GetDriverByName("HDF4Image");
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
@@ -3762,7 +3763,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
         return nullptr;
     }
 
-    HDF4ImageDataset *poDS = new HDF4ImageDataset();
+    auto poDS = std::make_unique<HDF4ImageDataset>();
 
     CPLMutexHolderD(&hHDF4Mutex);
 
@@ -3781,7 +3782,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
                  pszFilename);
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3855,7 +3856,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
         // Should never happen.
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3867,7 +3868,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
                  static_cast<long>(poDS->iRank), pszFilename);
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3883,12 +3884,13 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */
     for (int iBand = 1; iBand <= nBandsIn; iBand++)
-        poDS->SetBand(iBand, new HDF4ImageRasterBand(poDS, iBand, eType));
+        poDS->SetBand(iBand, std::make_unique<HDF4ImageRasterBand>(
+                                 poDS.get(), iBand, eType));
 
     SDsetattr(poDS->hSD, "Signature", DFNT_CHAR8,
               static_cast<int>(strlen(pszGDALSignature)) + 1, pszGDALSignature);
 
-    return GDALDataset::FromHandle(poDS);
+    return poDS.release();
 }
 
 /************************************************************************/

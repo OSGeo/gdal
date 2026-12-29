@@ -182,7 +182,7 @@ GDALDataset *COSARDataset::Open(GDALOpenInfo *pOpenInfo)
     }
 
     /* this is a cosar dataset */
-    COSARDataset *pDS = new COSARDataset();
+    auto pDS = std::make_unique<COSARDataset>();
     pDS->m_nVersion = nVersion;
 
     /* steal fp */
@@ -199,7 +199,6 @@ GDALDataset *COSARDataset::Open(GDALOpenInfo *pOpenInfo)
 
     if (!GDALCheckDatasetDimensions(pDS->nRasterXSize, pDS->nRasterYSize))
     {
-        delete pDS;
         return nullptr;
     }
 
@@ -209,8 +208,8 @@ GDALDataset *COSARDataset::Open(GDALOpenInfo *pOpenInfo)
     nRTNB = CPL_MSBWORD32(nRTNB);
 
     /* Add raster band */
-    pDS->SetBand(1, new COSARRasterBand(pDS, nRTNB));
-    return pDS;
+    pDS->SetBand(1, std::make_unique<COSARRasterBand>(pDS.get(), nRTNB));
+    return pDS.release();
 }
 
 /* register the driver with GDAL */

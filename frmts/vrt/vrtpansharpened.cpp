@@ -90,16 +90,15 @@ GDALDatasetH GDALCreatePansharpenedVRT(const char *pszXML,
     CPLXMLNode *psTree = CPLParseXMLString(pszXML);
     if (psTree == nullptr)
         return nullptr;
-    VRTPansharpenedDataset *poDS = new VRTPansharpenedDataset(0, 0);
+    auto poDS = std::make_unique<VRTPansharpenedDataset>(0, 0);
     CPLErr eErr = poDS->XMLInit(psTree, nullptr, hPanchroBand,
                                 nInputSpectralBands, pahInputSpectralBands);
     CPLDestroyXMLNode(psTree);
     if (eErr != CE_None)
     {
-        delete poDS;
         return nullptr;
     }
-    return GDALDataset::ToHandle(poDS);
+    return GDALDataset::ToHandle(poDS.release());
 }
 
 /*! @cond Doxygen_Suppress */
@@ -767,8 +766,8 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
             const int nAdjustRasterYSize =
                 static_cast<int>(dfAdjustedRasterYSize);
 
-            VRTDataset *poVDS =
-                new VRTDataset(nAdjustRasterXSize, nAdjustRasterYSize);
+            auto poVDS = std::make_unique<VRTDataset>(nAdjustRasterXSize,
+                                                      nAdjustRasterYSize);
             poVDS->SetWritable(FALSE);
             poVDS->SetMetadataItem("UNDERLYING_DATASET",
                                    poSrcDS->GetDescription());
@@ -807,11 +806,11 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
                 poVRTBand->AddSource(poSimpleSource);
             }
 
-            oIter->second = poVDS;
+            oIter->second = poVDS.get();
             if (poSrcDS == poPanDataset)
             {
                 panGT = adjustedGT;
-                poPanDataset = poVDS;
+                poPanDataset = poVDS.get();
                 poPanBand = poPanDataset->GetRasterBand(nPanBand);
                 nPanXSize = poPanDataset->GetRasterXSize();
                 nPanYSize = poPanDataset->GetRasterYSize();
@@ -819,7 +818,7 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
 
             m_apoDatasetsToReleaseRef.push_back(
                 std::unique_ptr<GDALDataset, GDALDatasetUniquePtrReleaser>(
-                    poVDS));
+                    poVDS.release()));
         }
     }
 

@@ -716,7 +716,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     // Release mutex otherwise we will deadlock with GDALDataset own mutex.
     CPLReleaseMutex(hHDF4Mutex);
-    HDF4Dataset *poDS = new HDF4Dataset();
+    auto poDS = std::make_unique<HDF4Dataset>();
     CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
     if (poOpenInfo->fpL != nullptr)
@@ -734,7 +734,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Failed to open HDF4 file \"%s\" for SDS reading.",
@@ -746,7 +746,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         poDS->OpenMultiDim(poOpenInfo->pszFilename,
                            poOpenInfo->papszOpenOptions);
-        return poDS;
+        return poDS.release();
     }
 
     /* -------------------------------------------------------------------- */
@@ -756,7 +756,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.release();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Failed to read global attributes from HDF4 file \"%s\".",
@@ -842,7 +842,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             CPLError(CE_Failure, CPLE_OpenFailed,
                      "Failed to open HDF-EOS file \"%s\" for swath reading.",
@@ -879,7 +879,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we will deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 CPLDebug("HDF4", "Cannot parse list of HDF-EOS grids.");
                 return nullptr;
@@ -994,7 +994,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we will deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 CPLDebug("HDF4", "Cannot parse list of HDF-EOS grids.");
                 return nullptr;
@@ -1156,7 +1156,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             GRend(poDS->hGR);
             poDS->hGR = 0;
             Hclose(hHDF4);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
         }
@@ -1178,7 +1178,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 GRend(poDS->hGR);
                 poDS->hGR = 0;
                 Hclose(hHDF4);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -1222,8 +1222,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             CSLFetchNameValue(poDS->papszSubDatasets, "SUBDATASET_1_NAME"));
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
-        poDS = nullptr;
+        poDS.reset();
 
         GDALOpenInfo oOpenInfo(pszSDSName, poOpenInfo->eAccess);
         GDALDataset *poRetDS = HDF4ImageDataset::Open(&oOpenInfo);
@@ -1250,7 +1249,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
             ReportUpdateNotSupportedByDriver(HDF4_DRIVER_NAME);
@@ -1258,7 +1257,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
