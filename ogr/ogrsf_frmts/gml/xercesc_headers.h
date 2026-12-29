@@ -18,6 +18,9 @@
 #pragma GCC system_header
 #endif
 
+#ifdef __GNUC__
+#pragma GCC visibility push(default)
+#endif
 #include <util/PlatformUtils.hpp>
 #include <sax2/DefaultHandler.hpp>
 #include <sax2/ContentHandler.hpp>
@@ -25,6 +28,9 @@
 #include <sax2/XMLReaderFactory.hpp>
 #include <sax2/Attributes.hpp>
 #include <sax/InputSource.hpp>
+#ifdef __GNUC__
+#pragma GCC visibility pop
+#endif
 
 using namespace XERCES_CPP_NAMESPACE;
 
