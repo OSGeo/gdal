@@ -74,3 +74,7 @@ A Gentle Introduction to GDAL, by Robert Simmon
 7. `Transforming Data <https://medium.com/@robsimmon/a-gentle-introduction-to-gdal-part-7-transforming-data-178df8640dd2>`__
 8. `Reading Scientific Data Formats <https://medium.com/@robsimmon/a-gentle-introduction-to-gdal-part-8-reading-scientific-data-formats-1a1f70d5388c>`__
 
+One Line, One Map, by OSGeo Indonesia
++++++++++++++++++++++++++++++++++++++
+
+`One Line, One Map <https://osgeo.id/gdal-oneliners/en/>`__: make maps with GDAL and OGR from the command line, with one line where GDAL allows it.
