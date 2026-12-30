@@ -604,6 +604,13 @@ def test_numpy_rw_14():
     )
     assert data is None and tab[0] >= 0.50
 
+    tab = [0.05, True]
+    data = ds.ReadAsMaskedArray(
+        callback=numpy_rw_14_progress_callback, callback_data=tab
+    )
+    assert data is not None
+    assert tab[0] == pytest.approx(1.05, abs=1e-5) and tab[1]
+
     # Test Dataset.ReadAsArray on a multi band file
     ds = None
     ds = gdal.Open("data/rgbsmall.tif")
