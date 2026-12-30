@@ -7951,26 +7951,18 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     /* -------------------------------------------------------------------- */
     if (eProfile == GTiffProfile::GDALGEOTIFF)
     {
-        int bSuccess = FALSE;
         GDALRasterBand *poFirstBand = poSrcDS->GetRasterBand(1);
-        if (poFirstBand->GetRasterDataType() == GDT_Int64)
-        {
-            const auto nNoData = poFirstBand->GetNoDataValueAsInt64(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, nNoData);
-        }
-        else if (poFirstBand->GetRasterDataType() == GDT_UInt64)
-        {
-            const auto nNoData = poFirstBand->GetNoDataValueAsUInt64(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, nNoData);
-        }
-        else
-        {
-            const auto dfNoData = poFirstBand->GetNoDataValue(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, dfNoData);
-        }
+        const auto noData = poFirstBand->GetNoDataValueAsVariant();
+        std::visit(
+            [l_hTIFF](const auto &myV)
+            {
+                if constexpr (!std::is_same_v<std::decay_t<decltype(myV)>,
+                                              std::monostate>)
+                {
+                    GTiffDataset::WriteNoDataValue(l_hTIFF, myV);
+                }
+            },
+            noData);
     }
 
     /* -------------------------------------------------------------------- */

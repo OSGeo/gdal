@@ -26,6 +26,7 @@
 #include <memory>
 #if __cplusplus >= 201703L
 #include <optional>
+#include <variant>
 #endif
 #if __cplusplus >= 202002L
 #include <span>
@@ -477,38 +478,14 @@ class CPL_DLL GDALRasterBand : public GDALMajorObject
     virtual double GetNoDataValue(int *pbSuccess = nullptr);
     virtual int64_t GetNoDataValueAsInt64(int *pbSuccess = nullptr);
     virtual uint64_t GetNoDataValueAsUInt64(int *pbSuccess = nullptr);
+    std::string GetNoDataValueAsString() const;
 
-#if __cplusplus >= 201703L
-    template <class T> inline std::optional<T> GetNoDataValue() const
-    {
-        int bSuccess = false;
-        if constexpr (std::is_same_v<T, int64_t>)
-        {
-            const int64_t v =
-                const_cast<GDALRasterBand *>(this)->GetNoDataValueAsInt64(
-                    &bSuccess);
-            if (!bSuccess)
-                return {};
-            return v;
-        }
-        else if constexpr (std::is_same_v<T, uint64_t>)
-        {
-            const uint64_t v =
-                const_cast<GDALRasterBand *>(this)->GetNoDataValueAsUInt64(
-                    &bSuccess);
-            if (!bSuccess)
-                return {};
-            return v;
-        }
-        else
-        {
-            const double v =
-                const_cast<GDALRasterBand *>(this)->GetNoDataValue(&bSuccess);
-            if (!bSuccess)
-                return {};
-            return static_cast<T>(v);
-        }
-    }
+#if __cplusplus >= 201703L || defined(DOXYGEN_SKIP)
+    template <class T> std::optional<T> GetNoDataValue() const;
+    std::variant<std::monostate, double, int64_t, uint64_t>
+    GetNoDataValueAsVariant() const;
+    CPLErr SetNoDataValue(
+        const std::variant<std::monostate, double, int64_t, uint64_t> &v);
 #endif
 
     virtual double GetMinimum(int *pbSuccess = nullptr);
@@ -781,6 +758,25 @@ GDAL_EXTERN_TEMPLATE_READ_RASTER_VECTOR(double)
 // GDAL_EXTERN_TEMPLATE_READ_RASTER_VECTOR(std::complex<int32_t>)
 GDAL_EXTERN_TEMPLATE_READ_RASTER_VECTOR(std::complex<float>)
 GDAL_EXTERN_TEMPLATE_READ_RASTER_VECTOR(std::complex<double>)
+
+#if __cplusplus >= 201703L
+#define GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(T)                               \
+    extern template std::optional<T> GDALRasterBand::GetNoDataValue<T>() const;
+
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(uint8_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(int8_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(uint16_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(int16_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(uint32_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(int32_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(uint64_t)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(int64_t)
+#ifdef CPL_FLOAT_H_INCLUDED
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(GFloat16)
+#endif
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(float)
+GDAL_EXTERN_TEMPLATE_GET_NODATA_VALUE(double)
+#endif
 
 //! @endcond
 

@@ -21,6 +21,7 @@
 #include "cpl_vsi_virtual.h"
 #include "gdal_priv_templates.hpp"
 #include "gdal_priv.h"
+#include "gdal_typetraits.h"
 #include "gtiff.h"
 #include "tifvsi.h"
 
@@ -1050,52 +1051,27 @@ void GTiffRasterBand::NullBlock(void *pData)
         static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
     const int nChunkSize = std::max(1, GDALGetDataTypeSizeBytes(eDataType));
 
-    int l_bNoDataSet = FALSE;
-    if (eDataType == GDT_Int64)
-    {
-        const auto nVal = GetNoDataValueAsInt64(&l_bNoDataSet);
-        if (!l_bNoDataSet)
+    const auto noData = GetNoDataValueAsVariant();
+    std::visit(
+        [this, pData, nChunkSize, nWords](const auto &myV)
         {
-            memset(pData, 0, nWords * nChunkSize);
-        }
-        else
-        {
-            GDALCopyWords64(&nVal, GDT_Int64, 0, pData, eDataType, nChunkSize,
-                            nWords);
-        }
-    }
-    else if (eDataType == GDT_UInt64)
-    {
-        const auto nVal = GetNoDataValueAsUInt64(&l_bNoDataSet);
-        if (!l_bNoDataSet)
-        {
-            memset(pData, 0, nWords * nChunkSize);
-        }
-        else
-        {
-            GDALCopyWords64(&nVal, GDT_UInt64, 0, pData, eDataType, nChunkSize,
-                            nWords);
-        }
-    }
-    else
-    {
-        double dfNoData = GetNoDataValue(&l_bNoDataSet);
-        if (!l_bNoDataSet)
-        {
+            using T = std::decay_t<decltype(myV)>;
+            if constexpr (std::is_same_v<T, std::monostate>)
+            {
 #ifdef ESRI_BUILD
-            if (m_poGDS->m_nBitsPerSample >= 2)
-                memset(pData, 0, nWords * nChunkSize);
-            else
-                memset(pData, 1, nWords * nChunkSize);
+                if (m_poGDS->m_nBitsPerSample >= 2)
+                    memset(pData, 0, nWords * nChunkSize);
+                else
+                    memset(pData, 1, nWords * nChunkSize);
 #else
-            memset(pData, 0, nWords * nChunkSize);
+                memset(pData, 0, nWords * nChunkSize);
 #endif
-        }
-        else
-        {
-            // Will convert nodata value to the right type and copy efficiently.
-            GDALCopyWords64(&dfNoData, GDT_Float64, 0, pData, eDataType,
-                            nChunkSize, nWords);
-        }
-    }
+            }
+            else
+            {
+                GDALCopyWords64(&myV, gdal::CXXTypeTraits<T>::gdal_type, 0,
+                                pData, eDataType, nChunkSize, nWords);
+            }
+        },
+        noData);
 }

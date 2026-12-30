@@ -7,7 +7,7 @@
  *
  ******************************************************************************
  * Copyright (c) 1998, Frank Warmerdam
- * Copyright (c) 2007-2016, Even Rouault <even dot rouault at spatialys dot com>
+ * Copyright (c) 2007-2026, Even Rouault <even dot rouault at spatialys dot com>
  *
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cinttypes>
 #include <climits>
 #include <cmath>
 #include <cstdarg>
@@ -2335,6 +2336,72 @@ CPLErr CPL_STDCALL GDALSetRasterCategoryNames(GDALRasterBandH hBand,
 }
 
 /************************************************************************/
+/*                         GetNoDataValue<T>()                          */
+/************************************************************************/
+
+/**
+ * \brief Fetch the no data value for this band as a std::optional<T>
+ *
+ * @since GDAL 3.13
+ */
+template <class T> std::optional<T> GDALRasterBand::GetNoDataValue() const
+{
+    int bSuccess = false;
+    if constexpr (std::is_same_v<T, int64_t>)
+    {
+        const int64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return v;
+    }
+    else if constexpr (std::is_same_v<T, uint64_t>)
+    {
+        const uint64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsUInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return v;
+    }
+    else
+    {
+        const double v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValue(&bSuccess);
+        if (!bSuccess)
+            return {};
+        if constexpr (std::is_same_v<T, double>)
+            return v;
+        if (!GDALIsValueExactAs<T>(v))
+        {
+            CPLError(CE_Failure, CPLE_AppDefined,
+                     "Cannot represent nodata value on requested type");
+            return {};
+        }
+        return static_cast<T>(v);
+    }
+}
+
+//! @cond Doxygen_Suppress
+#define INSTANTIATE_GET_NODATA_VALUE(T)                                        \
+    template std::optional<T> CPL_DLL GDALRasterBand::GetNoDataValue<T>() const;
+
+INSTANTIATE_GET_NODATA_VALUE(uint8_t)
+INSTANTIATE_GET_NODATA_VALUE(int8_t)
+INSTANTIATE_GET_NODATA_VALUE(uint16_t)
+INSTANTIATE_GET_NODATA_VALUE(int16_t)
+INSTANTIATE_GET_NODATA_VALUE(uint32_t)
+INSTANTIATE_GET_NODATA_VALUE(int32_t)
+INSTANTIATE_GET_NODATA_VALUE(uint64_t)
+INSTANTIATE_GET_NODATA_VALUE(int64_t)
+INSTANTIATE_GET_NODATA_VALUE(GFloat16)
+INSTANTIATE_GET_NODATA_VALUE(float)
+INSTANTIATE_GET_NODATA_VALUE(double)
+
+//! @endcond
+
+/************************************************************************/
 /*                           GetNoDataValue()                           */
 /************************************************************************/
 
@@ -2388,6 +2455,111 @@ double CPL_STDCALL GDALGetRasterNoDataValue(GDALRasterBandH hBand,
 
     GDALRasterBand *poBand = GDALRasterBand::FromHandle(hBand);
     return poBand->GetNoDataValue(pbSuccess);
+}
+
+/************************************************************************/
+/*                      GetNoDataValueAsVariant()                       */
+/************************************************************************/
+
+/**
+ * \brief Fetch the no data value for this band, as a std::variant
+ *
+ * The no data value for a band is generally a special marker
+ * value used to mark pixels that are not valid data.  Such pixels should
+ * generally not be displayed, nor contribute to analysis operations.
+ *
+ * The no data value returned is 'raw', meaning that it has no offset and
+ * scale applied.
+ *
+ * @return the nodata value for this band as a variant.
+ *
+ * @since GDAL 3.14
+ */
+
+std::variant<std::monostate, double, int64_t, uint64_t>
+GDALRasterBand::GetNoDataValueAsVariant() const
+{
+    int bSuccess = false;
+    if (eDataType == GDT_Int64)
+    {
+        const int64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return v;
+    }
+    else if (eDataType == GDT_UInt64)
+    {
+        const uint64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsUInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return v;
+    }
+    else
+    {
+        const double v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValue(&bSuccess);
+        if (!bSuccess)
+            return {};
+        return v;
+    }
+}
+
+/************************************************************************/
+/*                       GetNoDataValueAsString()                       */
+/************************************************************************/
+
+/**
+ * \brief Fetch the no data value for this band, as a std::string
+ *
+ * The no data value for a band is generally a special marker
+ * value used to mark pixels that are not valid data.  Such pixels should
+ * generally not be displayed, nor contribute to analysis operations.
+ *
+ * The no data value returned is 'raw', meaning that it has no offset and
+ * scale applied.
+ *
+ * @return the nodata value for this band as a string (empty if none)
+ *
+ * @since GDAL 3.14
+ */
+
+std::string GDALRasterBand::GetNoDataValueAsString() const
+{
+    int bSuccess = false;
+    if (eDataType == GDT_Int64)
+    {
+        const int64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return CPLSPrintf("%" PRId64, v);
+    }
+    else if (eDataType == GDT_UInt64)
+    {
+        const uint64_t v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValueAsUInt64(
+                &bSuccess);
+        if (!bSuccess)
+            return {};
+        return CPLSPrintf("%" PRIu64, v);
+    }
+    else
+    {
+        const double v =
+            const_cast<GDALRasterBand *>(this)->GetNoDataValue(&bSuccess);
+        if (!bSuccess)
+            return {};
+        if (std::isnan(v))
+            return "nan";
+        if (std::isinf(v))
+            return v > 0 ? "inf" : "-inf";
+        return CPLSPrintf("%.17g", v);
+    }
 }
 
 /************************************************************************/
@@ -2521,7 +2693,7 @@ uint64_t CPL_STDCALL GDALGetRasterNoDataValueAsUInt64(GDALRasterBandH hBand,
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In any case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2631,7 +2803,7 @@ GDALRasterBand::SetNoDataValueAsString(const char *pszNoData,
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In any case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2666,6 +2838,57 @@ CPLErr GDALRasterBand::SetNoDataValue(double /*dfNoData*/)
 }
 
 /************************************************************************/
+/*                           SetNoDataValue()                           */
+/************************************************************************/
+
+/** \brief Set the no data value for this band from a C++ variant
+ *
+ * Depending on drivers, changing the no data value may or may not have an
+ * effect on the pixel values of a raster that has just been created. It is
+ * thus advised to explicitly call Fill() if the intent is to initialize
+ * the raster to the nodata value.
+ * In any case, changing an existing no data value, when one already exists and
+ * the dataset exists or has been initialized, has no effect on the pixel whose
+ * value matched the previous nodata value.
+ *
+ * @param v the value to set.
+ *
+ * @return CE_None on success, or CE_Failure on failure.  If unsupported
+ * by the driver, CE_Failure is returned but no error message will have
+ * been emitted.
+ *
+ * @since 3.14
+ */
+
+CPLErr GDALRasterBand::SetNoDataValue(
+    const std::variant<std::monostate, double, int64_t, uint64_t> &v)
+{
+    return std::visit(
+        [this](const auto &myV) -> CPLErr
+        {
+            using T = std::decay_t<decltype(myV)>;
+            if constexpr (std::is_same_v<T, double>)
+            {
+                return SetNoDataValue(myV);
+            }
+            else if constexpr (std::is_same_v<T, int64_t>)
+            {
+                return SetNoDataValueAsInt64(myV);
+            }
+            else if constexpr (std::is_same_v<T, uint64_t>)
+            {
+                return SetNoDataValueAsUInt64(myV);
+            }
+            else
+            {
+                static_assert(std::is_same_v<T, std::monostate>);
+                return CE_None;
+            }
+        },
+        v);
+}
+
+/************************************************************************/
 /*                      GDALSetRasterNoDataValue()                      */
 /************************************************************************/
 
@@ -2674,7 +2897,7 @@ CPLErr GDALRasterBand::SetNoDataValue(double /*dfNoData*/)
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In any case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2708,7 +2931,7 @@ CPLErr CPL_STDCALL GDALSetRasterNoDataValue(GDALRasterBandH hBand,
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In ay case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2748,7 +2971,7 @@ CPLErr GDALRasterBand::SetNoDataValueAsInt64(CPL_UNUSED int64_t nNoDataValue)
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In ay case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2780,7 +3003,7 @@ CPLErr CPL_STDCALL GDALSetRasterNoDataValueAsInt64(GDALRasterBandH hBand,
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In ay case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
@@ -2820,7 +3043,7 @@ CPLErr GDALRasterBand::SetNoDataValueAsUInt64(CPL_UNUSED uint64_t nNoDataValue)
  *
  * Depending on drivers, changing the no data value may or may not have an
  * effect on the pixel values of a raster that has just been created. It is
- * thus advised to explicitly called Fill() if the intent is to initialize
+ * thus advised to explicitly call Fill() if the intent is to initialize
  * the raster to the nodata value.
  * In ay case, changing an existing no data value, when one already exists and
  * the dataset exists or has been initialized, has no effect on the pixel whose
