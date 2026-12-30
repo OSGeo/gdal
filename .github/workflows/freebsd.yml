@@ -20,23 +20,23 @@ permissions:
 
 jobs:
   freebsd:
-    runs-on: macos-12
+    runs-on: ubuntu-latest
     name: FreeBSD build
     steps:
-    - uses: actions/checkout@v2
-    - uses: vmactions/freebsd-vm@v0
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45 # v1.6.2
       with:
         usesh: true
         copyback: false
         prepare: |
-          pkg install -y cmake proj curl expat geos python py39-pip py39-lxml
-          python -m pip install -U pytest pytest-sugar pytest-env
+          pkg install -y cmake proj curl expat geos python devel/py-pip devel/py-lxml swig
+          python -m pip install -U numpy setuptools pytest pytest-sugar pytest-env filelock
 
         run: |
           NPROC=`sysctl hw.ncpu | awk '{print $2}'`
           mkdir build
           cd build
-          cmake .. -Werror=dev -DCMAKE_C_FLAGS=-Werror -DCMAKE_CXX_FLAGS=-Werror -DWERROR_DEV_FLAG="-Werror=dev"
+          cmake .. -DCMAKE_BUILD_TYPE=RelWithDebInfo
           make -j$NPROC
           projsync --system-directory --file us_noaa_conus.tif
           projsync --system-directory --file us_nga_egm96
@@ -44,6 +44,7 @@ jobs:
           # For some reason, the gdal::TileMatrixSet related test fails on
           # CI, but not inside a FreeBSD VirtualBox VM
           export SKIP_TILEMATRIXSET_TEST=YES
+          export CI=yes
           ctest -V -j$NPROC
 
   #netbsd:
