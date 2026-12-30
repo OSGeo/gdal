@@ -493,11 +493,19 @@ bool OGRParquetLayerBase::DealWithArrow21GeometryGeographyNativeTypes(
         // Cf https://github.com/apache/parquet-format/blob/master/Geospatial.md#crs-customization
         // "srid: Spatial reference identifier, identifier is the SRID itself.."
         constexpr const char *SRID_PREFIX = "srid:";
+        constexpr const char *PROJJSON_EPSG_PREFIX = "projjson:projjson_epsg_";
         if (cpl::starts_with(crs, SRID_PREFIX))
         {
             // When getting the value from the GeometryLogicalType::crs() method
             crs = crs.substr(strlen(SRID_PREFIX));
         }
+        else if (cpl::starts_with(crs, PROJJSON_EPSG_PREFIX))
+        {
+            // Hack needed for PARQUET:autotest/ogr/data/parquet/parquet_testing_geospatial/crs-projjson.parquet
+            // starting since https://github.com/apache/arrow/commit/70b1081297ed060531990852c778a00cec0f2064
+            crs = crs.substr(strlen(PROJJSON_EPSG_PREFIX));
+        }
+
         if (CPLGetValueType(crs.c_str()) == CPL_VALUE_INTEGER)
         {
             // Getting here from above if, or if reading the ArrowWkb
