@@ -1752,7 +1752,8 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
 
         arr = self.ReadAsArray(xoff=xoff, yoff=yoff, xsize=xsize, ysize=ysize,
                                buf_xsize=buf_xsize, buf_ysize=buf_ysize, buf_type=buf_type,
-                               resample_alg=resample_alg, band_list=band_list)
+                               resample_alg=resample_alg, band_list=band_list,
+                               callback=callback, callback_data=callback_data)
 
         if band_list is None:
             band_list = [i+1 for i in range(self.RasterCount)]
