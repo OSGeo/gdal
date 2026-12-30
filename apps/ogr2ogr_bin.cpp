@@ -214,7 +214,7 @@ MAIN_START(nArgc, papszArgv)
     GDALVectorTranslateOptionsFree(psOptions);
 
     if (hDS)
-        GDALClose(hDS);
+        CPL_IGNORE_RET_VAL(GDALClose(hDS));
     if (bCloseODS)
     {
         if (nRetCode == 0)

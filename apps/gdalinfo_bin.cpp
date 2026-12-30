@@ -205,7 +205,7 @@ MAIN_START(argc, argv)
                 szKeyName[sizeof(szKeyName) - 1] = '\0';
                 pszSubdatasetName =
                     CPLStrdup(CSLFetchNameValue(papszSubdatasets, szKeyName));
-                GDALClose(hDataset);
+                CPL_IGNORE_RET_VAL(GDALClose(hDataset));
                 hDataset = GDALOpen(pszSubdatasetName, GA_ReadOnly);
                 CPLFree(pszSubdatasetName);
             }
@@ -225,7 +225,7 @@ MAIN_START(argc, argv)
 
         CPLFree(pszGDALInfoOutput);
 
-        GDALClose(hDataset);
+        CPL_IGNORE_RET_VAL(GDALClose(hDataset));
 #ifdef __AFL_HAVE_MANUAL_CONTROL
     }
 #endif

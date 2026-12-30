@@ -109,10 +109,8 @@ MAIN_START(argc, argv)
     if (bUsageError)
         Usage(osProcessingMode);
 
-    const int nRetCode = hOutDS ? 0 : 1;
-
-    GDALClose(hSrcDataset);
-    GDALClose(hOutDS);
+    CPL_IGNORE_RET_VAL(GDALClose(hSrcDataset));
+    const int nRetCode = (hOutDS && GDALClose(hOutDS) == CE_None) ? 0 : 1;
 
     GDALDestroy();
 

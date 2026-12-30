@@ -175,7 +175,7 @@ MAIN_START(argc, argv)
     {
         fprintf(stderr, "Input file contains subdatasets. Please, select one "
                         "of them for reading.\n");
-        GDALClose(hDataset);
+        CPL_IGNORE_RET_VAL(GDALClose(hDataset));
         GDALDestroyDriverManager();
         exit(1);
     }
@@ -197,7 +197,7 @@ MAIN_START(argc, argv)
     if (hOutDriver == nullptr)
     {
         fprintf(stderr, "Output driver not found.\n");
-        GDALClose(hDataset);
+        CPL_IGNORE_RET_VAL(GDALClose(hDataset));
         GDALDestroyDriverManager();
         exit(1);
     }
@@ -209,13 +209,16 @@ MAIN_START(argc, argv)
     if (sOptionsForBinary.bCopySubDatasets &&
         CSLCount(GDALGetMetadata(hDataset, GDAL_MDD_SUBDATASETS)) > 0)
     {
+        int nRetCode = 0;
+
         if (bCopyCreateSubDatasets)
         {
             // GDAL sets the size of the dataset with subdatasets to 512x512
             // this removes the srcwin function from this operation
             hOutDS = GDALTranslate(sOptionsForBinary.osDest.c_str(), hDataset,
                                    psOptions, &bUsageError);
-            GDALClose(hOutDS);
+            if (!hOutDS || GDALClose(hOutDS) != CE_None)
+                nRetCode = 1;
         }
         else
         {
@@ -266,9 +269,8 @@ MAIN_START(argc, argv)
                            GDALGetRasterYSize(hDataset));
                 hOutDS =
                     GDALTranslate(pszDest, hDataset, psOptions, &bUsageError);
-                if (hOutDS == nullptr)
-                    break;
-                GDALClose(hOutDS);
+                if (!hOutDS || GDALClose(hOutDS) != CE_None)
+                    nRetCode = 1;
             }
 
             CPLFree(pszSubDest);
@@ -276,11 +278,11 @@ MAIN_START(argc, argv)
 
         if (bUsageError == TRUE)
             Usage();
-        GDALClose(hDataset);
+        CPL_IGNORE_RET_VAL(GDALClose(hDataset));
         GDALTranslateOptionsFree(psOptions);
 
         GDALDestroy();
-        return 0;
+        return nRetCode;
     }
 
     if (!sOptionsForBinary.bQuiet)
@@ -303,7 +305,7 @@ MAIN_START(argc, argv)
                      "Unknown error occurred in GDALClose()");
         }
     }
-    GDALClose(hDataset);
+    CPL_IGNORE_RET_VAL(GDALClose(hDataset));
     GDALTranslateOptionsFree(psOptions);
 
     GDALDestroy();

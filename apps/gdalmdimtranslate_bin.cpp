@@ -116,13 +116,8 @@ MAIN_START(argc, argv)
     if (bUsageError == TRUE)
         Usage();
 
-    int nRetCode = hRetDS ? 0 : 1;
-
-    if (GDALClose(hRetDS) != CE_None)
-        nRetCode = 1;
-
-    if (GDALClose(hInDS) != CE_None)
-        nRetCode = 1;
+    const int nRetCode = (hRetDS && GDALClose(hRetDS) == CE_None) ? 0 : 1;
+    CPL_IGNORE_RET_VAL(GDALClose(hInDS));
 
     GDALDestroy();
 

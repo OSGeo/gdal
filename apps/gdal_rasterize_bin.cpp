@@ -142,12 +142,8 @@ MAIN_START(argc, argv)
     if (bUsageError == TRUE)
         Usage();
 
-    int nRetCode = hRetDS ? 0 : 1;
-
-    GDALClose(hInDS);
-
-    if (GDALClose(hRetDS) != CE_None)
-        nRetCode = 1;
+    CPL_IGNORE_RET_VAL(GDALClose(hInDS));
+    const int nRetCode = (hRetDS && GDALClose(hRetDS) == CE_None) ? 0 : 1;
 
     GDALDestroyDriverManager();
 
