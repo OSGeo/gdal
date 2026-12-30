@@ -90,20 +90,23 @@ class GDALWMSMetaDataset final : public GDALPamDataset
     char **GetMetadataDomainList() override;
     CSLConstList GetMetadata(const char *pszDomain = "") override;
 
-    static GDALDataset *
+    static std::unique_ptr<GDALDataset>
     AnalyzeGetCapabilities(CPLXMLNode *psXML,
                            const std::string &osFormat = std::string(),
                            const std::string &osTransparent = std::string(),
                            const std::string &osPreferredSRS = std::string());
-    static GDALDataset *AnalyzeTileMapService(CPLXMLNode *psXML);
+    static std::unique_ptr<GDALDataset>
+    AnalyzeTileMapService(CPLXMLNode *psXML);
 
-    static GDALDataset *DownloadGetCapabilities(GDALOpenInfo *poOpenInfo);
+    static std::unique_ptr<GDALDataset>
+    DownloadGetCapabilities(GDALOpenInfo *poOpenInfo);
 
     // tiledWMS only
-    static GDALDataset *DownloadGetTileService(GDALOpenInfo *poOpenInfo);
+    static std::unique_ptr<GDALDataset>
+    DownloadGetTileService(GDALOpenInfo *poOpenInfo);
     // tiledWMS only
-    static GDALDataset *AnalyzeGetTileService(CPLXMLNode *psXML,
-                                              GDALOpenInfo *poOpenInfo);
+    static std::unique_ptr<GDALDataset>
+    AnalyzeGetTileService(CPLXMLNode *psXML, GDALOpenInfo *poOpenInfo);
 };
 
 #endif  // WMS_METADATASET_H_INCLUDED

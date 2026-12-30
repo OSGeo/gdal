@@ -66,7 +66,7 @@ GDALDataset *ZarrDataset::OpenMultidim(const char *pszFilename,
                                 papszOpenOptionsIn);
         return nullptr;
     }
-    return new ZarrDataset(poRG);
+    return std::make_unique<ZarrDataset>(poRG).release();
 }
 
 /************************************************************************/
@@ -1262,9 +1262,9 @@ ZarrDataset::CreateMultiDimensional(const char *pszFilename,
     if (!poRG)
         return nullptr;
 
-    auto poDS = new ZarrDataset(poRG);
+    auto poDS = std::make_unique<ZarrDataset>(poRG);
     poDS->SetDescription(pszFilename);
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

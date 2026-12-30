@@ -862,9 +862,8 @@ static bool FetchCapabilities(GDALOpenInfo *poOpenInfo,
 /*                       CreateFromCapabilities()                       */
 /************************************************************************/
 
-WCSDataset *WCSDataset::CreateFromCapabilities(const std::string &cache,
-                                               const std::string &path,
-                                               const std::string &url)
+std::unique_ptr<WCSDataset> WCSDataset::CreateFromCapabilities(
+    const std::string &cache, const std::string &path, const std::string &url)
 {
     CPLXMLTreeCloser doc(CPLParseXMLFile(path.c_str()));
     if (doc.get() == nullptr)
@@ -884,22 +883,22 @@ WCSDataset *WCSDataset::CreateFromCapabilities(const std::string &cache,
         // broken server, assume 1.0.0
         version_from_server = 100;
     }
-    WCSDataset *poDS;
+    std::unique_ptr<WCSDataset> poDS;
     if (version_from_server == 201)
     {
-        poDS = new WCSDataset201(cache.c_str());
+        poDS = std::make_unique<WCSDataset201>(cache.c_str());
     }
     else if (version_from_server / 10 == 11)
     {
-        poDS = new WCSDataset110(version_from_server, cache.c_str());
+        poDS =
+            std::make_unique<WCSDataset110>(version_from_server, cache.c_str());
     }
     else
     {
-        poDS = new WCSDataset100(cache.c_str());
+        poDS = std::make_unique<WCSDataset100>(cache.c_str());
     }
     if (poDS->ParseCapabilities(capabilities, url) != CE_None)
     {
-        delete poDS;
         return nullptr;
     }
     poDS->SetDescription(RemoveExt(path).c_str());
@@ -911,10 +910,11 @@ WCSDataset *WCSDataset::CreateFromCapabilities(const std::string &cache,
 /*                         CreateFromMetadata()                         */
 /************************************************************************/
 
-WCSDataset *WCSDataset::CreateFromMetadata(const std::string &cache,
-                                           const std::string &path)
+std::unique_ptr<WCSDataset>
+WCSDataset::CreateFromMetadata(const std::string &cache,
+                               const std::string &path)
 {
-    WCSDataset *poDS;
+    std::unique_ptr<WCSDataset> poDS;
     if (FileIsReadable(path))
     {
         CPLXMLTreeCloser doc(CPLParseXMLFile(path.c_str()));
@@ -929,15 +929,16 @@ WCSDataset *WCSDataset::CreateFromMetadata(const std::string &cache,
             nullptr, ""));
         if (version_from_metadata == 201)
         {
-            poDS = new WCSDataset201(cache.c_str());
+            poDS = std::make_unique<WCSDataset201>(cache.c_str());
         }
         else if (version_from_metadata / 10 == 11)
         {
-            poDS = new WCSDataset110(version_from_metadata, cache.c_str());
+            poDS = std::make_unique<WCSDataset110>(version_from_metadata,
+                                                   cache.c_str());
         }
         else if (version_from_metadata / 10 == 10)
         {
-            poDS = new WCSDataset100(cache.c_str());
+            poDS = std::make_unique<WCSDataset100>(cache.c_str());
         }
         else
         {
@@ -975,9 +976,9 @@ WCSDataset *WCSDataset::CreateFromMetadata(const std::string &cache,
 /*                          BootstrapGlobal()                           */
 /************************************************************************/
 
-static WCSDataset *BootstrapGlobal(GDALOpenInfo *poOpenInfo,
-                                   const std::string &cache,
-                                   const std::string &url)
+static std::unique_ptr<WCSDataset> BootstrapGlobal(GDALOpenInfo *poOpenInfo,
+                                                   const std::string &cache,
+                                                   const std::string &url)
 {
     // do we have the capabilities file
     std::string filename;
@@ -1084,13 +1085,9 @@ static bool UpdateService(CPLXMLNode *service, GDALOpenInfo *poOpenInfo)
 /*                          CreateFromCache()                           */
 /************************************************************************/
 
-static WCSDataset *CreateFromCache(const std::string &cache)
+static std::unique_ptr<WCSDataset> CreateFromCache(const std::string &cache)
 {
-    WCSDataset *ds = new WCSDataset201(cache.c_str());
-    if (!ds)
-    {
-        return nullptr;
-    }
+    auto ds = std::make_unique<WCSDataset201>(cache.c_str());
     char **metadata = nullptr;
     std::vector<std::string> contents = ReadCache(cache);
     std::string path = "SUBDATASET_";
@@ -1195,7 +1192,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (url == "")
         {
-            return CreateFromCache(cache);
+            return CreateFromCache(cache).release();
         }
 
         if (CPLFetchBool(poOpenInfo->papszOpenOptions, "REFRESH_CACHE", false))
@@ -1235,8 +1232,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
             {
                 std::string url2 =
                     CPLURLAddKVP(url.c_str(), "version", version.c_str());
-                WCSDataset *global = BootstrapGlobal(poOpenInfo, cache, url2);
-                return global;
+                return BootstrapGlobal(poOpenInfo, cache, url2).release();
             }
             service = CPLParseXMLFile(filename.c_str());
         }
@@ -1253,14 +1249,14 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
             {
                 url2 += "&" + parameters;
             }
-            WCSDataset *global = BootstrapGlobal(poOpenInfo, cache, url2);
+            auto global = BootstrapGlobal(poOpenInfo, cache, url2);
             if (!global)
             {
                 return nullptr;
             }
             if (coverage == "")
             {
-                return global;
+                return global.release();
             }
             if (version == "")
             {
@@ -1295,7 +1291,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
             CPLXMLTreeCloser doc2(CPLParseXMLFile(capabilities.c_str()));
             global->ParseCoverageCapabilities(doc2.getDocumentElement(),
                                               coverage, metadata->psChild);
-            delete global;
+
             std::string metadata_filename = filename + ".aux.xml";
             CPLSerializeXMLTreeToFile(metadata, metadata_filename.c_str());
             updated = true;
@@ -1398,18 +1394,18 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Create a corresponding GDALDataset.                             */
     /* -------------------------------------------------------------------- */
-    WCSDataset *poDS;
+    std::unique_ptr<WCSDataset> poDS;
     if (nVersion == 201)
     {
-        poDS = new WCSDataset201(cache.c_str());
+        poDS = std::make_unique<WCSDataset201>(cache.c_str());
     }
     else if (nVersion / 10 == 11)
     {
-        poDS = new WCSDataset110(nVersion, cache.c_str());
+        poDS = std::make_unique<WCSDataset110>(nVersion, cache.c_str());
     }
     else
     {
-        poDS = new WCSDataset100(cache.c_str());
+        poDS = std::make_unique<WCSDataset100>(cache.c_str());
     }
 
     poDS->psService = service;
@@ -1447,7 +1443,6 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         if (!poDS->DescribeCoverage())
         {
-            delete poDS;
             return nullptr;
         }
     }
@@ -1459,7 +1454,6 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     if (!poDS->ExtractGridInfo())
     {
-        delete poDS;
         return nullptr;
     }
 
@@ -1476,7 +1470,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     if (CPLFetchBool(poOpenInfo->papszOpenOptions, "SKIP_GETCOVERAGE", false) ||
         nBandCount == 0)
     {
-        return poDS;
+        return poDS.release();
     }
 
     /* -------------------------------------------------------------------- */
@@ -1484,7 +1478,6 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     if (!poDS->EstablishRasterDetails())  // todo: do this only if missing info
     {
-        delete poDS;
         return nullptr;
     }
 
@@ -1495,7 +1488,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     nBandCount = atoi(CPLGetXMLValue(service, "BandCount", "0"));
     if (nBandCount == 0)
     {
-        return poDS;
+        return poDS.release();
     }
 
     /* -------------------------------------------------------------------- */
@@ -1505,13 +1498,12 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (!GDALCheckBandCount(nBandCount, FALSE))
     {
-        delete poDS;
         return nullptr;
     }
 
     for (iBand = 0; iBand < nBandCount; iBand++)
     {
-        WCSRasterBand *band = new WCSRasterBand(poDS, iBand + 1, -1);
+        auto band = std::make_unique<WCSRasterBand>(poDS.get(), iBand + 1, -1);
         // copy band specific metadata to the band
         CSLConstList md_from = poDS->GetMetadata("");
         char **md_to = nullptr;
@@ -1532,7 +1524,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
         }
         band->SetMetadata(md_to, "");
         CSLDestroy(md_to);
-        poDS->SetBand(iBand + 1, band);
+        poDS->SetBand(iBand + 1, std::move(band));
     }
 
     /* -------------------------------------------------------------------- */
@@ -1595,7 +1587,7 @@ GDALDataset *WCSDataset::Open(GDALOpenInfo *poOpenInfo)
     /*      Initialize any PAM information.                                 */
     /* -------------------------------------------------------------------- */
     poDS->TryLoadXML();
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
