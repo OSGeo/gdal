@@ -89,7 +89,7 @@ static void DumpFieldAsXML(const DDFField *poField,
                     int i;
                     for (i = 0; pabyString[i] != '\0'; i++)
                     {
-                        if (pabyString[i] < 32 || pabyString[i] > 127)
+                        if (pabyString[i] < 32)
                         {
                             bBinary = TRUE;
                             break;
@@ -103,8 +103,12 @@ static void DumpFieldAsXML(const DDFField *poField,
                     }
                     else
                     {
-                        char *pszEscaped = CPLEscapeString(
-                            (const char *)pabyString, -1, CPLES_XML);
+                        char *pszUtf8 =
+                            CPLRecode((const char *)pabyString,
+                                      CPL_ENC_ISO8859_1, CPL_ENC_UTF8);
+                        char *pszEscaped =
+                            CPLEscapeString(pszUtf8, -1, CPLES_XML);
+                        CPLFree(pszUtf8);
                         printf("type=\"string\">%s", pszEscaped);
                         CPLFree(pszEscaped);
                     }
