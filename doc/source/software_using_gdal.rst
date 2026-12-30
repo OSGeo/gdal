@@ -92,7 +92,7 @@ Proprietary license / Other
 - `Geographic Imager  <https://www.avenza.com/geographic-imager>`_  DEM / aerial / satellite image processing GIS plug-in for Adobe Photoshop, by Avenza Systems.
 - `GeoDMS  <https://geodms.nl/>`_  A framework for building spatial calculation models.
 - `GeoFusion  <http://www.geofusion.com>`_  3D visualization.
-- `GeoUnpack  <https://geounpack.com/>`_  Free browser-based converter for Esri layer/map packages (.lpk, .lpkx, .mpk, .mpkx), zipped file geodatabases, KML/KMZ and Shapefile. Uses GDAL compiled to WebAssembly (gdal3.js), so files are processed locally and not uploaded.
+- `GeoUnpack  <https://geounpack.com/>`_  Free browser-based converter for Esri layer/map packages, zipped file geodatabases, KML/KMZ and Shapefile.
 - `Geoweb3d  <http://www.geoweb3d.com>`_  A 3D virtual globe that provides on-the-fly, game-quality visualization of GIS data.
 - `Google Earth  <http://earth.google.com>`_  A 3D world viewer.
 - `HydroDaVE Explorer  <https://hydrodave-explorer.software.informer.com/>`_  A web-enabled client that provides users an easy to use, secure, and reliable data management platform to efficiently manage, access, and analyze environmental data.
