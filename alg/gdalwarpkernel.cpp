@@ -252,8 +252,8 @@ static int GWKProgressThread(GWKJobStruct *psJob)
         std::lock_guard<std::mutex> lock(psJob->mutex);
         psJob->counter++;
         stop = psJob->stopFlag;
+        psJob->cv.notify_one();
     }
-    psJob->cv.notify_one();
 
     return stop;
 }
@@ -409,6 +409,7 @@ static void ThreadFuncAdapter(void *pData)
         if (!pTransformerArg)
         {
             psJob->stopFlag = true;
+            psJob->cv.notify_one();
             return;
         }
         psThreadData->mapThreadToTransformerArg[nThreadId] = pTransformerArg;
@@ -493,64 +494,53 @@ static CPLErr GWKRun(GDALWarpKernel *poWK, const char *pszFuncName,
         job.pfnFunc = pfnFunc;
     }
 
-    bool bStopFlag;
     {
-        {
-            // Important: do not run the SubmitJob() loop under the mutex
-            // because in some cases (typically if the current thread has been
-            // created by the GDAL global thread pool), the task will actually
-            // be run synchronously by SubmitJob(), and as it tries to acquire
-            // the mutex, that would result in a dead-lock
-            std::unique_lock<std::mutex> lock(psThreadData->mutex);
-
-            psThreadData->nTotalThreadCountForThisRun = nThreads;
-            psThreadData->nCurThreadCountForThisRun = 0;
-        }
-
-        // Start jobs.
-        for (int i = 0; i < nThreads; ++i)
-        {
-            auto &job = jobs[i];
-            psThreadData->poJobQueue->SubmitJob(ThreadFuncAdapter,
-                                                static_cast<void *>(&job));
-        }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Report progress. */
-        /* --------------------------------------------------------------------
-         */
+        // Important: do not run the SubmitJob() loop under the mutex
+        // because in some cases (typically if the current thread has been
+        // created by the GDAL global thread pool), the task will actually
+        // be run synchronously by SubmitJob(), and as it tries to acquire
+        // the mutex, that would result in a dead-lock
         std::unique_lock<std::mutex> lock(psThreadData->mutex);
-        if (poWK->pfnProgress != GDALDummyProgress)
-        {
-            while (psThreadData->counter < nDstYSize)
-            {
-                psThreadData->cv.wait(lock);
-                if (!poWK->pfnProgress(poWK->dfProgressBase +
-                                           poWK->dfProgressScale *
-                                               (psThreadData->counter /
-                                                static_cast<double>(nDstYSize)),
-                                       "", poWK->pProgress))
-                {
-                    CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
-                    psThreadData->stopFlag = true;
-                    break;
-                }
-            }
 
-            if (!psThreadData->stopFlag)
+        psThreadData->nTotalThreadCountForThisRun = nThreads;
+        psThreadData->nCurThreadCountForThisRun = 0;
+    }
+
+    // Start jobs.
+    for (int i = 0; i < nThreads; ++i)
+    {
+        auto &job = jobs[i];
+        psThreadData->poJobQueue->SubmitJob(ThreadFuncAdapter,
+                                            static_cast<void *>(&job));
+    }
+
+    // Report progress
+    if (poWK->pfnProgress != GDALDummyProgress)
+    {
+        std::unique_lock<std::mutex> lock(psThreadData->mutex);
+        while (!psThreadData->stopFlag && psThreadData->counter < nDstYSize)
+        {
+            psThreadData->cv.wait(lock);
+            if (!poWK->pfnProgress(poWK->dfProgressBase +
+                                       poWK->dfProgressScale *
+                                           (psThreadData->counter /
+                                            static_cast<double>(nDstYSize)),
+                                   "", poWK->pProgress))
             {
-                if (!poWK->pfnProgress(poWK->dfProgressBase +
-                                           poWK->dfProgressScale,
-                                       "", poWK->pProgress))
-                {
-                    CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
-                    psThreadData->stopFlag = true;
-                }
+                CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
+                psThreadData->stopFlag = true;
             }
         }
 
-        bStopFlag = psThreadData->stopFlag;
+        if (!psThreadData->stopFlag)
+        {
+            if (!poWK->pfnProgress(poWK->dfProgressBase + poWK->dfProgressScale,
+                                   "", poWK->pProgress))
+            {
+                CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
+                psThreadData->stopFlag = true;
+            }
+        }
     }
 
     /* -------------------------------------------------------------------- */
@@ -558,7 +548,8 @@ static CPLErr GWKRun(GDALWarpKernel *poWK, const char *pszFuncName,
     /* -------------------------------------------------------------------- */
     psThreadData->poJobQueue->WaitCompletion();
 
-    return bStopFlag ? CE_Failure : CE_None;
+    std::unique_lock<std::mutex> lock(psThreadData->mutex);
+    return psThreadData->stopFlag ? CE_Failure : CE_None;
 }
 
 /************************************************************************/
