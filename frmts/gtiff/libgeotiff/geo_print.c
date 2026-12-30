@@ -370,7 +370,7 @@ static int ReadKey(GTIF *gt, GTIFReadMethod scan, void *aux)
 
     const int keycode = GTIFKeyCode(name);
     geokey_t key;
-    if( keycode < 0 )
+    if( keycode < 0 || keycode > EndGeoKey )
         return StringError(name);
     else
         key = (geokey_t) keycode;
