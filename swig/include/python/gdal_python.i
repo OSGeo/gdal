@@ -3753,6 +3753,8 @@ def MultiDimInfo(ds, **kwargs):
     else:
         opts = kwargs['options']
         as_text = True
+        if isinstance(opts, tuple):
+            opts, as_text = opts
 
     if isinstance(ds, (str, os.PathLike)):
         ds = Open(ds, OF_VERBOSE_ERROR | OF_MULTIDIM_RASTER, allowed_drivers = allowed_drivers, open_options = open_options)
