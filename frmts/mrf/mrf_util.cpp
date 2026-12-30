@@ -345,58 +345,58 @@ bool is_Endianness_Dependent(GDALDataType dt, ILCompression comp)
     return false;
 }
 
-MRFRasterBand *newMRFRasterBand(MRFDataset *pDS, const ILImage &image, int b,
-                                int level)
+std::unique_ptr<MRFRasterBand>
+newMRFRasterBand(MRFDataset *pDS, const ILImage &image, int b, int level)
 {
-    MRFRasterBand *bnd = nullptr;
+    std::unique_ptr<MRFRasterBand> bnd;
     CPLErrorReset();
     switch (pDS->current.comp)
     {
 #ifdef HAVE_PNG
         case IL_PPNG:  // Uses the PNG code, just has a palette in each PNG
         case IL_PNG:
-            bnd = new PNG_Band(pDS, image, b, level);
+            bnd = std::make_unique<PNG_Band>(pDS, image, b, level);
             break;
 #endif
 #ifdef HAVE_JPEG
         case IL_JPEG:
-            bnd = new JPEG_Band(pDS, image, b, level);
+            bnd = std::make_unique<JPEG_Band>(pDS, image, b, level);
             break;
 #endif
 #if defined(HAVE_PNG) && defined(HAVE_JPEG)
         case IL_JPNG:
-            bnd = new JPNG_Band(pDS, image, b, level);
+            bnd = std::make_unique<JPNG_Band>(pDS, image, b, level);
             break;
 #endif
         case IL_NONE:
-            bnd = new Raw_Band(pDS, image, b, level);
+            bnd = std::make_unique<Raw_Band>(pDS, image, b, level);
             break;
 #if defined(LERC)
         case IL_LERC:
-            bnd = new LERC_Band(pDS, image, b, level);
+            bnd = std::make_unique<LERC_Band>(pDS, image, b, level);
             break;
 #endif
 #if defined(QB3_SUPPORT)
         case IL_QB3:
-            bnd = new QB3_Band(pDS, image, b, level);
+            bnd = std::make_unique<QB3_Band>(pDS, image, b, level);
             break;
 #endif
         // ZLIB is just raw + deflate
         case IL_ZLIB:
-            bnd = new Raw_Band(pDS, image, b, level);
+            bnd = std::make_unique<Raw_Band>(pDS, image, b, level);
             bnd->SetDeflate(1);
             break;
             // Same for ZSTD
 #if defined(ZSTD_SUPPORT)
         case IL_ZSTD:
-            bnd = new Raw_Band(pDS, image, b, level);
+            bnd = std::make_unique<Raw_Band>(pDS, image, b, level);
             bnd->SetZstd(1);
             break;
 #endif
         case IL_TIF:
             if (image.pageSizeBytes > INT_MAX - 1024)
                 return nullptr;
-            bnd = new TIF_Band(pDS, image, b, level);
+            bnd = std::make_unique<TIF_Band>(pDS, image, b, level);
             break;
         default:
             CPLError(CE_Failure, CPLE_AssertionFailed,
@@ -407,7 +407,6 @@ MRFRasterBand *newMRFRasterBand(MRFDataset *pDS, const ILImage &image, int b,
     // If something was flagged during band creation
     if (CPLGetLastErrorNo() != CE_None)
     {
-        delete bnd;
         return nullptr;
     }
 
