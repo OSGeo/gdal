@@ -19,6 +19,19 @@ import pytest
 from osgeo import gdal, osr
 
 
+def has_sqlite_dialect():
+    """The dialect works even when the SQLite driver is disabled"""
+
+    ds = gdal.GetDriverByName("MEM").CreateVector("")
+    try:
+        with ds.ExecuteSQL("SELECT sqlite_version()", dialect="SQLITE"):
+            return True
+    except RuntimeError as e:
+        if "needs to be compiled to support" in str(e):
+            return False
+        raise
+
+
 def get_rasterize_alg():
     return gdal.GetGlobalAlgorithmRegistry()["vector"]["rasterize"]
 
@@ -513,6 +526,9 @@ def temp_cutline(input_csv):
 )
 def test_gdalalg_vector_rasterize(tmp_vsimem, create_empty_dataset, options, expected):
 
+    if "SQLITE" in options and not has_sqlite_dialect():
+        pytest.skip("SQLITE dialect not available")
+
     input_csv = str(tmp_vsimem / "cutline.csv")
 
     options = options.copy()
@@ -628,7 +644,10 @@ def test_gdalalg_vector_rasterize_add_option(tmp_vsimem):
 @pytest.mark.require_driver("CSV")
 def test_gdalalg_vector_rasterize_dialect_warning(tmp_vsimem):
 
-    expected_warning = "Dialect 'XXXXXX' is unsupported. Only supported dialects are 'OGRSQL', 'SQLITE'. Defaulting to OGRSQL"
+    # Followed by 'SQLITE', if it is available
+    expected_warning = (
+        "Dialect 'XXXXXX' is unsupported. Only supported dialects are 'OGRSQL'"
+    )
     input_csv = str(tmp_vsimem / "cutline.csv")
 
     with temp_cutline(input_csv):
@@ -662,6 +681,7 @@ def test_gdalalg_vector_rasterize_dialect_warning(tmp_vsimem):
 
         # Check the warning
         assert expected_warning in gdal.GetLastErrorMsg(), gdal.GetLastErrorMsg()
+        assert "Defaulting to OGRSQL" in gdal.GetLastErrorMsg()
 
 
 @pytest.mark.require_driver("CSV")

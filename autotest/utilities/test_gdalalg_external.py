@@ -167,6 +167,7 @@ def test_gdalalg_external_pipeline_raster_and_clip(tmp_vsimem, tmp_path):
 
 
 @pytest.mark.require_geos
+@pytest.mark.require_driver("GPKG")
 def test_gdalalg_external_pipeline_vector_and_clip_raster(tmp_vsimem, tmp_path):
     gdal_path = test_cli_utilities.get_gdal_path()
 
@@ -192,6 +193,7 @@ def test_gdalalg_external_pipeline_vector_and_clip_raster(tmp_vsimem, tmp_path):
 
 
 @pytest.mark.require_geos
+@pytest.mark.require_driver("GPKG")
 def test_gdalalg_external_pipeline_vector_and_clip_raster_with_tee(
     tmp_vsimem, tmp_path
 ):
@@ -222,6 +224,7 @@ def test_gdalalg_external_pipeline_vector_and_clip_raster_with_tee(
 
 
 @pytest.mark.require_geos
+@pytest.mark.require_driver("GPKG")
 def test_gdalalg_external_pipeline_vector_and_clip_raster_from_inner_pipeline(
     tmp_vsimem, tmp_path
 ):
