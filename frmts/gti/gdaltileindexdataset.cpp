@@ -4639,11 +4639,18 @@ void GDALTileIndexDataset::SortSourceDesc()
         {
             const auto &poFeatureA = (m_bSortFieldAsc ? a : b).poFeature;
             const auto &poFeatureB = (m_bSortFieldAsc ? b : a).poFeature;
-            if (m_nSortFieldIndex >= 0 &&
-                poFeatureA->IsFieldSetAndNotNull(m_nSortFieldIndex) &&
-                poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+            if (m_nSortFieldIndex >= 0)
             {
-                if (eFieldType == OFTString)
+                if (!poFeatureA->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                {
+                    if (poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                        return true;
+                }
+                else if (!poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                {
+                    return false;
+                }
+                else if (eFieldType == OFTString)
                 {
                     const int nCmp =
                         strcmp(poFeatureA->GetFieldAsString(m_nSortFieldIndex),
@@ -4670,6 +4677,10 @@ void GDALTileIndexDataset::SortSourceDesc()
                         poFeatureA->GetFieldAsDouble(m_nSortFieldIndex);
                     const auto dfB =
                         poFeatureB->GetFieldAsDouble(m_nSortFieldIndex);
+                    if (std::isnan(dfA) && !std::isnan(dfB))
+                        return true;
+                    if (std::isnan(dfB) && !std::isnan(dfA))
+                        return false;
                     if (dfA < dfB)
                         return true;
                     if (dfA > dfB)
