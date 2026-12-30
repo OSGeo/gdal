@@ -289,7 +289,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     //! Note that the dataset objects are ultimately GDALProxyPoolDataset,
     //! and that the GDALProxyPoolDataset limits the number of simultaneously
     //! opened real datasets (controlled by GDAL_MAX_DATASET_POOL_SIZE). Hence 500 is not too big.
-    lru11::Cache<GTISharedSourceKey, std::shared_ptr<SharedDataset>>
+    mutable lru11::Cache<GTISharedSourceKey, std::shared_ptr<SharedDataset>>
         m_oMapSharedSources{500};
 
     //! Mask band (e.g. for JPEG compressed + mask band)
@@ -331,7 +331,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     GDALRIOResampleAlg m_eResampling = GRIORA_NearestNeighbour;
 
     //! WKT2 representation of the tile index SRS (if needed, typically for on-the-fly warping).
-    std::string m_osWKT{};
+    mutable std::string m_osWKT{};
 
     //! Whether we had to open of the sources at tile index opening.
     bool m_bScannedOneFeatureAtOpening = false;
@@ -415,7 +415,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     //! From a source dataset name, return its SourceDesc description structure.
     bool GetSourceDesc(const std::string &osTileName, SourceDesc &oSourceDesc,
                        std::mutex *pMutex, int nBandCount,
-                       const int *panBandMap);
+                       const int *panBandMap) const;
 
     //! Collect sources corresponding to the georeferenced window of interest,
     //! and store them in m_aoSourceDesc[].
@@ -701,8 +701,9 @@ static std::string GetAbsoluteFileName(const char *pszTileName,
 /*                           IsGrayOrGrayA()                            */
 /************************************************************************/
 
-static bool IsGrayOrGrayA(GDALDataset *poDS)
+static bool IsGrayOrGrayA(const GDALDataset *poDSConst)
 {
+    GDALDataset *poDS = const_cast<GDALDataset *>(poDSConst);
     return (poDS->GetRasterCount() == 1 &&
             poDS->GetRasterBand(1)->GetRasterDataType() == GDT_Byte) ||
            (poDS->GetRasterCount() == 2 &&
@@ -713,8 +714,9 @@ static bool IsGrayOrGrayA(GDALDataset *poDS)
 /*                            IsRGBOrRGBA()                             */
 /************************************************************************/
 
-static bool IsRGBOrRGBA(GDALDataset *poDS)
+static bool IsRGBOrRGBA(const GDALDataset *poDSConst)
 {
+    GDALDataset *poDS = const_cast<GDALDataset *>(poDSConst);
     return poDS->GetRasterCount() >= 3 && poDS->GetRasterCount() <= 4 &&
            poDS->GetRasterBand(1)->GetColorInterpretation() == GCI_RedBand &&
            poDS->GetRasterBand(2)->GetColorInterpretation() == GCI_GreenBand &&
@@ -730,7 +732,7 @@ static bool IsRGBOrRGBA(GDALDataset *poDS)
 // Do palette -> RGB(A) expansion, G(A)/RGB(A) -> G(A)/RGB(A)
 
 static bool GTIAdjustBandCount(std::shared_ptr<GDALDataset> &poTileDS,
-                               int nBandCount, GDALDataset *poGTIDS)
+                               int nBandCount, const GDALDataset *poGTIDS)
 {
     if (nBandCount == poTileDS->GetRasterCount())
         return true;
@@ -3916,7 +3918,7 @@ GDALTileIndexDataset::GetSourcesMoreRecentThan(int64_t mTime)
 bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
                                          SourceDesc &oSourceDesc,
                                          std::mutex *pMutex, int nBandCount,
-                                         const int *panBandMap)
+                                         const int *panBandMap) const
 {
     std::shared_ptr<SharedDataset> sharedDS;
     GTISharedSourceKey key;
@@ -3986,8 +3988,9 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
             bExportSRS = true;
             if (poTileDS->GetRasterBand(poTileDS->GetRasterCount())
                         ->GetColorInterpretation() != GCI_AlphaBand &&
-                GetRasterBand(nBands)->GetColorInterpretation() ==
-                    GCI_AlphaBand)
+                const_cast<GDALTileIndexDataset *>(this)
+                        ->GetRasterBand(nBands)
+                        ->GetColorInterpretation() == GCI_AlphaBand)
             {
                 bAddAlphaToVRT = true;
             }
@@ -4021,6 +4024,11 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
 
             if (bExportSRS)
             {
+                std::unique_ptr<std::lock_guard<std::mutex>> poLock;
+                if (pMutex)
+                    poLock =
+                        std::make_unique<std::lock_guard<std::mutex>>(*pMutex);
+
                 if (m_osWKT.empty())
                 {
                     char *pszWKT = nullptr;
