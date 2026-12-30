@@ -246,6 +246,21 @@ def test_gdalmdiminfo_lib_arrayoption():
 
 
 ###############################################################################
+# Test passing a gdal.MultiDimInfoOptions() object
+
+
+def test_gdalmdiminfo_lib_options_object():
+
+    ds = gdal.GetDriverByName("MEM").CreateMultiDimensional("")
+
+    ret = gdal.MultiDimInfo(ds, options=gdal.MultiDimInfoOptions())
+    assert ret == gdal.MultiDimInfo(ds)
+
+    ret = gdal.MultiDimInfo(ds, options=gdal.MultiDimInfoOptions(as_text=True))
+    assert isinstance(ret, str)
+
+
+###############################################################################
 # Test path argument
 
 
