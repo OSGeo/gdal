@@ -28,6 +28,7 @@ markers =
     require_geos: Skip test(s) if required GEOS version is not available
     require_proj: Skip test(s) if required PROJ version is not available
     require_run_on_demand: Skip test(s) if RUN_ON_DEMAND environment variable is not set
+    uses_any_driver: Test(s) work with whichever drivers are present, so --hide-undeclared-drivers does not affect them
     slow: Skip test(s) if GDAL_RUN_SLOW_TESTS environment variable is not set
     xdist_group: Associated test with a named group that will be sent to a single parallel worker
     network: tests requiring external network access

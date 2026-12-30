@@ -20,6 +20,8 @@ import pytest
 
 from osgeo import gdal, ogr
 
+pytestmark = pytest.mark.uses_any_driver
+
 
 ###############################################################################
 @pytest.fixture(autouse=True, scope="module")

@@ -225,7 +225,99 @@ def pytest_runtest_makereport(item, call):
     return report
 
 
+# Drivers that are present even in builds with GDAL_BUILD_OPTIONAL_DRIVERS=OFF
+# and OGR_BUILD_OPTIONAL_DRIVERS=OFF. Tests do not need to declare them.
+NON_OPTIONAL_DRIVERS = {
+    "COG",
+    "ESRI Shapefile",
+    "ESRIJSON",
+    "GNMDatabase",
+    "GNMFile",
+    "GTiff",
+    "GeoJSON",
+    "GeoJSONSeq",
+    "MEM",
+    "TopoJSON",
+    "VRT",
+}
+
+# Drivers that are always built together. Declaring one of them is enough.
+DRIVER_FAMILIES = [
+    {"BAG", "HDF5", "HDF5Image", "S102", "S104", "S111"},
+    {"BIGGIF", "GIF"},
+    {"ECW", "JP2ECW"},
+    {"HDF4", "HDF4Image"},
+]
+
+# Drivers that cannot be built without others, cf. gdal_dependent_format() and
+# ogr_dependent_driver() in the CMake files. Declaring the former is enough.
+DRIVER_DEPENDENCIES = {
+    "AIG": {"AVCBin", "AVCE00"},
+    "AmigoCloud": {"PGDUMP"},
+    "Carto": {"PGDUMP"},
+    "GMLAS": {"PGDUMP"},
+    "GPKG": {"SQLite"},
+    "GTFS": {"CSV"},
+    "Icechunk": {"Zarr"},
+    "MBTiles": {"GPKG", "MVT", "SQLite"},
+    "NAS": {"GML"},
+    "OSM": {"SQLite"},
+    "PMTiles": {"MVT"},
+    "PostgreSQL": {"PGDUMP"},
+}
+
+
+def _get_drivers():
+    return [gdal.GetDriver(i) for i in range(gdal.GetDriverCount())]
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_call(item):
+    """With --hide-undeclared-drivers, unregister the optional drivers that the
+    test does not declare, so that it fails if it uses one of them. Fixtures
+    see all drivers, because other tests may share what they set up."""
+
+    if not item.config.getoption("--hide-undeclared-drivers") or (
+        item.get_closest_marker("uses_any_driver")
+    ):
+        return (yield)
+
+    visible = {mark.args[0] for mark in item.iter_markers("require_driver")}
+    visible |= {mark.args[0] for mark in item.iter_markers("require_creation_option")}
+    for family in DRIVER_FAMILIES:
+        if visible & family:
+            visible |= family
+    visible = {name.upper() for name in visible | NON_OPTIONAL_DRIVERS}
+    for name, dependencies in DRIVER_DEPENDENCIES.items():
+        if name.upper() in visible:
+            visible |= {dependency.upper() for dependency in dependencies}
+
+    drivers = _get_drivers()
+    for driver in drivers:
+        if driver.ShortName.upper() not in visible:
+            driver.Deregister()
+    try:
+        return (yield)
+    finally:
+        # Register all of them again, in the original order, and keep those that
+        # the test itself may have registered
+        names = {driver.ShortName for driver in drivers}
+        for driver in _get_drivers():
+            driver.Deregister()
+            if driver.ShortName not in names:
+                drivers.append(driver)
+        for driver in drivers:
+            driver.Register()
+
+
 def pytest_collection_modifyitems(config, items):
+    if config.getoption("--hide-undeclared-drivers"):
+        # gdal.alg and the metadata of some drivers (e.g. GRIB) are determined on
+        # first use, from the drivers present. Do it before any driver is hidden.
+        dir(gdal.alg)
+        for driver in _get_drivers():
+            driver.GetMetadata()
+
     # skip test with @ptest.mark.require_run_on_demand when RUN_ON_DEMAND is not set
     skip_run_on_demand_not_set = pytest.mark.skip("RUN_ON_DEMAND not set")
     import gdaltest
@@ -371,6 +463,13 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_addoption(parser):
     parser.addini("gdal_version", "GDAL version for which pytest.ini was generated")
+
+    parser.addoption(
+        "--hide-undeclared-drivers",
+        action="store_true",
+        help="Make tests fail that use an optional driver without declaring it "
+        "with @pytest.mark.require_driver()",
+    )
 
     # our pytest.ini specifies --dist=loadgroup but we don't want to fail if the
     # user doesn't have this extension installed.
