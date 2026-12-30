@@ -4106,6 +4106,8 @@ int CPLGetRemainingFileDescriptorCount()
 #endif
 }
 
+#endif
+
 namespace cpl
 {
 
@@ -4274,5 +4276,3 @@ template <> std::optional<bool> CPL_DLL strict_parse<bool>(std::string_view str)
     return std::nullopt;
 }
 }  // namespace cpl
-
-#endif
