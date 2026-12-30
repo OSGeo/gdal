@@ -20,6 +20,7 @@
 #include "ogrlayerarrow.h"
 #include "cpl_time.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <set>
@@ -2481,6 +2482,13 @@ void OGRGenSQLResultsLayer::SortIndexSection(const OGRField *pasIndexFields,
 
 template <class T> static inline int ComparePrimitive(const T &a, const T &b)
 {
+    if constexpr (std::is_same_v<T, double>)
+    {
+        if (std::isnan(a) && !std::isnan(b))
+            return -1;
+        if (std::isnan(b) && !std::isnan(a))
+            return 1;
+    }
     if (a < b)
         return -1;
     if (a > b)
