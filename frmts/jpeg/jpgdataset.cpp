@@ -2824,12 +2824,14 @@ CPLErr JPGDataset::Restart()
                      nScaleFactor,
                  nRasterXSize, nRasterYSize);
         bHasDoneJpegStartDecompress = false;
+        return CE_Failure;
     }
     else if (jpegColorSpace != sDInfo.jpeg_color_space)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Unexpected jpeg color space : %d", sDInfo.jpeg_color_space);
         bHasDoneJpegStartDecompress = false;
+        return CE_Failure;
     }
     else
     {
@@ -3238,8 +3240,9 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
                                            m_abyRawThermalImage.size(), true);
 
     // Termal image as uncompressed data
-    if (m_nRawThermalImageWidth * m_nRawThermalImageHeight * 2 ==
-        static_cast<int>(m_abyRawThermalImage.size()))
+    if (static_cast<uint64_t>(m_nRawThermalImageWidth) *
+            m_nRawThermalImageHeight * 2 ==
+        m_abyRawThermalImage.size())
     {
         CPLDebug("JPEG", "Raw thermal image");
 
@@ -3311,9 +3314,10 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
         aosPNGOpenOptions.SetNameValue("@BYTE_ORDER_LITTLE_ENDIAN", "YES");
         aosPNGOpenOptions.SetNameValue("@PHYSICAL_FILENAME", GetDescription());
         aosPNGOpenOptions.SetNameValue("@SUBDATASET_NAME", "PNG_THERMAL_IMAGE");
-        auto poRawDS =
-            GDALDataset::Open(osTmpFilename.c_str(), GDAL_OF_RASTER, nullptr,
-                              aosPNGOpenOptions.List(), nullptr);
+        const char *const apszAllowedDrivers[] = {"PNG", nullptr};
+        auto poRawDS = GDALDataset::Open(osTmpFilename.c_str(), GDAL_OF_RASTER,
+                                         apszAllowedDrivers,
+                                         aosPNGOpenOptions.List(), nullptr);
         CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         if (poRawDS == nullptr)
         {
@@ -3354,8 +3358,10 @@ JPGDatasetCommon::OpenEmbeddedImage(const char *pszConnectionString)
 
     VSIFCloseL(fpRaw);
 
+    const char *const apszAllowedDrivers[] = {"JPEG", "PNG", "GTiff",
+                                              "LIBERTIFF", nullptr};
     auto poEmbeddedDS = GDALDataset::Open(osTmpFilename.c_str(), GDAL_OF_RASTER,
-                                          nullptr, nullptr, nullptr);
+                                          apszAllowedDrivers, nullptr, nullptr);
     CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
     if (poEmbeddedDS == nullptr)
     {
@@ -4457,9 +4463,11 @@ CPLErr JPGAppendMask(const char *pszJPGFilename, GDALRasterBand *poMask,
     // Compress.
     GByte *pabyCMask = nullptr;
 
+    const int nMargin = std::max(30, nBitBufSize / 10);
     if (eErr == CE_None)
     {
-        pabyCMask = static_cast<GByte *>(VSI_MALLOC_VERBOSE(nBitBufSize + 30));
+        pabyCMask =
+            static_cast<GByte *>(VSI_MALLOC_VERBOSE(nBitBufSize + nMargin));
         if (pabyCMask == nullptr)
         {
             eErr = CE_Failure;
@@ -4470,7 +4478,7 @@ CPLErr JPGAppendMask(const char *pszJPGFilename, GDALRasterBand *poMask,
     if (eErr == CE_None)
     {
         if (CPLZLibDeflate(pabyBitBuf, nBitBufSize, -1, pabyCMask,
-                           nBitBufSize + 30, &nTotalOut) == nullptr)
+                           nBitBufSize + nMargin, &nTotalOut) == nullptr)
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Deflate compression of jpeg bit mask failed.");
@@ -4495,19 +4503,17 @@ CPLErr JPGAppendMask(const char *pszJPGFilename, GDALRasterBand *poMask,
             GUInt32 nImageSize = static_cast<GUInt32>(VSIFTellL(fpOut));
             CPL_LSBPTR32(&nImageSize);
 
-            if (VSIFWriteL(pabyCMask, 1, nTotalOut, fpOut) != nTotalOut)
+            if (VSIFWriteL(pabyCMask, 1, nTotalOut, fpOut) != nTotalOut ||
+                VSIFWriteL(&nImageSize, 1, 4, fpOut) != 4)
             {
                 CPLError(CE_Failure, CPLE_FileIO,
                          "Failure writing compressed bitmask.\n%s",
                          VSIStrerror(errno));
                 eErr = CE_Failure;
             }
-            else
-            {
-                VSIFWriteL(&nImageSize, 4, 1, fpOut);
-            }
 
-            VSIFCloseL(fpOut);
+            if (VSIFCloseL(fpOut) != 0)
+                eErr = CE_Failure;
         }
     }
 
