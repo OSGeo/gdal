@@ -23,14 +23,14 @@
 
 #include "jpgdataset.cpp"
 
-JPGDatasetCommon *JPEGDataset12Open(JPGDatasetOpenArgs *psArgs);
+std::unique_ptr<JPGDatasetCommon> JPEGDataset12Open(JPGDatasetOpenArgs *psArgs);
 GDALDataset *JPEGDataset12CreateCopy(const char *pszFilename,
                                      GDALDataset *poSrcDS, int bStrict,
                                      CSLConstList papszOptions,
                                      GDALProgressFunc pfnProgress,
                                      void *pProgressData);
 
-JPGDatasetCommon *JPEGDataset12Open(JPGDatasetOpenArgs *psArgs)
+std::unique_ptr<JPGDatasetCommon> JPEGDataset12Open(JPGDatasetOpenArgs *psArgs)
 {
     return JPGDataset12::Open(psArgs);
 }

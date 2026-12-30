@@ -1761,9 +1761,9 @@ JPGRasterBand::JPGRasterBand(JPGDatasetCommon *poDSIn, int nBandIn)
 /*                           JPGCreateBand()                            */
 /************************************************************************/
 
-GDALRasterBand *JPGCreateBand(JPGDatasetCommon *poDS, int nBand)
+std::unique_ptr<GDALRasterBand> JPGCreateBand(JPGDatasetCommon *poDS, int nBand)
 {
-    return new JPGRasterBand(poDS, nBand);
+    return std::make_unique<JPGRasterBand>(poDS, nBand);
 }
 
 /************************************************************************/
@@ -1931,9 +1931,9 @@ GDALRasterBand *JPGRasterBand::GetMaskBand()
     if (poGDS->pabyCMask)
     {
         if (poGDS->poMaskBand == nullptr)
-            poGDS->poMaskBand = new JPGMaskBand(poGDS);
+            poGDS->poMaskBand = std::make_unique<JPGMaskBand>(poGDS);
 
-        return poGDS->poMaskBand;
+        return poGDS->poMaskBand.get();
     }
 
     return GDALPamRasterBand::GetMaskBand();
@@ -2015,7 +2015,6 @@ JPGDatasetCommon::~JPGDatasetCommon()
 
     CPLFree(pabyBitMask);
     CPLFree(pabyCMask);
-    delete poMaskBand;
 }
 
 /************************************************************************/
@@ -2195,7 +2194,7 @@ GDALDataset *JPGDatasetCommon::InitEXIFOverview()
                    nJpegIFByteCount, GetDescription());
     JPGDatasetOpenArgs sArgs;
     sArgs.pszFilename = pszSubfile;
-    return JPGDataset::Open(&sArgs);
+    return JPGDataset::Open(&sArgs).release();
 }
 
 /************************************************************************/
@@ -2280,14 +2279,14 @@ void JPGDatasetCommon::InitInternalOverviews()
                     std::make_unique<JPGVSIFileMultiplexerHandler>(m_poCommon)
                         .release());
                 sArgs.fp->Seek(0, SEEK_SET);
-                JPGDatasetCommon *poImplicitOverview = JPGDataset::Open(&sArgs);
+                auto poImplicitOverview = JPGDataset::Open(&sArgs);
                 if (poImplicitOverview == nullptr)
                 {
                     break;
                 }
                 poImplicitOverview->ppoActiveDS = &poActiveDS;
                 papoInternalOverviews[nInternalOverviewsCurrent] =
-                    poImplicitOverview;
+                    poImplicitOverview.release();
                 nInternalOverviewsCurrent++;
                 nInternalOverviewsToFree++;
             }
@@ -3172,18 +3171,22 @@ GDALDataset *JPGDatasetCommon::Open(GDALOpenInfo *poOpenInfo)
     sArgs.papszOpenOptions = poOpenInfo->papszOpenOptions;
 
     auto poJPG_DS = JPGDataset::Open(&sArgs);
-    auto poDS = std::unique_ptr<GDALDataset>(poJPG_DS);
-    if (poDS == nullptr)
+    if (poJPG_DS == nullptr)
     {
         return nullptr;
     }
+    std::unique_ptr<GDALDataset> poDS;
     if (bFLIRRawThermalImage || bDJIRawThermalImage)
     {
         poDS.reset(poJPG_DS->OpenRawThermalImage(poOpenInfo->pszFilename));
     }
-    if (bFLIREmbeddedImage)
+    else if (bFLIREmbeddedImage)
     {
         poDS.reset(poJPG_DS->OpenEmbeddedImage(poOpenInfo->pszFilename));
+    }
+    else
+    {
+        poDS = std::move(poJPG_DS);
     }
 
     if (poDS &&
@@ -3280,12 +3283,12 @@ JPGDatasetCommon::OpenRawThermalImage(const char *pszConnectionString)
         if (!poBand)
             return nullptr;
 
-        auto poRawDS = new JPEGRawDataset(m_nRawThermalImageWidth,
-                                          m_nRawThermalImageHeight,
-                                          std::move(poBand), GetDescription());
+        auto poRawDS = std::make_unique<JPEGRawDataset>(
+            m_nRawThermalImageWidth, m_nRawThermalImageHeight,
+            std::move(poBand), GetDescription());
         poRawDS->SetDescription(pszConnectionString);
         CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
-        return poRawDS;
+        return poRawDS.release();
     }
 
     VSIFCloseL(fpRaw);
@@ -3363,15 +3366,15 @@ JPGDatasetCommon::OpenEmbeddedImage(const char *pszConnectionString)
 /*                                Open()                                */
 /************************************************************************/
 
-JPGDatasetCommon *JPGDataset::Open(JPGDatasetOpenArgs *psArgs)
+std::unique_ptr<JPGDatasetCommon> JPGDataset::Open(JPGDatasetOpenArgs *psArgs)
 
 {
-    JPGDataset *poDS = new JPGDataset();
-    return OpenStage2(psArgs, poDS);
+    return OpenStage2(psArgs, std::make_unique<JPGDataset>());
 }
 
-JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
-                                         JPGDataset *&poDS)
+std::unique_ptr<JPGDatasetCommon>
+JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
+                       std::unique_ptr<JPGDataset> poDS)
 {
     // Will detect mismatch between compile-time and run-time libjpeg versions.
     if (setjmp(poDS->sUserData.setjmp_buffer))
@@ -3381,11 +3384,9 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
         if (poDS->sDInfo.data_precision == 12 && poDS->m_fpImage != nullptr)
         {
             psArgs->fp = std::move(poDS->m_fpImage);
-            delete poDS;
             return JPEGDataset12Open(psArgs);
         }
 #endif
-        delete poDS;
         return nullptr;
     }
 
@@ -3438,7 +3439,6 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
         {
             CPLError(CE_Failure, CPLE_OpenFailed,
                      "Corrupt subfile definition: %s", pszFilename);
-            delete poDS;
             return nullptr;
         }
 
@@ -3453,7 +3453,6 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
         {
             CPLError(CE_Failure, CPLE_OpenFailed,
                      "Could not find filename in subfile definition.");
-            delete poDS;
             return nullptr;
         }
 
@@ -3480,7 +3479,6 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
             CPLError(CE_Failure, CPLE_OpenFailed,
                      "VSIFOpenL(%s) failed unexpectedly in jpgdataset.cpp",
                      real_filename);
-            delete poDS;
             return nullptr;
         }
 
@@ -3537,7 +3535,6 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "GDAL JPEG Driver doesn't support files with precision of "
                  "other than 8 or 12 bits.");
-        delete poDS;
         return nullptr;
     }
 
@@ -3545,7 +3542,6 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
     if (poDS->sDInfo.data_precision == 12 && poDS->m_fpImage != nullptr)
     {
         psArgs->fp = std::move(poDS->m_fpImage);
-        delete poDS;
         return JPEGDataset12Open(psArgs);
     }
 #endif
@@ -3618,13 +3614,12 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Unrecognized jpeg_color_space value of %d.\n",
                  poDS->sDInfo.jpeg_color_space);
-        delete poDS;
         return nullptr;
     }
 
     // Create band information objects.
     for (int iBand = 0; iBand < poDS->nBands; iBand++)
-        poDS->SetBand(iBand + 1, JPGCreateBand(poDS, iBand + 1));
+        poDS->SetBand(iBand + 1, JPGCreateBand(poDS.get(), iBand + 1));
 
     // More metadata.
     if (poDS->nBands > 1)
@@ -3665,12 +3660,13 @@ JPGDatasetCommon *JPGDataset::OpenStage2(JPGDatasetOpenArgs *psArgs,
 
         if (pszPhysicalFilename)
         {
-            poDS->oOvManager.Initialize(poDS, ":::VIRTUAL:::");
+            poDS->oOvManager.Initialize(poDS.get(), ":::VIRTUAL:::");
         }
         else
         {
             // Open (external) overviews.
-            poDS->oOvManager.Initialize(poDS, real_filename, papszSiblingFiles);
+            poDS->oOvManager.Initialize(poDS.get(), real_filename,
+                                        papszSiblingFiles);
         }
 
         if (!bUseInternalOverviews)
@@ -4939,7 +4935,7 @@ GDALDataset *JPGDataset::CreateCopy(const char *pszFilename,
                 if (CPLTestBool(
                         CPLGetConfigOption("GDAL_OPEN_AFTER_COPY", "YES")))
                 {
-                    CPLPushErrorHandler(CPLQuietErrorHandler);
+                    CPLErrorStateBackuper oBackuper(CPLQuietErrorHandler);
 
                     JPGDatasetOpenArgs sArgs;
                     sArgs.pszFilename = pszFilename;
@@ -4947,22 +4943,20 @@ GDALDataset *JPGDataset::CreateCopy(const char *pszFilename,
                     sArgs.bUseInternalOverviews = true;
 
                     auto poDS = Open(&sArgs);
-                    CPLPopErrorHandler();
                     if (poDS)
                     {
                         poDS->CloneInfo(poSrcDS, GCIF_PAM_DEFAULT);
-                        return poDS;
+                        return poDS.release();
                     }
-
-                    CPLErrorReset();
                 }
 
-                JPGDataset *poJPG_DS = new JPGDataset();
+                auto poJPG_DS = std::make_unique<JPGDataset>();
                 poJPG_DS->nRasterXSize = poSrcDS->GetRasterXSize();
                 poJPG_DS->nRasterYSize = poSrcDS->GetRasterYSize();
                 for (int i = 0; i < nBands; i++)
-                    poJPG_DS->SetBand(i + 1, JPGCreateBand(poJPG_DS, i + 1));
-                return poJPG_DS;
+                    poJPG_DS->SetBand(i + 1,
+                                      JPGCreateBand(poJPG_DS.get(), i + 1));
+                return poJPG_DS.release();
             }
         }
     }
@@ -5417,7 +5411,7 @@ GDALDataset *JPGDataset::CreateCopyStage2(
     // a fake dataset to make the caller happy.
     if (CPLTestBool(CPLGetConfigOption("GDAL_OPEN_AFTER_COPY", "YES")))
     {
-        CPLPushErrorHandler(CPLQuietErrorHandler);
+        CPLErrorStateBackuper oBackuper(CPLQuietErrorHandler);
 
         JPGDatasetOpenArgs sArgs;
         sArgs.pszFilename = pszFilename;
@@ -5425,7 +5419,6 @@ GDALDataset *JPGDataset::CreateCopyStage2(
         sArgs.bUseInternalOverviews = true;
 
         auto poDS = Open(&sArgs);
-        CPLPopErrorHandler();
         if (poDS)
         {
             poDS->CloneInfo(poSrcDS, nCloneFlags);
@@ -5444,23 +5437,21 @@ GDALDataset *JPGDataset::CreateCopyStage2(
             }
             if (bOnlyEXIF)
                 papszExcludedDomains = CSLAddString(papszExcludedDomains, "");
-            GDALDriver::DefaultCopyMetadata(poSrcDS, poDS, papszOptions,
+            GDALDriver::DefaultCopyMetadata(poSrcDS, poDS.get(), papszOptions,
                                             papszExcludedDomains);
             CSLDestroy(papszExcludedDomains);
 
-            return poDS;
+            return poDS.release();
         }
-
-        CPLErrorReset();
     }
 
-    JPGDataset *poJPG_DS = new JPGDataset();
+    auto poJPG_DS = std::make_unique<JPGDataset>();
     poJPG_DS->eGDALColorSpace = eGDALColorSpace;
     poJPG_DS->nRasterXSize = nXSize;
     poJPG_DS->nRasterYSize = nYSize;
     for (int i = 0; i < nBands; i++)
-        poJPG_DS->SetBand(i + 1, JPGCreateBand(poJPG_DS, i + 1));
-    return poJPG_DS;
+        poJPG_DS->SetBand(i + 1, JPGCreateBand(poJPG_DS.get(), i + 1));
+    return poJPG_DS.release();
 }
 
 /************************************************************************/
@@ -5605,12 +5596,12 @@ void GDALRegister_JPEG()
     if (GDALGetDriverByName(DRIVER_NAME) != nullptr)
         return;
 
-    GDALDriver *poDriver = new GDALJPGDriver();
-    JPEGDriverSetCommonMetadata(poDriver);
+    auto poDriver = std::make_unique<GDALJPGDriver>();
+    JPEGDriverSetCommonMetadata(poDriver.get());
 
     poDriver->pfnOpen = JPGDatasetCommon::Open;
     poDriver->pfnCreateCopy = JPGDataset::CreateCopy;
 
-    GetGDALDriverManager()->RegisterDriver(poDriver);
+    GetGDALDriverManager()->RegisterDriver(poDriver.release());
 }
 #endif
