@@ -5013,7 +5013,8 @@ def test_vsis3_random_write_gtiff_create_copy(
 
     gdal.VSICurlClearCache()
 
-    handler = webserver.SequentialHandler()
+    # The order differs on BSDs, where GDALOpenInfo() calls stat() before open()
+    handler = webserver.NonSequentialMockedHttpHandler()
     handler.add(
         "GET",
         "/random_write/?delimiter=%2F&list-type=2",

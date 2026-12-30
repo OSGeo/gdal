@@ -254,6 +254,10 @@ def test_ogr_ogcapi_features(remove_type_application_json):
 )
 def test_ogr_ogcapi_vector_tiles(vector_format):
 
+    # With AUTO, the driver picks MVT from what the server offers.
+    if "GEOJSON" not in vector_format and gdal.GetDriverByName("MVT") is None:
+        pytest.skip("Driver MVT not present")
+
     ds = gdal.Open(
         "OGCAPI:http://127.0.0.1:%d/fakeogcapi" % gdaltest.webserver_port,
         gdal.OF_VECTOR,
