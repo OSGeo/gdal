@@ -383,6 +383,7 @@ def test_wmts_tilematrixsetlink_to_non_existing_tilematrix():
 # Minimal
 
 
+@pytest.mark.require_driver("PNG")
 def test_wmts_13():
 
     gdal.FileFromMemBuffer(
@@ -754,6 +755,7 @@ def test_wmts_14():
 # Nominal KVP
 
 
+@pytest.mark.require_driver("PNG")
 def test_wmts_15():
 
     gdal.FileFromMemBuffer(
@@ -1298,6 +1300,7 @@ def test_wmts_20():
 # Test ExtendBeyondDateLine
 
 
+@pytest.mark.require_driver("PNG")
 def test_wmts_21():
 
     gdal.FileFromMemBuffer(
@@ -1467,6 +1470,7 @@ def test_wmts_22():
         ("rgba", [65530, 51449, 1361, 59291]),
     ],
 )
+@pytest.mark.require_driver("PNG")
 def test_wmts_23(imagetype, expected_cs):
 
     inputXml = "/vsimem/" + imagetype + ".xml"

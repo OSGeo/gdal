@@ -454,11 +454,18 @@ def _get_sqlite_version():
     return tuple([int(x) for x in version.split(".")[0:3]])
 
 
+@pytest.mark.require_driver("GPKG")
 @pytest.mark.skipif(
     _get_sqlite_version() < (3, 24, 0),
     reason="sqlite >= 3.24 needed",
 )
-@pytest.mark.parametrize("output_format", ["GPKG", "SQLite"])
+@pytest.mark.parametrize(
+    "output_format",
+    [
+        "GPKG",
+        pytest.param("SQLite", marks=pytest.mark.require_driver("SQLite")),
+    ],
+)
 def test_gdalalg_vector_convert_upsert(tmp_vsimem, output_format):
 
     filename = tmp_vsimem / (

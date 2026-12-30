@@ -19,7 +19,7 @@ import pytest
 
 from osgeo import gdal
 
-pytestmark = pytest.mark.require_driver("Idrisi")
+pytestmark = pytest.mark.require_driver("RST")
 
 ###############################################################################
 # Read test of byte file.
@@ -55,6 +55,7 @@ def test_idrisi_2(tmp_path):
 #
 
 
+@pytest.mark.require_driver("EHdr")
 def test_idrisi_3(tmp_path):
 
     shutil.copy("data/ehdr/float32.bil", tmp_path)

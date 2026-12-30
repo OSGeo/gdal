@@ -59,7 +59,13 @@ def found_j2k_drivers():
     return found_j2k_drivers
 
 
-@pytest.fixture(scope="module", params=("JP2KAK", "JP2OPENJPEG", "JPEG2000", "JP2ECW"))
+@pytest.fixture(
+    scope="module",
+    params=[
+        pytest.param(name, marks=pytest.mark.require_driver(name))
+        for name in ("JP2KAK", "JP2OPENJPEG", "JPEG2000", "JP2ECW")
+    ],
+)
 def j2k_driver(request, found_j2k_drivers):
 
     drvname = request.param
@@ -1425,6 +1431,7 @@ def test_grib_grib2_write_data_encodings(
         ("../gcore/data/float32.tif", {}, 4672),
     ],
 )
+@pytest.mark.require_driver("PNG")
 def test_grib_grib2_write_data_png_encoding(tmp_vsimem, filename, options, expected_cs):
 
     tmpfilename = tmp_vsimem / "out.grb2"
@@ -1484,11 +1491,16 @@ def test_grib_grib2_write_fp_encoding(tmp_vsimem, dtype, encoding):
         assert out_ds.GetRasterBand(1).Checksum() == 4672
 
 
-@pytest.mark.parametrize("encoding", (None, "COMPLEX_PACKING", "PNG", "JPEG2000"))
+@pytest.mark.parametrize(
+    "encoding",
+    (
+        None,
+        "COMPLEX_PACKING",
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param("JPEG2000", marks=pytest.mark.uses_any_driver),
+    ),
+)
 def test_grib_grib2_write_all_ones(tmp_vsimem, encoding, found_j2k_drivers):
-
-    if encoding == "PNG" and gdal.GetDriverByName("PNG") is None:
-        pytest.skip("PNG driver not available")
 
     if encoding == "JPEG2000" and not found_j2k_drivers:
         pytest.skip("JPEG2000 driver not available")
@@ -1548,14 +1560,17 @@ def test_grib_grib2_write_data_all_nodata(tmp_vsimem):
 # Test floating point data with dynamic < 1
 @pytest.mark.parametrize(
     "encoding",
-    ["SIMPLE_PACKING", "COMPLEX_PACKING", "IEEE_FLOATING_POINT", "PNG", "JPEG2000"],
+    [
+        "SIMPLE_PACKING",
+        "COMPLEX_PACKING",
+        "IEEE_FLOATING_POINT",
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param("JPEG2000", marks=pytest.mark.uses_any_driver),
+    ],
 )
 def test_grib_grib2_write_data_encodings_dynamic_lt_1(
     tmp_vsimem, encoding, found_j2k_drivers
 ):
-
-    if encoding == "PNG" and gdal.GetDriverByName("PNG") is None:
-        pytest.skip("PNG driver not available")
 
     if encoding == "JPEG2000":
         if not found_j2k_drivers:
@@ -1591,13 +1606,17 @@ def test_grib_grib2_write_data_encodings_dynamic_lt_1(
     ), "did not get expected values"
 
 
-@pytest.mark.parametrize("encoding", ["SIMPLE_PACKING", "PNG", "JPEG2000"])
+@pytest.mark.parametrize(
+    "encoding",
+    [
+        "SIMPLE_PACKING",
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param("JPEG2000", marks=pytest.mark.uses_any_driver),
+    ],
+)
 def test_grib_grib2_write_data_encodings_fp_large_dynamic(
     tmp_vsimem, encoding, found_j2k_drivers
 ):
-
-    if encoding == "PNG" and gdal.GetDriverByName("PNG") is None:
-        pytest.skip("PNG driver not available")
 
     if encoding == "JPEG2000" and not found_j2k_drivers:
         pytest.skip("JPEG2000 driver not available")
@@ -1635,6 +1654,7 @@ def test_grib_grib2_write_data_encodings_fp_large_dynamic(
     ), ("did not get expected values for " + encoding)
 
 
+@pytest.mark.uses_any_driver
 @pytest.mark.parametrize(
     "filename,options,expected_cs",
     [
@@ -1814,6 +1834,7 @@ def test_grib_grib2_write_data_encodings_warnings(
             {},
             "missing spatial reference system",
             id="no_projection",
+            marks=pytest.mark.require_driver("AAIGrid"),
         ),
         pytest.param(
             "data/test_nosrs.vrt", {}, "must have a geotransform", id="no_geotransform"

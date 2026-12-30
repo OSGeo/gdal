@@ -23,6 +23,7 @@ pytestmark = pytest.mark.require_driver("CALS")
 # Source has no color table
 
 
+@pytest.mark.require_driver("HFA")
 def test_cals_1(tmp_path):
 
     tst = gdaltest.GDALTest("CALS", "hfa/small1bit.img", 1, 9907, tmpdir=tmp_path)

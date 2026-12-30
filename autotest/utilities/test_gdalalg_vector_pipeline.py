@@ -1183,6 +1183,7 @@ def test_gdalalg_vector_pipeline_read_wkt_invalid(tmp_vsimem, wkt):
 @pytest.mark.require_driver("CSV")
 @pytest.mark.require_driver("WFS")
 @pytest.mark.require_driver("VRT")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalalg_vector_pipeline_wfs_invalid_vrt(tmp_path):
 
     out_filename = str(tmp_path / "out.csv")

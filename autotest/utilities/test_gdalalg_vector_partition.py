@@ -352,6 +352,7 @@ def test_gdalalg_vector_partition_overwrite_append(tmp_vsimem):
 
 @pytest.mark.require_driver("GPKG")
 @pytest.mark.require_driver("JML")
+@pytest.mark.require_driver("SXF")
 def test_gdalalg_vector_partition_errors(tmp_vsimem):
 
     with pytest.raises(

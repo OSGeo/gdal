@@ -677,6 +677,7 @@ def test_rmf_31b(tmp_path):
     tst.testCreateCopy(check_minmax=0, check_srs=1, check_gt=1)
 
 
+@pytest.mark.require_driver("JPEG")
 def test_rmf_31c(tmp_path):
 
     ds_name = str(tmp_path / "rmf_31c.rsw")

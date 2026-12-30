@@ -500,14 +500,8 @@ class WFSHTTPHandler(BaseHTTPRequestHandler):
         self.send_error(404, "File Not Found: %s" % self.path)
 
 
-@pytest.fixture(autouse=True, scope="module")
-def ogr_wfs_init():
-    gdaltest.wfs_drv = ogr.GetDriverByName("WFS")
-
-
+@pytest.mark.require_driver("WFS")
 def test_ogr_wfs_fake_wfs_server():
-    if gdaltest.wfs_drv is None:
-        pytest.skip()
 
     process, port = webserver.launch(handler=WFSHTTPHandler)
     if port == 0:

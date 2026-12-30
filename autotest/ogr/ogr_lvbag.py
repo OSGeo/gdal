@@ -459,6 +459,7 @@ def test_ogr_lvbag_fix_identificatie():
     assert feat.GetField("identificatie") == "NL.IMBAG.Pand.0571100000003518"
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_lvbag_old_schema(tmp_vsimem):
 
     gdal.CopyFile("data/lvbag/lig_old.xml", tmp_vsimem / "lig_old.xml")

@@ -2266,6 +2266,7 @@ def test_gdalalg_raster_tile_png_optim_2(tmp_vsimem):
     assert size_auto != size_avg
 
 
+@pytest.mark.require_driver("GDALG")
 def test_gdalalg_raster_tile_pipeline(tmp_path):
 
     out_dirname = tmp_path / "subdir"

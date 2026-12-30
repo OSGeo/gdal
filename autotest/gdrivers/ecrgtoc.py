@@ -122,6 +122,7 @@ def toc_ds(tmp_vsimem):
     return ds
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecrgtoc_1(toc_ds):
 
     ds = toc_ds
@@ -154,6 +155,7 @@ def test_ecrgtoc_1(toc_ds):
 # Test in GDAL_FORCE_CACHING=YES mode
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecrgtoc_force_caching(toc_ds):
 
     with gdaltest.config_option("GDAL_FORCE_CACHING", "YES"):
@@ -168,6 +170,7 @@ def test_ecrgtoc_force_caching(toc_ds):
 # Test overviews
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecrgtoc_2(toc_ds):
 
     toc_ds.BuildOverviews("NEAR", [2])
@@ -182,6 +185,7 @@ def test_ecrgtoc_2(toc_ds):
 # Test opening subdataset
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecrgtoc_3(toc_ds):
 
     # Try different errors

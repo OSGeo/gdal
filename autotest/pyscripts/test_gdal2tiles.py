@@ -583,6 +583,7 @@ def _convert_png_to_webp(frm, to, quality):
 
 
 @pytest.mark.require_driver("WEBP")
+@pytest.mark.require_driver("PNG")
 @pytest.mark.parametrize("resampling", ("average", "antialias"))
 def test_gdal2tiles_py_webp(script_path, tmp_path, resampling):
 

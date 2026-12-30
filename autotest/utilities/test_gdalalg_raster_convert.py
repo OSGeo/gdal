@@ -56,6 +56,7 @@ def test_gdalalg_raster_convert_to_mem():
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_convert_append(tmp_vsimem):
 
     out_filename = str(tmp_vsimem / "out.gpkg")
@@ -79,6 +80,7 @@ def test_gdalalg_raster_convert_append(tmp_vsimem):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_convert_append_to_non_existing(tmp_vsimem):
 
     out_filename = str(tmp_vsimem / "out.gpkg")

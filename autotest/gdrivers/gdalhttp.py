@@ -86,6 +86,7 @@ def test_http_2():
 
 
 @pytest.mark.network
+@pytest.mark.require_driver("EHdr")
 def test_http_3():
     url = "http://download.osgeo.org/gdal/data/ehdr/elggll.bil"
     assert gdal.Open("/vsicurl/" + url)

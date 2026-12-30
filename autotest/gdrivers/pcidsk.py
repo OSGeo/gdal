@@ -530,6 +530,7 @@ def test_pcidsk_external_ovr():
 ###############################################################################
 
 
+@pytest.mark.require_driver("HFA")
 def test_pcidsk_external_ovr_rrd():
 
     gdal.Translate("/vsimem/test.pix", "data/byte.tif", format="PCIDSK")

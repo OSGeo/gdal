@@ -377,6 +377,7 @@ def test_gdalalg_raster_pipeline_invalid_step_during_validation(tmp_vsimem):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_pipeline_write_options(tmp_vsimem):
 
     out_filename = str(tmp_vsimem / "out.gpkg")
@@ -405,6 +406,7 @@ def test_gdalalg_raster_pipeline_write_options(tmp_vsimem):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_pipeline_write_co(tmp_vsimem):
 
     out_filename = str(tmp_vsimem / "out.gpkg")

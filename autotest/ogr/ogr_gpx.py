@@ -247,6 +247,7 @@ def test_ogr_gpx_6(tmp_path):
 # Output extra fields as <extensions>.
 
 
+@pytest.mark.require_driver("CSV")
 def test_ogr_gpx_7(tmp_path):
 
     bna_ds = ogr.Open("data/gpx/csv_for_gpx.csv")

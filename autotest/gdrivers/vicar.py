@@ -513,6 +513,7 @@ def test_vicar_write_compression_errors():
     gdal.Unlink(filename)
 
 
+@pytest.mark.require_driver("PDS")
 def test_vicar_open_from_pds3():
 
     gdal.FileFromMemBuffer(

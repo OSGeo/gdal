@@ -88,6 +88,7 @@ def test_gdalalg_raster_materialize_temp_output_cog(tmp_path):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_materialize_temp_output_gpkg(tmp_path):
 
     with gdal.config_option("CPL_TMPDIR", str(tmp_path)):
@@ -104,6 +105,7 @@ def test_gdalalg_raster_materialize_temp_output_gpkg(tmp_path):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_raster_materialize_named_output_gpkg(tmp_vsimem):
 
     with gdal.Run(

@@ -644,8 +644,17 @@ def test_ogr_pds4_create_table_binary(tmp_vsimem):
     ds = None
 
 
-@pytest.mark.parametrize("line_ending", [None, "CRLF", "LF", "error"])
+@pytest.mark.parametrize(
+    "line_ending",
+    [
+        pytest.param(None, marks=pytest.mark.require_driver("GMLAS")),
+        "CRLF",
+        "LF",
+        "error",
+    ],
+)
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_ogr_pds4_create_table_delimited(tmp_vsimem, line_ending):
 
     options = [

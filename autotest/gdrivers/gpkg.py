@@ -529,7 +529,14 @@ def test_gpkg_3(temp_dir):
 # Three band
 
 
-@pytest.mark.parametrize("tile_drv_name", ["PNG", "JPEG", "WEBP"])
+@pytest.mark.parametrize(
+    "tile_drv_name",
+    [
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param("JPEG", marks=pytest.mark.require_driver("JPEG")),
+        pytest.param("WEBP", marks=pytest.mark.require_driver("WEBP")),
+    ],
+)
 def test_gpkg_4(tile_drv_name):
 
     if tile_drv_name == "PNG":
@@ -630,7 +637,14 @@ def get_georeferenced_rgba_ds(alpha_fully_transparent=False, alpha_fully_opaque=
     return tmp_ds
 
 
-@pytest.mark.parametrize("tile_drv_name", ["PNG", "JPEG", "WEBP"])
+@pytest.mark.parametrize(
+    "tile_drv_name",
+    [
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param("JPEG", marks=pytest.mark.require_driver("JPEG")),
+        pytest.param("WEBP", marks=pytest.mark.require_driver("WEBP")),
+    ],
+)
 def test_gpkg_7(tile_drv_name):
 
     if gdaltest.gpkg_dr is None:
@@ -842,11 +856,18 @@ def test_gpkg_10():
 # Single band with 32 bit color table
 
 
+@pytest.mark.require_driver("PNG")
 @pytest.mark.skipif(
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
-@pytest.mark.parametrize("tile_drv_name", ["JPEG", "WEBP"])
+@pytest.mark.parametrize(
+    "tile_drv_name",
+    [
+        pytest.param("JPEG", marks=pytest.mark.require_driver("JPEG")),
+        pytest.param("WEBP", marks=pytest.mark.require_driver("WEBP")),
+    ],
+)
 def test_gpkg_11(tile_drv_name):
 
     if gdaltest.gpkg_dr is None:
@@ -966,6 +987,7 @@ def test_gpkg_13():
 
 
 @pytest.mark.require_driver("PNG")
+@pytest.mark.require_driver("JPEG")
 def test_gpkg_14():
 
     gdal.Unlink("/vsimem/tmp.gpkg")
@@ -1440,6 +1462,7 @@ def test_gpkg_15():
 
 
 @pytest.mark.require_driver("JPEG")
+@pytest.mark.require_driver("PNG")
 def test_gpkg_16():
 
     gdal.Unlink("/vsimem/tmp.gpkg")
@@ -2192,7 +2215,27 @@ def get_georeferenced_greyalpha_ds():
     return tmp_ds
 
 
-@pytest.mark.parametrize("tile_drv_name", ["PNG", "JPEG", "WEBP", None])
+@pytest.mark.parametrize(
+    "tile_drv_name",
+    [
+        pytest.param("PNG", marks=pytest.mark.require_driver("PNG")),
+        pytest.param(
+            "JPEG",
+            marks=[
+                pytest.mark.require_driver("JPEG"),
+                pytest.mark.require_driver("PNG"),
+            ],
+        ),
+        pytest.param("WEBP", marks=pytest.mark.require_driver("WEBP")),
+        pytest.param(
+            None,
+            marks=[
+                pytest.mark.require_driver("JPEG"),
+                pytest.mark.require_driver("PNG"),
+            ],
+        ),
+    ],
+)
 def test_gpkg_22(tile_drv_name):
 
     if tile_drv_name is None:
@@ -2357,6 +2400,7 @@ def test_gpkg_26_bis(tmp_vsimem, scheme, expected_cs, other_options):
     )
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_26_errors():
     # Test a few error cases
     with gdal.quiet_errors():
@@ -2770,6 +2814,7 @@ def test_gpkg_37():
 # Test generating more than 1000 tiles
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_38():
 
     # Without padding, immediately after create copy
@@ -2809,6 +2854,8 @@ def test_gpkg_38():
 # Test tile gridded coverage data
 
 
+@pytest.mark.require_driver("PNG")
+@pytest.mark.require_driver("AAIGrid")
 def test_gpkg_39(temp_dir):
 
     src_ds = gdal.Open("data/int16.tif")
@@ -3325,6 +3372,7 @@ def test_gpkg_statistics_stored_in_gpkg(source_filename):
 # Test statistics stored in PAM
 
 
+@pytest.mark.require_driver("PNG")
 @pytest.mark.parametrize("source_filename", ["data/byte.tif", "data/int16.tif"])
 def test_gpkg_statistics_stored_in_pam(source_filename):
 
@@ -3505,6 +3553,7 @@ def test_gpkg_42():
 # Test adding raster to a database without pre-existing raster support tables.
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_43(temp_dir):
 
     with gdal.config_option("CREATE_RASTER_TABLES", "NO"):
@@ -3554,6 +3603,7 @@ def test_gpkg_44():
 # Test opening a .gpkg file
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_45():
 
     ds = gdal.Open("data/gpkg/byte.gpkg")
@@ -3725,6 +3775,7 @@ def test_gpkg_delete_gridded_coverage_raster_layer():
     gdal.Unlink(filename)
 
 
+@pytest.mark.require_driver("PNG")
 ###############################################################################
 def test_gpkg_open_old_gpkg_elevation_tiles_extension():
 
@@ -4173,6 +4224,7 @@ def test_gpkg_gdal_subdataset_modify_filename(subdataset_component, new_path):
 # Test gdal_get_layer_pixel_value() function
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_sql_gdal_get_layer_pixel_value():
 
     filename = "/vsimem/test_ogr_gpkg_sql_gdal_get_layer_pixel_value.gpkg"
@@ -4297,6 +4349,7 @@ def test_gpkg_sql_gdal_get_layer_pixel_value():
 # Test that we can write and open a .gti.gpkg file
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_gti_gpkg_ext(tmp_vsimem):
 
     filename = str(tmp_vsimem / "test_gpkg_gti_gpkg_ext.gti.gpkg")
@@ -4360,6 +4413,7 @@ def test_gpkg_rename_raster_table(data_type, tmp_vsimem):
 # Test GetDataCoverageStatus() is used on the source dataset
 
 
+@pytest.mark.require_driver("PNG")
 def test_gpkg_copy_using_get_data_coverage_status(tmp_vsimem):
 
     tmp_gtiff = str(tmp_vsimem / "tmp.tif")
@@ -4443,6 +4497,7 @@ def test_gpkg_multiband_band_metadata(tmp_vsimem):
 # when size is just above 256*2^k
 
 
+@pytest.mark.require_driver("PNG")
 @pytest.mark.parametrize("w,h", [(50, 513), (1025, 50)])
 def test_gpkg_15442(tmp_path, w, h):
 

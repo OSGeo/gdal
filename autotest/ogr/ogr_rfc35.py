@@ -36,7 +36,15 @@ driver_extensions = {
 }
 
 
-@pytest.fixture(autouse=True, params=driver_extensions.keys())
+@pytest.fixture(
+    autouse=True,
+    params=[
+        "ESRI Shapefile",
+        pytest.param("MapInfo File", marks=pytest.mark.require_driver("MapInfo File")),
+        pytest.param("SQLite", marks=pytest.mark.require_driver("SQLite")),
+        "MEM",
+    ],
+)
 def driver_name(request):
     return request.param
 

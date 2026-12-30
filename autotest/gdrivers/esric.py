@@ -131,6 +131,7 @@ def test_tpkx_2(tpkx_ds_extent_source_tiling_scheme):
 # Check that the raster returns right checksums
 
 
+@pytest.mark.require_driver("PNG")
 def test_tpkx_3(tpkx_ds_extent_source_tiling_scheme):
     ds = tpkx_ds_extent_source_tiling_scheme
     # There are no tiles at this level, driver will return black
@@ -190,6 +191,7 @@ def test_tpkx_ingest_more_bytes(tmp_vsimem):
 # Open a tpkx dataset where minLOD > 0
 
 
+@pytest.mark.require_driver("PNG")
 def test_tpkx_minLOD_not_zero():
     ds = gdal.Open("data/esric/Usa_lod5.tpkx")
     gt = ds.GetGeoTransform()
@@ -206,6 +208,7 @@ def test_tpkx_minLOD_not_zero():
 
 
 @pytest.mark.parametrize("extent_source", [None, "INITIAL_EXTENT", "FULL_EXTENT"])
+@pytest.mark.require_driver("PNG")
 def test_tpkx_default_full_extent(extent_source):
     open_options = {}
     if extent_source:

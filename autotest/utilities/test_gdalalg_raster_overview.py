@@ -132,6 +132,7 @@ def test_gdalalg_overview_external(tmp_vsimem):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_overview_external_incompatible(tmp_vsimem):
 
     tmp_filename = str(tmp_vsimem / "tmp.gpkg")

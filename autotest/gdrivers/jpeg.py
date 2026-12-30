@@ -1257,6 +1257,7 @@ def test_jpeg_multiscan_overviews():
 # Open JPEG image with FLIR metadata and raw thermal image as PNG
 
 
+@pytest.mark.require_driver("PNG")
 def test_jpeg_flir_png():
 
     ds = gdal.Open("data/jpeg/flir/FLIR.jpg")
@@ -1335,6 +1336,7 @@ def test_jpeg_flir_png():
 # Open JPEG image with FLIR metadata and raw thermal image as PNG 16 bit
 
 
+@pytest.mark.require_driver("PNG")
 def test_jpeg_flir_png_16_bit(tmp_vsimem):
 
     gdal.FileFromMemBuffer(

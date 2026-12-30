@@ -955,11 +955,18 @@ def get_sqlite_version():
 ###############################################################################
 
 
+@pytest.mark.require_driver("GPKG")
 @pytest.mark.skipif(
     get_sqlite_version() < (3, 24, 0),
     reason="sqlite >= 3.24 needed",
 )
-@pytest.mark.parametrize("output_format", ["GPKG", "SQLite"])
+@pytest.mark.parametrize(
+    "output_format",
+    [
+        "GPKG",
+        pytest.param("SQLite", marks=pytest.mark.require_driver("SQLite")),
+    ],
+)
 def test_ogr2ogr_upsert(tmp_vsimem, output_format):
 
     filename = tmp_vsimem / (

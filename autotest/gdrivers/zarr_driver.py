@@ -6545,6 +6545,7 @@ def test_zarr_read_kerchunk_parquet_GetRawBlockInfo():
 
 @pytest.mark.require_driver("netCDF")
 @gdaltest.enable_exceptions()
+@pytest.mark.require_driver("netCDF")
 def test_zarr_read_simple_sharding(tmp_path):
 
     compressors = gdal.GetDriverByName("Zarr").GetMetadataItem("COMPRESSORS")

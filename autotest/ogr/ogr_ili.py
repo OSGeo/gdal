@@ -183,6 +183,7 @@ def test_ogr_interlis1_7(tmp_path):
 # Ili1 VRT rename
 
 
+@pytest.mark.require_driver("OGR_VRT")
 def test_ogr_interlis1_9():
 
     ds = ogr.Open("data/ili/Beispiel-rename.vrt")
