@@ -8204,7 +8204,17 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         TIFFSetDirectory(l_hTIFF, static_cast<tdir_t>(nDirCount - 1));
     }
     const toff_t l_nDirOffset = TIFFCurrentDirOffset(l_hTIFF);
-    TIFFFlush(l_hTIFF);
+    if (!TIFFFlush(l_hTIFF) ||
+        !VSI_TIFFFlushBufferedWrite(TIFFClientdata(l_hTIFF)) ||
+        VSI_TIFFHasWriteError(TIFFClientdata(l_hTIFF)))
+    {
+        XTIFFClose(l_hTIFF);
+        if (bStreaming)
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
+        l_fpL->CancelCreation();
+        CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
+        return nullptr;
+    }
     XTIFFClose(l_hTIFF);
 
     VSIFSeekL(l_fpL, 0, SEEK_SET);
@@ -8912,6 +8922,16 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
                                          "@FLUSHCACHE", "NO")))
     {
         if (poDS->FlushCache(false) != CE_None)
+        {
+            eErr = CE_Failure;
+        }
+    }
+
+    if (eErr == CE_None)
+    {
+        if (!TIFFFlush(l_hTIFF) ||
+            !VSI_TIFFFlushBufferedWrite(TIFFClientdata(l_hTIFF)) ||
+            VSI_TIFFHasWriteError(TIFFClientdata(l_hTIFF)))
         {
             eErr = CE_Failure;
         }
