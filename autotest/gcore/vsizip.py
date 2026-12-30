@@ -426,8 +426,9 @@ def test_vsizip_10():
             ok = 1
 
     if ok == 0:
-        if gdal.GetLastErrorMsg().find("Recode from CP866 to UTF-8 not supported") >= 0:
-            pytest.skip()
+        # Without iconv, names are treated as ISO-8859-1
+        if content == ["\xa0\xa1\xa2\xa3\xa4\xa5", "\xa6\xa7\xa8\xa9\xaa\xab"]:
+            pytest.skip("GDAL built without iconv")
 
         print(content)
         pytest.fail("bad content")
