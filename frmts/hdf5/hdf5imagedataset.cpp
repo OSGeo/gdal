@@ -943,9 +943,8 @@ CPLErr HDF5ImageDataset::IRasterIO(
     {
         const char *const apszOptions[] = {
             bIsPixelInterleaveData ? "INTERLEAVE=PIXEL" : nullptr, nullptr};
-        auto poMemDS = std::unique_ptr<GDALDataset>(
-            MEMDataset::Create("", nXSize, nYSize, nBandCount, eDT,
-                               const_cast<char **>(apszOptions)));
+        auto poMemDS = std::unique_ptr<GDALDataset>(MEMDataset::Create(
+            "", nXSize, nYSize, nBandCount, eDT, apszOptions));
         if (poMemDS)
         {
             void *pMemData = poMemDS->GetInternalHandle("MEMORY1");
