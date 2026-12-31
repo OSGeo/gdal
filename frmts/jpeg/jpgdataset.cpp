@@ -1111,6 +1111,7 @@ void JPGDatasetCommon::ReadFLIRMetadata()
         if (nRecLength < 112 || nRecOffset > abyFLIR.size() ||
             nRecLength > abyFLIR.size() - nRecOffset)
             return;
+        // cppcheck-suppress containerOutOfBounds
         const int nPaletteColors = abyFLIR[nRecOffset];
         SetMetadataItem("PaletteColors", CPLSPrintf("%d", nPaletteColors),
                         "FLIR");
