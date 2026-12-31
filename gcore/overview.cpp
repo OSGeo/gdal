@@ -3401,7 +3401,6 @@ static CPLErr GDALResampleChunk_ConvolutionT(
     const double dfYRatioDstToSrc = args.dfYRatioDstToSrc;
     const double dfSrcXDelta = args.dfSrcXDelta;
     const double dfSrcYDelta = args.dfSrcYDelta;
-    constexpr int nBands = 1;
     const GByte *pabyChunkNodataMask = args.pabyChunkNodataMask;
     const int nChunkXOff = args.nChunkXOff;
     const int nChunkXSize = args.nChunkXSize;
@@ -3570,7 +3569,7 @@ static CPLErr GDALResampleChunk_ConvolutionT(
 
     // Temporary array to store result of horizontal filter.
     double *const padfHorizontalFiltered = static_cast<double *>(
-        VSI_MALLOC3_VERBOSE(nChunkYSize, nDstXSize, sizeof(double) * nBands));
+        VSI_MALLOC3_VERBOSE(nChunkYSize, nDstXSize, sizeof(double)));
     // To store convolution coefficients.
     double *const padfWeights =
         static_cast<double *>(VSI_MALLOC_ALIGNED_AUTO_VERBOSE(
@@ -3644,7 +3643,7 @@ static CPLErr GDALResampleChunk_ConvolutionT(
             dfWeightSum += dfWeight;
         }
 
-        const int nHeight = nChunkYSize * nBands;
+        const int nHeight = nChunkYSize;
         if (pabyChunkNodataMask == nullptr)
         {
             // For floating-point data types, we must scale down a bit values
@@ -6830,22 +6829,14 @@ CPLErr GDALRegenerateOverviewsMultiBand(
     std::vector<GDALRasterBand **> apapoOverviewBands;
     for (auto &apoOverviewBands : aapoOverviewBands)
     {
-        auto papoOverviewBands = static_cast<GDALRasterBand **>(
-            CPLMalloc(apoOverviewBands.size() * sizeof(GDALRasterBand *)));
-        for (size_t i = 0; i < apoOverviewBands.size(); ++i)
-        {
-            papoOverviewBands[i] = apoOverviewBands[i];
-        }
-        apapoOverviewBands.push_back(papoOverviewBands);
+        apapoOverviewBands.push_back(
+            const_cast<GDALRasterBand **>(apoOverviewBands.data()));
     }
-    const CPLErr eErr = GDALRegenerateOverviewsMultiBand(
+    return GDALRegenerateOverviewsMultiBand(
         static_cast<int>(apoSrcBands.size()), apoSrcBands.data(),
         static_cast<int>(aapoOverviewBands[0].size()),
         apapoOverviewBands.data(), pszResampling, pfnProgress, pProgressData,
         papszOptions);
-    for (GDALRasterBand **papoOverviewBands : apapoOverviewBands)
-        CPLFree(papoOverviewBands);
-    return eErr;
 }
 
 /************************************************************************/
