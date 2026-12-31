@@ -1803,13 +1803,14 @@ CPLErr GTiffDataset::CommonDirectIO(FetchBuffer &oFetcher, int nXOff, int nYOff,
     const double dfSrcXInc = nXSize / static_cast<double>(nBufXSize);
     const double dfSrcYInc = nYSize / static_cast<double>(nBufYSize);
 
-    int bNoDataSetIn = FALSE;
-    double dfNoData = poFirstBand->GetNoDataValue(&bNoDataSetIn);
+    double dfNoData = 0;
     GByte abyNoData = 0;
-    if (!bNoDataSetIn)
-        dfNoData = 0;
-    else if (dfNoData >= 0 && dfNoData <= 255)
-        abyNoData = static_cast<GByte>(dfNoData + 0.5);
+    if (const auto odfNoData = poFirstBand->GetNoDataValue<double>())
+    {
+        dfNoData = *odfNoData;
+        if (dfNoData >= 0 && dfNoData <= 255)
+            abyNoData = static_cast<GByte>(dfNoData + 0.5);
+    }
 
     // cppcheck-suppress knownConditionTrueFalse
     if (FetchBuffer::bMinimizeIO && TIFFIsTiled(m_hTIFF) && bNoXResampling &&

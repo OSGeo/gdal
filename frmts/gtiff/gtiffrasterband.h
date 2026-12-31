@@ -112,9 +112,11 @@ class GTiffRasterBand CPL_NON_FINAL : public GDALPamRasterBand
     GDALColorTable *GetColorTable() override /*final*/;
     CPLErr SetColorTable(GDALColorTable *) override final;
 
+    using GDALRasterBand::SetNoDataValue;
     CPLErr SetNoDataValue(double) override final;
     CPLErr SetNoDataValueAsInt64(int64_t nNoData) override final;
     CPLErr SetNoDataValueAsUInt64(uint64_t nNoData) override final;
+    using GDALRasterBand::GetNoDataValue;
     double GetNoDataValue(int *pbSuccess = nullptr) override final;
     int64_t GetNoDataValueAsInt64(int *pbSuccess = nullptr) override final;
     uint64_t GetNoDataValueAsUInt64(int *pbSuccess = nullptr) override final;

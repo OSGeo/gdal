@@ -627,9 +627,7 @@ static std::unique_ptr<GDALDataset> CreateReprojectedDS(
                         "size and resolution not consistent enough");
     }
 
-    int bHasNoData = FALSE;
-    poSrcDS->GetRasterBand(1)->GetNoDataValue(&bHasNoData);
-    if (!bHasNoData &&
+    if (!poSrcDS->GetRasterBand(1)->GetNoDataValue<double>() &&
         CPLTestBool(CSLFetchNameValueDef(papszOptions, "ADD_ALPHA", "YES")))
     {
         papszArg = CSLAddString(papszArg, "-dstalpha");

@@ -6695,4 +6695,120 @@ TEST_F(test_gdal, GDALMDArrayRead_31_dims)
     GDALReleaseDataset(ds);
 }
 
+TEST_F(test_gdal, GetNoDataValue)
+{
+    auto poMemDrv = GetGDALDriverManager()->GetDriverByName("MEM");
+    if (!poMemDrv)
+    {
+        GTEST_SKIP() << "MEM driver missing";
+    }
+    else
+    {
+        {
+            auto poDS = std::unique_ptr<GDALDataset>(
+                poMemDrv->Create("", 1, 1, 1, GDT_Float64, nullptr));
+            EXPECT_TRUE(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<double>());
+            poDS->GetRasterBand(1)->SetNoDataValue(1.23456789010234567);
+            const std::string nv =
+                poDS->GetRasterBand(1)->GetNoDataValueAsString();
+            EXPECT_EQ(CPLAtof(nv.c_str()), 1.23456789010234567);
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            ASSERT_TRUE(std::holds_alternative<double>(
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
+            EXPECT_EQ(std::get<double>(
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
+                      1.23456789010234567);
+
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<double>());
+            EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<double>(),
+                      1.23456789010234567);
+
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<float>());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>());
+
+            poDS->GetRasterBand(1)->SetNoDataValue(
+                std::numeric_limits<double>::quiet_NaN());
+            EXPECT_STREQ(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().c_str(),
+                "nan");
+
+            EXPECT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<float>());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>());
+
+            poDS->GetRasterBand(1)->SetNoDataValue(
+                std::numeric_limits<double>::infinity());
+            EXPECT_STREQ(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().c_str(),
+                "inf");
+
+            EXPECT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<float>());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>());
+
+            poDS->GetRasterBand(1)->SetNoDataValue(
+                -std::numeric_limits<double>::infinity());
+            EXPECT_STREQ(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().c_str(),
+                "-inf");
+
+            EXPECT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<float>());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>());
+
+            poDS->GetRasterBand(1)->SetNoDataValue(1);
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>());
+            EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<uint8_t>(), 1);
+        }
+        {
+            auto poDS = std::unique_ptr<GDALDataset>(
+                poMemDrv->Create("", 1, 1, 1, GDT_UInt64, nullptr));
+            EXPECT_TRUE(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>());
+            poDS->GetRasterBand(1)->SetNoDataValueAsUInt64(
+                std::numeric_limits<uint64_t>::max());
+            const std::string nv =
+                poDS->GetRasterBand(1)->GetNoDataValueAsString();
+            EXPECT_STREQ(
+                nv.c_str(),
+                std::to_string(std::numeric_limits<uint64_t>::max()).c_str());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            ASSERT_TRUE(std::holds_alternative<uint64_t>(
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
+            EXPECT_EQ(std::get<uint64_t>(
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
+                      std::numeric_limits<uint64_t>::max());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>());
+            EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>(),
+                      std::numeric_limits<uint64_t>::max());
+        }
+        {
+            auto poDS = std::unique_ptr<GDALDataset>(
+                poMemDrv->Create("", 1, 1, 1, GDT_Int64, nullptr));
+            EXPECT_TRUE(
+                poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<int64_t>());
+            poDS->GetRasterBand(1)->SetNoDataValueAsInt64(
+                std::numeric_limits<int64_t>::min());
+            const std::string nv =
+                poDS->GetRasterBand(1)->GetNoDataValueAsString();
+            EXPECT_STREQ(
+                nv.c_str(),
+                std::to_string(std::numeric_limits<int64_t>::min()).c_str());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
+            ASSERT_TRUE(std::holds_alternative<int64_t>(
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
+            EXPECT_EQ(std::get<int64_t>(
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
+                      std::numeric_limits<int64_t>::min());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<int64_t>());
+            EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<int64_t>(),
+                      std::numeric_limits<int64_t>::min());
+        }
+    }
+}
+
 }  // namespace
