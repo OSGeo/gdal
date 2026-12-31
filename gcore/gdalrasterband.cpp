@@ -2372,14 +2372,20 @@ template <class T> std::optional<T> GDALRasterBand::GetNoDataValue() const
         if (!bSuccess)
             return {};
         if constexpr (std::is_same_v<T, double>)
-            return v;
-        if (!GDALIsValueExactAs<T>(v))
         {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Cannot represent nodata value on requested type");
-            return {};
+            return v;
         }
-        return static_cast<T>(v);
+        else
+        {
+            // cppcheck-suppress knownConditionTrueFalse
+            if (!GDALIsValueExactAs<T>(v))
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Cannot represent nodata value on requested type");
+                return {};
+            }
+            return static_cast<T>(v);
+        }
     }
 }
 
