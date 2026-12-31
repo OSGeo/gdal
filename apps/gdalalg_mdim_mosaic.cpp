@@ -126,7 +126,8 @@ GDALMdimMosaicAlgorithm::GetDimensionDesc(
         {
             return std::nullopt;
         }
-        if (std::isnan(adfValues[0]))
+        if (std::any_of(adfValues.begin(), adfValues.end(),
+                        [](double d) { return std::isnan(d); }))
         {
             ReportError(CE_Failure, CPLE_AppDefined,
                         "Dataset %s: indexing variable %s of dimension %s has "
@@ -138,26 +139,8 @@ GDALMdimMosaicAlgorithm::GetDimensionDesc(
         if (nSize > 1)
         {
             const int nSign = adfValues[1] > adfValues[0] ? 1 : -1;
-            if (std::isnan(adfValues[1]))
-            {
-                ReportError(CE_Failure, CPLE_AppDefined,
-                            "Dataset %s: indexing variable %s of dimension %s "
-                            "has NaN values",
-                            osDSName.c_str(), poVar->GetName().c_str(),
-                            desc.osName.c_str());
-                return std::nullopt;
-            }
             for (size_t i = 2; i < nSize; ++i)
             {
-                if (std::isnan(adfValues[i]))
-                {
-                    ReportError(CE_Failure, CPLE_AppDefined,
-                                "Dataset %s: indexing variable %s of dimension "
-                                "%s has NaN values",
-                                osDSName.c_str(), poVar->GetName().c_str(),
-                                desc.osName.c_str());
-                    return std::nullopt;
-                }
                 const int nSign2 = adfValues[i] > adfValues[i - 1] ? 1 : -1;
                 if (nSign != nSign2)
                 {
@@ -171,7 +154,6 @@ GDALMdimMosaicAlgorithm::GetDimensionDesc(
             }
             desc.nProgressionSign = nSign;
         }
-        std::sort(adfValues.begin(), adfValues.end());
         desc.aaValues.push_back(std::move(adfValues));
     }
     return desc;
