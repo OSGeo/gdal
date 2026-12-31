@@ -677,7 +677,14 @@ static std::unique_ptr<OGRGeometry> LoadGeometry(const std::string &osDS,
     }
 
     if (!osWhere.empty())
-        poLyr->SetAttributeFilter(osWhere.c_str());
+    {
+        if (poLyr->SetAttributeFilter(osWhere.c_str()) != OGRERR_NONE)
+        {
+            if (!osSQL.empty())
+                poDS->ReleaseResultSet(poLyr);
+            return nullptr;
+        }
+    }
 
     OGRGeometryCollection oGC;
 
@@ -2109,8 +2116,19 @@ GDALVectorTranslateCreateCopy(GDALDriver *poDriver, const char *pszDest,
                     OGRLayer *poSrcLayer = poDS->GetLayerByName(pszLayer);
                     if (poSrcLayer != nullptr)
                     {
-                        poSrcLayer->SetAttributeFilter(
-                            psOptions->osWHERE.c_str());
+                        if (poSrcLayer->SetAttributeFilter(
+                                psOptions->osWHERE.c_str()) != OGRERR_NONE)
+                        {
+                            CPLError(
+                                CE_Failure, CPLE_AppDefined,
+                                "SetAttributeFilter(%s) on layer '%s' failed.",
+                                psOptions->osWHERE.c_str(),
+                                poSrcLayer->GetName());
+                            if (!psOptions->bSkipFailures)
+                            {
+                                return nullptr;
+                            }
+                        }
                     }
                 }
             }
@@ -4285,7 +4303,10 @@ bool SetupTargetLayer::CanUseWriteArrowBatch(
         m_bExactFieldNameMatch && !m_bForceNullable && !m_bResolveDomains &&
         !m_bUnsetDefault && psOptions->nFIDToFetch == OGRNullFID &&
         psOptions->dfXYRes == OGRGeomCoordinatePrecision::UNKNOWN &&
-        !psOptions->bMakeValid && !psOptions->bSkipInvalidGeom)
+        !psOptions->bMakeValid && !psOptions->bSkipInvalidGeom &&
+        !psOptions->bEmptyStrAsNull &&
+        psOptions->nTZOffsetInSec == TZ_OFFSET_INVALID &&
+        psOptions->aosFieldMap.empty())
     {
         if (psOptions->bTransform)
         {
@@ -7092,19 +7113,6 @@ bool LayerTranslator::Translate(
                                 m_transformWithOptionsCache));
                         if (poReprojectedGeom == nullptr)
                         {
-                            if (psOptions->nGroupTransactions)
-                            {
-                                if (psOptions->nLayerTransaction)
-                                {
-                                    if (poDstLayer->CommitTransaction() !=
-                                            OGRERR_NONE &&
-                                        !psOptions->bSkipFailures)
-                                    {
-                                        return false;
-                                    }
-                                }
-                            }
-
                             CPLError(CE_Failure, CPLE_AppDefined,
                                      "Failed to reproject feature " CPL_FRMT_GIB
                                      " (geometry probably out of source or "
@@ -7113,6 +7121,10 @@ bool LayerTranslator::Translate(
                             if (!psOptions->bSkipFailures)
                             {
                                 return false;
+                            }
+                            else
+                            {
+                                goto end_loop;
                             }
                         }
 
@@ -7444,6 +7456,7 @@ LayerTranslator::GetDstClipGeom(const OGRSpatialReference *poGeomSRS)
 {
     if (m_poClipDstReprojectedToDstSRS_SRS != poGeomSRS)
     {
+        m_poClipDstReprojectedToDstSRS.reset();
         auto poClipDstSRS = m_poClipDstOri->getSpatialReference();
         if (poClipDstSRS && poGeomSRS && !poClipDstSRS->IsSame(poGeomSRS))
         {
@@ -7452,23 +7465,23 @@ LayerTranslator::GetDstClipGeom(const OGRSpatialReference *poGeomSRS)
             if (m_poClipDstReprojectedToDstSRS->transformTo(poGeomSRS) !=
                 OGRERR_NONE)
             {
+                m_poClipDstReprojectedToDstSRS.reset();
+                m_poClipDstReprojectedToDstSRS_SRS = nullptr;
+                m_oClipDstEnv = OGREnvelope();
                 return ClipGeomDesc();
             }
-            m_poClipDstReprojectedToDstSRS_SRS = poGeomSRS;
         }
-        else if (!poClipDstSRS && poGeomSRS)
+        else if (!poClipDstSRS && poGeomSRS && !m_bWarnedClipDstSRS)
         {
-            if (!m_bWarnedClipDstSRS)
-            {
-                m_bWarnedClipDstSRS = true;
-                CPLError(CE_Warning, CPLE_AppDefined,
-                         "Clip destination geometry has no "
-                         "attached SRS, but the feature's "
-                         "geometry has one. Assuming clip "
-                         "destination geometry SRS is the "
-                         "same as the feature's geometry");
-            }
+            m_bWarnedClipDstSRS = true;
+            CPLError(CE_Warning, CPLE_AppDefined,
+                     "Clip destination geometry has no "
+                     "attached SRS, but the feature's "
+                     "geometry has one. Assuming clip "
+                     "destination geometry SRS is the "
+                     "same as the feature's geometry");
         }
+        m_poClipDstReprojectedToDstSRS_SRS = poGeomSRS;
         m_oClipDstEnv = OGREnvelope();
     }
 
@@ -7502,6 +7515,7 @@ LayerTranslator::GetSrcClipGeom(const OGRSpatialReference *poGeomSRS)
 {
     if (m_poClipSrcReprojectedToSrcSRS_SRS != poGeomSRS)
     {
+        m_poClipSrcReprojectedToSrcSRS.reset();
         auto poClipSrcSRS = m_poClipSrcOri->getSpatialReference();
         if (poClipSrcSRS && poGeomSRS && !poClipSrcSRS->IsSame(poGeomSRS))
         {
@@ -7510,22 +7524,23 @@ LayerTranslator::GetSrcClipGeom(const OGRSpatialReference *poGeomSRS)
             if (m_poClipSrcReprojectedToSrcSRS->transformTo(poGeomSRS) !=
                 OGRERR_NONE)
             {
+                m_poClipSrcReprojectedToSrcSRS.reset();
+                m_poClipSrcReprojectedToSrcSRS_SRS = nullptr;
+                m_oClipSrcEnv = OGREnvelope();
                 return ClipGeomDesc();
             }
-            m_poClipSrcReprojectedToSrcSRS_SRS = poGeomSRS;
         }
-        else if (!poClipSrcSRS && poGeomSRS)
+        else if (!poClipSrcSRS && poGeomSRS && !m_bWarnedClipSrcSRS)
         {
-            if (!m_bWarnedClipSrcSRS)
-            {
-                m_bWarnedClipSrcSRS = true;
-                CPLError(CE_Warning, CPLE_AppDefined,
-                         "Clip source geometry has no attached SRS, "
-                         "but the feature's geometry has one. "
-                         "Assuming clip source geometry SRS is the "
-                         "same as the feature's geometry");
-            }
+            m_bWarnedClipSrcSRS = true;
+            CPLError(CE_Warning, CPLE_AppDefined,
+                     "Clip source geometry has no "
+                     "attached SRS, but the feature's "
+                     "geometry has one. Assuming clip "
+                     "source geometry SRS is the "
+                     "same as the feature's geometry");
         }
+        m_poClipSrcReprojectedToSrcSRS_SRS = poGeomSRS;
         m_oClipSrcEnv = OGREnvelope();
     }
 
