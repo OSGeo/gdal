@@ -2946,7 +2946,7 @@ int CPL_STDCALL GDALWriteWorldFile(const char *pszBaseFilename,
     const auto FormatNumber = [](double x)
     {
         std::string s = CPLSPrintf("%.15f", x);
-        // remove unsignificant numbers due to excessive precision
+        // remove insignificant numbers due to excessive precision
         if (cpl::contains(s, "999999") || cpl::contains(s, "000001"))
         {
             for (int prec = 14; prec >= 5; --prec)
