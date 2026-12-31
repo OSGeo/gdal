@@ -2235,7 +2235,7 @@ static void CopyRelationships(GDALDataset *poODS, GDALDataset *poDS)
 
     // Collect target layer names
     std::set<std::string> oSetDestLayerNames;
-    for (const auto &poLayer : poDS->GetLayers())
+    for (const auto &poLayer : poODS->GetLayers())
     {
         oSetDestLayerNames.insert(poLayer->GetName());
     }
