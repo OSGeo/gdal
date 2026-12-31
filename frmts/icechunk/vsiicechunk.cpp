@@ -390,7 +390,7 @@ static std::string GetChunkFilename(const IcechunkRepo &repo,
                 if (CPLTestBool(CPLGetConfigOption(
                         "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
                 {
-                    osChunkFilename = chunkRef.location;
+                    osChunkFilename = resolvedLoc;
                 }
                 else
                 {
