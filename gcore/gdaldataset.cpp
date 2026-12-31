@@ -12476,31 +12476,33 @@ bool GDALMDArrayFromDataset::ReadWrite(
 {
     const auto eDT(bufferDataType.GetNumericDataType());
     const auto nDTSize(GDALGetDataTypeSizeBytes(eDT));
-    const int nX =
-        arrayStep[m_iXDim] > 0
-            ? static_cast<int>(arrayStartIdx[m_iXDim])
-            : static_cast<int>(arrayStartIdx[m_iXDim] -
-                               (count[m_iXDim] - 1) * -arrayStep[m_iXDim]);
-    const int nY =
-        arrayStep[m_iYDim] > 0
-            ? static_cast<int>(arrayStartIdx[m_iYDim])
-            : static_cast<int>(arrayStartIdx[m_iYDim] -
-                               (count[m_iYDim] - 1) * -arrayStep[m_iYDim]);
+    const int nCountX = std::max(1, static_cast<int>(count[m_iXDim]));
+    const int nCountY = std::max(1, static_cast<int>(count[m_iYDim]));
+    const int nX = arrayStep[m_iXDim] > 0
+                       ? static_cast<int>(arrayStartIdx[m_iXDim])
+                       : static_cast<int>(arrayStartIdx[m_iXDim] -
+                                          (nCountX - 1) * -arrayStep[m_iXDim]);
+    const int nY = arrayStep[m_iYDim] > 0
+                       ? static_cast<int>(arrayStartIdx[m_iYDim])
+                       : static_cast<int>(arrayStartIdx[m_iYDim] -
+                                          (nCountY - 1) * -arrayStep[m_iYDim]);
     const int nSizeX =
-        static_cast<int>(count[m_iXDim] * std::abs(arrayStep[m_iXDim]));
+        std::clamp(static_cast<int>(nCountX * std::abs(arrayStep[m_iXDim])), 1,
+                   m_poDS->GetRasterXSize() - nX);
     const int nSizeY =
-        static_cast<int>(count[m_iYDim] * std::abs(arrayStep[m_iYDim]));
+        std::clamp(static_cast<int>(nCountY * std::abs(arrayStep[m_iYDim])), 1,
+                   m_poDS->GetRasterYSize() - nY);
     GByte *pabyBuffer = static_cast<GByte *>(pBuffer);
     int nStrideXSign = 1;
     if (arrayStep[m_iXDim] < 0)
     {
-        pabyBuffer += (count[m_iXDim] - 1) * bufferStride[m_iXDim] * nDTSize;
+        pabyBuffer += (nCountX - 1) * bufferStride[m_iXDim] * nDTSize;
         nStrideXSign = -1;
     }
     int nStrideYSign = 1;
     if (arrayStep[m_iYDim] < 0)
     {
-        pabyBuffer += (count[m_iYDim] - 1) * bufferStride[m_iYDim] * nDTSize;
+        pabyBuffer += (nCountY - 1) * bufferStride[m_iYDim] * nDTSize;
         nStrideYSign = -1;
     }
     const GSpacing nPixelSpace =
@@ -12514,12 +12516,10 @@ bool GDALMDArrayFromDataset::ReadWrite(
         anBandList.push_back(1 + static_cast<int>(arrayStartIdx[m_iBandDim]) +
                              i * static_cast<int>(arrayStep[m_iBandDim]));
 
-    return m_poDS->RasterIO(eRWFlag, nX, nY, nSizeX, nSizeY, pabyBuffer,
-                            static_cast<int>(count[m_iXDim]),
-                            static_cast<int>(count[m_iYDim]), eDT,
-                            static_cast<int>(count[m_iBandDim]),
-                            anBandList.data(), nPixelSpace, nLineSpace,
-                            nBandSpace, nullptr) == CE_None;
+    return m_poDS->RasterIO(
+               eRWFlag, nX, nY, nSizeX, nSizeY, pabyBuffer, nCountX, nCountY,
+               eDT, static_cast<int>(count[m_iBandDim]), anBandList.data(),
+               nPixelSpace, nLineSpace, nBandSpace, nullptr) == CE_None;
 }
 
 /************************************************************************/
