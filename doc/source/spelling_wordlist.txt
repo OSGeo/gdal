@@ -2373,6 +2373,7 @@ papoBlocks
 papoGeometries
 papoGeomFieldDefn
 papoPolygons
+papszAllowedDrivers
 papszDirFiles
 papszFields
 papszFileList

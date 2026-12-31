@@ -853,10 +853,12 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
 {
     eAccess = poOpenInfo->eAccess;
 
-    m_aosAllowedRasterDrivers = CPLStringList(
-        CSLTokenizeString2(CSLFetchNameValueDef(poOpenInfo->papszOpenOptions,
-                                                "ALLOWED_RASTER_DRIVERS", ""),
-                           ",", 0));
+    if (const char *pszAllowedDrivers = CSLFetchNameValue(
+            poOpenInfo->papszOpenOptions, "ALLOWED_RASTER_DRIVERS"))
+    {
+        m_aosAllowedRasterDrivers =
+            CSLTokenizeString2(pszAllowedDrivers, ",", 0);
+    }
 
     CPLXMLNode *psRoot = nullptr;
     std::string osIndexDataset(poOpenInfo->pszFilename);

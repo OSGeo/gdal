@@ -363,8 +363,36 @@ Driver management
       explicit call to :cpp:func:`GDALDriverManager::AutoSkipDrivers` will be
       required.
 
+      See also :config:`GDAL_ALLOWED_DRIVERS_ON_OPEN` and :config:`GDAL_BLOCKED_DRIVERS_ON_OPEN`
+
+-  .. config:: GDAL_ALLOWED_DRIVERS_ON_OPEN
+      :choices: comma-separated list
+      :since: 3.14
+
+      Comma-separated list of driver short names that are used by :cpp:func:`GDALOpenEx`
+      and :cpp:func:`GDALDataset::Open`, when ``papszAllowedDrivers`` is NULL,
+      and by :cpp:func:`GDALOpen` to determine the list of the only drivers that
+      can be used to open a dataset. An empty list disables all drivers.
+
+      See also :config:`GDAL_SKIP` and :config:`GDAL_BLOCKED_DRIVERS_ON_OPEN`
+
+-  .. config:: GDAL_BLOCKED_DRIVERS_ON_OPEN
+      :choices: comma-separated list
+      :since: 3.14
+
+      Comma-separated list of driver short names that are used by :cpp:func:`GDALOpenEx`
+      and :cpp:func:`GDALDataset::Open`, when ``papszAllowedDrivers`` is NULL,
+      and by :cpp:func:`GDALOpen` to determine the list of drivers that
+      can *not* be used to open a dataset. This applies on top of restrictions
+      set through other means.
+
+      See also :config:`GDAL_SKIP` and :config:`GDAL_ALLOWED_DRIVERS_ON_OPEN`
+
 -  .. config:: OGR_SKIP
       :choices: comma-separated list
+
+      .. deprecated:: 2.0
+         Use GDAL_SKIP instead
 
       This option can be used to unregister one or several OGR drivers. This can be
       useful when a driver tries to open a datasource that it should not recognize, or

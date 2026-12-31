@@ -128,3 +128,12 @@ def test_gdalalg_raster_convert_to_vsistdout(tmp_vsimem):
     gdal.FileFromMemBuffer(tmp_vsimem / "test.xyz", out)
     assert gdal.Open(tmp_vsimem / "test.xyz")
     assert err == ""
+
+
+def test_gdalalg_raster_convert_GDAL_ALLOWED_DRIVERS_ON_OPEN(tmp_vsimem):
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "GTiff"):
+        gdal.alg.raster.convert(
+            input="data/utmsmall.tif", output=tmp_vsimem / "out.vrt"
+        )
+    gdal.Open(tmp_vsimem / "out.vrt")
