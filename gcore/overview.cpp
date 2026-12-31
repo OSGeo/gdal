@@ -6210,6 +6210,12 @@ CPLErr GDALRegenerateOverviewsMultiBand(
                     nDstYOff += nDstYCount;
                 }  // height
 
+                // Flush the overviews we just generated
+                for (int iBand = 0; eErr == CE_None && iBand < nBands; ++iBand)
+                {
+                    eErr = apoDstBand[iBand]->FlushCache(false);
+                }
+
                 if (CE_None != eErr)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
@@ -6218,9 +6224,6 @@ CPLErr GDALRegenerateOverviewsMultiBand(
                 }
 
                 pfnProgress(1.0, nullptr, pProgressData);
-                // Flush the overviews we just generated
-                for (int iBand = 0; iBand < nBands; ++iBand)
-                    apoDstBand[iBand]->FlushCache(false);
 
                 continue;  // Next overview
             }  // chunking via temporary dataset
@@ -6397,16 +6400,16 @@ CPLErr GDALRegenerateOverviewsMultiBand(
                 nDstYOff += nDstYCount;
             }
 
+            // Flush the data to overviews.
+            for (int iBand = 0; eErr == CE_None && iBand < nBands; ++iBand)
+                eErr = papapoOverviewBands[iBand][iOverview]->FlushCache(false);
+
             if (eErr != CE_None)
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "Failed to write overview %d", iOverview);
                 return eErr;
             }
-
-            // Flush the data to overviews.
-            for (int iBand = 0; iBand < nBands; ++iBand)
-                papapoOverviewBands[iBand][iOverview]->FlushCache(false);
 
             continue;
         }
