@@ -1158,9 +1158,10 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
         {
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
-            CPLReleaseMutex(hHDF4Mutex);
-            GRend(poDS->hGR);
+            const auto hGR = poDS->hGR;
             poDS->hGR = 0;
+            CPLReleaseMutex(hHDF4Mutex);
+            GRend(hGR);
             Hclose(hHDF4);
             poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
@@ -1180,9 +1181,10 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             {
                 // Release mutex otherwise we will deadlock with GDALDataset
                 // own mutex.
-                CPLReleaseMutex(hHDF4Mutex);
-                GRend(poDS->hGR);
+                const auto hGR = poDS->hGR;
                 poDS->hGR = 0;
+                CPLReleaseMutex(hHDF4Mutex);
+                GRend(hGR);
                 Hclose(hHDF4);
                 poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);

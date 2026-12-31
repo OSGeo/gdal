@@ -4045,6 +4045,7 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "Cannot export VRT SRS to WKT2");
+                        poLock.reset();
                         return false;
                     }
                 }

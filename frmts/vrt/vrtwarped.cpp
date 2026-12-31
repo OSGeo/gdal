@@ -410,6 +410,7 @@ GDALDatasetH CPL_STDCALL GDALCreateWarpedVRT(GDALDatasetH hSrcDS, int nPixels,
     // Call this before assigning hDstDS
     GDALWarpResolveWorkingDataType(psOptions);
 
+    // coverity[escape]
     psOptions->hDstDS = GDALDataset::ToHandle(poDS.get());
     poDS->SetGeoTransform(GDALGeoTransform(padfGeoTransform));
 

@@ -2954,7 +2954,7 @@ int CPL_STDCALL GDALWriteWorldFile(const char *pszBaseFilename,
                 std::string tmp = CPLSPrintf("%.*f", prec, x);
                 if (CPLAtof(tmp.c_str()) != x)
                     break;
-                s = tmp;
+                s = std::move(tmp);
                 constexpr char ZERO = '0';
                 s += std::string(15 - prec, ZERO);
             }
