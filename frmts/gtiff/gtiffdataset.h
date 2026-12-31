@@ -144,6 +144,8 @@ class GTiffDataset final : public GDALPamDataset
     GByte *m_pTempBufferForCommonDirectIO = nullptr;
     CPLVirtualMem *m_psVirtualMemIOMapping = nullptr;
     CPLWorkerThreadPool *m_poThreadPool = nullptr;
+    // The pool is shared, and may have more threads than this dataset asked for
+    int m_nMaxThreads = 0;
     std::unique_ptr<CPLJobQueue> m_poCompressQueue{};
     std::mutex m_oCompressThreadPoolMutex{};
 

@@ -994,7 +994,8 @@ CPLErr GTiffDataset::MultiThreadedRead(int nXOff, int nYOff, int nXSize,
                                        GSpacing nPixelSpace,
                                        GSpacing nLineSpace, GSpacing nBandSpace)
 {
-    auto poQueue = m_poThreadPool->CreateJobQueue();
+    // The pool is shared, and may have more threads than we are to use
+    auto poQueue = m_poThreadPool->CreateJobQueue(m_nMaxThreads);
     if (poQueue == nullptr)
     {
         return CE_Failure;

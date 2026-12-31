@@ -921,6 +921,7 @@ void GTiffDataset::InitCompressionThreads(bool bUpdateMode,
                      nThreads);
 
             m_poThreadPool = GDALGetGlobalThreadPool(nThreads);
+            m_nMaxThreads = nThreads;
             if (bUpdateMode && m_poThreadPool)
                 m_poCompressQueue = m_poThreadPool->CreateJobQueue();
 
