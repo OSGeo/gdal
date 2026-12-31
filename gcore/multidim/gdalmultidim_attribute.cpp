@@ -475,6 +475,8 @@ CPLStringList GDALAttribute::ReadAsStringArray() const
         return CPLStringList();
     char **papszList = static_cast<char **>(
         VSI_CALLOC_VERBOSE(static_cast<int>(nElts) + 1, sizeof(char *)));
+    if (!papszList)
+        return CPLStringList();
     const auto &dims = GetDimensions();
     const auto nDims = GetDimensionCount();
     std::vector<GUInt64> startIdx(1 + nDims, 0);
