@@ -3199,22 +3199,24 @@ def test_icechunk_http_chunks(server):
     gdal.VSICurlClearCache()
 
     handler = webserver.SequentialHandler()
-    handler.add(
-        "HEAD",
-        "/physical_chunks/repo",
-        200,
-        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
-    )
+    handler.add("HEAD", "/physical_chunks.icechunk", 404)
+    handler.add("GET", "/", 404)
     handler.add(
         "GET",
-        "/physical_chunks/repo",
+        "/physical_chunks.icechunk/repo",
         206,
         {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
         open("data/icechunk/physical_chunks/repo", "rb").read(),
     )
     handler.add(
         "HEAD",
-        "/physical_chunks/snapshots/8WH6451JVVCDX5FQE840",
+        "/physical_chunks.icechunk/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
+    )
+    handler.add(
+        "HEAD",
+        "/physical_chunks.icechunk/snapshots/8WH6451JVVCDX5FQE840",
         200,
         {
             "Content-Length": os.stat(
@@ -3224,7 +3226,7 @@ def test_icechunk_http_chunks(server):
     )
     handler.add(
         "GET",
-        "/physical_chunks/snapshots/8WH6451JVVCDX5FQE840",
+        "/physical_chunks.icechunk/snapshots/8WH6451JVVCDX5FQE840",
         206,
         {
             "Content-Length": os.stat(
@@ -3237,7 +3239,7 @@ def test_icechunk_http_chunks(server):
     )
     with webserver.install_http_handler(handler):
         ds = gdal.Open(
-            f"/vsicurl/http://localhost:{server.port}/physical_chunks/repo",
+            f"/vsicurl/http://localhost:{server.port}/physical_chunks.icechunk",
             gdal.OF_MULTIDIM_RASTER,
         )
         rg = ds.GetRootGroup()
@@ -3246,7 +3248,7 @@ def test_icechunk_http_chunks(server):
     handler = webserver.SequentialHandler()
     handler.add(
         "HEAD",
-        "/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G",
+        "/physical_chunks.icechunk/manifests/667WNXPXNGZ9H6YYYV1G",
         200,
         {
             "Content-Length": os.stat(
@@ -3256,7 +3258,7 @@ def test_icechunk_http_chunks(server):
     )
     handler.add(
         "GET",
-        "/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G",
+        "/physical_chunks.icechunk/manifests/667WNXPXNGZ9H6YYYV1G",
         206,
         {
             "Content-Length": os.stat(
@@ -3269,7 +3271,7 @@ def test_icechunk_http_chunks(server):
     )
     handler.add(
         "GET",
-        "/physical_chunks/chunks/Q3FTWG07FG2G6Z0JJESG",
+        "/physical_chunks.icechunk/chunks/Q3FTWG07FG2G6Z0JJESG",
         206,
         {"Content-Length": "2", "Content-Range": "bytes 0-1/2"},
         open("data/icechunk/physical_chunks/chunks/Q3FTWG07FG2G6Z0JJESG", "rb").read(),

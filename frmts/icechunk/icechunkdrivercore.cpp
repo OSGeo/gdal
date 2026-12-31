@@ -57,6 +57,11 @@ int IcechunkDriverIdentify(GDALOpenInfo *poOpenInfo)
                              .c_str(),
                          &sStat) == 0);
     }
+    else if (poOpenInfo->nHeaderBytes == 0 &&
+             CPLGetExtensionSafe(poOpenInfo->pszFilename) == "icechunk")
+    {
+        return true;
+    }
 
     return false;
 }
