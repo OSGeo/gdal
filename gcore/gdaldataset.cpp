@@ -12387,17 +12387,11 @@ class GDALMDArrayFromDataset final : public GDALMDArray
     GetAttributes(CSLConstList) const override
     {
         std::vector<std::shared_ptr<GDALAttribute>> res;
-        auto papszMD = m_poDS->GetMetadata();
-        for (auto iter = papszMD; iter && iter[0]; ++iter)
+        CSLConstList papszMD = m_poDS->GetMetadata();
+        for (const auto [pszKey, pszValue] : cpl::IterateNameValue(papszMD))
         {
-            char *pszKey = nullptr;
-            const char *pszValue = CPLParseNameValue(*iter, &pszKey);
-            if (pszKey && pszValue)
-            {
-                res.emplace_back(
-                    std::make_shared<GDALMDIAsAttribute>(pszKey, pszValue));
-            }
-            CPLFree(pszKey);
+            res.emplace_back(
+                std::make_shared<GDALMDIAsAttribute>(pszKey, pszValue));
         }
         return res;
     }
