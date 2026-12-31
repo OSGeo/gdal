@@ -310,13 +310,8 @@ CPLXMLNode *GDALMultiDomainMetadata::Serialize() const
                 while (psLastChild->psNext != nullptr)
                     psLastChild = psLastChild->psNext;
             }
-            for (int i = 0; papszMD[i] != nullptr; i++)
+            for (const auto [pszKey, pszValue] : cpl::IterateNameValue(papszMD))
             {
-                char *pszKey = nullptr;
-
-                const char *pszRawValue =
-                    CPLParseNameValue(papszMD[i], &pszKey);
-
                 CPLXMLNode *psMDI =
                     CPLCreateXMLNode(nullptr, CXT_Element, "MDI");
                 if (psLastChild == nullptr)
@@ -326,9 +321,7 @@ CPLXMLNode *GDALMultiDomainMetadata::Serialize() const
                 psLastChild = psMDI;
 
                 CPLSetXMLValue(psMDI, "#key", pszKey);
-                CPLCreateXMLNode(psMDI, CXT_Text, pszRawValue);
-
-                CPLFree(pszKey);
+                CPLCreateXMLNode(psMDI, CXT_Text, pszValue);
             }
         }
 
