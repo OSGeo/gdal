@@ -6338,9 +6338,11 @@ bool LayerTranslator::TranslateArrow(
                 static_cast<const uint32_t *>(psGeomArray->buffers[1]);
             auto poCT = psInfo->m_aoReprojectionInfo[0].m_poCT.get();
 
+            const uint32_t nArrayWKBSize = panOffsets[static_cast<size_t>(
+                psGeomArray->offset + nArrayLength)];
             try
             {
-                abyModifiedWKB.resize(panOffsets[nArrayLength]);
+                abyModifiedWKB.resize(nArrayWKBSize);
             }
             catch (const std::exception &)
             {
@@ -6350,7 +6352,7 @@ bool LayerTranslator::TranslateArrow(
                     array.release(&array);
                 break;
             }
-            memcpy(abyModifiedWKB.data(), pabyWKB, panOffsets[nArrayLength]);
+            memcpy(abyModifiedWKB.data(), pabyWKB, nArrayWKBSize);
             psGeomArray->buffers[2] = abyModifiedWKB.data();
 
             // Collect left-most, right-most, top-most, bottom-most coordinates.
