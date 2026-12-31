@@ -82,8 +82,7 @@ struct DatasetProperty
     int nBlockXSize = 0;
     int nBlockYSize = 0;
     std::vector<GDALDataType> aeBandType{};
-    std::vector<bool> abHasNoData{};
-    std::vector<std::variant<double, int64_t, uint64_t>> aNoDataValues{};
+    std::vector<std::optional<GDALNoDataValue>> aNoDataValues{};
     std::vector<bool> abHasOffset{};
     std::vector<double> adfOffset{};
     std::vector<bool> abHasScale{};
@@ -103,8 +102,7 @@ struct BandProperty
     GDALColorInterp colorInterpretation = GCI_Undefined;
     GDALDataType dataType = GDT_Unknown;
     std::unique_ptr<GDALColorTable> colorTable{};
-    bool bHasNoData = false;
-    std::variant<double, int64_t, uint64_t> noDataValue{};
+    std::optional<GDALNoDataValue> noDataValue{};
     bool bHasOffset = false;
     double dfOffset = 0;
     bool bHasScale = false;
@@ -256,9 +254,9 @@ class VRTBuilder
     std::vector<DatasetProperty> asDatasetProperties{};
     int bUserExtent = 0;
     int bAllowSrcNoData = TRUE;
-    std::vector<std::variant<double, int64_t, uint64_t>> aSrcNoData{};
+    std::vector<GDALNoDataValue> aSrcNoData{};
     int bAllowVRTNoData = TRUE;
-    std::vector<std::variant<double, int64_t, uint64_t>> aVRTNoData{};
+    std::vector<GDALNoDataValue> aVRTNoData{};
     int bHasRunBuild = 0;
     int bHasDatasetMask = 0;
 
@@ -454,7 +452,7 @@ static void checkNoDataValues(const std::vector<BandProperty> &asProperties)
 {
     for (const auto &oProps : asProperties)
     {
-        if (oProps.bHasNoData && GDALDataTypeIsInteger(oProps.dataType))
+        if (oProps.noDataValue && GDALDataTypeIsInteger(oProps.dataType))
         {
             try
             {
@@ -474,7 +472,7 @@ static void checkNoDataValues(const std::vector<BandProperty> &asProperties)
                             }
                         }
                     },
-                    oProps.noDataValue);
+                    *(oProps.noDataValue));
             }
             catch (const std::bad_variant_access &)
             {
@@ -638,7 +636,6 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
     psDatasetProperties->aosDescriptions.resize(_nBands);
 
     psDatasetProperties->aNoDataValues.resize(_nBands);
-    psDatasetProperties->abHasNoData.resize(_nBands);
 
     psDatasetProperties->adfOffset.resize(_nBands);
     psDatasetProperties->abHasOffset.resize(_nBands);
@@ -705,7 +702,6 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
 
         if (!bSeparate && !aSrcNoData.empty())
         {
-            psDatasetProperties->abHasNoData[j] = true;
             if (j < static_cast<int>(aSrcNoData.size()))
                 psDatasetProperties->aNoDataValues[j] = aSrcNoData[j];
             else
@@ -713,23 +709,8 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
         }
         else
         {
-            int bHasNoData = false;
-            if (poBand->GetRasterDataType() == GDT_Int64)
-            {
-                psDatasetProperties->aNoDataValues[j] =
-                    poBand->GetNoDataValueAsInt64(&bHasNoData);
-            }
-            else if (poBand->GetRasterDataType() == GDT_UInt64)
-            {
-                psDatasetProperties->aNoDataValues[j] =
-                    poBand->GetNoDataValueAsUInt64(&bHasNoData);
-            }
-            else
-            {
-                psDatasetProperties->aNoDataValues[j] =
-                    poBand->GetNoDataValue(&bHasNoData);
-            }
-            psDatasetProperties->abHasNoData[j] = bHasNoData != 0;
+            psDatasetProperties->aNoDataValues[j] =
+                poBand->GetNoDataValueAsVariant();
         }
 
         int bHasOffset = false;
@@ -835,7 +816,6 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
 
                 if (!aVRTNoData.empty())
                 {
-                    asBandProperties[j].bHasNoData = true;
                     if (j < static_cast<int>(aVRTNoData.size()))
                         asBandProperties[j].noDataValue = aVRTNoData[j];
                     else
@@ -843,23 +823,8 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
                 }
                 else
                 {
-                    int bHasNoData = false;
-                    if (poBand->GetRasterDataType() == GDT_Int64)
-                    {
-                        asBandProperties[j].noDataValue =
-                            poBand->GetNoDataValueAsInt64(&bHasNoData);
-                    }
-                    else if (poBand->GetRasterDataType() == GDT_UInt64)
-                    {
-                        asBandProperties[j].noDataValue =
-                            poBand->GetNoDataValueAsUInt64(&bHasNoData);
-                    }
-                    else
-                    {
-                        asBandProperties[j].noDataValue =
-                            poBand->GetNoDataValue(&bHasNoData);
-                    }
-                    asBandProperties[j].bHasNoData = bHasNoData != 0;
+                    asBandProperties[j].noDataValue =
+                        poBand->GetNoDataValueAsVariant();
                 }
 
                 int bHasOffset = false;
@@ -1060,10 +1025,10 @@ std::string VRTBuilder::AnalyseRaster(GDALDatasetH hDS,
                         int bHasNoData = false;
                         const double dfNoData =
                             poBand->GetNoDataValue(&bHasNoData);
-                        if (bHasNoData && !asBandProperties[j].bHasNoData &&
+                        if (bHasNoData &&
+                            !asBandProperties[j].noDataValue.has_value() &&
                             dfNoData == nRefColorEntryCount)
                         {
-                            asBandProperties[j].bHasNoData = true;
                             asBandProperties[j].noDataValue = dfNoData;
                         }
 
@@ -1337,7 +1302,7 @@ void VRTBuilder::CreateVRTSeparate(VRTDataset *poVRTDS)
 
             if (bAllowVRTNoData)
             {
-                std::optional<std::variant<double, int64_t, uint64_t>> noData;
+                std::optional<GDALNoDataValue> noData;
                 if (!aVRTNoData.empty())
                 {
                     if (iBand - 1 < static_cast<int>(aVRTNoData.size()))
@@ -1345,7 +1310,7 @@ void VRTBuilder::CreateVRTSeparate(VRTDataset *poVRTDS)
                     else
                         noData = aVRTNoData.back();
                 }
-                else if (psDatasetProperties->abHasNoData[nSrcBandIdx])
+                else
                 {
                     noData = psDatasetProperties->aNoDataValues[nSrcBandIdx];
                 }
@@ -1364,30 +1329,15 @@ void VRTBuilder::CreateVRTSeparate(VRTDataset *poVRTDS)
                                 "NoData value of %g",
                                 GDALGetDataTypeName(eBandType), dfVal);
                         }
-                        poVRTBand->SetNoDataValue(dfVal);
                     }
-                    else if (std::holds_alternative<int64_t>(*noData))
-                    {
-                        const auto nVal = std::get<int64_t>(*noData);
-                        if (eBandType == GDT_UInt64 && nVal >= 0)
-                            poVRTBand->SetNoDataValueAsUInt64(
-                                static_cast<uint64_t>(nVal));
-                        else
-                            poVRTBand->SetNoDataValueAsInt64(nVal);
-                    }
-                    else
-                    {
-                        CPLAssert(std::holds_alternative<uint64_t>(*noData));
-                        const auto nVal = std::get<uint64_t>(*noData);
-                        poVRTBand->SetNoDataValueAsUInt64(nVal);
-                    }
+                    poVRTBand->SetNoDataValue(*noData);
                 }
             }
 
             VRTSimpleSource *poSimpleSource;
             if (bAllowSrcNoData &&
                 (!aSrcNoData.empty() ||
-                 psDatasetProperties->abHasNoData[nSrcBandIdx]))
+                 psDatasetProperties->aNoDataValues[nSrcBandIdx].has_value()))
             {
                 auto poComplexSource = new VRTComplexSource();
                 poSimpleSource = poComplexSource;
@@ -1396,7 +1346,7 @@ void VRTBuilder::CreateVRTSeparate(VRTDataset *poVRTDS)
                         ? ((iBand - 1 < static_cast<int>(aSrcNoData.size()))
                                ? aSrcNoData[iBand - 1]
                                : aSrcNoData.back())
-                        : psDatasetProperties->aNoDataValues[nSrcBandIdx];
+                        : *(psDatasetProperties->aNoDataValues[nSrcBandIdx]);
                 std::visit(
                     [poComplexSource](const auto &v)
                     {
@@ -1506,12 +1456,12 @@ void VRTBuilder::CreateVRTNonSeparate(VRTDataset *poVRTDS)
         {
             poBand->SetColorTable(asBandProperties[j].colorTable.get());
         }
-        if (bAllowVRTNoData && asBandProperties[j].bHasNoData)
+        if (bAllowVRTNoData && asBandProperties[j].noDataValue.has_value())
         {
-            const auto eBandType = poBand->GetRasterDataType();
-            const auto noData = asBandProperties[j].noDataValue;
+            const auto &noData = *(asBandProperties[j].noDataValue);
             if (std::holds_alternative<double>(noData))
             {
+                const auto eBandType = poBand->GetRasterDataType();
                 const double dfVal = std::get<double>(noData);
                 if (GDALDataTypeIsInteger(eBandType) &&
                     !GDALIsValueExactAs(dfVal, eBandType))
@@ -1522,22 +1472,8 @@ void VRTBuilder::CreateVRTNonSeparate(VRTDataset *poVRTDS)
                              "NoData value of %g",
                              GDALGetDataTypeName(eBandType), dfVal);
                 }
-                poBand->SetNoDataValue(dfVal);
             }
-            else if (std::holds_alternative<int64_t>(noData))
-            {
-                const auto nVal = std::get<int64_t>(noData);
-                if (eBandType == GDT_UInt64 && nVal >= 0)
-                    poBand->SetNoDataValueAsUInt64(static_cast<uint64_t>(nVal));
-                else
-                    poBand->SetNoDataValueAsInt64(nVal);
-            }
-            else
-            {
-                CPLAssert(std::holds_alternative<uint64_t>(noData));
-                const auto nVal = std::get<uint64_t>(noData);
-                poBand->SetNoDataValueAsUInt64(nVal);
-            }
+            poBand->SetNoDataValue(noData);
         }
         if (bHideNoData)
             poBand->SetMetadataItem("HideNoDataValue", "1");
@@ -1688,20 +1624,21 @@ void VRTBuilder::CreateVRTNonSeparate(VRTDataset *poVRTDS)
                         ? ((j < static_cast<int>(aVRTNoData.size()))
                                ? aVRTNoData[j]
                                : aVRTNoData.back())
-                        : std::variant<double, int64_t, uint64_t>{0.0};
+                        : GDALNoDataValue{0.0};
                 const auto dfVal = std::visit(
                     [](const auto &v) { return static_cast<double>(v); }, val);
                 poNoDataFromMaskSource->SetParameters(dfVal,
                                                       dfMaskValueThreshold);
             }
             else if (bAllowSrcNoData &&
-                     psDatasetProperties->abHasNoData[nSelBand - 1])
+                     psDatasetProperties->aNoDataValues[nSelBand - 1]
+                         .has_value())
             {
                 auto poComplexSource = new VRTComplexSource();
                 poSimpleSource = poComplexSource;
 
                 const auto val =
-                    psDatasetProperties->aNoDataValues[nSelBand - 1];
+                    *(psDatasetProperties->aNoDataValues[nSelBand - 1]);
                 std::visit(
                     [poComplexSource](const auto &v)
                     {
@@ -1899,7 +1836,7 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
     asDatasetProperties.resize(nInputFiles);
 
     const auto ParseStringAsDoubleOrInt64OrUInt64 =
-        [](std::string_view s) -> std::variant<double, int64_t, uint64_t>
+        [](std::string_view s) -> GDALNoDataValue
     {
         if (const auto nValInt64 = cpl::strict_parse<std::int64_t>(s))
         {
