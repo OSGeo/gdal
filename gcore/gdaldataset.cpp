@@ -13380,7 +13380,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
             const T *padfI =
                 adfCurBlockPixelsAllBands.data() + i * nThisBlockPixelCount;
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfSum)
+#pragma omp simd reduction(+ : dfSum, nCount)
 #endif
             for (size_t iPixel = 0; iPixel < nThisBlockPixelCount; ++iPixel)
             {
@@ -13581,7 +13581,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                 {
                     // Floating-point code path with no nodata and no mask
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)
@@ -13599,7 +13599,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                     const T shiftedNoDataJ = adfNoData[j] - adfCurBlockMean[j];
 
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)
@@ -13621,7 +13621,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                     const T shiftedNoDataJ = adfNoData[j] - adfCurBlockMean[j];
 
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)
