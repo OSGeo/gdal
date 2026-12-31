@@ -13,6 +13,7 @@
 #include "cpl_float.h"
 #include "gh5_convenience.h"
 
+#include <cinttypes>
 #include <limits>
 
 /************************************************************************/
@@ -60,6 +61,8 @@ bool GH5_FetchAttribute(hid_t loc_id, const char *pszAttrName,
     {
         if (H5Tis_variable_str(hAttrNativeType))
         {
+            retVal = true;
+
             char *aszBuffer[1] = {nullptr};
             H5Aread(hAttr, hAttrNativeType, aszBuffer);
 
@@ -72,14 +75,18 @@ bool GH5_FetchAttribute(hid_t loc_id, const char *pszAttrName,
         else
         {
             const size_t nAttrSize = H5Tget_size(hAttrTypeID);
-            char *pachBuffer = static_cast<char *>(CPLCalloc(nAttrSize + 1, 1));
-            H5Aread(hAttr, hAttrNativeType, pachBuffer);
+            char *pachBuffer =
+                static_cast<char *>(VSI_CALLOC_VERBOSE(nAttrSize + 1, 1));
+            if (pachBuffer)
+            {
+                H5Aread(hAttr, hAttrNativeType, pachBuffer);
 
-            osResult = pachBuffer;
-            CPLFree(pachBuffer);
+                osResult = pachBuffer;
+                CPLFree(pachBuffer);
+
+                retVal = true;
+            }
         }
-
-        retVal = true;
     }
     else
     {
@@ -132,18 +139,18 @@ bool GH5_FetchAttribute(hid_t loc_id, const char *pszAttrName, double &dfResult,
     hsize_t anSize[H5S_MAX_RANK] = {};
     int nAttrDims = H5Sget_simple_extent_dims(hAttrSpace, anSize, nullptr);
 
-    int i, nAttrElements = 1;
-
-    for (i = 0; i < nAttrDims; i++)
+    uint64_t nAttrElements = 1;
+    for (int i = 0; i < nAttrDims; i++)
     {
-        nAttrElements *= static_cast<int>(anSize[i]);
+        nAttrElements *= static_cast<uint64_t>(anSize[i]);
     }
 
     if (nAttrElements != 1)
     {
         if (bReportError)
             CPLError(CE_Failure, CPLE_AppDefined,
-                     "Attempt to read attribute %s failed, count=%d, not 1.",
+                     "Attempt to read attribute %s failed, count=%" PRIu64
+                     ", not 1.",
                      pszAttrName, nAttrElements);
 
         H5Sclose(hAttrSpace);

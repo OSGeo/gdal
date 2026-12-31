@@ -618,9 +618,30 @@ CPLErr HDF5ImageRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
             const int iBandChunk = (nBand - 1) / poGDS->m_nBandChunkSize;
             if (iBandChunk != poGDS->m_iCurrentBandChunk)
             {
-                poGDS->m_abyBandChunk.resize(
-                    static_cast<size_t>(poGDS->m_nBandChunkSize) *
-                    nRasterXSize * nRasterYSize * nDTSize);
+                const uint64_t nSize =
+                    static_cast<uint64_t>(poGDS->m_nBandChunkSize) *
+                    nRasterXSize * nRasterYSize * nDTSize;
+                if constexpr (sizeof(size_t) < sizeof(uint64_t))
+                {
+                    if (nSize >= std::numeric_limits<size_t>::max())
+                    {
+                        return GDALPamRasterBand::IRasterIO(
+                            eRWFlag, nXOff, nYOff, nXSize, nYSize, pData,
+                            nBufXSize, nBufYSize, eBufType, nPixelSpace,
+                            nLineSpace, psExtraArg);
+                    }
+                }
+                try
+                {
+                    poGDS->m_abyBandChunk.resize(static_cast<size_t>(nSize));
+                }
+                catch (std::exception &)
+                {
+                    return GDALPamRasterBand::IRasterIO(
+                        eRWFlag, nXOff, nYOff, nXSize, nYSize, pData, nBufXSize,
+                        nBufYSize, eBufType, nPixelSpace, nLineSpace,
+                        psExtraArg);
+                }
 
                 HDF5_GLOBAL_LOCK();
 
