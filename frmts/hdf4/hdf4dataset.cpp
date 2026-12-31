@@ -922,7 +922,8 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                     CSLTokenizeString2(pszFieldList, ",", CSLT_HONOURSTRINGS));
 
                 char szTemp[256] = {'\0'};
-                const int nFieldsAdjusted = std::min(nFields, aosFields.size());
+                const int32 nFieldsAdjusted =
+                    std::min<int32>(nFields, aosFields.size());
                 for (int32 j = 0; j < nFieldsAdjusted; j++)
                 {
                     SWfieldinfo(hSW, aosFields[j], &iRank, aiDimSizes,
