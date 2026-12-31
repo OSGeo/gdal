@@ -2462,7 +2462,7 @@ double CPL_STDCALL GDALGetRasterNoDataValue(GDALRasterBandH hBand,
 /************************************************************************/
 
 /**
- * \brief Fetch the no data value for this band, as a std::variant
+ * \brief Fetch the no data value for this band, as a std::optional<GDALNoDataValue>
  *
  * The no data value for a band is generally a special marker
  * value used to mark pixels that are not valid data.  Such pixels should
@@ -2476,8 +2476,7 @@ double CPL_STDCALL GDALGetRasterNoDataValue(GDALRasterBandH hBand,
  * @since GDAL 3.14
  */
 
-std::variant<std::monostate, double, int64_t, uint64_t>
-GDALRasterBand::GetNoDataValueAsVariant() const
+std::optional<GDALNoDataValue> GDALRasterBand::GetNoDataValueAsVariant() const
 {
     int bSuccess = false;
     if (eDataType == GDT_Int64)
@@ -2860,8 +2859,7 @@ CPLErr GDALRasterBand::SetNoDataValue(double /*dfNoData*/)
  * @since 3.14
  */
 
-CPLErr GDALRasterBand::SetNoDataValue(
-    const std::variant<std::monostate, double, int64_t, uint64_t> &v)
+CPLErr GDALRasterBand::SetNoDataValue(const GDALNoDataValue &v)
 {
     return std::visit(
         [this](const auto &myV) -> CPLErr
@@ -2875,14 +2873,10 @@ CPLErr GDALRasterBand::SetNoDataValue(
             {
                 return SetNoDataValueAsInt64(myV);
             }
-            else if constexpr (std::is_same_v<T, uint64_t>)
-            {
-                return SetNoDataValueAsUInt64(myV);
-            }
             else
             {
-                static_assert(std::is_same_v<T, std::monostate>);
-                return CE_None;
+                static_assert(std::is_same_v<T, uint64_t>);
+                return SetNoDataValueAsUInt64(myV);
             }
         },
         v);

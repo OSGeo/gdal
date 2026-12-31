@@ -1024,6 +1024,7 @@ gdalmdimtranslate
 gdalmove
 gdalmultidiminfo
 gdalnodatamaskband
+GDALNoDataValue
 GDALOpenInfo
 gdalplugins
 gdalrasterband

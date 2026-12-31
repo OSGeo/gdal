@@ -1052,26 +1052,26 @@ void GTiffRasterBand::NullBlock(void *pData)
     const int nChunkSize = std::max(1, GDALGetDataTypeSizeBytes(eDataType));
 
     const auto noData = GetNoDataValueAsVariant();
-    std::visit(
-        [this, pData, nChunkSize, nWords](const auto &myV)
-        {
-            using T = std::decay_t<decltype(myV)>;
-            if constexpr (std::is_same_v<T, std::monostate>)
+    if (noData)
+    {
+        std::visit(
+            [this, pData, nChunkSize, nWords](const auto &myV)
             {
-#ifdef ESRI_BUILD
-                if (m_poGDS->m_nBitsPerSample >= 2)
-                    memset(pData, 0, nWords * nChunkSize);
-                else
-                    memset(pData, 1, nWords * nChunkSize);
-#else
-                memset(pData, 0, nWords * nChunkSize);
-#endif
-            }
-            else
-            {
+                using T = std::decay_t<decltype(myV)>;
                 GDALCopyWords64(&myV, gdal::CXXTypeTraits<T>::gdal_type, 0,
                                 pData, eDataType, nChunkSize, nWords);
-            }
-        },
-        noData);
+            },
+            *noData);
+    }
+    else
+    {
+#ifdef ESRI_BUILD
+        if (m_poGDS->m_nBitsPerSample >= 2)
+            memset(pData, 0, nWords * nChunkSize);
+        else
+            memset(pData, 1, nWords * nChunkSize);
+#else
+        memset(pData, 0, nWords * nChunkSize);
+#endif
+    }
 }

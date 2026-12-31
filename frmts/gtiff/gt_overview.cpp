@@ -1179,7 +1179,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
             aapoOverviewBands[iBand].resize(nOverviews);
 
             const auto noDataValue = poSrcBand->GetNoDataValueAsVariant();
-            poDstBand->SetNoDataValue(noDataValue);
+            if (noDataValue)
+                poDstBand->SetNoDataValue(*noDataValue);
             std::vector<bool> abDstOverviewAssigned(
                 1 + poDstBand->GetOverviewCount());
 
@@ -1235,7 +1236,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                     {
                         abDstOverviewAssigned[j + 1] = true;
                         aapoOverviewBands[iBand][i] = poOverview;
-                        poOverview->SetNoDataValue(noDataValue);
+                        if (noDataValue)
+                            poOverview->SetNoDataValue(*noDataValue);
                         break;
                     }
                 }
@@ -1267,7 +1269,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
             GDALRasterBand *poDstBand = poODS->GetRasterBand(iBand + 1);
 
             const auto noDataValue = poSrcBand->GetNoDataValueAsVariant();
-            poDstBand->SetNoDataValue(noDataValue);
+            if (noDataValue)
+                poDstBand->SetNoDataValue(*noDataValue);
 
             // FIXME: this logic regenerates all overview bands, not only the
             // ones requested.
@@ -1285,10 +1288,10 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                 {
                     eErr = CE_Failure;
                 }
-                else
+                else if (noDataValue)
                 {
                     GDALRasterBand::FromHandle(apoOverviews[i])
-                        ->SetNoDataValue(noDataValue);
+                        ->SetNoDataValue(*noDataValue);
                 }
             }
 

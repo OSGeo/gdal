@@ -103,6 +103,11 @@ class GDALRasterWindow
     int nYSize;
 };
 
+#if __cplusplus >= 201703L || defined(DOXYGEN_SKIP)
+/** Type using a std::variant to hold nodata value */
+using GDALNoDataValue = std::variant<double, int64_t, uint64_t>;
+#endif
+
 /** A single raster band (or channel). */
 
 class CPL_DLL GDALRasterBand : public GDALMajorObject
@@ -482,10 +487,9 @@ class CPL_DLL GDALRasterBand : public GDALMajorObject
 
 #if __cplusplus >= 201703L || defined(DOXYGEN_SKIP)
     template <class T> std::optional<T> GetNoDataValue() const;
-    std::variant<std::monostate, double, int64_t, uint64_t>
-    GetNoDataValueAsVariant() const;
-    CPLErr SetNoDataValue(
-        const std::variant<std::monostate, double, int64_t, uint64_t> &v);
+
+    std::optional<GDALNoDataValue> GetNoDataValueAsVariant() const;
+    CPLErr SetNoDataValue(const GDALNoDataValue &v);
 #endif
 
     virtual double GetMinimum(int *pbSuccess = nullptr);

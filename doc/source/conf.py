@@ -202,6 +202,7 @@ nitpick_ignore = [
     ("cpp:identifier", "Private"),
     ("cpp:identifier", "TemporaryUnsealer"),
     ("cpp:identifier", "WindowIteratorWrapper"),
+    ("cpp:identifier", "GDALNoDataValue"),
     ("cpp:class", "GDALPamDataset"),
     ("cpp:class", "GDALProxyDataset"),
     ("cpp:class", "GDALProxyRasterBand"),

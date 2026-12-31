@@ -6709,17 +6709,17 @@ TEST_F(test_gdal, GetNoDataValue)
                 poMemDrv->Create("", 1, 1, 1, GDT_Float64, nullptr));
             EXPECT_TRUE(
                 poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
-            EXPECT_TRUE(std::holds_alternative<std::monostate>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<double>());
             poDS->GetRasterBand(1)->SetNoDataValue(1.23456789010234567);
             const std::string nv =
                 poDS->GetRasterBand(1)->GetNoDataValueAsString();
             EXPECT_EQ(CPLAtof(nv.c_str()), 1.23456789010234567);
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             ASSERT_TRUE(std::holds_alternative<double>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
             EXPECT_EQ(std::get<double>(
-                          poDS->GetRasterBand(1)->GetNoDataValueAsVariant()),
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
                       1.23456789010234567);
 
             ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<double>());
@@ -6765,8 +6765,7 @@ TEST_F(test_gdal, GetNoDataValue)
                 poMemDrv->Create("", 1, 1, 1, GDT_UInt64, nullptr));
             EXPECT_TRUE(
                 poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
-            EXPECT_TRUE(std::holds_alternative<std::monostate>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>());
             poDS->GetRasterBand(1)->SetNoDataValueAsUInt64(
                 std::numeric_limits<uint64_t>::max());
@@ -6775,10 +6774,11 @@ TEST_F(test_gdal, GetNoDataValue)
             EXPECT_STREQ(
                 nv.c_str(),
                 std::to_string(std::numeric_limits<uint64_t>::max()).c_str());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             ASSERT_TRUE(std::holds_alternative<uint64_t>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
             EXPECT_EQ(std::get<uint64_t>(
-                          poDS->GetRasterBand(1)->GetNoDataValueAsVariant()),
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
                       std::numeric_limits<uint64_t>::max());
             ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>());
             EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<uint64_t>(),
@@ -6789,8 +6789,7 @@ TEST_F(test_gdal, GetNoDataValue)
                 poMemDrv->Create("", 1, 1, 1, GDT_Int64, nullptr));
             EXPECT_TRUE(
                 poDS->GetRasterBand(1)->GetNoDataValueAsString().empty());
-            EXPECT_TRUE(std::holds_alternative<std::monostate>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+            EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             EXPECT_FALSE(poDS->GetRasterBand(1)->GetNoDataValue<int64_t>());
             poDS->GetRasterBand(1)->SetNoDataValueAsInt64(
                 std::numeric_limits<int64_t>::min());
@@ -6799,10 +6798,11 @@ TEST_F(test_gdal, GetNoDataValue)
             EXPECT_STREQ(
                 nv.c_str(),
                 std::to_string(std::numeric_limits<int64_t>::min()).c_str());
+            ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValueAsVariant());
             ASSERT_TRUE(std::holds_alternative<int64_t>(
-                poDS->GetRasterBand(1)->GetNoDataValueAsVariant()));
+                *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())));
             EXPECT_EQ(std::get<int64_t>(
-                          poDS->GetRasterBand(1)->GetNoDataValueAsVariant()),
+                          *(poDS->GetRasterBand(1)->GetNoDataValueAsVariant())),
                       std::numeric_limits<int64_t>::min());
             ASSERT_TRUE(poDS->GetRasterBand(1)->GetNoDataValue<int64_t>());
             EXPECT_EQ(*poDS->GetRasterBand(1)->GetNoDataValue<int64_t>(),
