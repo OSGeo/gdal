@@ -5069,7 +5069,18 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
         oDumper.Dump(poPageObj);
     }
 
+    if (!fp)
+    {
+        fp.reset(VSIFOpenL(pszFilename, "rb"));
+        if (!fp)
+            return nullptr;
+    }
+
     PDFDataset *poDS = new PDFDataset();
+    fp->Seek(0, SEEK_SET);
+    char szSignature[8 + 1] = {0};
+    fp->Read(szSignature, 8);
+    poDS->m_bIsPDF2 = STARTS_WITH(szSignature, "%PDF-2.");
     poDS->m_fp = std::move(fp);
     poDS->papszOpenOptions = CSLDuplicate(poOpenInfo->papszOpenOptions);
     poDS->m_bUseLib = bUseLib;
@@ -7241,26 +7252,31 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
     /* -------------------------------------------------------------------- */
     OGRSpatialReference *poSRSGeog = m_oSRS.CloneGeogCS();
 
-    /* Files found at
-     * http://carto.iict.ch/blog/publications-cartographiques-au-format-geospatial-pdf/
-     */
-    /* are in a PROJCS. However the coordinates in GPTS array are not in (lat,
-     * long) as required by the */
-    /* ISO 32000 supplement spec, but in (northing, easting). Adobe reader is
-     * able to understand that, */
-    /* so let's also try to do it with a heuristics. */
-
     bool bReproject = true;
     if (m_oSRS.IsProjected())
     {
-        for (int i = 0; i < nGPTSLength / 2; i++)
+        if (m_bIsPDF2)
         {
-            if (fabs(adfGPTS[2 * i]) > 91 || fabs(adfGPTS[2 * i + 1]) > 361)
+            bReproject = false;
+        }
+        else
+        {
+            // Files found at
+            // http://carto.iict.ch/blog/publications-cartographiques-au-format-geospatial-pdf/
+            // are in a PROJCS. However the coordinates in GPTS array are not
+            // in (lat, long) as required by the ISO 32000 supplement spec, but
+            // in (northing, easting). Adobe reader is able to understand that,
+            // so let's also try to do it with a heuristics.
+            for (int i = 0; i < nGPTSLength / 2; i++)
             {
-                CPLDebug("PDF", "GPTS coordinates seems to be in (northing, "
-                                "easting), which is non-standard");
-                bReproject = false;
-                break;
+                if (fabs(adfGPTS[2 * i]) > 91 || fabs(adfGPTS[2 * i + 1]) > 361)
+                {
+                    CPLDebug("PDF",
+                             "GPTS coordinates seems to be in (northing, "
+                             "easting), which is non-standard");
+                    bReproject = false;
+                    break;
+                }
             }
         }
     }
@@ -7298,12 +7314,16 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
             (dfULY * (1 - adfLPTS[2 * i + 1]) + dfLRY * adfLPTS[2 * i + 1]) /
             dfMediaBoxHeight * nRasterYSize;
 
-        double lat = adfGPTS[2 * i];
-        double lon = adfGPTS[2 * i + 1];
-        double x = lon;
-        double y = lat;
-        if (bReproject)
+        double y = adfGPTS[2 * i];
+        double x = adfGPTS[2 * i + 1];
+        if (m_oSRS.IsProjected() && m_bIsPDF2)
         {
+            std::swap(x, y);
+        }
+        else if (bReproject)
+        {
+            const double lon = x;
+            const double lat = y;
             if (!poCT->Transform(1, &x, &y, nullptr))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,

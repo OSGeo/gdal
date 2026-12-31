@@ -186,6 +186,8 @@ class PDFDataset final : public GDALPamDataset
     VSIVirtualHandleUniquePtr m_fp{};
     bool m_bIsOvrDS = false;
 
+    bool m_bIsPDF2 = false;
+
     CPLString m_osFilename{};
     CPLString m_osUserPwd{};
     OGRSpatialReference m_oSRS{};

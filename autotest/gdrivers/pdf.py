@@ -3243,3 +3243,14 @@ def test_pdf_dpi_save_to_pam(tmp_vsimem):
     with gdal.VSIFile(tmp_vsimem / "test.pdf.aux.xml", "rb") as f:
         pam_content = f.read()
     assert b"""<MDI key="DPI">144</MDI>""" in pam_content
+
+
+###############################################################################
+
+
+def test_pdf_read_projected_pdf_2_0(poppler_or_pdfium_or_podofo):
+    ds = gdal.Open("data/pdf/projected_pdf_2_0.pdf")
+    assert ds.GetGeoTransform() == pytest.approx(
+        (500000.0, 0.9592326139088729, 0.0, 5000300.0, 0.0, -1.4423076923076923)
+    )
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
