@@ -1294,15 +1294,17 @@ GDALDataset *HDF5ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             const int nDimSize = H5Pget_chunk(listid, 3, panChunkDims);
             CPL_IGNORE_RET_VAL(nDimSize);
             CPLAssert(nDimSize == poDS->ndims);
-            poDS->m_nBlockXSize =
-                static_cast<int>(panChunkDims[poDS->GetXIndex()]);
+            poDS->m_nBlockXSize = static_cast<int>(
+                std::min<hsize_t>(panChunkDims[poDS->GetXIndex()], INT_MAX));
             if (poDS->GetYIndex() >= 0)
-                poDS->m_nBlockYSize =
-                    static_cast<int>(panChunkDims[poDS->GetYIndex()]);
+            {
+                poDS->m_nBlockYSize = static_cast<int>(std::min<hsize_t>(
+                    panChunkDims[poDS->GetYIndex()], INT_MAX));
+            }
             if (nBands > 1)
             {
-                poDS->m_nBandChunkSize =
-                    static_cast<int>(panChunkDims[poDS->m_nOtherDimIndex]);
+                poDS->m_nBandChunkSize = static_cast<int>(std::min<hsize_t>(
+                    panChunkDims[poDS->m_nOtherDimIndex], INT_MAX));
 
                 if (poDS->m_nBandChunkSize > 1)
                     poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
