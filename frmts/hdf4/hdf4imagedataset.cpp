@@ -290,8 +290,10 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
         {
             const int nDataTypeSize =
                 GDALGetDataTypeSizeBytes(poGDS->GetDataType(poGDS->iNumType));
-            GByte *pbBuffer = static_cast<GByte *>(CPLMalloc(
-                nBlockXSize * nBlockYSize * poGDS->iRank * nDataTypeSize));
+            GByte *pbBuffer = static_cast<GByte *>(VSI_MALLOC3_VERBOSE(
+                nBlockXSize, nBlockYSize, poGDS->iRank * nDataTypeSize));
+            if (!pbBuffer)
+                return CE_Failure;
 
             aiStart[poGDS->iYDim] = nYOff;
             aiEdges[poGDS->iYDim] = nYSize;

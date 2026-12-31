@@ -25,6 +25,8 @@
 
 #include "hdf4compat.h"
 #include "hdf4dataset.h"
+
+#include <algorithm>
 #include <cctype>
 
 #include "hdf4drivercore.h"
@@ -558,30 +560,33 @@ char **HDF4Dataset::TranslateHDF4Attributes(int32 iHandle, int32 iAttribute,
     /* -------------------------------------------------------------------- */
     void *pData = nullptr;
     if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
-        pData = CPLMalloc((nValues + 1) * GetDataTypeSize(iNumType));
+        pData = VSI_MALLOC2_VERBOSE(nValues + 1, GetDataTypeSize(iNumType));
     else
-        pData = CPLMalloc(nValues * GetDataTypeSize(iNumType));
+        pData = VSI_MALLOC2_VERBOSE(nValues, GetDataTypeSize(iNumType));
 
     /* -------------------------------------------------------------------- */
     /*     Read the attribute data.                                         */
     /* -------------------------------------------------------------------- */
-    SDreadattr(iHandle, iAttribute, pData);
-    if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
+    if (pData)
     {
-        reinterpret_cast<char *>(pData)[nValues] = '\0';
-        papszMetadata = CSLAddNameValue(
-            papszMetadata, pszAttrName,
-            const_cast<const char *>(reinterpret_cast<char *>(pData)));
-    }
-    else
-    {
-        const std::string osTmp =
-            SPrintArray(GetDataType(iNumType), pData, nValues, ", ");
-        papszMetadata =
-            CSLAddNameValue(papszMetadata, pszAttrName, osTmp.c_str());
-    }
+        SDreadattr(iHandle, iAttribute, pData);
+        if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
+        {
+            reinterpret_cast<char *>(pData)[nValues] = '\0';
+            papszMetadata = CSLAddNameValue(
+                papszMetadata, pszAttrName,
+                const_cast<const char *>(reinterpret_cast<char *>(pData)));
+        }
+        else
+        {
+            const std::string osTmp =
+                SPrintArray(GetDataType(iNumType), pData, nValues, ", ");
+            papszMetadata =
+                CSLAddNameValue(papszMetadata, pszAttrName, osTmp.c_str());
+        }
 
-    CPLFree(pData);
+        CPLFree(pData);
+    }
 
     return papszMetadata;
 }
@@ -913,13 +918,14 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 }
 #endif
 
-                char **papszFields =
-                    CSLTokenizeString2(pszFieldList, ",", CSLT_HONOURSTRINGS);
+                const CPLStringList aosFields(
+                    CSLTokenizeString2(pszFieldList, ",", CSLT_HONOURSTRINGS));
 
-                char szTemp[256] = {'\0'};  // TODO: Get this off the stack.
-                for (int32 j = 0; j < nFields; j++)
+                char szTemp[256] = {'\0'};
+                const int nFieldsAdjusted = std::min(nFields, aosFields.size());
+                for (int32 j = 0; j < nFieldsAdjusted; j++)
                 {
-                    SWfieldinfo(hSW, papszFields[j], &iRank, aiDimSizes,
+                    SWfieldinfo(hSW, aosFields[j], &iRank, aiDimSizes,
                                 &iNumType, nullptr, 0);
 
                     if (iRank < 2)
@@ -935,7 +941,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                         CPLSPrintf("HDF4_EOS:EOS_SWATH:\"%s\":%s:%s",
                                    poOpenInfo->pszFilename,
                                    QuoteIfNeeded(papszSwaths[i]).c_str(),
-                                   QuoteIfNeeded(papszFields[j]).c_str()));
+                                   QuoteIfNeeded(aosFields[j]).c_str()));
 
                     snprintf(szTemp, sizeof(szTemp), "SUBDATASET_%d_DESC",
                              nCount + 1);
@@ -944,12 +950,11 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                     poDS->papszSubDatasets = CSLSetNameValue(
                         poDS->papszSubDatasets, szTemp,
                         CPLSPrintf("[%s] %s %s (%s)", osVal.c_str(),
-                                   papszFields[j], papszSwaths[i],
+                                   aosFields[j], papszSwaths[i],
                                    poDS->GetDataTypeName(iNumType)));
                     szTemp[0] = '\0';
                 }
 
-                CSLDestroy(papszFields);
                 CPLFree(paiNumType);
                 CPLFree(paiRank);
                 CPLFree(pszFieldList);
