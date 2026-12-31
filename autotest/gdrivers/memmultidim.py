@@ -1032,6 +1032,26 @@ def test_mem_md_array_slice():
     assert sliced_ar.GetDimensionCount() == 0
     assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 2, 3], count=[1, 1, 1])
 
+    sliced_ar = ar[-1, -2, -3]
+    assert sliced_ar.GetDimensionCount() == 0
+    assert sliced_ar.Read() == ar.Read(
+        array_start_idx=[dim_2.GetSize() - 1, dim_3.GetSize() - 2, dim_4.GetSize() - 3],
+        count=[1, 1, 1],
+    )
+
+    sliced_ar = ar[-1:, -2:, -3:]
+    assert sliced_ar.GetDimensionCount() == 3
+    assert sliced_ar.Read() == ar.Read(
+        array_start_idx=[dim_2.GetSize() - 1, dim_3.GetSize() - 2, dim_4.GetSize() - 3],
+        count=[1, 2, 3],
+    )
+
+    sliced_ar = ar[
+        -dim_2.GetSize() - 1 :, -dim_3.GetSize() - 1 :, -dim_4.GetSize() - 1 :
+    ]
+    assert sliced_ar.GetDimensionCount() == 3
+    assert sliced_ar.Read() == ar.Read()
+
     sliced_ar = ar[1, "newaxis", 2, 3]
     assert sliced_ar.GetDimensionCount() == 1
     assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 2, 3], count=[1, 1, 1])
