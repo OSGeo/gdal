@@ -2033,7 +2033,7 @@ GDALVectorTranslateCreateCopy(GDALDriver *poDriver, const char *pszDest,
     }
     if (psOptions->bResolveDomains)
     {
-        CPLError(CE_Failure, CPLE_NotSupported, szErrorMsg, "-forceNullable");
+        CPLError(CE_Failure, CPLE_NotSupported, szErrorMsg, "-resolveDomains");
         return nullptr;
     }
     if (psOptions->bEmptyStrAsNull)
@@ -5013,7 +5013,7 @@ SetupTargetLayer::Setup(OGRLayer *poSrcLayer, const char *pszNewLayerName,
                                           ->GetType() == OFTString)
             {
                 CPLDebug("GDALVectorTranslate",
-                         "Source layer has a non-string 'fid' column. Using "
+                         "Source layer has a string 'fid' column. Using "
                          "FID=gpkg_fid for GeoPackage");
                 aosLCOTemp.SetNameValue("FID", "gpkg_fid");
             }
