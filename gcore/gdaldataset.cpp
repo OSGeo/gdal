@@ -10865,8 +10865,8 @@ bool GDALDatasetUpdateRelationship(GDALDatasetH hDS,
 {
     VALIDATE_POINTER1(hDS, __func__, false);
     VALIDATE_POINTER1(hRelationship, __func__, false);
-    std::unique_ptr<GDALRelationship> poRelationship(
-        new GDALRelationship(*GDALRelationship::FromHandle(hRelationship)));
+    auto poRelationship = std::make_unique<GDALRelationship>(
+        *GDALRelationship::FromHandle(hRelationship));
     std::string failureReason;
     const bool bRet = GDALDataset::FromHandle(hDS)->UpdateRelationship(
         std::move(poRelationship), failureReason);
