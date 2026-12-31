@@ -1960,7 +1960,6 @@ def optparse_init() -> Tuple[optparse.OptionParser, Dict[Any, Any]]:
         resume=False,
         googlekey="INSERT_YOUR_KEY_HERE",
         bingkey="INSERT_YOUR_KEY_HERE",
-        processes=1,
     )
 
     return p, tmsMap
@@ -4666,8 +4665,7 @@ def submain(argv: List[str], pool=None, pool_size=0, called_from_main=False) -> 
         if not options.xyz:
             kwargs["convention"] = "tms"
 
-        if options.processes:
-            kwargs["num_threads"] = options.processes
+        kwargs["num_threads"] = options.nb_processes or 1
 
         if options.tilesize:
             kwargs["tile_size"] = options.tilesize
