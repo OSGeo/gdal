@@ -11963,47 +11963,18 @@ class GDALMDArrayFromDataset final : public GDALMDArray
                 m_osUnit.clear();
 
             std::vector<GByte> abyNoData;
-            int bHasNoData = false;
-            switch (poBand->GetRasterDataType())
+            if (const auto noData = poBand->GetNoDataValueAsVariant())
             {
-                case GDT_Int64:
-                {
-                    const auto nNoData =
-                        poBand->GetNoDataValueAsInt64(&bHasNoData);
-                    if (bHasNoData)
+                std::visit(
+                    [this, &abyNoData](const auto &v)
                     {
+                        using T = std::decay_t<decltype(v)>;
                         abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&nNoData, GDT_Int64, 0, &abyNoData[0],
+                        GDALCopyWords64(&v, gdal::CXXTypeTraits<T>::gdal_type,
+                                        0, abyNoData.data(),
                                         m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
-
-                case GDT_UInt64:
-                {
-                    const auto nNoData =
-                        poBand->GetNoDataValueAsUInt64(&bHasNoData);
-                    if (bHasNoData)
-                    {
-                        abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&nNoData, GDT_UInt64, 0, &abyNoData[0],
-                                        m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
-
-                default:
-                {
-                    const auto dfNoData = poBand->GetNoDataValue(&bHasNoData);
-                    if (bHasNoData)
-                    {
-                        abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&dfNoData, GDT_Float64, 0,
-                                        &abyNoData[0],
-                                        m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
+                    },
+                    *noData);
             }
 
             if (i == 1)

@@ -15,6 +15,7 @@
 
 #include "gdal_rasterband.h"
 #include "gdalmultidim_priv.h"
+#include "gdal_typetraits.h"
 
 #include <algorithm>
 
@@ -87,36 +88,18 @@ class GDALMDArrayFromRasterBand final : public GDALMDArray
     {
         m_poDS->Reference();
 
-        int bHasNoData = false;
-        if (m_poBand->GetRasterDataType() == GDT_Int64)
+        if (const auto noData = m_poBand->GetNoDataValueAsVariant())
         {
-            const auto nNoData = m_poBand->GetNoDataValueAsInt64(&bHasNoData);
-            if (bHasNoData)
-            {
-                m_pabyNoData.resize(m_dt.GetSize());
-                GDALCopyWords64(&nNoData, GDT_Int64, 0, &m_pabyNoData[0],
-                                m_dt.GetNumericDataType(), 0, 1);
-            }
-        }
-        else if (m_poBand->GetRasterDataType() == GDT_UInt64)
-        {
-            const auto nNoData = m_poBand->GetNoDataValueAsUInt64(&bHasNoData);
-            if (bHasNoData)
-            {
-                m_pabyNoData.resize(m_dt.GetSize());
-                GDALCopyWords64(&nNoData, GDT_UInt64, 0, &m_pabyNoData[0],
-                                m_dt.GetNumericDataType(), 0, 1);
-            }
-        }
-        else
-        {
-            const auto dfNoData = m_poBand->GetNoDataValue(&bHasNoData);
-            if (bHasNoData)
-            {
-                m_pabyNoData.resize(m_dt.GetSize());
-                GDALCopyWords64(&dfNoData, GDT_Float64, 0, &m_pabyNoData[0],
-                                m_dt.GetNumericDataType(), 0, 1);
-            }
+            std::visit(
+                [this](const auto &v)
+                {
+                    using T = std::decay_t<decltype(v)>;
+                    m_pabyNoData.resize(m_dt.GetSize());
+                    GDALCopyWords64(&v, gdal::CXXTypeTraits<T>::gdal_type, 0,
+                                    m_pabyNoData.data(),
+                                    m_dt.GetNumericDataType(), 0, 1);
+                },
+                *noData);
         }
 
         const int nXSize = poBand->GetXSize();
