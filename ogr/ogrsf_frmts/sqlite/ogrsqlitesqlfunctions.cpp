@@ -528,12 +528,15 @@ static void OGR2SQLITE_ogr_datasource_load_layers(sqlite3_context *pContext,
             osTableName = SQLEscapeName(pszLayerName);
         }
 
-        SQLCommand(
-            hDB,
-            CPLSPrintf(
-                "CREATE VIRTUAL TABLE \"%s\" USING VirtualOGR('%s', %d, '%s')",
-                osTableName.c_str(), osEscapedDataSource.c_str(), bUpdate,
-                osEscapedLayerName.c_str()));
+        if (SQLCommand(hDB, CPLSPrintf("CREATE VIRTUAL TABLE \"%s\" USING "
+                                       "VirtualOGR('%s', %d, '%s')",
+                                       osTableName.c_str(),
+                                       osEscapedDataSource.c_str(), bUpdate,
+                                       osEscapedLayerName.c_str())) !=
+            OGRERR_NONE)
+        {
+            return;
+        }
     }
 
     sqlite3_result_int(pContext, 1);

@@ -2140,7 +2140,7 @@ void OGRGeoPackageTableLayer::CreateFeatureCountTriggers(
             "BEGIN UPDATE gpkg_ogr_contents SET feature_count = "
             "feature_count + 1 WHERE lower(table_name) = lower('%q'); END;",
             pszTableName, pszTableName, pszTableName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
 
         pszSQL = sqlite3_mprintf(
@@ -2149,7 +2149,7 @@ void OGRGeoPackageTableLayer::CreateFeatureCountTriggers(
             "BEGIN UPDATE gpkg_ogr_contents SET feature_count = "
             "feature_count - 1 WHERE lower(table_name) = lower('%q'); END;",
             pszTableName, pszTableName, pszTableName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
     }
 }
@@ -2171,12 +2171,12 @@ void OGRGeoPackageTableLayer::DisableFeatureCountTriggers(
 
         char *pszSQL = sqlite3_mprintf(
             "DROP TRIGGER \"trigger_insert_feature_count_%w\"", m_pszTableName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
 
         pszSQL = sqlite3_mprintf(
             "DROP TRIGGER \"trigger_delete_feature_count_%w\"", m_pszTableName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
 
         if (m_poDS->m_bHasGPKGOGRContents && bNullifyFeatureCount)
@@ -2185,7 +2185,7 @@ void OGRGeoPackageTableLayer::DisableFeatureCountTriggers(
                 "UPDATE gpkg_ogr_contents SET feature_count = NULL WHERE "
                 "lower(table_name )= lower('%q')",
                 m_pszTableName);
-            SQLCommand(m_poDS->GetDB(), pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
             sqlite3_free(pszSQL);
         }
     }
@@ -2439,7 +2439,7 @@ OGRErr OGRGeoPackageTableLayer::CreateOrUpsertFeature(OGRFeature *poFeature,
                     "UPDATE gpkg_ogr_contents SET feature_count = %s WHERE "
                     "lower(table_name )= lower('%q')",
                     pszCount, m_pszTableName);
-                SQLCommand(m_poDS->GetDB(), pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
                 sqlite3_free(pszSQL);
             }
             m_nTotalFeatureCount = -1;
@@ -2906,10 +2906,10 @@ void OGRGeoPackageTableLayer::RemoveAsyncRTreeTempDB()
 {
     if (!m_osAsyncDBAttachName.empty())
     {
-        SQLCommand(
+        CPL_IGNORE_RET_VAL(SQLCommand(
             m_poDS->GetDB(),
             CPLSPrintf("DETACH DATABASE \"%s\"",
-                       SQLEscapeName(m_osAsyncDBAttachName.c_str()).c_str()));
+                       SQLEscapeName(m_osAsyncDBAttachName.c_str()).c_str())));
         m_osAsyncDBAttachName.clear();
         VSIUnlinkOrEmit(m_osAsyncDBName.c_str(), CE_Warning);
         m_osAsyncDBName.clear();
@@ -2958,7 +2958,10 @@ bool OGRGeoPackageTableLayer::FlushInMemoryRTree(sqlite3 *hRTreeDB,
                                                  const char *pszRTreeName)
 {
     if (hRTreeDB == m_hAsyncDBHandle)
-        SQLCommand(hRTreeDB, "BEGIN");
+    {
+        if (SQLCommand(hRTreeDB, "BEGIN") != OGRERR_NONE)
+            return false;
+    }
 
     char *pszErrMsg = nullptr;
     bool bRet = gdal_sqlite_rtree_bl_serialize(m_hRTree, hRTreeDB, pszRTreeName,
@@ -2969,7 +2972,7 @@ bool OGRGeoPackageTableLayer::FlushInMemoryRTree(sqlite3 *hRTreeDB,
         if (bRet)
             bRet = SQLCommand(hRTreeDB, "COMMIT") == OGRERR_NONE;
         else
-            SQLCommand(hRTreeDB, "ROLLBACK");
+            CPL_IGNORE_RET_VAL(SQLCommand(hRTreeDB, "ROLLBACK"));
     }
 
     gdal_sqlite_rtree_bl_free(m_hRTree);
@@ -3088,7 +3091,7 @@ void OGRGeoPackageTableLayer::AsyncRTreeThreadFunction()
                 return;
             }
 
-            SQLCommand(m_hAsyncDBHandle, "BEGIN");
+            CPL_IGNORE_RET_VAL(SQLCommand(m_hAsyncDBHandle, "BEGIN"));
         }
 
 #ifdef DEBUG_VERBOSE
@@ -3128,7 +3131,7 @@ void OGRGeoPackageTableLayer::AsyncRTreeThreadFunction()
                     m_bErrorDuringRTreeThread = true;
                     break;
                 }
-                SQLCommand(m_hAsyncDBHandle, "BEGIN");
+                CPL_IGNORE_RET_VAL(SQLCommand(m_hAsyncDBHandle, "BEGIN"));
             }
         }
     }
@@ -3136,7 +3139,7 @@ void OGRGeoPackageTableLayer::AsyncRTreeThreadFunction()
     {
         if (m_bErrorDuringRTreeThread)
         {
-            SQLCommand(m_hAsyncDBHandle, "ROLLBACK");
+            CPL_IGNORE_RET_VAL(SQLCommand(m_hAsyncDBHandle, "ROLLBACK"));
         }
         else if (SQLCommand(m_hAsyncDBHandle, "COMMIT") != OGRERR_NONE)
         {
@@ -3963,7 +3966,9 @@ bool OGRGeoPackageTableLayer::StartDeferredSpatialIndexUpdate()
         return false;
     }
 
-    SQLCommand(m_poDS->GetDB(), ReturnSQLDropSpatialIndexTriggers());
+    if (SQLCommand(m_poDS->GetDB(), ReturnSQLDropSpatialIndexTriggers()) !=
+        OGRERR_NONE)
+        return false;
 
     return true;
 }
@@ -4263,7 +4268,7 @@ GIntBig OGRGeoPackageTableLayer::GetFeatureCount(int /*bForce*/)
                     "UPDATE gpkg_ogr_contents SET feature_count = %s WHERE "
                     "lower(table_name )= lower('%q')",
                     pszCount, m_pszTableName);
-                SQLCommand(m_poDS->GetDB(), pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
                 sqlite3_free(pszSQL);
             }
         }
@@ -4446,7 +4451,7 @@ void OGRGeoPackageTableLayer::UpdateContentsToNullExtent()
                             "WHERE lower(table_name) = lower('%q') AND "
                             "Lower(data_type) = 'features'",
                             m_pszTableName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
     }
     m_bExtentChanged = false;
@@ -4805,7 +4810,7 @@ void OGRGeoPackageTableLayer::WorkaroundUpdate1TriggerIssue()
 
     pszSQL =
         sqlite3_mprintf("DROP TRIGGER \"%w_update1\"", osRTreeName.c_str());
-    SQLCommand(m_poDS->GetDB(), pszSQL);
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
     sqlite3_free(pszSQL);
 
     pszSQL = sqlite3_mprintf(
@@ -4822,7 +4827,7 @@ void OGRGeoPackageTableLayer::WorkaroundUpdate1TriggerIssue()
         "END",
         osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC, pszC, pszC,
         osRTreeName.c_str(), pszC, pszC, pszC, pszC, pszI);
-    SQLCommand(m_poDS->GetDB(), pszSQL);
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
     sqlite3_free(pszSQL);
 
     pszSQL = sqlite3_mprintf(
@@ -4840,7 +4845,7 @@ void OGRGeoPackageTableLayer::WorkaroundUpdate1TriggerIssue()
         "END",
         osRTreeName.c_str(), pszC, pszT, pszI, pszI, pszC, pszC, pszC, pszC,
         osRTreeName.c_str(), pszI, pszC, pszC, pszC, pszC);
-    SQLCommand(m_poDS->GetDB(), pszSQL);
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
     sqlite3_free(pszSQL);
 }
 
@@ -4865,17 +4870,17 @@ void OGRGeoPackageTableLayer::RevertWorkaroundUpdate1TriggerIssue()
 
     char *pszSQL;
 
-    SQLCommand(m_poDS->GetDB(), m_osUpdate1Trigger.c_str());
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), m_osUpdate1Trigger.c_str()));
     m_osUpdate1Trigger.clear();
 
     pszSQL =
         sqlite3_mprintf("DROP TRIGGER \"%w_update6\"", osRTreeName.c_str());
-    SQLCommand(m_poDS->GetDB(), pszSQL);
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
     sqlite3_free(pszSQL);
 
     pszSQL =
         sqlite3_mprintf("DROP TRIGGER \"%w_update7\"", osRTreeName.c_str());
-    SQLCommand(m_poDS->GetDB(), pszSQL);
+    CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
     sqlite3_free(pszSQL);
 }
 
@@ -5313,7 +5318,7 @@ bool OGRGeoPackageTableLayer::DropSpatialIndex(bool bCalledFromSQLFunction)
             "AND lower(column_name)=lower('%q') AND "
             "extension_name='gpkg_rtree_index'",
             pszT, pszC);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
         sqlite3_free(pszSQL);
     }
 
@@ -5327,13 +5332,17 @@ bool OGRGeoPackageTableLayer::DropSpatialIndex(bool bCalledFromSQLFunction)
     {
         char *pszSQL =
             sqlite3_mprintf("DROP TABLE \"%w\"", m_osRTreeName.c_str());
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        auto err = SQLCommand(m_poDS->GetDB(), pszSQL);
         sqlite3_free(pszSQL);
+        if (err != OGRERR_NONE)
+            return false;
     }
 
     m_poDS->RemoveTableFromSQLiteMasterCache(m_osRTreeName);
 
-    SQLCommand(m_poDS->GetDB(), ReturnSQLDropSpatialIndexTriggers().c_str());
+    if (SQLCommand(m_poDS->GetDB(),
+                   ReturnSQLDropSpatialIndexTriggers().c_str()) != OGRERR_NONE)
+        return false;
 
     m_bHasSpatialIndex = false;
     return true;
@@ -6061,8 +6070,10 @@ OGRErr OGRGeoPackageTableLayer::RunDeferredCreationIfNecessary()
         pszSQL = sqlite3_mprintf("DELETE FROM gpkg_ogr_contents WHERE "
                                  "lower(table_name) = lower('%q')",
                                  pszLayerName);
-        SQLCommand(m_poDS->GetDB(), pszSQL);
+        err = SQLCommand(m_poDS->GetDB(), pszSQL);
         sqlite3_free(pszSQL);
+        if (err != OGRERR_NONE)
+            return OGRERR_FAILURE;
 
         pszSQL = sqlite3_mprintf(
             "INSERT INTO gpkg_ogr_contents (table_name, feature_count) "

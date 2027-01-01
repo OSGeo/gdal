@@ -1092,7 +1092,7 @@ void OGRSQLiteDataSource::SaveStatistics()
                 pszNow);
         }
 
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
     }
 }
 
@@ -1770,7 +1770,7 @@ void OGRSQLiteDataSource::PostInitSpatialite()
             AreSpatialiteTriggersSafe())
         {
             CPLDebug("SQLITE", "Setting PRAGMA trusted_schema = 1");
-            SQLCommand(hDB, "PRAGMA trusted_schema = 1");
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA trusted_schema = 1"));
         }
     }
 #endif

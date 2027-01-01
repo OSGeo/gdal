@@ -1930,14 +1930,14 @@ void GDALGeoPackageDataset::FixupWrongRTreeTrigger()
             }
             if (*pszPtr == ' ')
             {
-                SQLCommand(hDB,
-                           ("DROP TRIGGER \"" + SQLEscapeName(pszName) + "\"")
-                               .c_str());
+                CPL_IGNORE_RET_VAL(SQLCommand(
+                    hDB, ("DROP TRIGGER \"" + SQLEscapeName(pszName) + "\"")
+                             .c_str()));
                 CPLString newSQL;
                 newSQL.assign(pszSQL, pszPtr1 - pszSQL);
                 newSQL += " AFTER UPDATE";
                 newSQL += pszPtr;
-                SQLCommand(hDB, newSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, newSQL));
             }
         }
     }
@@ -1965,9 +1965,9 @@ void GDALGeoPackageDataset::FixupWrongMedataReferenceColumnNameUpdate()
         std::string osNewSQL(
             CPLString(pszSQL).replaceAll("column_nameIS", "column_name IS"));
 
-        SQLCommand(hDB,
-                   "DROP TRIGGER gpkg_metadata_reference_column_name_update");
-        SQLCommand(hDB, osNewSQL.c_str());
+        CPL_IGNORE_RET_VAL(SQLCommand(
+            hDB, "DROP TRIGGER gpkg_metadata_reference_column_name_update"));
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, osNewSQL.c_str()));
     }
 }
 
@@ -4364,14 +4364,14 @@ void GDALGeoPackageDataset::WriteMetadata(
     {
         if (mdId >= 0)
         {
-            SQLCommand(
+            CPL_IGNORE_RET_VAL(SQLCommand(
                 hDB,
                 CPLSPrintf(
                     "DELETE FROM gpkg_metadata_reference WHERE md_file_id = %d",
-                    mdId));
-            SQLCommand(
+                    mdId)));
+            CPL_IGNORE_RET_VAL(SQLCommand(
                 hDB,
-                CPLSPrintf("DELETE FROM gpkg_metadata WHERE id = %d", mdId));
+                CPLSPrintf("DELETE FROM gpkg_metadata WHERE id = %d", mdId)));
         }
     }
     else
@@ -4390,7 +4390,7 @@ void GDALGeoPackageDataset::WriteMetadata(
                                 "('dataset','http://gdal.org','text/xml','%q')",
                                 pszXML);
         }
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
 
         CPLFree(pszXML);
@@ -4422,7 +4422,7 @@ void GDALGeoPackageDataset::WriteMetadata(
                                      "timestamp = %s WHERE md_file_id = %d",
                                      GetCurrentDateEscapedSQL().c_str(), mdId);
         }
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
     }
 }
@@ -4659,7 +4659,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszIdentifier, m_osRasterTable.c_str());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (!m_bDescriptionAsCO && pszDescription != nullptr &&
@@ -4670,7 +4670,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET description = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszDescription, m_osRasterTable.c_str());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (bCanWriteAreaOrPoint)
@@ -4685,7 +4685,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                     "grid_cell_encoding = 'grid-value-is-area' WHERE "
                     "lower(tile_matrix_set_name) = lower('%q')",
                     m_osRasterTable.c_str());
-                SQLCommand(hDB, pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
                 sqlite3_free(pszSQL);
             }
             else if (pszAreaOrPoint && EQUAL(pszAreaOrPoint, GDALMD_AOP_POINT))
@@ -4696,7 +4696,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                     "grid_cell_encoding = 'grid-value-is-center' WHERE "
                     "lower(tile_matrix_set_name) = lower('%q')",
                     m_osRasterTable.c_str());
-                SQLCommand(hDB, pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
                 sqlite3_free(pszSQL);
             }
         }
@@ -4859,7 +4859,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszIdentifier, poLayer->GetName());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (pszDescription != nullptr)
@@ -4868,7 +4868,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET description = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszDescription, poLayer->GetName());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
 
@@ -5063,12 +5063,14 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     if (!bFileExists &&
         CPLGetConfigOption("OGR_SQLITE_SYNCHRONOUS", nullptr) == nullptr)
     {
-        SQLCommand(hDB, "PRAGMA synchronous = OFF");
+        if (SQLCommand(hDB, "PRAGMA synchronous = OFF") != OGRERR_NONE)
+            return FALSE;
     }
 
     /* OGR UTF-8 support. If we set the UTF-8 Pragma early on, it */
     /* will be written into the main file and supported henceforth */
-    SQLCommand(hDB, "PRAGMA encoding = \"UTF-8\"");
+    if (SQLCommand(hDB, "PRAGMA encoding = \"UTF-8\"") != OGRERR_NONE)
+        return FALSE;
 
     if (bFileExists)
     {
@@ -5673,7 +5675,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     if (!bFileExists &&
         CPLGetConfigOption("OGR_SQLITE_SYNCHRONOUS", nullptr) == nullptr)
     {
-        SQLCommand(hDB, "PRAGMA synchronous = OFF");
+        if (SQLCommand(hDB, "PRAGMA synchronous = OFF") != OGRERR_NONE)
+            return FALSE;
     }
 
     // Enable SpatiaLite 4.3 GPKG mode, i.e. that SpatiaLite functions
@@ -5681,7 +5684,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     // explicit conversion.
     // Note: we need to do that after DB creation, since EnableGpkgMode()
     // checks for the presence of GPKG system tables.
-    sqlite3_exec(hDB, "SELECT EnableGpkgMode()", nullptr, nullptr, nullptr);
+    CPL_IGNORE_RET_VAL(sqlite3_exec(hDB, "SELECT EnableGpkgMode()", nullptr,
+                                    nullptr, nullptr));
 
     return TRUE;
 }
@@ -9659,7 +9663,7 @@ bool GDALGeoPackageDataset::OpenOrCreateDB(int flags)
     // Turning on recursive_triggers is needed so that DELETE triggers fire
     // in a INSERT OR REPLACE statement. In particular this is needed to
     // make sure gpkg_ogr_contents.feature_count is properly updated.
-    SQLCommand(hDB, "PRAGMA recursive_triggers = 1");
+    CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA recursive_triggers = 1"));
 
     InstallSQLFunctions();
 
@@ -9700,7 +9704,7 @@ bool GDALGeoPackageDataset::OpenOrCreateDB(int flags)
         if (bNeedsTrustedSchema)
         {
             CPLDebug("GPKG", "Setting PRAGMA trusted_schema = 1");
-            SQLCommand(hDB, "PRAGMA trusted_schema = 1");
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA trusted_schema = 1"));
         }
     }
 
@@ -10610,7 +10614,7 @@ bool GDALGeoPackageDataset::AddRelationship(
 
         // Note -- we explicitly ignore failures here, because hey, we aren't really
         // supposed to be adding this table to gpkg_contents anyway!
-        (void)SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
 
         pszSQL = sqlite3_mprintf(

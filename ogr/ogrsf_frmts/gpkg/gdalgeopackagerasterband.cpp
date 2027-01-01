@@ -2876,7 +2876,8 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
 #ifdef DEBUG_VERBOSE
         CPLDebug("GPKG", "%s", pszSQL);
 #endif
-        SQLCommand(m_hTempDB, pszSQL);
+        if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
+            eErr = CE_Failure;
     }
 
     return eErr;
@@ -2941,9 +2942,13 @@ GDALGPKGMBTilesLikePseudoDataset::DoPartialFlushOfPartialTilesIfNecessary()
             {
                 return CE_Failure;
             }
-            SQLCommand(m_hTempDB,
-                       "DELETE FROM partial_tiles WHERE zoom_level < 0");
-            SQLCommand(m_hTempDB, "VACUUM");
+            if (SQLCommand(m_hTempDB,
+                           "DELETE FROM partial_tiles WHERE zoom_level < 0") !=
+                    OGRERR_NONE ||
+                SQLCommand(m_hTempDB, "VACUUM") != OGRERR_NONE)
+            {
+                return CE_Failure;
+            }
         }
     }
     return CE_None;
@@ -2995,24 +3000,30 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
                      m_osTempDBFilename.c_str());
             return CE_Failure;
         }
-        SQLCommand(m_hTempDB, "PRAGMA synchronous = OFF");
-        SQLCommand(m_hTempDB, "PRAGMA journal_mode = OFF");
-        SQLCommand(m_hTempDB, "CREATE TABLE partial_tiles("
-                              "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                              "zoom_level INTEGER NOT NULL,"
-                              "tile_column INTEGER NOT NULL,"
-                              "tile_row INTEGER NOT NULL,"
-                              "tile_data_band_1 BLOB,"
-                              "tile_data_band_2 BLOB,"
-                              "tile_data_band_3 BLOB,"
-                              "tile_data_band_4 BLOB,"
-                              "partial_flag INTEGER NOT NULL,"
-                              "age INTEGER NOT NULL,"
-                              "UNIQUE (zoom_level, tile_column, tile_row))");
-        SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_partial_flag_idx "
-                              "ON partial_tiles(partial_flag)");
-        SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_age_idx "
-                              "ON partial_tiles(age)");
+        if (SQLCommand(m_hTempDB, "PRAGMA synchronous = OFF") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB, "PRAGMA journal_mode = OFF") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB,
+                       "CREATE TABLE partial_tiles("
+                       "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                       "zoom_level INTEGER NOT NULL,"
+                       "tile_column INTEGER NOT NULL,"
+                       "tile_row INTEGER NOT NULL,"
+                       "tile_data_band_1 BLOB,"
+                       "tile_data_band_2 BLOB,"
+                       "tile_data_band_3 BLOB,"
+                       "tile_data_band_4 BLOB,"
+                       "partial_flag INTEGER NOT NULL,"
+                       "age INTEGER NOT NULL,"
+                       "UNIQUE (zoom_level, tile_column, tile_row))") !=
+                OGRERR_NONE ||
+            SQLCommand(m_hTempDB,
+                       "CREATE INDEX partial_tiles_partial_flag_idx "
+                       "ON partial_tiles(partial_flag)") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_age_idx "
+                                  "ON partial_tiles(age)") != OGRERR_NONE)
+        {
+            return CE_Failure;
+        }
 
         if (m_poParentDS != nullptr)
         {
@@ -3185,7 +3196,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
         pszSQL = CPLSPrintf("UPDATE partial_tiles SET zoom_level = %d, "
                             "partial_flag = 0, age = -1 WHERE id = %d",
                             -1 - m_nZoomLevel, nExistingId);
-        SQLCommand(m_hTempDB, pszSQL);
+        if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
+            return CE_Failure;
 #ifdef DEBUG_VERBOSE
         CPLDebug("GPKG", "%s", pszSQL);
 #endif

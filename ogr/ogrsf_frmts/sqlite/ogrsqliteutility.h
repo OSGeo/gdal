@@ -52,7 +52,7 @@ class SQLResult
     CPL_DISALLOW_COPY_ASSIGN(SQLResult)
 };
 
-OGRErr SQLCommand(sqlite3 *poDb, const char *pszSQL);
+OGRErr SQLCommand(sqlite3 *poDb, const char *pszSQL) CPL_WARN_UNUSED_RESULT;
 int SQLGetInteger(sqlite3 *poDb, const char *pszSQL, OGRErr *err);
 GIntBig SQLGetInteger64(sqlite3 *poDb, const char *pszSQL, OGRErr *err);
 
