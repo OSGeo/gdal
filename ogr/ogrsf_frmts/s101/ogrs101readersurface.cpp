@@ -209,8 +209,7 @@ OGRS101Reader::ReadSurfaceGeometry(const DDFRecord *poRecord, int iRecord,
 
             constexpr int USAG_EXTERIOR = 1;  // Exterior ring
             constexpr int USAG_INTERIOR = 2;  // Interior ring
-            const int nUSAG =
-                poRecord->GetIntSubfield(RIAS_FIELD, 0, USAG_SUBFIELD, iRing);
+            const int nUSAG = GetIntSubfield(USAG_SUBFIELD);
             if (nUSAG == USAG_EXTERIOR)
             {
                 if (poExteriorRing)
