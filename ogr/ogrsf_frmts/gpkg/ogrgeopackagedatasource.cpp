@@ -7160,20 +7160,17 @@ bool GDALGeoPackageDataset::RenameVectorOrRasterLayer(
 std::string GDALGeoPackageDataset::GetRenameTableUpdateSQL(
     const char *pszLayerName, const char *pszNewLayerName) const
 {
-    std::string osSQL;
-    char *pszSQL;
+    // Rename the identifier if it defaulted to the table name
+    char *pszSQL = sqlite3_mprintf(
+        "UPDATE gpkg_contents SET identifier = '%q' WHERE "
+        "lower(table_name) = lower('%q') AND identifier = '%q';",
+        pszNewLayerName, pszLayerName, pszLayerName);
+    std::string osSQL = pszSQL;
+    sqlite3_free(pszSQL);
 
     pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET table_name = '%q' WHERE "
                              "lower(table_name) = lower('%q');",
                              pszNewLayerName, pszLayerName);
-    osSQL = pszSQL;
-    sqlite3_free(pszSQL);
-
-    // Rename the identifier if it defaulted to the table name
-    pszSQL = sqlite3_mprintf(
-        "UPDATE gpkg_contents SET identifier = '%q' WHERE "
-        "lower(identifier) = lower('%q') AND identifier = '%q';",
-        pszNewLayerName, pszLayerName, pszLayerName);
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
