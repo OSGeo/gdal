@@ -60,13 +60,6 @@ static constexpr const char szPROFILE_BASELINE[] = "BASELINE";
 static constexpr const char szPROFILE_GeoTIFF[] = "GeoTIFF";
 static constexpr const char szPROFILE_GDALGeoTIFF[] = "GDALGeoTIFF";
 
-// Due to libgeotiff/xtiff.c declaring TIFFTAG_GEOTIEPOINTS with field_readcount
-// and field_writecount == -1 == TIFF_VARIABLE, we are limited to writing
-// 65535 values in that tag. That could potentially be overcome by changing the tag
-// declaration to using TIFF_VARIABLE2 where the count is a uint32_t.
-constexpr int knMAX_GCP_COUNT =
-    static_cast<int>(std::numeric_limits<uint16_t>::max() / 6);
-
 enum
 {
     ENDIANNESS_NATIVE,

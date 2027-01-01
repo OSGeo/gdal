@@ -3904,22 +3904,30 @@ CPLErr GTIFMemBufFromSRS(OGRSpatialReferenceH hSRS,
     /* -------------------------------------------------------------------- */
     else if (nGCPCount > 0)
     {
-        double *padfTiePoints =
-            static_cast<double *>(CPLMalloc(6 * sizeof(double) * nGCPCount));
-
-        for (int iGCP = 0; iGCP < nGCPCount; iGCP++)
+        const int nGCPCountCapped = std::min(nGCPCount, knMAX_GCP_COUNT);
+        if (nGCPCountCapped < nGCPCount)
         {
-
-            padfTiePoints[iGCP * 6 + 0] = pasGCPList[iGCP].dfGCPPixel;
-            padfTiePoints[iGCP * 6 + 1] = pasGCPList[iGCP].dfGCPLine;
-            padfTiePoints[iGCP * 6 + 2] = 0;
-            padfTiePoints[iGCP * 6 + 3] = pasGCPList[iGCP].dfGCPX;
-            padfTiePoints[iGCP * 6 + 4] = pasGCPList[iGCP].dfGCPY;
-            padfTiePoints[iGCP * 6 + 5] = pasGCPList[iGCP].dfGCPZ;
+            CPLError(CE_Warning, CPLE_AppDefined,
+                     "Can only write %d GCPs instead of %d due to libtiff "
+                     "limitations",
+                     nGCPCountCapped, nGCPCount);
         }
 
-        TIFFSetField(hTIFF, TIFFTAG_GEOTIEPOINTS, 6 * nGCPCount, padfTiePoints);
-        CPLFree(padfTiePoints);
+        std::vector<double> adfTiePoints(6 * nGCPCountCapped);
+
+        for (int iGCP = 0; iGCP < nGCPCountCapped; iGCP++)
+        {
+            adfTiePoints[iGCP * 6 + 0] = pasGCPList[iGCP].dfGCPPixel;
+            adfTiePoints[iGCP * 6 + 1] = pasGCPList[iGCP].dfGCPLine;
+            adfTiePoints[iGCP * 6 + 2] = 0;
+            adfTiePoints[iGCP * 6 + 3] = pasGCPList[iGCP].dfGCPX;
+            adfTiePoints[iGCP * 6 + 4] = pasGCPList[iGCP].dfGCPY;
+            adfTiePoints[iGCP * 6 + 5] = pasGCPList[iGCP].dfGCPZ;
+        }
+
+        TIFFSetField(hTIFF, TIFFTAG_GEOTIEPOINTS,
+                     static_cast<int>(adfTiePoints.size()),
+                     adfTiePoints.data());
     }
 
     /* -------------------------------------------------------------------- */
