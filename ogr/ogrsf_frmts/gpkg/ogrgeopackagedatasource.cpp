@@ -7392,13 +7392,6 @@ void GDALGeoPackageDataset::ResetReadingAllLayers()
 /*                             ExecuteSQL()                             */
 /************************************************************************/
 
-static const char *const apszFuncsWithSideEffects[] = {
-    "CreateSpatialIndex",
-    "DisableSpatialIndex",
-    "HasSpatialIndex",
-    "RegisterGeometryExtension",
-};
-
 OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                             OGRGeometry *poSpatialFilter,
                                             const char *pszDialect)
@@ -7546,28 +7539,26 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     if (cpl::starts_with_ci(osSQLCommand, "ALTER TABLE "))
     {
-        char **papszTokens = SQLTokenize(osSQLCommand);
+        const CPLStringList aosTokens(SQLTokenize(osSQLCommand));
         /* ALTER TABLE src_table RENAME TO dst_table */
-        if (CSLCount(papszTokens) == 6 && EQUAL(papszTokens[3], "RENAME") &&
-            EQUAL(papszTokens[4], "TO"))
+        if (aosTokens.size() == 6 && EQUAL(aosTokens[3], "RENAME") &&
+            EQUAL(aosTokens[4], "TO"))
         {
-            const char *pszSrcTableName = papszTokens[2];
-            const char *pszDstTableName = papszTokens[5];
+            const char *pszSrcTableName = aosTokens[2];
+            const char *pszDstTableName = aosTokens[5];
             if (RenameVectorOrRasterLayer(SQLUnescape(pszSrcTableName),
                                           SQLUnescape(pszDstTableName)))
             {
-                CSLDestroy(papszTokens);
                 return nullptr;
             }
         }
         /* ALTER TABLE table RENAME COLUMN src_name TO dst_name */
-        else if (CSLCount(papszTokens) == 8 &&
-                 EQUAL(papszTokens[3], "RENAME") &&
-                 EQUAL(papszTokens[4], "COLUMN") && EQUAL(papszTokens[6], "TO"))
+        else if (aosTokens.size() == 8 && EQUAL(aosTokens[3], "RENAME") &&
+                 EQUAL(aosTokens[4], "COLUMN") && EQUAL(aosTokens[6], "TO"))
         {
-            const char *pszTableName = papszTokens[2];
-            const char *pszSrcColumn = papszTokens[5];
-            const char *pszDstColumn = papszTokens[7];
+            const char *pszTableName = aosTokens[2];
+            const char *pszSrcColumn = aosTokens[5];
+            const char *pszDstColumn = aosTokens[7];
             OGRGeoPackageTableLayer *poLayer =
                 dynamic_cast<OGRGeoPackageTableLayer *>(
                     GetLayerByName(SQLUnescape(pszTableName)));
@@ -7583,17 +7574,16 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                             OFTString);
                     poLayer->AlterFieldDefn(nSrcFieldIdx, &oFieldDefn,
                                             ALTER_NAME_FLAG);
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
             }
         }
         /* ALTER TABLE table DROP COLUMN col_name */
-        else if (CSLCount(papszTokens) == 6 && EQUAL(papszTokens[3], "DROP") &&
-                 EQUAL(papszTokens[4], "COLUMN"))
+        else if (aosTokens.size() == 6 && EQUAL(aosTokens[3], "DROP") &&
+                 EQUAL(aosTokens[4], "COLUMN"))
         {
-            const char *pszTableName = papszTokens[2];
-            const char *pszColumnName = papszTokens[5];
+            const char *pszTableName = aosTokens[2];
+            const char *pszColumnName = aosTokens[5];
             OGRGeoPackageTableLayer *poLayer =
                 dynamic_cast<OGRGeoPackageTableLayer *>(
                     GetLayerByName(SQLUnescape(pszTableName)));
@@ -7604,12 +7594,10 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                 if (nFieldIdx >= 0)
                 {
                     poLayer->DeleteField(nFieldIdx);
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
             }
         }
-        CSLDestroy(papszTokens);
     }
 
     if (ProcessTransactionSQL(osSQLCommand))
@@ -7736,12 +7724,17 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     if (cpl::starts_with_ci(osSQLCommand, "SELECT "))
     {
-        for (unsigned int i = 0; i < sizeof(apszFuncsWithSideEffects) /
-                                         sizeof(apszFuncsWithSideEffects[0]);
-             i++)
+        static const char *const apszFuncsWithSideEffects[] = {
+            "CreateSpatialIndex",
+            "DisableSpatialIndex",
+            "HasSpatialIndex",
+            "RegisterGeometryExtension",
+        };
+        const std::string_view ovsSQLCommandSuffix(
+            std::string_view(osSQLCommand).substr(strlen("SELECT ")));
+        for (const char *pszFunc : apszFuncsWithSideEffects)
         {
-            if (cpl::starts_with_ci(std::string_view(osSQLCommand).substr(0, 7),
-                                    apszFuncsWithSideEffects[i]))
+            if (cpl::starts_with_ci(ovsSQLCommandSuffix, pszFunc))
             {
                 if (sqlite3_column_count(hSQLStmt) == 1 &&
                     sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)
@@ -7750,8 +7743,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
 
                     sqlite3_finalize(hSQLStmt);
 
-                    return new OGRSQLiteSingleFeatureLayer(
-                        apszFuncsWithSideEffects[i], ret);
+                    return new OGRSQLiteSingleFeatureLayer(pszFunc, ret);
                 }
             }
         }
