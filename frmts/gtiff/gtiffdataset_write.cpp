@@ -931,15 +931,12 @@ void GTiffDataset::InitCompressionThreads(bool bUpdateMode,
                 // so as to optimize compression time (enables the main
                 // thread to do boring I/O while all CPUs are working).
                 m_asCompressionJobs.resize(nThreads + 1);
-                memset(&m_asCompressionJobs[0], 0,
-                       m_asCompressionJobs.size() *
-                           sizeof(GTiffCompressionJob));
                 for (int i = 0;
                      i < static_cast<int>(m_asCompressionJobs.size()); ++i)
                 {
-                    m_asCompressionJobs[i].pszTmpFilename =
-                        CPLStrdup(VSIMemGenerateHiddenFilename(
-                            CPLSPrintf("thread_job_%d.tif", i)));
+                    m_asCompressionJobs[i].osTmpFilename =
+                        VSIMemGenerateHiddenFilename(
+                            CPLSPrintf("thread_job_%d.tif", i));
                     m_asCompressionJobs[i].nStripOrTile = -1;
                 }
 
@@ -970,9 +967,10 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
     GTiffCompressionJob *psJob = static_cast<GTiffCompressionJob *>(pData);
     GTiffDataset *poDS = psJob->poDS;
 
-    VSILFILE *fpTmp = VSIFOpenL(psJob->pszTmpFilename, "wb+");
-    TIFF *hTIFFTmp = VSI_TIFFOpen(
-        psJob->pszTmpFilename, psJob->bTIFFIsBigEndian ? "wb+" : "wl+", fpTmp);
+    VSILFILE *fpTmp = VSIFOpenL(psJob->osTmpFilename.c_str(), "wb+");
+    TIFF *hTIFFTmp =
+        VSI_TIFFOpen(psJob->osTmpFilename.c_str(),
+                     psJob->bTIFFIsBigEndian ? "wb+" : "wl+", fpTmp);
     CPLAssert(hTIFFTmp != nullptr);
     TIFFSetField(hTIFFTmp, TIFFTAG_IMAGEWIDTH, poDS->m_nBlockXSize);
     TIFFSetField(hTIFFTmp, TIFFTAG_IMAGELENGTH, psJob->nHeight);
@@ -998,7 +996,7 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
 
     poDS->RestoreVolatileParameters(hTIFFTmp);
 
-    bool bOK = TIFFWriteEncodedStrip(hTIFFTmp, 0, psJob->pabyBuffer,
+    bool bOK = TIFFWriteEncodedStrip(hTIFFTmp, 0, psJob->abyBuffer.data(),
                                      psJob->nBufferSize) == psJob->nBufferSize;
 
     toff_t nOffset = 0;
@@ -1034,8 +1032,8 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
     if (bOK)
     {
         vsi_l_offset nFileSize = 0;
-        GByte *pabyCompressedBuffer =
-            VSIGetMemFileBuffer(psJob->pszTmpFilename, &nFileSize, FALSE);
+        GByte *pabyCompressedBuffer = VSIGetMemFileBuffer(
+            psJob->osTmpFilename.c_str(), &nFileSize, FALSE);
         CPLAssert(static_cast<vsi_l_offset>(
                       nOffset + psJob->nCompressedBufferSize) <= nFileSize);
         psJob->pabyCompressedBuffer = pabyCompressedBuffer + nOffset;
@@ -1336,12 +1334,19 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
     {
         sJob.poDS = this;
         sJob.bTIFFIsBigEndian = CPL_TO_BOOL(TIFFIsBigEndian(m_hTIFF));
-        GByte *pabyBuffer =
-            static_cast<GByte *>(VSI_REALLOC_VERBOSE(sJob.pabyBuffer, cc));
-        if (!pabyBuffer)
-            return false;
-        sJob.pabyBuffer = pabyBuffer;
-        memcpy(sJob.pabyBuffer, pabyData, cc);
+        if (static_cast<size_t>(cc) > sJob.abyBuffer.size())
+        {
+            try
+            {
+                sJob.abyBuffer.resize(static_cast<size_t>(cc));
+            }
+            catch (const std::exception &)
+            {
+                CPLError(CE_Failure, CPLE_OutOfMemory, "Out of memory");
+                return false;
+            }
+        }
+        memcpy(sJob.abyBuffer.data(), pabyData, cc);
         sJob.nBufferSize = cc;
         sJob.nHeight = nHeight;
         sJob.nStripOrTile = nStripOrTile;
@@ -1374,11 +1379,9 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
             m_bTrailerRepeatedLast4BytesRepeated)
         {
             GTiffCompressionJob sJob;
-            memset(&sJob, 0, sizeof(sJob));
             if (SetupJob(sJob))
             {
-                sJob.pszTmpFilename =
-                    CPLStrdup(VSIMemGenerateHiddenFilename("temp.tif"));
+                sJob.osTmpFilename = VSIMemGenerateHiddenFilename("temp.tif");
 
                 ThreadCompressionFunc(&sJob);
 
@@ -1389,9 +1392,6 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
                                                    sJob.nCompressedBufferSize);
                 }
 
-                CPLFree(sJob.pabyBuffer);
-                CPL_IGNORE_RET_VAL(VSIUnlink(sJob.pszTmpFilename));
-                CPLFree(sJob.pszTmpFilename);
                 return sJob.nCompressedBufferSize > 0 && !m_bWriteError;
             }
         }

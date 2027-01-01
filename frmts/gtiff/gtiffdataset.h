@@ -44,22 +44,37 @@ class GTiffJPEGOverviewDS;
 class GTiffRasterBand;
 class GTiffRGBABand;
 
-typedef struct
+struct GTiffCompressionJob
 {
-    GTiffDataset *poDS;
-    char *pszTmpFilename;
-    GByte *pabyBuffer;
-    GByte *pabyCompressedBuffer;  // Owned by pszTmpFilename.
-    GPtrDiff_t nBufferSize;
-    GPtrDiff_t nCompressedBufferSize;
-    int nHeight;
-    int nStripOrTile;
-    uint16_t nPredictor;
-    bool bTIFFIsBigEndian;
-    bool bReady;
-    uint16_t *pExtraSamples;
-    uint16_t nExtraSampleCount;
-} GTiffCompressionJob;
+    GTiffDataset *poDS = nullptr;
+    std::string osTmpFilename{};
+    std::vector<GByte> abyBuffer{};
+    GByte *pabyCompressedBuffer = nullptr;  // Owned by osTmpFilename.
+    GPtrDiff_t nBufferSize = 0;
+    GPtrDiff_t nCompressedBufferSize = 0;
+    int nHeight = 0;
+    int nStripOrTile = 0;
+    uint16_t nPredictor = 0;
+    bool bTIFFIsBigEndian = false;
+    bool bReady = false;
+    const uint16_t *pExtraSamples = nullptr;
+    uint16_t nExtraSampleCount = 0;
+
+    GTiffCompressionJob() = default;
+
+    ~GTiffCompressionJob()
+    {
+        if (!osTmpFilename.empty())
+        {
+            // in-mem
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
+        }
+    }
+
+    CPL_DISALLOW_COPY_ASSIGN(GTiffCompressionJob)
+    GTiffCompressionJob(GTiffCompressionJob &&) = default;
+    GTiffCompressionJob &operator=(GTiffCompressionJob &&) = default;
+};
 
 typedef enum
 {

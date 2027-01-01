@@ -228,17 +228,7 @@ std::tuple<CPLErr, bool> GTiffDataset::Finalize()
     {
         m_poCompressQueue->WaitCompletion();
 
-        for (int i = 0; i < static_cast<int>(m_asCompressionJobs.size()); ++i)
-        {
-            CPLFree(m_asCompressionJobs[i].pabyBuffer);
-            if (m_asCompressionJobs[i].pszTmpFilename)
-            {
-                // in-mem
-                CPL_IGNORE_RET_VAL(
-                    VSIUnlink(m_asCompressionJobs[i].pszTmpFilename));
-                CPLFree(m_asCompressionJobs[i].pszTmpFilename);
-            }
-        }
+        m_asCompressionJobs.clear();
         m_poCompressQueue.reset();
     }
 
