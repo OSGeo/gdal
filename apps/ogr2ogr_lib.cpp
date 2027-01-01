@@ -8339,7 +8339,7 @@ static std::unique_ptr<GDALArgumentParser> GDALVectorTranslateOptionsGetParser(
                 if (*endptr == ' ')
                     ++endptr;
                 if (*endptr != 0 && strcmp(endptr, "m") != 0 &&
-                    strcmp(endptr, "mm") != 0 && strcmp(endptr, "deg") != 0)
+                    strcmp(endptr, "mm") != 0)
                 {
                     throw std::invalid_argument(
                         "Invalid value for -zRes. Must be of the form "
