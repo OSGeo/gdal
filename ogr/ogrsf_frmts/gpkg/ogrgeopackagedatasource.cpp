@@ -2585,7 +2585,7 @@ GPKGTileFormat GDALGPKGMBTilesGetTileFormat(const char *pszTF)
         else
         {
             CPLError(CE_Failure, CPLE_NotSupported,
-                     "Unsuppoted value for TILE_FORMAT: %s", pszTF);
+                     "Unsupported value for TILE_FORMAT: %s", pszTF);
         }
     }
     return eTF;
@@ -2606,7 +2606,7 @@ const char *GDALMBTilesGetTileFormatName(GPKGTileFormat eTF)
             break;
     }
     CPLError(CE_Failure, CPLE_NotSupported,
-             "Unsuppoted value for TILE_FORMAT: %d", static_cast<int>(eTF));
+             "Unsupported value for TILE_FORMAT: %d", static_cast<int>(eTF));
     return nullptr;
 }
 
