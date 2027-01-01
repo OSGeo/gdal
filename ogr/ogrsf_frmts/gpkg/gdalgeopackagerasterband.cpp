@@ -603,7 +603,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::ReadTile(
             const GByte c4 = pabyTileData[i + 3 * nBlockPixels];
             GUInt32 nVal = c1 + (c2 << 8) + (c3 << 16);
             if (nTileBandCount == 4)
-                nVal += (c4 << 24);
+                nVal += (static_cast<GUInt32>(c4) << 24);
             if (nVal == 0)
                 // In most cases we will reach that point at partial tiles.
                 pabyTileData[i] = static_cast<GByte>(iBestEntryFor0);
