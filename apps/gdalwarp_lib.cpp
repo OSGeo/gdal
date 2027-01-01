@@ -2519,8 +2519,6 @@ GDALWarpDirect(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
     (void)nExpectedRefCountAtEnd;
 #endif
     const bool bDropDstDSRef = (hDstDS != nullptr);
-    if (hDstDS != nullptr)
-        GDALReferenceDataset(hDstDS);
 
     bool bVerticalShiftApplied = false;
 
@@ -2608,6 +2606,8 @@ GDALWarpDirect(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
             CPLDebug("GDALWARP", "Defining SKIP_NOSOURCE=YES");
             psOptions->aosWarpOptions.SetNameValue("SKIP_NOSOURCE", "YES");
         }
+
+        GDALReferenceDataset(hDstDS);
     }
 
     /* -------------------------------------------------------------------- */
