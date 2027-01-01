@@ -1893,8 +1893,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         GDALDriver::FromHandle(GDALGetDriverByName(pszDriverName));
     if (l_poDriver != nullptr)
     {
-        auto poMEMDS = MEMDataset::Create("", nBlockXSize, nBlockYSize, 0,
-                                          eTileDT, nullptr);
+        auto poMEMDS = std::unique_ptr<MEMDataset>(MEMDataset::Create(
+            "", nBlockXSize, nBlockYSize, 0, eTileDT, nullptr));
         int nTileBands = nBands;
         if (bPartialTile && nBands == 1 && m_poCT == nullptr &&
             bTileDriverSupports2Bands)
@@ -2105,7 +2105,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
 
             auto hBand = MEMCreateRasterBandEx(
-                poMEMDS, 1, reinterpret_cast<GByte *>(pTempTileBuffer),
+                poMEMDS.get(), 1, reinterpret_cast<GByte *>(pTempTileBuffer),
                 GDT_UInt16, 0, 0, false);
             poMEMDS->AddMEMBand(hBand);
         }
@@ -2151,8 +2151,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             if (nValidPixels)
                 dfTileStdDev = sqrt(dfM2 / nValidPixels);
 
-            auto hBand = MEMCreateRasterBandEx(poMEMDS, 1, m_pabyCachedTiles,
-                                               GDT_Float32, 0, 0, false);
+            auto hBand = MEMCreateRasterBandEx(
+                poMEMDS.get(), 1, m_pabyCachedTiles, GDT_Float32, 0, 0, false);
             poMEMDS->AddMEMBand(hBand);
         }
         else
@@ -2170,7 +2170,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                     iSrc = (i < 3) ? 0 : 1;
 
                 auto hBand = MEMCreateRasterBandEx(
-                    poMEMDS, i + 1,
+                    poMEMDS.get(), i + 1,
                     m_pabyCachedTiles + iSrc * nBlockXSize * nBlockYSize,
                     GDT_UInt8, 0, 0, false);
                 poMEMDS->AddMEMBand(hBand);
@@ -2194,7 +2194,6 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
 
             CPLFree(pTempTileBuffer);
-            delete poMEMDS;
             return CE_None;
         }
 
@@ -2202,13 +2201,14 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         {
             CPLAssert(bAllDirty);
 
-            auto poMEM_RGB_DS = MEMDataset::Create("", nBlockXSize, nBlockYSize,
-                                                   0, GDT_UInt8, nullptr);
+            auto poMEM_RGB_DS = std::unique_ptr<MEMDataset>(MEMDataset::Create(
+                "", nBlockXSize, nBlockYSize, 0, GDT_UInt8, nullptr));
             for (int i = 0; i < 3; i++)
             {
-                auto hBand = MEMCreateRasterBandEx(
-                    poMEMDS, i + 1, m_pabyCachedTiles + i * nBandBlockSize,
-                    GDT_UInt8, 0, 0, false);
+                auto hBand = MEMCreateRasterBandEx(poMEMDS.get(), i + 1,
+                                                   m_pabyCachedTiles +
+                                                       i * nBandBlockSize,
+                                                   GDT_UInt8, 0, 0, false);
                 poMEM_RGB_DS->AddMEMBand(hBand);
             }
 
@@ -2222,7 +2222,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                         VSIMalloc2(256 * 256 * 256, sizeof(GUInt32));
             }
 
-            GDALColorTable *poCT = new GDALColorTable();
+            GDALColorTable oCT;
             GDALComputeMedianCutPCTInternal(
                 poMEM_RGB_DS->GetRasterBand(1), poMEM_RGB_DS->GetRasterBand(2),
                 poMEM_RGB_DS->GetRasterBand(3),
@@ -2233,18 +2233,16 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 8,   /* bit depth */
                 static_cast<GUInt32 *>(
                     m_pabyHugeColorArray), /* preallocated histogram */
-                poCT, nullptr, nullptr);
+                &oCT, nullptr, nullptr);
 
             GDALDitherRGB2PCTInternal(
                 poMEM_RGB_DS->GetRasterBand(1), poMEM_RGB_DS->GetRasterBand(2),
-                poMEM_RGB_DS->GetRasterBand(3), poMEMDS->GetRasterBand(1), poCT,
+                poMEM_RGB_DS->GetRasterBand(3), poMEMDS->GetRasterBand(1), &oCT,
                 8, /* bit depth */
                 static_cast<GInt16 *>(
                     m_pabyHugeColorArray), /* pasDynamicColorMap */
                 m_bDither, nullptr, nullptr);
-            poMEMDS->GetRasterBand(1)->SetColorTable(poCT);
-            delete poCT;
-            GDALClose(poMEM_RGB_DS);
+            poMEMDS->GetRasterBand(1)->SetColorTable(&oCT);
         }
         else if (nBands == 1 && m_poCT != nullptr && nTileBands > 1)
         {
@@ -2329,53 +2327,48 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
         }
 
-        char **papszDriverOptions =
-            CSLSetNameValue(nullptr, "_INTERNAL_DATASET", "YES");
+        CPLStringList aosDriverOptions;
+        aosDriverOptions.SetNameValue("_INTERNAL_DATASET", "YES");
         if (EQUAL(pszDriverName, "JPEG") || EQUAL(pszDriverName, "WEBP"))
         {
             // If not all bands are dirty, then use lossless WEBP
             if (!bAllDirty && EQUAL(pszDriverName, "WEBP"))
             {
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "LOSSLESS", "YES");
+                aosDriverOptions.SetNameValue("LOSSLESS", "YES");
             }
             else
             {
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "QUALITY",
-                                    CPLSPrintf("%d", m_nQuality));
+                aosDriverOptions.SetNameValue("QUALITY",
+                                              CPLSPrintf("%d", m_nQuality));
             }
         }
         else if (EQUAL(pszDriverName, "PNG"))
         {
-            papszDriverOptions = CSLSetNameValue(papszDriverOptions, "ZLEVEL",
-                                                 CPLSPrintf("%d", m_nZLevel));
+            aosDriverOptions.SetNameValue("ZLEVEL",
+                                          CPLSPrintf("%d", m_nZLevel));
         }
         else if (EQUAL(pszDriverName, "GTiff"))
         {
-            papszDriverOptions =
-                CSLSetNameValue(papszDriverOptions, "COMPRESS", "LZW");
+            aosDriverOptions.SetNameValue("COMPRESS", "LZW");
             if (nBlockXSize * nBlockYSize <= 512 * 512)
             {
                 // If tile is not too big, create it as single-strip TIFF
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "BLOCKYSIZE",
-                                    CPLSPrintf("%d", nBlockYSize));
+                aosDriverOptions.SetNameValue("BLOCKYSIZE",
+                                              CPLSPrintf("%d", nBlockYSize));
             }
         }
 #ifdef DEBUG
         VSIStatBufL sStat;
         CPLAssert(VSIStatL(osMemFileName, &sStat) != 0);
 #endif
-        GDALDataset *poOutDS =
-            l_poDriver->CreateCopy(osMemFileName, poMEMDS, FALSE,
-                                   papszDriverOptions, nullptr, nullptr);
-        CSLDestroy(papszDriverOptions);
+        auto poOutDS = std::unique_ptr<GDALDataset>(
+            l_poDriver->CreateCopy(osMemFileName, poMEMDS.get(), FALSE,
+                                   aosDriverOptions.List(), nullptr, nullptr));
         CPLFree(pTempTileBuffer);
 
         if (poOutDS)
         {
-            GDALClose(poOutDS);
+            poOutDS.reset();
             vsi_l_offset nBlobSize = 0;
             GByte *pabyBlob =
                 VSIGetMemFileBuffer(osMemFileName, &nBlobSize, TRUE);
@@ -2394,7 +2387,6 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                     poMainDS->m_nTileInsertionCount = -1;
                     CPLFree(pabyBlob);
                     CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
-                    delete poMEMDS;
                     return CE_Failure;
                 }
                 poMainDS->IStartTransaction();
@@ -2488,7 +2480,6 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         }
 
         CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
-        delete poMEMDS;
     }
     else
     {
