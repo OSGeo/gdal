@@ -391,7 +391,7 @@ bool OGRS101Reader::ProcessUpdatePointList(const DDFRecord *poUpdateRecord,
 
     if (nCOUI == INSTRUCTION_UPDATE || nCOUI == INSTRUCTION_DELETE)
     {
-        if (nCOIX + nNCOR > nTargetRepeatCount + 1)
+        if (nNCOR < 0 || nCOIX + nNCOR > nTargetRepeatCount + 1)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
                 "%s, RCNM=%d, RCID=%u: invalid COIX = %d and/or NCOR=%d",

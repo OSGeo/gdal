@@ -79,6 +79,16 @@ OGRS101Reader::ReadCompositeCurveGeometryInternal(
             return CPLSPrintf("Record ID=%u of CCID", nRecordID);
     };
 
+    if (oSetAlreadyVisitedCompositeCurveRecords.size() == 128)
+    {
+        CPL_IGNORE_RET_VAL(EMIT_ERROR_OR_WARNING(CPLSPrintf(
+            "%s: maximum resolving depth on (RCNM=%d, RCID=%u) while "
+            "resolving composite curve geometry.",
+            GetErrorContext(), static_cast<int>(RECORD_NAME_COMPOSITE_CURVE),
+            nRecordID)));
+        return nullptr;
+    }
+
     // The spec mentions that a composite curve may only refer to
     // another composite curve whose definition occurs before in the
     // file, which, if respected, effectively prevents circular
@@ -412,7 +422,7 @@ bool OGRS101Reader::ProcessUpdateRecordCompositeCurve(
 
     if (nCCUI == INSTRUCTION_UPDATE || nCCUI == INSTRUCTION_DELETE)
     {
-        if (nCCIX + nNCCO > nTargetRepeatCount + 1)
+        if (nNCCO < 0 || nCCIX + nNCCO > nTargetRepeatCount + 1)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
                 "%s, RCNM=%d, RCID=%u: invalid CCIX = %d and/or NCCO=%d",
