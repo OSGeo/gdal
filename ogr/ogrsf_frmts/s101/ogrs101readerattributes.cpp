@@ -1572,7 +1572,16 @@ bool OGRS101Reader::ProcessUpdateATTR(const DDFRecord *poUpdateRecord,
     if (apoUpdateFields.empty())
         return true;
     auto apoTargetFields = poTargetRecord->GetFields(ATTR_FIELD);
-    if (apoTargetFields.size() != apoUpdateFields.size())
+    if (apoTargetFields.empty() && apoUpdateFields.size() == 1)
+    {
+        poTargetRecord->AddField(
+            poTargetRecord->GetModule()->FindFieldDefn(ATTR_FIELD));
+        auto poTargetField = poTargetRecord->FindField(ATTR_FIELD);
+        // Delete null default data that was created
+        poTargetRecord->SetFieldRaw(poTargetField, 0, nullptr, 0);
+        apoTargetFields.push_back(poTargetField);
+    }
+    else if (apoTargetFields.size() != apoUpdateFields.size())
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
             "%s, RCNM=%d, RCID=%u, %s field: target record has %d field "
