@@ -235,7 +235,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
 
     int FindLayerIndex(const char *pszLayerName);
 
-    bool HasGriddedCoverageAncillaryTable();
+    bool HasGriddedCoverageAncillaryTable() const;
     bool CreateTileGriddedTable(CSLConstList papszOptions);
 
     void RemoveOGREmptyTable();
@@ -259,6 +259,8 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
     OGRErr DeleteLayerCommon(const char *pszLayerName);
     OGRErr DeleteRasterLayer(const char *pszLayerName);
     bool DeleteVectorOrRasterLayer(const char *pszLayerName);
+    std::string GetRenameTableUpdateSQL(const char *pszLayerName,
+                                        const char *pszNewLayerName) const;
     bool RenameVectorOrRasterLayer(const char *pszLayerName,
                                    const char *pszNewName);
     bool RenameRasterLayer(const char *pszLayerName,
@@ -382,7 +384,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
                   bool bEmitErrorIfNotFound = true);
 
     OGRErr CreateExtensionsTableIfNecessary();
-    bool HasExtensionsTable();
+    bool HasExtensionsTable() const;
 
     void SetMetadataDirty()
     {

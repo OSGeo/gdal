@@ -5425,105 +5425,8 @@ OGRErr OGRGeoPackageTableLayer::Rename(const char *pszDstTableName)
     DisableFeatureCountTriggers(false);
 #endif
 
-    CPLString osSQL;
-
-    pszSQL = sqlite3_mprintf(
-        "UPDATE gpkg_geometry_columns SET table_name = '%q' WHERE "
-        "lower(table_name )= lower('%q');",
-        pszDstTableName, m_pszTableName);
-    osSQL += pszSQL;
-    sqlite3_free(pszSQL);
-
-    // Rename the identifier if it defaulted to the table name
-    pszSQL = sqlite3_mprintf(
-        "UPDATE gpkg_contents SET identifier = '%q' WHERE "
-        "lower(table_name) = lower('%q') AND identifier = '%q';",
-        pszDstTableName, m_pszTableName, m_pszTableName);
-    osSQL += pszSQL;
-    sqlite3_free(pszSQL);
-
-    pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET table_name = '%q' WHERE "
-                             "lower(table_name )= lower('%q');",
-                             pszDstTableName, m_pszTableName);
-    osSQL += pszSQL;
-    sqlite3_free(pszSQL);
-
-    if (m_poDS->HasExtensionsTable())
-    {
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkg_extensions SET table_name = '%q' WHERE "
-            "lower(table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
-
-    if (m_poDS->HasMetadataTables())
-    {
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkg_metadata_reference SET table_name = '%q' WHERE "
-            "lower(table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
-
-    if (m_poDS->HasDataColumnsTable())
-    {
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkg_data_columns SET table_name = '%q' WHERE "
-            "lower(table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
-
-#ifdef ENABLE_GPKG_OGR_CONTENTS
-    if (m_poDS->m_bHasGPKGOGRContents)
-    {
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkg_ogr_contents SET table_name = '%q' WHERE "
-            "lower(table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
-#endif
-
-    if (m_poDS->HasGpkgextRelationsTable())
-    {
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkgext_relations SET base_table_name = '%q' WHERE "
-            "lower(base_table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkgext_relations SET related_table_name = '%q' WHERE "
-            "lower(related_table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        ;
-        sqlite3_free(pszSQL);
-
-        pszSQL = sqlite3_mprintf(
-            "UPDATE gpkgext_relations SET mapping_table_name = '%q' WHERE "
-            "lower(mapping_table_name )= lower('%q');",
-            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
-
-    if (m_poDS->HasQGISLayerStyles())
-    {
-        pszSQL =
-            sqlite3_mprintf("UPDATE layer_styles SET f_table_name = '%q' WHERE "
-                            "f_table_name = '%q';",
-                            pszDstTableName, m_pszTableName);
-        osSQL += pszSQL;
-        sqlite3_free(pszSQL);
-    }
+    std::string osSQL =
+        m_poDS->GetRenameTableUpdateSQL(m_pszTableName, pszDstTableName);
 
     pszSQL = sqlite3_mprintf("ALTER TABLE \"%w\" RENAME TO \"%w\";",
                              m_pszTableName, pszDstTableName);
@@ -5550,7 +5453,7 @@ OGRErr OGRGeoPackageTableLayer::Rename(const char *pszDstTableName)
         osSQL += ReturnSQLCreateSpatialIndexTriggers(pszDstTableName, nullptr);
     }
 
-    OGRErr eErr = SQLCommand(m_poDS->GetDB(), osSQL);
+    OGRErr eErr = SQLCommand(m_poDS->GetDB(), osSQL.c_str());
 
     // Check foreign key integrity
     if (eErr == OGRERR_NONE)

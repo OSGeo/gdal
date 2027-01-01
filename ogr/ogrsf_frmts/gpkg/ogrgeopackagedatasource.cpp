@@ -5860,7 +5860,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
 /*                  HasGriddedCoverageAncillaryTable()                  */
 /************************************************************************/
 
-bool GDALGeoPackageDataset::HasGriddedCoverageAncillaryTable()
+bool GDALGeoPackageDataset::HasGriddedCoverageAncillaryTable() const
 {
     auto oResultTable = SQLQuery(
         hDB, "SELECT * FROM sqlite_master WHERE type IN ('table', 'view') AND "
@@ -7123,6 +7123,10 @@ bool GDALGeoPackageDataset::DeleteVectorOrRasterLayer(const char *pszLayerName)
     return false;
 }
 
+/************************************************************************/
+/*                     RenameVectorOrRasterLayer()                      */
+/************************************************************************/
+
 bool GDALGeoPackageDataset::RenameVectorOrRasterLayer(
     const char *pszLayerName, const char *pszNewLayerName)
 {
@@ -7149,32 +7153,15 @@ bool GDALGeoPackageDataset::RenameVectorOrRasterLayer(
     return false;
 }
 
-bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
-                                              const char *pszNewLayerName)
+/************************************************************************/
+/*                      GetRenameTableUpdateSQL()                       */
+/************************************************************************/
+
+std::string GDALGeoPackageDataset::GetRenameTableUpdateSQL(
+    const char *pszLayerName, const char *pszNewLayerName) const
 {
     std::string osSQL;
-
-    char *pszSQL = sqlite3_mprintf(
-        "SELECT 1 FROM sqlite_master WHERE lower(name) = lower('%q') "
-        "AND type IN ('table', 'view')",
-        pszNewLayerName);
-    const bool bAlreadyExists = SQLGetInteger(GetDB(), pszSQL, nullptr) == 1;
-    sqlite3_free(pszSQL);
-    if (bAlreadyExists)
-    {
-        CPLError(CE_Failure, CPLE_AppDefined, "Table %s already exists",
-                 pszNewLayerName);
-        return false;
-    }
-
-    // Temporary remove foreign key checks
-    const GPKGTemporaryForeignKeyCheckDisabler
-        oGPKGTemporaryForeignKeyCheckDisabler(this);
-
-    if (SoftStartTransaction() != OGRERR_NONE)
-    {
-        return false;
-    }
+    char *pszSQL;
 
     pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET table_name = '%q' WHERE "
                              "lower(table_name) = lower('%q');",
@@ -7182,9 +7169,11 @@ bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
     osSQL = pszSQL;
     sqlite3_free(pszSQL);
 
-    pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' WHERE "
-                             "lower(identifier) = lower('%q');",
-                             pszNewLayerName, pszLayerName);
+    // Rename the identifier if it defaulted to the table name
+    pszSQL = sqlite3_mprintf(
+        "UPDATE gpkg_contents SET identifier = '%q' WHERE "
+        "lower(identifier) = lower('%q') AND identifier = '%q';",
+        pszNewLayerName, pszLayerName, pszLayerName);
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -7192,6 +7181,13 @@ bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
         sqlite3_mprintf("UPDATE gpkg_tile_matrix SET table_name = '%q' WHERE "
                         "lower(table_name) = lower('%q');",
                         pszNewLayerName, pszLayerName);
+    osSQL += pszSQL;
+    sqlite3_free(pszSQL);
+
+    pszSQL = sqlite3_mprintf(
+        "UPDATE gpkg_geometry_columns SET table_name = '%q' WHERE "
+        "lower(table_name )= lower('%q');",
+        pszNewLayerName, pszLayerName);
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -7295,6 +7291,40 @@ bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
     }
+
+    return osSQL;
+}
+
+/************************************************************************/
+/*                         RenameRasterLayer()                          */
+/************************************************************************/
+
+bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
+                                              const char *pszNewLayerName)
+{
+    char *pszSQL = sqlite3_mprintf(
+        "SELECT 1 FROM sqlite_master WHERE lower(name) = lower('%q') "
+        "AND type IN ('table', 'view')",
+        pszNewLayerName);
+    const bool bAlreadyExists = SQLGetInteger(GetDB(), pszSQL, nullptr) == 1;
+    sqlite3_free(pszSQL);
+    if (bAlreadyExists)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Table %s already exists",
+                 pszNewLayerName);
+        return false;
+    }
+
+    // Temporary remove foreign key checks
+    const GPKGTemporaryForeignKeyCheckDisabler
+        oGPKGTemporaryForeignKeyCheckDisabler(this);
+
+    if (SoftStartTransaction() != OGRERR_NONE)
+    {
+        return false;
+    }
+
+    std::string osSQL = GetRenameTableUpdateSQL(pszLayerName, pszNewLayerName);
 
     // Drop all triggers for the layer
     pszSQL = sqlite3_mprintf("SELECT name FROM sqlite_master WHERE type = "
@@ -7804,7 +7834,7 @@ void GDALGeoPackageDataset::ReleaseResultSet(OGRLayer *poLayer)
 /*                         HasExtensionsTable()                         */
 /************************************************************************/
 
-bool GDALGeoPackageDataset::HasExtensionsTable()
+bool GDALGeoPackageDataset::HasExtensionsTable() const
 {
     return SQLGetInteger(
                hDB,
