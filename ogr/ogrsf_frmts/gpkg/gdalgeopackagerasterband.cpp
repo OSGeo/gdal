@@ -1948,7 +1948,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             int nTargetAlphaBand = nTileBands;
             memset(m_pabyCachedTiles + (nTargetAlphaBand - 1) * nBandBlockSize,
                    0, nBandBlockSize);
-            for (int iY = iYOff; iY < iYOff + iYCount; iY++)
+            for (GPtrDiff_t iY = iYOff; iY < iYOff + iYCount; iY++)
             {
                 memset(m_pabyCachedTiles +
                            (static_cast<size_t>(nTargetAlphaBand - 1) *
