@@ -503,7 +503,7 @@ bool GDALGeoPackageDataset::ConvertGpkgSpatialRefSysToExtensionWkt2(
     }
     if (bRet)
     {
-        SoftCommitTransaction();
+        bRet = SoftCommitTransaction() == OGRERR_NONE;
         m_bHasDefinition12_063 = true;
         if (bAddEpoch)
             m_bHasEpochColumn = true;
@@ -3363,9 +3363,11 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         }
     }
 
-    SoftCommitTransaction();
-
     m_apoOverviewDS.resize(m_nZoomLevel);
+
+    if (SoftCommitTransaction() != OGRERR_NONE)
+        return CE_Failure;
+
     m_bRecordInsertedInGPKGContent = true;
 
     return CE_None;
@@ -3576,7 +3578,10 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
             return CE_Failure;
         }
 
-        SoftCommitTransaction();
+        if (SoftCommitTransaction() != OGRERR_NONE)
+        {
+            return CE_Failure;
+        }
 
         return CE_None;
     }
@@ -3596,7 +3601,9 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
         return CE_Failure;
     }
 
-    FlushCache(false);
+    if (FlushCache(false) != CE_None)
+        return CE_Failure;
+
     for (int i = 0; i < nOverviews; i++)
     {
         if (panOverviewList[i] < 2)
@@ -3732,7 +3739,10 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
                     return CE_Failure;
                 }
 
-                SoftCommitTransaction();
+                if (SoftCommitTransaction() != OGRERR_NONE)
+                {
+                    return CE_Failure;
+                }
 
                 m_nZoomLevel++; /* this change our zoom level as well as
                                    previous overviews */
@@ -5647,7 +5657,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
         RemoveOGREmptyTable();
     }
 
-    SoftCommitTransaction();
+    if (SoftCommitTransaction() != OGRERR_NONE)
+        return false;
 
     /* Requirement 2 */
     /* We have to do this after there's some content so the database file */
