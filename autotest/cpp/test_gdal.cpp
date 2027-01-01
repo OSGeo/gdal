@@ -951,6 +951,40 @@ TEST_F(test_gdal, GDALIsValueExactAs)
     EXPECT_TRUE(GDALIsValueExactAs<double>(cpl::NumericLimits<double>::max()));
     EXPECT_TRUE(
         GDALIsValueExactAs<double>(cpl::NumericLimits<double>::quiet_NaN()));
+
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<uint64_t>(0)));
+    EXPECT_TRUE(
+        GDALIsValueExactAs<double>((static_cast<uint64_t>(1) << 53) - 1));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<uint64_t>(1) << 53));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<uint64_t>(1) << 53) + 1));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<uint64_t>(1) << 54) - 1));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<uint64_t>(1) << 54));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<uint64_t>(1) << 54) + 1));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>(std::numeric_limits<uint64_t>::max()));
+
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<int64_t>(0)));
+    EXPECT_TRUE(
+        GDALIsValueExactAs<double>((static_cast<int64_t>(1) << 53) - 1));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<int64_t>(1) << 53));
+    EXPECT_TRUE(
+        GDALIsValueExactAs<double>(-(static_cast<int64_t>(1) << 53) + 1));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(-(static_cast<int64_t>(1) << 53)));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<int64_t>(1) << 53) + 1));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<int64_t>(1) << 54) - 1));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(static_cast<int64_t>(1) << 54));
+    EXPECT_TRUE(GDALIsValueExactAs<double>(-(static_cast<int64_t>(1) << 54)));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>((static_cast<int64_t>(1) << 54) + 1));
+    EXPECT_FALSE(
+        GDALIsValueExactAs<double>(std::numeric_limits<int64_t>::max()));
+    EXPECT_TRUE(
+        GDALIsValueExactAs<double>(std::numeric_limits<int64_t>::lowest()));
 }
 
 // Test GDALIsValueExactAs()
