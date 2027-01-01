@@ -12,7 +12,6 @@ add_library(
   tif_dir.h
   tif_fax3.h
   tif_lzw.c
-  tif_print.c
   tif_warning.c
   tiffvers.h
   tif_aux.c

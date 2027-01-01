@@ -705,12 +705,6 @@
 #define _TIFFPredictorDefault gdal__TIFFPredictorDefault
 #define TIFFPredictorInit gdal_TIFFPredictorInit
 #define TIFFPrepareWrite gdal_TIFFPrepareWrite
-#define _TIFFPrettyPrintField gdal__TIFFPrettyPrintField
-#define _TIFFprintAscii gdal__TIFFprintAscii
-#define _TIFFprintAsciiBounded gdal__TIFFprintAsciiBounded
-#define _TIFFprintAsciiTag gdal__TIFFprintAsciiTag
-#define TIFFPrintDirectory gdal_TIFFPrintDirectory
-#define _TIFFPrintField gdal__TIFFPrintField
 #define _TIFFPrintFieldInfo gdal__TIFFPrintFieldInfo
 #define TIFFPutEncodedStrip gdal_TIFFPutEncodedStrip
 #define TIFFPutEncodedTile gdal_TIFFPutEncodedTile
@@ -1112,9 +1106,6 @@
 #define ojpegFields gdal_ojpegFields
 #define pixarlogFields gdal_pixarlogFields
 #define predictFields gdal_predictFields
-#define photoNames gdal_photoNames
-#define orientNames gdal_orientNames
-#define tagnames gdal_tagnames
 #define TWebPFields gdal_TWebPFields
 #define zipFields gdal_zipFields
 #define ZSTDFields gdal_ZSTDFields
