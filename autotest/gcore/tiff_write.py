@@ -10465,12 +10465,15 @@ def test_tiff_write_uint64(tmp_vsimem):
 ###############################################################################
 
 
-def test_tiff_write_uint64_nodata():
+@pytest.mark.parametrize("check_after_set", [True, False])
+def test_tiff_write_uint64_nodata(check_after_set):
 
     filename = "/vsimem/test_tiff_write_uint64_nodata.tif"
     ds = gdal.GetDriverByName("GTiff").Create(filename, 1, 1, 1, gdal.GDT_UInt64)
     val = (1 << 64) - 1
     assert ds.GetRasterBand(1).SetNoDataValue(val) == gdal.CE_None
+    if check_after_set:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
     ds = None
 
     filename_copy = "/vsimem/test_tiff_write_uint64_nodata_filename_copy.tif"
@@ -10501,12 +10504,16 @@ def test_tiff_write_int64(tmp_vsimem):
 ###############################################################################
 
 
-def test_tiff_write_int64_nodata():
+@pytest.mark.parametrize("check_after_set", [True, False])
+def test_tiff_write_int64_nodata(check_after_set):
 
     filename = "/vsimem/test_tiff_write_int64_nodata.tif"
+
     ds = gdal.GetDriverByName("GTiff").Create(filename, 1, 1, 1, gdal.GDT_Int64)
     val = -(1 << 63)
     assert ds.GetRasterBand(1).SetNoDataValue(val) == gdal.CE_None
+    if check_after_set:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
     ds = None
 
     filename_copy = "/vsimem/test_tiff_write_int64_nodata_filename_copy.tif"

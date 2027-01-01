@@ -877,6 +877,9 @@ CPLErr GTiffRasterBand::SetNoDataValueAsInt64(int64_t nNoData)
 
         m_poGDS->m_bNoDataSetAsInt64 = true;
         m_poGDS->m_nNoDataValueInt64 = nNoData;
+
+        m_bNoDataSetAsInt64 = true;
+        m_nNoDataValueInt64 = nNoData;
     }
 
     return eErr;
