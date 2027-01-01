@@ -2970,8 +2970,8 @@ void ZarrV3Array::LoadOverviews() const
     const auto hasMultiscalesUUIDLambda = [](const CPLJSONObject &obj)
     { return obj.GetString("uuid") == ZARR_MULTISCALES_UUID; };
     const bool bFoundMultiScalesUUID =
-        std::find_if(oZarrConventionsArray.begin(), oZarrConventionsArray.end(),
-                     hasMultiscalesUUIDLambda) != oZarrConventionsArray.end();
+        std::any_of(oZarrConventionsArray.begin(), oZarrConventionsArray.end(),
+                    hasMultiscalesUUIDLambda);
     if (!bFoundMultiScalesUUID)
         return;
 
@@ -2982,8 +2982,8 @@ void ZarrV3Array::LoadOverviews() const
         return obj.GetString("uuid") == SPATIAL_UUID;
     };
     const bool bFoundSpatialUUID =
-        std::find_if(oZarrConventionsArray.begin(), oZarrConventionsArray.end(),
-                     hasSpatialUUIDLambda) != oZarrConventionsArray.end();
+        std::any_of(oZarrConventionsArray.begin(), oZarrConventionsArray.end(),
+                    hasSpatialUUIDLambda);
 
     const auto oLayout = oMultiscales["layout"];
     if (!oLayout.IsValid() && oLayout.GetType() != CPLJSONObject::Type::Array)

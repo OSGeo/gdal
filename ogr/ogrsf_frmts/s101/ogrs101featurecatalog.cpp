@@ -351,11 +351,10 @@ bool OGRS101FeatureCatalog::LoadSimpleAttributes(const char *pszFC,
                     VALUE_TYPE_URI,
                     VALUE_TYPE_URN,
                 };
-                if (std::find_if(std::begin(apszValueTypes),
+                if (!std::any_of(std::begin(apszValueTypes),
                                  std::end(apszValueTypes),
                                  [pszValueType](const char *x)
-                                 { return strcmp(x, pszValueType) == 0; }) ==
-                    std::end(apszValueTypes))
+                                 { return strcmp(x, pszValueType) == 0; }))
                 {
                     if (!EMIT_ERROR_OR_WARNING(
                             CPLSPrintf("In %s: unknown valueType %s in "
@@ -705,14 +704,14 @@ bool OGRS101FeatureCatalog::LoadFeatureTypes(const char *pszFC,
                                 PERMITTED_PRIMITIVE_CURVE,
                                 PERMITTED_PRIMITIVE_SURFACE,
                             };
-                        if (std::find_if(
+                        if (std::any_of(
                                 std::begin(apszPermittedPrimitives),
                                 std::end(apszPermittedPrimitives),
                                 [pszPermittedPrimitive](const char *x)
                                 {
                                     return strcmp(x, pszPermittedPrimitive) ==
                                            0;
-                                }) != std::end(apszPermittedPrimitives))
+                                }))
                         {
                             featureType.permittedPrimitives.insert(
                                 pszPermittedPrimitive);

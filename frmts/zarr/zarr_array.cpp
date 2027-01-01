@@ -3506,11 +3506,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
                                 "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4";
                             return obj.GetString("uuid") == SPATIAL_UUID;
                         };
-                        bFoundSpatialUUID =
-                            std::find_if(oZarrConventionsArray.begin(),
-                                         oZarrConventionsArray.end(),
-                                         hasSpatialUUIDLambda) !=
-                            oZarrConventionsArray.end();
+                        bFoundSpatialUUID = std::any_of(
+                            oZarrConventionsArray.begin(),
+                            oZarrConventionsArray.end(), hasSpatialUUIDLambda);
 
                         const auto hasProjUUIDLambda =
                             [](const CPLJSONObject &obj)
@@ -3519,11 +3517,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
                                 "f17cb550-5864-4468-aeb7-f3180cfb622f";
                             return obj.GetString("uuid") == PROJ_UUID;
                         };
-                        bFoundProjUUID =
-                            std::find_if(oZarrConventionsArray.begin(),
-                                         oZarrConventionsArray.end(),
-                                         hasProjUUIDLambda) !=
-                            oZarrConventionsArray.end();
+                        bFoundProjUUID = std::any_of(
+                            oZarrConventionsArray.begin(),
+                            oZarrConventionsArray.end(), hasProjUUIDLambda);
                     }
                 }
             }

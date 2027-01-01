@@ -806,17 +806,15 @@ bool OGRS101Reader::FillFeatureTypeGeometry(const DDFRecord *poRecord,
             }
             oFeature.SetField(OGR_FIELD_NAME_GEOMETRY_RECORD_ID,
                               static_cast<int>(anRRID.size()), anRRID.data());
-            if (std::find_if(anSMIN.begin(), anSMIN.end(), [](GIntBig x)
-                             { return x > 0 && x != UINT32_MAX; }) !=
-                anSMIN.end())
+            if (std::any_of(anSMIN.begin(), anSMIN.end(),
+                            [](GIntBig x) { return x > 0 && x != UINT32_MAX; }))
             {
                 oFeature.SetField(OGR_FIELD_NAME_SMIN,
                                   static_cast<int>(anSMIN.size()),
                                   anSMIN.data());
             }
-            if (std::find_if(anSMAX.begin(), anSMAX.end(), [](GIntBig x)
-                             { return x > 0 && x != UINT32_MAX; }) !=
-                anSMAX.end())
+            if (std::any_of(anSMAX.begin(), anSMAX.end(),
+                            [](GIntBig x) { return x > 0 && x != UINT32_MAX; }))
             {
                 oFeature.SetField(OGR_FIELD_NAME_SMAX,
                                   static_cast<int>(anSMAX.size()),

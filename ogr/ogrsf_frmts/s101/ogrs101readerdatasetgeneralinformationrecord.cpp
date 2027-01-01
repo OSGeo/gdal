@@ -479,10 +479,9 @@ bool OGRS101Reader::CheckField0000Definition(const DDFModule *poCurModule) const
     const auto IsKnownChild = [](const ArrayOfChildren &allowedChildren,
                                  const std::string_view &svChild)
     {
-        return std::find_if(allowedChildren.begin(), allowedChildren.end(),
-                            [&svChild](const char *pszStr)
-                            { return pszStr && svChild == pszStr; }) !=
-               allowedChildren.end();
+        return std::any_of(allowedChildren.begin(), allowedChildren.end(),
+                           [&svChild](const char *pszStr)
+                           { return pszStr && svChild == pszStr; });
     };
 
     const size_t nPairs = n0000DescrLen / PARENT_CHILD_PAIR_SIZE;
@@ -573,12 +572,10 @@ bool OGRS101Reader::CheckField0000Definition(const DDFModule *poCurModule) const
                 bRet = false;
             }
 
-            if (std::find_if(std::begin(knownPairs), std::end(knownPairs),
-                             [&IsKnownChild, &osFieldName](const auto &item)
-                             {
-                                 return IsKnownChild(item.apszChildren,
-                                                     osFieldName);
-                             }) != std::end(knownPairs) &&
+            if (std::any_of(
+                    std::begin(knownPairs), std::end(knownPairs),
+                    [&IsKnownChild, &osFieldName](const auto &item)
+                    { return IsKnownChild(item.apszChildren, osFieldName); }) &&
                 !cpl::contains(oSetReferencedChildren, osFieldName) &&
                 !EMIT_ERROR_OR_WARNING(CPLSPrintf(
                     "Field '%s' is not referenced as a child in field "

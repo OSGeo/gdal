@@ -2474,13 +2474,13 @@ const NITFSeries *NITFGetRPFSeriesInfoFromCode(const char *pszCode)
 bool NITFIsKnownRPFDataSeriesCode(const char *pszCode,
                                   const char *pszProductType)
 {
-    return std::find_if(std::begin(nitfSeries), std::end(nitfSeries),
-                        [pszCode, &pszProductType](const auto &sEntry)
-                        {
-                            return EQUAL(pszCode, sEntry.code) &&
-                                   (!pszProductType ||
-                                    EQUAL(pszProductType, sEntry.rpfDataType));
-                        }) != std::end(nitfSeries);
+    return std::any_of(std::begin(nitfSeries), std::end(nitfSeries),
+                       [pszCode, &pszProductType](const auto &sEntry)
+                       {
+                           return EQUAL(pszCode, sEntry.code) &&
+                                  (!pszProductType ||
+                                   EQUAL(pszProductType, sEntry.rpfDataType));
+                       });
 }
 
 int NITFGetScaleFromScaleResolution(const char *scaleResolution)
