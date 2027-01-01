@@ -2382,7 +2382,8 @@ CPLErr GTiffDataset::CleanOverviews()
 
     ScanDirectories();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      Cleanup overviews objects, and get offsets to all overview      */
@@ -2848,7 +2849,8 @@ CPLErr GTiffDataset::CreateOverviewsFromSrcOverviews(GDALDataset *poSrcDS,
 
     ScanDirectories();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     int nOvBitsPerSample = m_nBitsPerSample;
 
@@ -3063,7 +3065,8 @@ GTiffDataset::AddOverviews(const std::vector<GDALDataset *> &apoSrcOvrDSIn,
     std::swap(m_apoJPEGOverviewDSOld, m_apoJPEGOverviewDS);
     m_apoJPEGOverviewDS.clear();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      If we are averaging bit data to grayscale we need to create     */
@@ -3354,7 +3357,8 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
         return CE_Failure;
     }
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      If we are averaging bit data to grayscale we need to create     */
@@ -9371,7 +9375,8 @@ CPLErr GTiffDataset::CreateMaskBand(int nFlagsIn)
 
         const int bIsTiled = TIFFIsTiled(m_hTIFF);
 
-        FlushDirectory();
+        if (FlushDirectory() != CE_None)
+            return CE_Failure;
 
         const toff_t nOffset = GTIFFWriteDirectory(
             m_hTIFF,
