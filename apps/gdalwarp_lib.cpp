@@ -2908,11 +2908,11 @@ GDALWarpDirect(const char *pszDest, GDALDatasetH hDstDS, int nSrcCount,
 
             if (dfTargetRatio > 1.0)
             {
-                const char *pszOversampligThreshold = CPLGetConfigOption(
+                const char *pszOversamplingThreshold = CPLGetConfigOption(
                     "GDALWARP_OVERSAMPLING_THRESHOLD", nullptr);
                 const double dfOversamplingThreshold =
-                    pszOversampligThreshold ? CPLAtof(pszOversampligThreshold)
-                                            : 1.0;
+                    pszOversamplingThreshold ? CPLAtof(pszOversamplingThreshold)
+                                             : 1.0;
 
                 const int iBestOvr = GDALBandGetBestOverviewLevel(
                     poSrcDS->GetRasterBand(1), dfTargetRatio,
