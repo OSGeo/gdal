@@ -907,6 +907,15 @@ TEST_F(test_gdal, GDALIsValueExactAs)
     EXPECT_TRUE(
         !GDALIsValueExactAs<GByte>(cpl::NumericLimits<double>::quiet_NaN()));
 
+    EXPECT_FALSE(GDALIsValueExactAs<int8_t>(-129));
+    EXPECT_TRUE(GDALIsValueExactAs<int8_t>(-128));
+    EXPECT_TRUE(GDALIsValueExactAs<int8_t>(127));
+    EXPECT_FALSE(GDALIsValueExactAs<int8_t>(128));
+
+    EXPECT_TRUE(GDALIsValueExactAs<uint32_t>(INT_MAX));
+    EXPECT_TRUE(GDALIsValueExactAs<uint32_t>(0));
+    EXPECT_FALSE(GDALIsValueExactAs<uint32_t>(-1));
+
     // -(1 << 63)
     EXPECT_TRUE(GDALIsValueExactAs<int64_t>(-9223372036854775808.0));
     // (1 << 63) - 1024

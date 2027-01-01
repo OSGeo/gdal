@@ -273,6 +273,24 @@ template <class T> inline bool GDALIsValueExactAs(int nValue)
     {
         return true;
     }
+    else if constexpr (std::numeric_limits<T>::is_integer)
+    {
+        if constexpr (std::numeric_limits<T>::is_signed)
+        {
+            return nValue >= std::numeric_limits<T>::lowest() &&
+                   nValue <= std::numeric_limits<T>::max();
+        }
+        else if constexpr (std::is_same_v<T, uint32_t> ||
+                           std::is_same_v<T, uint64_t>)
+        {
+            return nValue >= 0;
+        }
+        else
+        {
+            return nValue >= 0 && static_cast<unsigned>(nValue) <=
+                                      std::numeric_limits<T>::max();
+        }
+    }
     else
     {
         return GDALIsValueExactAs<T>(static_cast<double>(nValue));
