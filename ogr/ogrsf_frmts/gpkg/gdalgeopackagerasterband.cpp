@@ -2817,7 +2817,7 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
                 CPLDebug("GPKG", "%s", pszSQL);
 #endif
                 if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
-                    eErr = CE_None;
+                    eErr = CE_Failure;
             }
         }
         else
@@ -2991,6 +2991,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Cannot create temporary database %s",
                      m_osTempDBFilename.c_str());
+            sqlite3_close(m_hTempDB);
             return CE_Failure;
         }
         if (SQLCommand(m_hTempDB, "PRAGMA synchronous = OFF") != OGRERR_NONE ||
