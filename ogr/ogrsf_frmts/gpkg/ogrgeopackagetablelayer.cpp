@@ -5804,10 +5804,9 @@ void OGRGeoPackageTableLayer::SetCreationParameters(
             pszSQL = sqlite3_mprintf(
                 "INSERT INTO gpkg_metadata_reference (reference_scope, "
                 "table_name, column_name, timestamp, md_file_id) VALUES "
-                "('column', '%q', '%q', %s, %d)",
+                "('column', '%q', '%q', %s, %lld)",
                 m_pszTableName, pszGeomColumnName,
-                m_poDS->GetCurrentDateEscapedSQL().c_str(),
-                static_cast<int>(nFID));
+                m_poDS->GetCurrentDateEscapedSQL().c_str(), nFID);
             CPL_IGNORE_RET_VAL(SQLCommand(m_poDS->GetDB(), pszSQL));
             sqlite3_free(pszSQL);
         }
