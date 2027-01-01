@@ -10580,8 +10580,7 @@ bool GDALGeoPackageDataset::AddRelationship(
         if (eErr != OGRERR_NONE)
         {
             failureReason =
-                ("Could not create mapping table " + osMappingTableName)
-                    .c_str();
+                "Could not create mapping table " + osMappingTableName;
             return false;
         }
 
@@ -10621,9 +10620,8 @@ bool GDALGeoPackageDataset::AddRelationship(
         sqlite3_free(pszSQL);
         if (eErr != OGRERR_NONE)
         {
-            failureReason = ("Could not create index for " +
-                             osMappingTableName + " (base_id)")
-                                .c_str();
+            failureReason = "Could not create index for " + osMappingTableName +
+                            " (base_id)";
             return false;
         }
 
@@ -10634,9 +10632,8 @@ bool GDALGeoPackageDataset::AddRelationship(
         sqlite3_free(pszSQL);
         if (eErr != OGRERR_NONE)
         {
-            failureReason = ("Could not create index for " +
-                             osMappingTableName + " (related_id)")
-                                .c_str();
+            failureReason = "Could not create index for " + osMappingTableName +
+                            " (related_id)";
             return false;
         }
 
@@ -10660,22 +10657,19 @@ bool GDALGeoPackageDataset::AddRelationship(
             if (poLayer->GetLayerDefn()->GetFieldIndex("base_id") < 0)
             {
                 failureReason =
-                    ("Field base_id must exist in " + osMappingTableName)
-                        .c_str();
+                    "Field base_id must exist in " + osMappingTableName;
                 return false;
             }
             if (poLayer->GetLayerDefn()->GetFieldIndex("related_id") < 0)
             {
                 failureReason =
-                    ("Field related_id must exist in " + osMappingTableName)
-                        .c_str();
+                    "Field related_id must exist in " + osMappingTableName;
                 return false;
             }
         }
         else
         {
-            failureReason =
-                ("Could not retrieve table " + osMappingTableName).c_str();
+            failureReason = "Could not retrieve table " + osMappingTableName;
             return false;
         }
     }
@@ -10691,9 +10685,8 @@ bool GDALGeoPackageDataset::AddRelationship(
     sqlite3_free(pszSQL);
     if (eErr != OGRERR_NONE)
     {
-        failureReason = ("Could not insert mapping table " +
-                         osMappingTableName + " into gpkg_extensions")
-                            .c_str();
+        failureReason = "Could not insert mapping table " + osMappingTableName +
+                        " into gpkg_extensions";
         return false;
     }
 
@@ -10812,26 +10805,23 @@ bool GDALGeoPackageDataset::UpdateRelationship(
         // we don't permit changes to the participating tables
         if (osLeftTableName != poExistingRelationship->GetLeftTableName())
         {
-            failureReason = ("Cannot change base table from " +
-                             poExistingRelationship->GetLeftTableName() +
-                             " to " + osLeftTableName)
-                                .c_str();
+            failureReason = "Cannot change base table from " +
+                            poExistingRelationship->GetLeftTableName() +
+                            " to " + osLeftTableName;
             return false;
         }
         if (osRightTableName != poExistingRelationship->GetRightTableName())
         {
-            failureReason = ("Cannot change related table from " +
-                             poExistingRelationship->GetRightTableName() +
-                             " to " + osRightTableName)
-                                .c_str();
+            failureReason = "Cannot change related table from " +
+                            poExistingRelationship->GetRightTableName() +
+                            " to " + osRightTableName;
             return false;
         }
         if (osMappingTableName != poExistingRelationship->GetMappingTableName())
         {
-            failureReason = ("Cannot change mapping table from " +
-                             poExistingRelationship->GetMappingTableName() +
-                             " to " + osMappingTableName)
-                                .c_str();
+            failureReason = "Cannot change mapping table from " +
+                            poExistingRelationship->GetMappingTableName() +
+                            " to " + osMappingTableName;
             return false;
         }
     }
