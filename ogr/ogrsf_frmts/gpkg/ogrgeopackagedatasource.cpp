@@ -2572,8 +2572,12 @@ GPKGTileFormat GDALGPKGMBTilesGetTileFormat(const char *pszTF)
     GPKGTileFormat eTF = GPKG_TF_PNG_JPEG;
     if (pszTF)
     {
-        if (EQUAL(pszTF, "PNG_JPEG") || EQUAL(pszTF, "AUTO"))
+        if (EQUAL(pszTF, "PNG_JPEG") ||
+            // JPEG_PNG was the value serialized in metadata in GDAL < 3.14
+            EQUAL(pszTF, "JPEG_PNG") || EQUAL(pszTF, "AUTO"))
+        {
             eTF = GPKG_TF_PNG_JPEG;
+        }
         else if (EQUAL(pszTF, "PNG"))
             eTF = GPKG_TF_PNG;
         else if (EQUAL(pszTF, "PNG8"))
@@ -4768,7 +4772,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 switch (m_eTF)
                 {
                     case GPKG_TF_PNG_JPEG:
-                        pszTILE_FORMAT = "JPEG_PNG";
+                        pszTILE_FORMAT = "PNG_JPEG";
                         break;
                     case GPKG_TF_PNG:
                         break;
