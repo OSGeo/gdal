@@ -3753,13 +3753,11 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
         }
     }
 
-    GDALRasterBand ***papapoOverviewBands = static_cast<GDALRasterBand ***>(
-        CPLCalloc(sizeof(GDALRasterBand **), nBands));
+    std::vector<std::vector<GDALRasterBand *>> aapoOverviewBands(
+        nBands, std::vector<GDALRasterBand *>(nOverviews));
     CPLErr eErr = CE_None;
     for (int iBand = 0; eErr == CE_None && iBand < nBands; iBand++)
     {
-        papapoOverviewBands[iBand] = static_cast<GDALRasterBand **>(
-            CPLCalloc(sizeof(GDALRasterBand *), nOverviews));
         int iCurOverview = 0;
         for (int i = 0; i < nOverviews; i++)
         {
@@ -3771,7 +3769,7 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
 
                 if (nOvFactor == panOverviewList[i])
                 {
-                    papapoOverviewBands[iBand][iCurOverview] =
+                    aapoOverviewBands[iBand][iCurOverview] =
                         poODS->GetRasterBand(iBand + 1);
                     iCurOverview++;
                     bFound = true;
@@ -3794,14 +3792,9 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
 
     if (eErr == CE_None)
         eErr = GDALRegenerateOverviewsMultiBand(
-            nBands, papoBands, nOverviews, papapoOverviewBands, pszResampling,
-            pfnProgress, pProgressData, papszOptions);
-
-    for (int iBand = 0; iBand < nBands; iBand++)
-    {
-        CPLFree(papapoOverviewBands[iBand]);
-    }
-    CPLFree(papapoOverviewBands);
+            std::vector<GDALRasterBand *>(papoBands, papoBands + nBands),
+            aapoOverviewBands, pszResampling, pfnProgress, pProgressData,
+            papszOptions);
 
     return eErr;
 }

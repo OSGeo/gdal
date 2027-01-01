@@ -3573,17 +3573,13 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
 
         int nNewOverviews = 0;
 
-        GDALRasterBand ***papapoOverviewBands = static_cast<GDALRasterBand ***>(
-            CPLCalloc(sizeof(void *), nBandsIn));
-        GDALRasterBand **papoBandList =
-            static_cast<GDALRasterBand **>(CPLCalloc(sizeof(void *), nBandsIn));
+        std::vector<std::vector<GDALRasterBand *>> aapoOverviewBands(nBandsIn);
+        std::vector<GDALRasterBand *> apoSrcBands(nBandsIn);
         for (int iBand = 0; iBand < nBandsIn; ++iBand)
         {
             GDALRasterBand *poBand = GetRasterBand(panBandList[iBand]);
 
-            papoBandList[iBand] = poBand;
-            papapoOverviewBands[iBand] = static_cast<GDALRasterBand **>(
-                CPLCalloc(sizeof(void *), poBand->GetOverviewCount()));
+            apoSrcBands[iBand] = poBand;
 
             int iCurOverview = 0;
             std::vector<bool> abAlreadyUsedOverviewBand(
@@ -3626,7 +3622,7 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
 
                         abAlreadyUsedOverviewBand[j] = true;
                         CPLAssert(iCurOverview < poBand->GetOverviewCount());
-                        papapoOverviewBands[iBand][iCurOverview] = poOverview;
+                        aapoOverviewBands[iBand].push_back(poOverview);
                         ++iCurOverview;
                         break;
                     }
@@ -3644,28 +3640,20 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
             }
         }
 
-        void *pScaledProgressData =
-            bHasMask ? GDALCreateScaledProgress(1.0 / (nBands + 1), 1.0,
-                                                pfnProgress, pProgressData)
-                     : GDALCreateScaledProgress(0.0, 1.0, pfnProgress,
-                                                pProgressData);
-        GDALRegenerateOverviewsMultiBand(nBandsIn, papoBandList, nNewOverviews,
-                                         papapoOverviewBands, pszResampling,
-                                         GDALScaledProgress,
-                                         pScaledProgressData, papszOptions);
-        GDALDestroyScaledProgress(pScaledProgressData);
-
-        for (int iBand = 0; iBand < nBandsIn; ++iBand)
-        {
-            CPLFree(papapoOverviewBands[iBand]);
-        }
-        CPLFree(papapoOverviewBands);
-        CPLFree(papoBandList);
+        std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+            pScaledProgressData(
+                bHasMask ? GDALCreateScaledProgress(1.0 / (nBands + 1), 1.0,
+                                                    pfnProgress, pProgressData)
+                         : GDALCreateScaledProgress(0.0, 1.0, pfnProgress,
+                                                    pProgressData),
+                GDALDestroyScaledProgress);
+        GDALRegenerateOverviewsMultiBand(
+            apoSrcBands, aapoOverviewBands, pszResampling, GDALScaledProgress,
+            pScaledProgressData.get(), papszOptions);
     }
     else
     {
-        GDALRasterBand **papoOverviewBands = static_cast<GDALRasterBand **>(
-            CPLCalloc(sizeof(void *), nOverviews));
+        std::vector<GDALRasterBandH> apoOverviewBands;
 
         const int iBandOffset = bHasMask ? 1 : 0;
 
@@ -3681,7 +3669,7 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
             std::vector<bool> abAlreadyUsedOverviewBand(
                 poBand->GetOverviewCount(), false);
 
-            int nNewOverviews = 0;
+            apoOverviewBands.clear();
             for (int i = 0; i < nOverviews; ++i)
             {
                 for (int j = 0; j < poBand->GetOverviewCount(); ++j)
@@ -3717,35 +3705,28 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
                         }
 
                         abAlreadyUsedOverviewBand[j] = true;
-                        CPLAssert(nNewOverviews < poBand->GetOverviewCount());
-                        papoOverviewBands[nNewOverviews++] = poOverview;
+                        apoOverviewBands.push_back(
+                            GDALRasterBand::ToHandle(poOverview));
                         break;
                     }
                 }
             }
 
-            void *pScaledProgressData = GDALCreateScaledProgress(
-                (iBand + iBandOffset) /
-                    static_cast<double>(nBandsIn + iBandOffset),
-                (iBand + iBandOffset + 1) /
-                    static_cast<double>(nBandsIn + iBandOffset),
-                pfnProgress, pProgressData);
+            std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+                pScaledProgressData(
+                    GDALCreateScaledProgress(
+                        (iBand + iBandOffset) /
+                            static_cast<double>(nBandsIn + iBandOffset),
+                        (iBand + iBandOffset + 1) /
+                            static_cast<double>(nBandsIn + iBandOffset),
+                        pfnProgress, pProgressData),
+                    GDALDestroyScaledProgress);
 
             eErr = GDALRegenerateOverviewsEx(
-                poBand, nNewOverviews,
-                reinterpret_cast<GDALRasterBandH *>(papoOverviewBands),
-                pszResampling, GDALScaledProgress, pScaledProgressData,
-                papszOptions);
-
-            GDALDestroyScaledProgress(pScaledProgressData);
+                poBand, static_cast<int>(apoOverviewBands.size()),
+                apoOverviewBands.data(), pszResampling, GDALScaledProgress,
+                pScaledProgressData.get(), papszOptions);
         }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Cleanup */
-        /* --------------------------------------------------------------------
-         */
-        CPLFree(papoOverviewBands);
     }
 
     pfnProgress(1.0, nullptr, pProgressData);
