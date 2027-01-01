@@ -1577,7 +1577,7 @@ bool OGRS101Reader::ProcessUpdateATTR(const DDFRecord *poUpdateRecord,
         poTargetRecord->AddField(
             poTargetRecord->GetModule()->FindFieldDefn(ATTR_FIELD));
         auto poTargetField = poTargetRecord->FindField(ATTR_FIELD);
-        if (!poFieldTarget)
+        if (!poTargetField)
             return false;
         // Delete null default data that was created
         poTargetRecord->SetFieldRaw(poTargetField, 0, nullptr, 0);
