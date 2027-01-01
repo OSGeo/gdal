@@ -707,7 +707,7 @@ int PDS4Dataset::CloseDependentDatasets()
 
     if (m_poExternalDS)
     {
-        bHasDroppedRef = FALSE;
+        bHasDroppedRef = true;
         delete m_poExternalDS;
         m_poExternalDS = nullptr;
 
