@@ -1676,7 +1676,6 @@ static void ProcessMetadata(int iSrc, GDALDatasetH hSrcDS, GDALDatasetH hDstDS,
 
             /* ISIS3 -> ISIS3 special case */
             if (cpl::equals_ci(psOptions->osFormat, "ISIS3") ||
-                cpl::equals_ci(psOptions->osFormat, "PDS4") ||
                 cpl::equals_ci(psOptions->osFormat, "GTIFF") ||
                 cpl::equals_ci(psOptions->osFormat, "COG"))
             {
