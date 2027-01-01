@@ -7730,11 +7730,11 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             "HasSpatialIndex",
             "RegisterGeometryExtension",
         };
-        const std::string_view ovsSQLCommandSuffix(
+        const std::string_view osvSQLCommandSuffix(
             std::string_view(osSQLCommand).substr(strlen("SELECT ")));
         for (const char *pszFunc : apszFuncsWithSideEffects)
         {
-            if (cpl::starts_with_ci(ovsSQLCommandSuffix, pszFunc))
+            if (cpl::starts_with_ci(osvSQLCommandSuffix, pszFunc))
             {
                 if (sqlite3_column_count(hSQLStmt) == 1 &&
                     sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)
