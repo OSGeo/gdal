@@ -1740,7 +1740,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
     if (bAllDirty && m_eDT == GDT_UInt8 && m_poCT == nullptr && nAlphaBand != 0)
     {
         GByte byFirstAlphaVal =
-            m_pabyCachedTiles[(nAlphaBand - 1) * nBlockXSize * nBlockYSize];
+            m_pabyCachedTiles[static_cast<GPtrDiff_t>(nAlphaBand - 1) *
+                              nBlockXSize * nBlockYSize];
         GPtrDiff_t i = 1;
         for (; i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize; i++)
         {
@@ -2171,7 +2172,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
 
                 auto hBand = MEMCreateRasterBandEx(
                     poMEMDS.get(), i + 1,
-                    m_pabyCachedTiles + iSrc * nBlockXSize * nBlockYSize,
+                    m_pabyCachedTiles + static_cast<GPtrDiff_t>(iSrc) *
+                                            nBlockXSize * nBlockYSize,
                     GDT_UInt8, 0, 0, false);
                 poMEMDS->AddMEMBand(hBand);
 
@@ -2350,7 +2352,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         else if (EQUAL(pszDriverName, "GTiff"))
         {
             aosDriverOptions.SetNameValue("COMPRESS", "LZW");
-            if (nBlockXSize * nBlockYSize <= 512 * 512)
+            if (static_cast<int64_t>(nBlockXSize) * nBlockYSize <= 512 * 512)
             {
                 // If tile is not too big, create it as single-strip TIFF
                 aosDriverOptions.SetNameValue("BLOCKYSIZE",
