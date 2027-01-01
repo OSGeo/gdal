@@ -1574,8 +1574,11 @@ bool OGRS101Reader::ProcessUpdateATTR(const DDFRecord *poUpdateRecord,
     auto apoTargetFields = poTargetRecord->GetFields(ATTR_FIELD);
     if (apoTargetFields.empty() && apoUpdateFields.size() == 1)
     {
-        poTargetRecord->AddField(
-            poTargetRecord->GetModule()->FindFieldDefn(ATTR_FIELD));
+        const auto poDefn =
+            poTargetRecord->GetModule()->FindFieldDefn(ATTR_FIELD);
+        if (!poDefn)
+            return EMIT_ERROR("Cannot find ATTR field definition");
+        poTargetRecord->AddField(poDefn);
         auto poTargetField = poTargetRecord->FindField(ATTR_FIELD);
         if (!poTargetField)
             return false;
