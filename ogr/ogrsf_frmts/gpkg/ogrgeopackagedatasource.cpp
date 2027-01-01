@@ -1091,9 +1091,9 @@ CPLErr GDALGeoPackageDataset::IRasterIO(
         const int nBlockYStart = DIV_ROUND_UP(nYOff, nBlockYSize);
         const int nBlockXEnd = (nXOff + nXSize) / nBlockXSize;
         const int nBlockYEnd = (nYOff + nYSize) / nBlockYSize;
-        for (int nBlockY = nBlockXStart; nBlockY < nBlockYEnd; nBlockY++)
+        for (int nBlockY = nBlockYStart; nBlockY < nBlockYEnd; nBlockY++)
         {
-            for (int nBlockX = nBlockYStart; nBlockX < nBlockXEnd; nBlockX++)
+            for (int nBlockX = nBlockXStart; nBlockX < nBlockXEnd; nBlockX++)
             {
                 GDALRasterBlock *poBlock =
                     poBand->AccessibleTryGetLockedBlockRef(nBlockX, nBlockY);
