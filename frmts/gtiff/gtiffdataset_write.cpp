@@ -2012,7 +2012,7 @@ CPLErr GTiffDataset::FlushBlockBuf()
 /*                 GTiffFillStreamableOffsetAndCount()                  */
 /************************************************************************/
 
-static void GTiffFillStreamableOffsetAndCount(TIFF *hTIFF, int nSize)
+static void GTiffFillStreamableOffsetAndCount(TIFF *hTIFF, toff_t nSize)
 {
     uint32_t nXSize = 0;
     uint32_t nYSize = 0;
@@ -2116,7 +2116,7 @@ void GTiffDataset::Crystalize()
         {
             ReportError(CE_Failure, CPLE_FileIO, "Could not seek");
         }
-        const int nSize = static_cast<int>(VSIFTellL(m_fpL));
+        const toff_t nSize = static_cast<toff_t>(VSIFTellL(m_fpL));
 
         TIFFSetDirectory(m_hTIFF, 0);
         GTiffFillStreamableOffsetAndCount(m_hTIFF, nSize);
@@ -2125,12 +2125,12 @@ void GTiffDataset::Crystalize()
         vsi_l_offset nDataLength = 0;
         void *pabyBuffer =
             VSIGetMemFileBuffer(m_pszTmpFilename, &nDataLength, FALSE);
-        if (static_cast<int>(VSIFWriteL(
-                pabyBuffer, 1, static_cast<int>(nDataLength), m_fpToWrite)) !=
-            static_cast<int>(nDataLength))
+        if (VSIFWriteL(pabyBuffer, 1, static_cast<size_t>(nDataLength),
+                       m_fpToWrite) != static_cast<size_t>(nDataLength))
         {
-            ReportError(CE_Failure, CPLE_FileIO, "Could not write %d bytes",
-                        static_cast<int>(nDataLength));
+            ReportError(CE_Failure, CPLE_FileIO,
+                        "Could not write %" PRIu64 " bytes",
+                        static_cast<uint64_t>(nDataLength));
         }
         // In case of single strip file, there's a libtiff check that would
         // issue a warning since the file hasn't the required size.
@@ -8096,8 +8096,10 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     CSLConstList papszXMP = poSrcDS->GetMetadata("xml:XMP");
     if (papszXMP != nullptr && *papszXMP != nullptr)
     {
-        int nTagSize = static_cast<int>(strlen(*papszXMP));
-        TIFFSetField(l_hTIFF, TIFFTAG_XMLPACKET, nTagSize, *papszXMP);
+        const size_t nTagSize = strlen(*papszXMP);
+        if (nTagSize <= static_cast<uint32_t>(INT_MAX))
+            TIFFSetField(l_hTIFF, TIFFTAG_XMLPACKET, static_cast<int>(nTagSize),
+                         *papszXMP);
     }
 
     /* -------------------------------------------------------------------- */
@@ -9216,8 +9218,10 @@ CPLErr GTiffDataset::SetMetadata(CSLConstList papszMD, const char *pszDomain)
         {
             if (papszMD != nullptr && *papszMD != nullptr)
             {
-                int nTagSize = static_cast<int>(strlen(*papszMD));
-                TIFFSetField(m_hTIFF, TIFFTAG_XMLPACKET, nTagSize, *papszMD);
+                const size_t nTagSize = strlen(*papszMD);
+                if (nTagSize <= static_cast<uint32_t>(INT_MAX))
+                    TIFFSetField(m_hTIFF, TIFFTAG_XMLPACKET,
+                                 static_cast<int>(nTagSize), *papszMD);
             }
             else
             {
