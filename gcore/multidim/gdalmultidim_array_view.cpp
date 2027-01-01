@@ -411,18 +411,20 @@ CreateSlicedArray(const std::shared_ptr<GDALMDArray> &self,
                 return nullptr;
             }
 
-            auto nVal = CPLAtoGIntBig(pszIdxSpec);
+            const GInt64 nVal = CPLAtoGIntBig(pszIdxSpec);
             GUInt64 nDimSize = srcDims[nCurSrcDim]->GetSize();
             if ((nVal >= 0 && static_cast<GUInt64>(nVal) >= nDimSize) ||
+                nVal == INT64_MIN ||
                 (nVal < 0 && nDimSize < static_cast<GUInt64>(-nVal)))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "Index " CPL_FRMT_GIB " is out of bounds", nVal);
                 return nullptr;
             }
-            if (nVal < 0)
-                nVal += nDimSize;
-            parentRanges.emplace_back(nVal, 0);
+            const GUInt64 nValU = (nVal >= 0)
+                                      ? static_cast<GUInt64>(nVal)
+                                      : nDimSize - static_cast<GUInt64>(-nVal);
+            parentRanges.emplace_back(nValU, 0);
         }
         else
         {
@@ -460,36 +462,38 @@ CreateSlicedArray(const std::shared_ptr<GDALMDArray> &self,
                 CPLError(CE_Failure, CPLE_AppDefined, "Invalid increment");
                 return nullptr;
             }
-            auto startIdx(CPLAtoGIntBig(pszStart));
-            if (startIdx < 0)
+            const GInt64 startIdxS = CPLAtoGIntBig(pszStart);
+            GUInt64 startIdxU = 0;
+            if (startIdxS < 0)
             {
-                if (nDimSize < static_cast<GUInt64>(-startIdx))
-                    startIdx = 0;
-                else
-                    startIdx = nDimSize + startIdx;
+                if (startIdxS != INT64_MIN &&
+                    nDimSize >= static_cast<GUInt64>(-startIdxS))
+                    startIdxU = nDimSize - static_cast<GUInt64>(-startIdxS);
             }
+            else
+                startIdxU = static_cast<GUInt64>(startIdxS);
             const bool bPosIncr = range.m_nIncr > 0;
-            range.m_nStartIdx = startIdx;
+            range.m_nStartIdx = startIdxU;
             range.m_nStartIdx = EQUAL(pszStart, "")
                                     ? (bPosIncr ? 0 : nDimSize - 1)
                                     : range.m_nStartIdx;
             if (range.m_nStartIdx >= nDimSize - 1)
                 range.m_nStartIdx = nDimSize - 1;
-            auto endIdx(CPLAtoGIntBig(pszEnd));
-            if (endIdx < 0)
+            const GInt64 endIdxS = CPLAtoGIntBig(pszEnd);
+            GUInt64 endIdxU = 0;
+            if (endIdxS < 0)
             {
-                const auto positiveEndIdx = static_cast<GUInt64>(-endIdx);
-                if (nDimSize < positiveEndIdx)
-                    endIdx = 0;
-                else
-                    endIdx = nDimSize - positiveEndIdx;
+                if (endIdxS != INT64_MIN &&
+                    nDimSize >= static_cast<GUInt64>(-endIdxS))
+                    endIdxU = nDimSize - static_cast<GUInt64>(-endIdxS);
             }
-            GUInt64 nEndIdx = endIdx;
-            nEndIdx = EQUAL(pszEnd, "") ? (!bPosIncr ? 0 : nDimSize) : nEndIdx;
+            else
+                endIdxU = static_cast<GUInt64>(endIdxS);
+            endIdxU = EQUAL(pszEnd, "") ? (!bPosIncr ? 0 : nDimSize) : endIdxU;
             if (pszStart[0] || pszEnd[0])
             {
-                if ((bPosIncr && range.m_nStartIdx >= nEndIdx) ||
-                    (!bPosIncr && range.m_nStartIdx <= nEndIdx))
+                if ((bPosIncr && range.m_nStartIdx >= endIdxU) ||
+                    (!bPosIncr && range.m_nStartIdx <= endIdxU))
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
                              "Output dimension of size 0 is not allowed");
@@ -500,11 +504,11 @@ CreateSlicedArray(const std::shared_ptr<GDALMDArray> &self,
             const auto nAbsIncr = std::abs(range.m_nIncr);
             const GUInt64 newSize =
                 (pszStart[0] == 0 && pszEnd[0] == 0 &&
-                 range.m_nStartIdx == nEndIdx)
+                 range.m_nStartIdx == endIdxU)
                     ? 1
                 : bPosIncr
-                    ? cpl::div_round_up(nEndIdx - range.m_nStartIdx, nAbsIncr)
-                    : cpl::div_round_up(inc + range.m_nStartIdx - nEndIdx,
+                    ? cpl::div_round_up(endIdxU - range.m_nStartIdx, nAbsIncr)
+                    : cpl::div_round_up(inc + range.m_nStartIdx - endIdxU,
                                         nAbsIncr);
             const auto &poSrcDim = srcDims[nCurSrcDim];
             if (range.m_nStartIdx == 0 && range.m_nIncr == 1 &&
