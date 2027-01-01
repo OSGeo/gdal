@@ -4733,16 +4733,16 @@ bool OGRGeoPackageTableLayer::CreateSpatialIndex(const char *pszTableName)
         return false;
     }
 
-    m_poDS->SoftCommitTransaction();
+    const bool bRet = m_poDS->SoftCommitTransaction() == OGRERR_NONE;
 
     if (bPopulateFromThreadRTree)
     {
         RemoveAsyncRTreeTempDB();
     }
 
-    m_bHasSpatialIndex = true;
+    m_bHasSpatialIndex = bRet;
 
-    return true;
+    return bRet;
 }
 
 /************************************************************************/
@@ -9373,7 +9373,7 @@ OGRErr OGRGeoPackageTableLayer::Truncate()
 
     if (bOK)
     {
-        m_poDS->SoftCommitTransaction();
+        bOK = m_poDS->SoftCommitTransaction() == OGRERR_NONE;
     }
     else
     {
