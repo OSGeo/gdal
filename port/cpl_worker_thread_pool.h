@@ -91,7 +91,7 @@ class CPL_DLL CPLWorkerThreadPool
     bool Setup(int nThreads, CPLThreadFunc pfnInitFunc, void **pasInitData,
                bool bWaitallStarted);
 
-    CPLJobQueuePtr CreateJobQueue();
+    CPLJobQueuePtr CreateJobQueue(int nMaxThreads = 0);
 
     bool SubmitJob(std::function<void()> task);
     bool SubmitJob(CPLThreadFunc pfnFunc, void *pData);
@@ -112,13 +112,18 @@ class CPL_DLL CPLJobQueue
     std::mutex m_mutex{};
     std::condition_variable m_cv{};
     int m_nPendingJobs = 0;
+    // Maximum number of threads to use at the same time, or 0 if not limited
+    const int m_nMaxThreads;
+    int m_nActiveThreads = 0;
+    // Jobs not submitted to the pool yet, because of m_nMaxThreads
+    std::queue<std::function<void()>> m_oWaitingJobs{};
 
-    void DeclareJobFinished();
+    std::function<void()> GetNextJob();
 
     //! @cond Doxygen_Suppress
   protected:
     friend class CPLWorkerThreadPool;
-    explicit CPLJobQueue(CPLWorkerThreadPool *poPool);
+    CPLJobQueue(CPLWorkerThreadPool *poPool, int nMaxThreads);
     //! @endcond
 
   public:

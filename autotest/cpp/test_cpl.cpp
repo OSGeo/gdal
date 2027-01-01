@@ -3531,6 +3531,40 @@ TEST_F(test_cpl, CPLWorkerThreadPool)
     }
 }
 
+// Test limiting the number of threads used by a CPLJobQueue
+TEST_F(test_cpl, CPLJobQueue_max_threads)
+{
+    CPLWorkerThreadPool oPool;
+    ASSERT_TRUE(oPool.Setup(8, nullptr, nullptr, false));
+
+    for (const int nMaxThreads : {1, 2, 3})
+    {
+        std::mutex oMutex;
+        int nActive = 0;
+        int nMaxActive = 0;
+        int nDone = 0;
+        auto poQueue = oPool.CreateJobQueue(nMaxThreads);
+        for (int i = 0; i < 100; i++)
+        {
+            ASSERT_TRUE(poQueue->SubmitJob(
+                [&]
+                {
+                    {
+                        std::lock_guard oLock(oMutex);
+                        nMaxActive = std::max(nMaxActive, ++nActive);
+                    }
+                    CPLSleep(0.001);
+                    std::lock_guard oLock(oMutex);
+                    --nActive;
+                    ++nDone;
+                }));
+        }
+        poQueue->WaitCompletion();
+        EXPECT_EQ(nDone, 100);
+        EXPECT_LE(nMaxActive, nMaxThreads);
+    }
+}
+
 // Test CPLHTTPFetch
 TEST_F(test_cpl, CPLHTTPFetch)
 {

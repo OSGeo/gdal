@@ -547,11 +547,16 @@ CPLWorkerThreadPool::GetNextJob(CPLWorkerThread *psWorkerThread)
  * The worker thread pool must remain alive while the returned object is
  * itself alive.
  *
+ * @param nMaxThreads Maximum number of threads of the pool, that the jobs of
+ *                    this queue may use at the same time. 0 (the default) means
+ *                    no limit other than the size of the pool.
+ *                    (parameter added in GDAL 3.14)
  * @since GDAL 3.2
  */
-std::unique_ptr<CPLJobQueue> CPLWorkerThreadPool::CreateJobQueue()
+std::unique_ptr<CPLJobQueue>
+CPLWorkerThreadPool::CreateJobQueue(int nMaxThreads)
 {
-    return std::unique_ptr<CPLJobQueue>(new CPLJobQueue(this));
+    return std::unique_ptr<CPLJobQueue>(new CPLJobQueue(this, nMaxThreads));
 }
 
 /************************************************************************/
@@ -559,7 +564,8 @@ std::unique_ptr<CPLJobQueue> CPLWorkerThreadPool::CreateJobQueue()
 /************************************************************************/
 
 //! @cond Doxygen_Suppress
-CPLJobQueue::CPLJobQueue(CPLWorkerThreadPool *poPool) : m_poPool(poPool)
+CPLJobQueue::CPLJobQueue(CPLWorkerThreadPool *poPool, int nMaxThreads)
+    : m_poPool(poPool), m_nMaxThreads(nMaxThreads)
 {
 }
 
@@ -575,14 +581,28 @@ CPLJobQueue::~CPLJobQueue()
 }
 
 /************************************************************************/
-/*                         DeclareJobFinished()                         */
+/*                             GetNextJob()                             */
 /************************************************************************/
 
-void CPLJobQueue::DeclareJobFinished()
+// Called by a thread that has finished a job of this queue. Returns the next
+// one for it to run, if there is one. Otherwise, the queue may already be
+// destroyed, when this function returns.
+std::function<void()> CPLJobQueue::GetNextJob()
 {
     std::lock_guard<std::mutex> oGuard(m_mutex);
+    std::function<void()> nextJob;
+    if (!m_oWaitingJobs.empty())
+    {
+        nextJob = std::move(m_oWaitingJobs.front());
+        m_oWaitingJobs.pop();
+    }
+    else
+    {
+        m_nActiveThreads--;
+    }
     m_nPendingJobs--;
     m_cv.notify_one();
+    return nextJob;
 }
 
 /************************************************************************/
@@ -610,13 +630,21 @@ bool CPLJobQueue::SubmitJob(std::function<void()> task)
     {
         std::lock_guard<std::mutex> oGuard(m_mutex);
         m_nPendingJobs++;
+        if (m_nMaxThreads > 0 && m_nActiveThreads >= m_nMaxThreads)
+        {
+            // To be run by the first thread to finish its current job
+            m_oWaitingJobs.push(std::move(task));
+            return true;
+        }
+        m_nActiveThreads++;
     }
 
     // coverity[uninit_member,copy_constructor_call]
     const auto lambda = [this, capturedTask = std::move(task)]
     {
         capturedTask();
-        DeclareJobFinished();
+        while (const auto nextJob = GetNextJob())
+            nextJob();
     };
     // cppcheck-suppress knownConditionTrueFalse
     return m_poPool->SubmitJob(std::move(lambda));
