@@ -1101,7 +1101,7 @@ void GTiffDataset::ScanDirectories()
     CPLStringList aosSubdatasets;
     int iDirIndex = 0;
 
-    FlushDirectory();
+    CPL_IGNORE_RET_VAL(FlushDirectory());
 
     bool bIsOverviewFile = false;
 
