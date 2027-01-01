@@ -1453,17 +1453,17 @@ bool GDALGPKGMBTilesLikePseudoDataset::DeleteFromGriddedTileAncillary(
 
 template <class T>
 static void ProcessInt16UInt16Tile(
-    const void *pabyData, GPtrDiff_t nPixels, bool bIsInt16, bool bHasNoData,
+    const void *pabyData, size_t nPixels, bool bIsInt16, bool bHasNoData,
     double dfNoDataValue, GUInt16 usGPKGNull, double m_dfOffset,
     double m_dfScale, GUInt16 *pTempTileBuffer, double &dfTileOffset,
     double &dfTileScale, double &dfTileMin, double &dfTileMax,
-    double &dfTileMean, double &dfTileStdDev, GPtrDiff_t &nValidPixels)
+    double &dfTileMean, double &dfTileStdDev, size_t &nValidPixels)
 {
     const T *pSrc = reinterpret_cast<const T *>(pabyData);
     T nMin = 0;
     T nMax = 0;
     double dfM2 = 0.0;
-    for (int i = 0; i < nPixels; i++)
+    for (size_t i = 0; i < nPixels; i++)
     {
         const T nVal = pSrc[i];
         if (bHasNoData && nVal == dfNoDataValue)
@@ -1524,7 +1524,7 @@ static void ProcessInt16UInt16Tile(
         dfTileScale = 1.0;
     }
 
-    for (GPtrDiff_t i = 0; i < nPixels; i++)
+    for (size_t i = 0; i < nPixels; i++)
     {
         const T nVal = pSrc[i];
         if (bHasNoData && nVal == dfNoDataValue)
@@ -1948,7 +1948,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             int nTargetAlphaBand = nTileBands;
             memset(m_pabyCachedTiles + (nTargetAlphaBand - 1) * nBandBlockSize,
                    0, nBandBlockSize);
-            for (GPtrDiff_t iY = iYOff; iY < iYOff + iYCount; iY++)
+            for (int iY = iYOff; iY < iYOff + iYCount; iY++)
             {
                 memset(m_pabyCachedTiles +
                            (static_cast<size_t>(nTargetAlphaBand - 1) *
@@ -1961,7 +1961,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         }
 
         GUInt16 *pTempTileBuffer = nullptr;
-        GPtrDiff_t nValidPixels = 0;
+        size_t nValidPixels = 0;
         double dfTileMin = 0.0;
         double dfTileMax = 0.0;
         double dfTileMean = 0.0;
@@ -1972,12 +1972,16 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         {
             pTempTileBuffer = static_cast<GUInt16 *>(
                 VSI_MALLOC3_VERBOSE(2, nBlockXSize, nBlockYSize));
+            if (!pTempTileBuffer)
+                return CE_Failure;
+
+            const size_t nPixelCount =
+                static_cast<size_t>(nBlockXSize) * nBlockYSize;
 
             if (m_eDT == GDT_Int16)
             {
                 ProcessInt16UInt16Tile<GInt16>(
-                    m_pabyCachedTiles,
-                    static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize, true,
+                    m_pabyCachedTiles, nPixelCount, true,
                     CPL_TO_BOOL(bHasNoData), dfNoDataValue, m_usGPKGNull,
                     m_dfOffset, m_dfScale, pTempTileBuffer, dfTileOffset,
                     dfTileScale, dfTileMin, dfTileMax, dfTileMean, dfTileStdDev,
@@ -1986,8 +1990,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             else if (m_eDT == GDT_UInt16)
             {
                 ProcessInt16UInt16Tile<GUInt16>(
-                    m_pabyCachedTiles,
-                    static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize, false,
+                    m_pabyCachedTiles, nPixelCount, false,
                     CPL_TO_BOOL(bHasNoData), dfNoDataValue, m_usGPKGNull,
                     m_dfOffset, m_dfScale, pTempTileBuffer, dfTileOffset,
                     dfTileScale, dfTileMin, dfTileMax, dfTileMean, dfTileStdDev,
@@ -2000,9 +2003,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 float fMin = 0.0f;
                 float fMax = 0.0f;
                 double dfM2 = 0.0;
-                for (GPtrDiff_t i = 0;
-                     i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
-                     i++)
+                for (size_t i = 0; i < nPixelCount; i++)
                 {
                     const float fVal = pSrc[i];
                     if (bHasNanNoData)
@@ -2066,9 +2067,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                     dfTileOffset = dfGlobalMin;
                 }
 
-                for (GPtrDiff_t i = 0;
-                     i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
-                     i++)
+                for (size_t i = 0; i < nPixelCount; i++)
                 {
                     const float fVal = pSrc[i];
                     if (bHasNanNoData)
@@ -2112,12 +2111,13 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         }
         else if (m_eTF == GPKG_TF_TIFF_32BIT_FLOAT)
         {
+            const size_t nPixelCount =
+                static_cast<size_t>(nBlockXSize) * nBlockYSize;
             const float *pSrc = reinterpret_cast<float *>(m_pabyCachedTiles);
             float fMin = 0.0f;
             float fMax = 0.0f;
             double dfM2 = 0.0;
-            for (GPtrDiff_t i = 0;
-                 i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize; i++)
+            for (size_t i = 0; i < nPixelCount; i++)
             {
                 const float fVal = pSrc[i];
                 if (bHasNanNoData)
