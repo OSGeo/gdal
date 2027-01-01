@@ -204,7 +204,11 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
         }
 
         const auto oIterSRS = m_oMapSRS.find(key.nCRSId);
-        CPLAssert(key.nCRSId == INVALID_CRS_ID || oIterSRS != m_oMapSRS.end());
+        if (key.nCRSId != INVALID_CRS_ID && oIterSRS == m_oMapSRS.end())
+        {
+            return EMIT_ERROR(
+                CPLSPrintf("Cannot find CRS %d", static_cast<int>(key.nCRSId)));
+        }
         const OGRSpatialReference *poSRS =
             key.nCRSId != INVALID_CRS_ID ? &(oIterSRS->second) : nullptr;
         const bool bIs2D = key.nCRSId == HORIZONTAL_CRS_ID;
@@ -429,10 +433,13 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
             }
 
             OGRGeomFieldDefn oGeomFieldDefn("maskGeometry", wkbLineString);
-            oGeomFieldDefn.SetSpatialRef(
-                OGRSpatialReferenceRefCountedPtr::makeClone(
-                    &(m_oMapSRS[HORIZONTAL_CRS_ID]))
-                    .get());
+            if (auto iter = m_oMapSRS.find(HORIZONTAL_CRS_ID);
+                iter != m_oMapSRS.end())
+            {
+                oGeomFieldDefn.SetSpatialRef(
+                    OGRSpatialReferenceRefCountedPtr::makeClone(&(iter->second))
+                        .get());
+            }
             poFDefn->AddGeomFieldDefn(&oGeomFieldDefn);
         }
         else if (def.nMaxMaskCount > 1)
@@ -454,10 +461,13 @@ bool OGRS101Reader::CreateFeatureTypeFeatureDefns()
             }
 
             OGRGeomFieldDefn oGeomFieldDefn("maskGeometry", wkbMultiLineString);
-            oGeomFieldDefn.SetSpatialRef(
-                OGRSpatialReferenceRefCountedPtr::makeClone(
-                    &(m_oMapSRS[HORIZONTAL_CRS_ID]))
-                    .get());
+            if (auto iter = m_oMapSRS.find(HORIZONTAL_CRS_ID);
+                iter != m_oMapSRS.end())
+            {
+                oGeomFieldDefn.SetSpatialRef(
+                    OGRSpatialReferenceRefCountedPtr::makeClone(&(iter->second))
+                        .get());
+            }
             poFDefn->AddGeomFieldDefn(&oGeomFieldDefn);
         }
 
