@@ -1657,7 +1657,7 @@ struct Context
     double dfGlobalMin = std::numeric_limits<double>::max();
     double dfGlobalMax = -std::numeric_limits<double>::max();
 #ifdef naive_update_not_used
-    // This native method uses the fact that stddev = sqrt(sum_of_squares/N -
+    // This native method uses the fact that stddev = std::sqrt(sum_of_squares/N -
     // mean^2) and that thus sum_of_squares = N * (stddev^2 + mean^2)
     double dfGlobalSum = 0;
     double dfGlobalSumSquare = 0;
@@ -2132,16 +2132,17 @@ CPLErr VRTSourcedRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
             sContext.nGlobalValidPixels > 0
                 ? sContext.dfGlobalSum / sContext.nGlobalValidPixels
                 : 0;
-        double dfGlobalStdDev = sContext.nGlobalValidPixels > 0
-                                    ? sqrt(sContext.dfGlobalSumSquare /
-                                               sContext.nGlobalValidPixels -
-                                           dfGlobalMean * dfGlobalMean)
-                                    : 0;
+        double dfGlobalStdDev =
+            sContext.nGlobalValidPixels > 0
+                ? std::sqrt(sContext.dfGlobalSumSquare /
+                                sContext.nGlobalValidPixels -
+                            dfGlobalMean * dfGlobalMean)
+                : 0;
 #else
         double dfGlobalMean = sContext.dfGlobalMean;
         double dfGlobalStdDev =
             sContext.nGlobalValidPixels > 0
-                ? sqrt(sContext.dfGlobalM2 / sContext.nGlobalValidPixels)
+                ? std::sqrt(sContext.dfGlobalM2 / sContext.nGlobalValidPixels)
                 : 0;
 #endif
         if (m_papoSources.size() == 1 &&

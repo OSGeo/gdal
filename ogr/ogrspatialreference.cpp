@@ -5418,8 +5418,8 @@ double OGRSpatialReference::GetEccentricity() const
         return 0.0;
     if (dfInvFlattening < 0.5)
         return -1.0;
-    return sqrt(2.0 / dfInvFlattening -
-                1.0 / (dfInvFlattening * dfInvFlattening));
+    return std::sqrt(2.0 / dfInvFlattening -
+                     1.0 / (dfInvFlattening * dfInvFlattening));
 }
 
 /************************************************************************/

@@ -1487,7 +1487,7 @@ static void ProcessInt16UInt16Tile(
     dfTileMin = nMin;
     dfTileMax = nMax;
     if (nValidPixels)
-        dfTileStdDev = sqrt(dfM2 / nValidPixels);
+        dfTileStdDev = std::sqrt(dfM2 / nValidPixels);
 
     double dfGlobalMin = (nMin - m_dfOffset) / m_dfScale;
     double dfGlobalMax = (nMax - m_dfOffset) / m_dfScale;
@@ -2038,7 +2038,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 dfTileMin = fMin;
                 dfTileMax = fMax;
                 if (nValidPixels)
-                    dfTileStdDev = sqrt(dfM2 / nValidPixels);
+                    dfTileStdDev = std::sqrt(dfM2 / nValidPixels);
 
                 double dfGlobalMin = (fMin - m_dfOffset) / m_dfScale;
                 double dfGlobalMax = (fMax - m_dfOffset) / m_dfScale;
@@ -2150,7 +2150,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             dfTileMin = fMin;
             dfTileMax = fMax;
             if (nValidPixels)
-                dfTileStdDev = sqrt(dfM2 / nValidPixels);
+                dfTileStdDev = std::sqrt(dfM2 / nValidPixels);
 
             auto hBand = MEMCreateRasterBandEx(
                 poMEMDS.get(), 1, m_pabyCachedTiles, GDT_Float32, 0, 0, false);

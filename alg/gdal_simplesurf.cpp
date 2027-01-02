@@ -285,7 +285,7 @@ double GDALSimpleSURF::GetEuclideanDistance(const GDALFeaturePoint &firstPoint,
         sum +=
             (firstPoint[i] - secondPoint[i]) * (firstPoint[i] - secondPoint[i]);
 
-    return sqrt(sum);
+    return std::sqrt(sum);
 }
 
 void GDALSimpleSURF::NormalizeDistances(std::list<MatchedPointPairInfo> *poList)

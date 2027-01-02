@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cmath>
 #include <utility>
 
 static GInt16 CastToGInt16(float val)
@@ -357,7 +358,7 @@ CCPRasterBand::CCPRasterBand(SAR_CEOSDataset *poGDSIn, int nBandIn,
 
 /* From: http://southport.jpl.nasa.gov/software/dcomp/dcomp.html
 
-ysca = sqrt{ [ (Byte(2) / 254 ) + 1.5] 2Byte(1) }
+ysca = std::sqrt{ [ (Byte(2) / 254 ) + 1.5] 2Byte(1) }
 
 Re(SHH) = byte(3) ysca/127
 
@@ -439,7 +440,7 @@ CPLErr CCPRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff, int nBlockYOff,
             dfImSVV;
 
         const double dfScale =
-            sqrt((Byte[2] / 254.0 + 1.5) * afPowTable[Byte[1] + 128]);
+            std::sqrt((Byte[2] / 254.0 + 1.5) * afPowTable[Byte[1] + 128]);
 
         if (nBand == 1)
         {
@@ -589,10 +590,10 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
     ** Covariance_11=HH*conj(HH): already there
     ** Covariance_22=2*HV*conj(HV): need a factor of 2
     ** Covariance_33=VV*conj(VV): already there
-    ** Covariance_12=sqrt(2)*HH*conj(HV): need the sqrt(2) factor
+    ** Covariance_12=std::sqrt(2)*HH*conj(HV): need the std::sqrt(2) factor
     ** Covariance_13=HH*conj(VV): already there
-    ** Covariance_23=sqrt(2)*HV*conj(VV): need to take the conjugate, then
-    **               multiply by sqrt(2)
+    ** Covariance_23=std::sqrt(2)*HV*conj(VV): need to take the conjugate, then
+    **               multiply by std::sqrt(2)
     **
     */
 
@@ -621,7 +622,7 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
         GInt16 *panLine = (GInt16 *)pImage;
         const double sqrt_2 = pow(2.0, 0.5);
 
-        // real portion - just multiple by sqrt(2)
+        // real portion - just multiple by std::sqrt(2)
         for (int i = 0; i < nBlockXSize * 2; i += 2)
         {
             panLine[i] = (GInt16)CastToGInt16(

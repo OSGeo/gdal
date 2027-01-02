@@ -13,6 +13,7 @@
 #include "dgnlibp.h"
 
 #include <algorithm>
+#include <cmath>
 
 static DGNElemCore *DGNParseTCB(DGNInfo *);
 static DGNElemCore *DGNParseColorTable(DGNInfo *);
@@ -313,12 +314,12 @@ static DGNElemCore *DGNProcessElement(DGNInfo *psDGN, int nType, int nLevel)
                     const double a2 = a * a;
                     const double c2 = c * c;
 
-                    psCell->xscale = sqrt(a2 + c2) / 214748;
-                    psCell->yscale = sqrt(b * b + d * d) / 214748;
+                    psCell->xscale = std::sqrt(a2 + c2) / 214748;
+                    psCell->yscale = std::sqrt(b * b + d * d) / 214748;
                     if ((a2 + c2) <= 0.0)
                         psCell->rotation = 0.0;
                     else
-                        psCell->rotation = acos(a / sqrt(a2 + c2));
+                        psCell->rotation = acos(a / std::sqrt(a2 + c2));
 
                     if (b <= 0)
                         psCell->rotation = psCell->rotation * 180 / M_PI;

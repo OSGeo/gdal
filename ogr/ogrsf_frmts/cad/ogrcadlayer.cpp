@@ -495,9 +495,9 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                 CADVector stNextVertex =
                     poCADLWPolyline->getVertex(iCurrentVertex + 1);
 
-                double dfLength =
-                    sqrt(pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
-                         pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
+                double dfLength = std::sqrt(
+                    pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
+                    pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
 
                 /*
                  * Handling straight polyline segment.
@@ -557,8 +557,8 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     stPperp.setX(stVertex.getY());
                     stPperp.setY(-stVertex.getX());
                     double dfStPperpLength =
-                        sqrt(stPperp.getX() * stPperp.getX() +
-                             stPperp.getY() * stPperp.getY());
+                        std::sqrt(stPperp.getX() * stPperp.getX() +
+                                  stPperp.getY() * stPperp.getY());
                     // TODO: Check that length isnot 0
                     stPperp.setX(stPperp.getX() / dfStPperpLength);
                     stPperp.setY(stPperp.getY() / dfStPperpLength);
@@ -741,9 +741,9 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
             CADVector vectSMAxis = poCADEllipse->getSMAxis();
             double dfPrimaryRadius, dfSecondaryRadius;
             double dfRotation;
-            dfPrimaryRadius = sqrt(vectSMAxis.getX() * vectSMAxis.getX() +
-                                   vectSMAxis.getY() * vectSMAxis.getY() +
-                                   vectSMAxis.getZ() * vectSMAxis.getZ());
+            dfPrimaryRadius = std::sqrt(vectSMAxis.getX() * vectSMAxis.getX() +
+                                        vectSMAxis.getY() * vectSMAxis.getY() +
+                                        vectSMAxis.getZ() * vectSMAxis.getZ());
 
             dfSecondaryRadius = dfAxisRatio * dfPrimaryRadius;
 

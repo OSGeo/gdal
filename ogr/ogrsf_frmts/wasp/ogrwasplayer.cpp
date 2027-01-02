@@ -305,7 +305,7 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
             poLine->getPoint(1, &p1);
             const double dir[2] = {p1.getX() - p0.getX(),
                                    p1.getY() - p0.getY()};
-            const double dirNrm = sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
+            const double dirNrm = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
             if (dirNrm > radius)
             {
                 /* convert to rectangle by finding the direction */

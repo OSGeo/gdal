@@ -290,13 +290,13 @@ template <class T, class Tsquare = T> inline Tsquare SQUARE(T val)
 /************************************************************************/
 /*                         ComputeIntegerRMS()                          */
 /************************************************************************/
-// Compute rms = sqrt(sumSquares / weight) in such a way that it is the
+// Compute rms = std::sqrt(sumSquares / weight) in such a way that it is the
 // integer that minimizes abs(rms**2 - sumSquares / weight)
 template <class T, class Twork>
 inline T ComputeIntegerRMS(double sumSquares, double weight)
 {
     const double sumDivWeight = sumSquares / weight;
-    T rms = static_cast<T>(sqrt(sumDivWeight));
+    T rms = static_cast<T>(std::sqrt(sumDivWeight));
 
     // Is rms**2 or (rms+1)**2 closest to sumSquares / weight ?
     // Naive version:
@@ -316,7 +316,7 @@ template <class T, class Tsum> inline T ComputeIntegerRMS_4values(Tsum)
 template <> inline GByte ComputeIntegerRMS_4values<GByte, int>(int sumSquares)
 {
     // It has been verified that given the correction on rms below, using
-    // sqrt((float)((sumSquares + 1)/ 4)) or sqrt((float)sumSquares * 0.25f)
+    // std::sqrt((float)((sumSquares + 1)/ 4)) or std::sqrt((float)sumSquares * 0.25f)
     // is equivalent, so use the former as it is used twice.
     const int sumSquaresPlusOneDiv4 = (sumSquares + 1) / 4;
     const float sumDivWeight = static_cast<float>(sumSquaresPlusOneDiv4);
@@ -709,9 +709,9 @@ QuadraticMeanUInt16SSE2(int nDstXWidth, int nChunkXSize,
             // Vertical addition
             const auto sumSquares =
                 _mm_add_epi32(firstLineHSumSquare, secondLineHSumSquare);
-            // In theory we should take sqrt(sumSquares * 0.25f)
+            // In theory we should take std::sqrt(sumSquares * 0.25f)
             // but given the rounding we do, this is equivalent to
-            // sqrt((sumSquares + 1)/4). This has been verified exhaustively for
+            // std::sqrt((sumSquares + 1)/4). This has been verified exhaustively for
             // sumSquares <= 4 * 16383^2
             const auto one32 = _mm_set1_epi32(1);
             const auto sumSquaresPlusOneDiv4 =
@@ -1816,10 +1816,10 @@ GDALResampleChunk_AverageOrRMS_T(const GDALOverviewResampleArgs &args,
                             if constexpr (bUseMulFactor)
                                 nVal = static_cast<T>(
                                     dfMulFactor *
-                                    sqrt(dfTotal / dfTotalWeight));
+                                    std::sqrt(dfTotal / dfTotalWeight));
                             else
                                 nVal = static_cast<T>(
-                                    sqrt(dfTotal / dfTotalWeight));
+                                    std::sqrt(dfTotal / dfTotalWeight));
                         }
                         else
                         {
@@ -1894,12 +1894,12 @@ GDALResampleChunk_AverageOrRMS_T(const GDALOverviewResampleArgs &args,
                     GDALColorEntry color;
                     if constexpr (bQuadraticMean)
                     {
-                        color.c1 =
-                            static_cast<short>(sqrt(nTotalR / nCount) + 0.5);
-                        color.c2 =
-                            static_cast<short>(sqrt(nTotalG / nCount) + 0.5);
-                        color.c3 =
-                            static_cast<short>(sqrt(nTotalB / nCount) + 0.5);
+                        color.c1 = static_cast<short>(
+                            std::sqrt(nTotalR / nCount) + 0.5);
+                        color.c2 = static_cast<short>(
+                            std::sqrt(nTotalG / nCount) + 0.5);
+                        color.c3 = static_cast<short>(
+                            std::sqrt(nTotalB / nCount) + 0.5);
                     }
                     else
                     {
@@ -4616,9 +4616,9 @@ static CPLErr GDALResampleChunkC32R(const int nSrcWidth, const int nSrcHeight,
                 {
                     /* compute RMS */
                     pafDstScanline[iDstPixelSZ * 2] = static_cast<float>(
-                        sqrt(dfTotalR / static_cast<double>(nCount)));
+                        std::sqrt(dfTotalR / static_cast<double>(nCount)));
                     pafDstScanline[iDstPixelSZ * 2 + 1] = static_cast<float>(
-                        sqrt(dfTotalI / static_cast<double>(nCount)));
+                        std::sqrt(dfTotalI / static_cast<double>(nCount)));
                 }
             }
             else if (eMethod == AVERAGE)
@@ -6969,7 +6969,7 @@ CPLErr CPL_STDCALL GDALComputeBandStats(GDALRasterBandH hSrcBand,
     {
         const double dfMean = dfSum / nSamples;
 
-        *pdfStdDev = sqrt((dfSum2 / nSamples) - (dfMean * dfMean));
+        *pdfStdDev = std::sqrt((dfSum2 / nSamples) - (dfMean * dfMean));
     }
 
     CPLFree(pafData);

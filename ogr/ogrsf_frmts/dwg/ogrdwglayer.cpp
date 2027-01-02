@@ -15,6 +15,7 @@
 
 #include "ogrdxf_polyline_smooth.h"
 
+#include <cmath>
 #include <set>
 
 /************************************************************************/
@@ -904,8 +905,8 @@ OGRFeature *OGRDWGLayer::TranslateELLIPSE(OdDbEntityPtr poEntity)
     double dfRotation;
 
     dfPrimaryRadius =
-        sqrt(oMajorAxis.x * oMajorAxis.x + oMajorAxis.y * oMajorAxis.y +
-             oMajorAxis.z * oMajorAxis.z);
+        std::sqrt(oMajorAxis.x * oMajorAxis.x + oMajorAxis.y * oMajorAxis.y +
+                  oMajorAxis.z * oMajorAxis.z);
 
     dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 

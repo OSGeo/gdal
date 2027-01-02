@@ -860,7 +860,7 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
         (afWin[0] + afWin[1] + afWin[1] + afWin[2])) /
         (8.0 * psData->nsres * psData->yscale);
 
-    slope = atan(sqrt(x*x + y*y));
+    slope = atan(std::sqrt(x*x + y*y));
 
     aspect = atan2(y,x);
 
@@ -870,11 +870,11 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
 
 We can avoid a lot of trigonometric computations:
 
-    since cos(atan(x)) = 1 / sqrt(1+x^2)
-      ==> cos(slope) = 1 / sqrt(1+ x*x+y*y)
+    since cos(atan(x)) = 1 / std::sqrt(1+x^2)
+      ==> cos(slope) = 1 / std::sqrt(1+ x*x+y*y)
 
-      and sin(atan(x)) = x / sqrt(1+x^2)
-      ==> sin(slope) = sqrt(x*x + y*y) / sqrt(1+ x*x+y*y)
+      and sin(atan(x)) = x / std::sqrt(1+x^2)
+      ==> sin(slope) = std::sqrt(x*x + y*y) / std::sqrt(1+ x*x+y*y)
 
       and cos(az - M_PI/2 - aspect)
         = cos(-az + M_PI/2 + aspect)
@@ -882,16 +882,16 @@ We can avoid a lot of trigonometric computations:
         = sin(az - aspect)
         = -sin(aspect-az)
 
-==> cang = (sin(alt) - cos(alt) * sqrt(x*x + y*y)  * sin(aspect-az)) /
-           sqrt(1+ x*x+y*y)
+==> cang = (sin(alt) - cos(alt) * std::sqrt(x*x + y*y)  * sin(aspect-az)) /
+           std::sqrt(1+ x*x+y*y)
 
     But:
     sin(aspect - az) = sin(aspect)*cos(az) - cos(aspect)*sin(az))
 
-and as sin(aspect)=sin(atan2(y,x)) = y / sqrt(xx_plus_yy)
-   and cos(aspect)=cos(atan2(y,x)) = x / sqrt(xx_plus_yy)
+and as sin(aspect)=sin(atan2(y,x)) = y / std::sqrt(xx_plus_yy)
+   and cos(aspect)=cos(atan2(y,x)) = x / std::sqrt(xx_plus_yy)
 
-    sin(aspect - az) = (y * cos(az) - x * sin(az)) / sqrt(xx_plus_yy)
+    sin(aspect - az) = (y * cos(az) - x * sin(az)) / std::sqrt(xx_plus_yy)
 
 so we get a final formula with just one transcendental function
 (reciprocal of square root):
@@ -899,7 +899,7 @@ so we get a final formula with just one transcendental function
     cang = (psData->sin_altRadians -
            (y * psData->cos_az_mul_cos_alt_mul_z -
             x * psData->sin_az_mul_cos_alt_mul_z)) /
-           sqrt(1 + psData->square_z * xx_plus_yy);
+           std::sqrt(1 + psData->square_z * xx_plus_yy);
 */
 
 #ifdef HAVE_SSE2
@@ -907,7 +907,7 @@ inline float ApproxADivByInvSqrtB(float a, float b)
 {
     __m128 regB = _mm_load_ss(&b);
     __m128 regB_half = _mm_mul_ss(regB, _mm_set1_ps(0.5f));
-    // Compute rough approximation of 1 / sqrt(b) with _mm_rsqrt_ss
+    // Compute rough approximation of 1 / std::sqrt(b) with _mm_rsqrt_ss
     regB = _mm_rsqrt_ss(regB);
     // And perform one step of Newton-Raphson approximation to improve it
     // approx_inv_sqrt_x = approx_inv_sqrt_x*(1.5 -

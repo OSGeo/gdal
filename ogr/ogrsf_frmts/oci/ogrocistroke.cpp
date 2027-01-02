@@ -212,8 +212,8 @@ int OGROCIStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
         }
     }
 
-    dfRadius = sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
-                    (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
+    dfRadius = std::sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
+                         (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
 
     OGROCIStrokeArcToOGRGeometry_Angles(dfCenterX, dfCenterY, dfRadius,
                                         dfStartAngle, dfEndAngle,

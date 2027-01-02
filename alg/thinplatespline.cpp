@@ -221,7 +221,7 @@ static inline double VizGeorefSpline2DBase_func(const double x1,
  * Method:
  *   1. Argument Reduction: find k and f such that
  *                      x = 2^k * (1+f),
- *         where  sqrt(2)/2 < 1+f < sqrt(2) .
+ *         where  std::sqrt(2)/2 < 1+f < std::sqrt(2) .
  *
  *   2. Approximation of log(1+f).
  *      Let s = f/(2+f) ; based on log(1+f) = log(1+s) - log(1-s)
@@ -501,7 +501,7 @@ int VizGeorefSpline2D::solve(bool bForceBuiltinMethod)
 
         _dx = _nof_points * sumx2 - sumx * sumx;
         _dy = _nof_points * sumy2 - sumy * sumy;
-        const double fact = 1.0 / sqrt(_dx * _dx + _dy * _dy);
+        const double fact = 1.0 / std::sqrt(_dx * _dx + _dy * _dy);
         _dx *= fact;
         _dy *= fact;
 

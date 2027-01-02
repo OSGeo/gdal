@@ -340,7 +340,7 @@ inline void QUAD_CHECK(double &dfQuadDist, double &dfQuadValue, int target_x,
         if (dfDistSq < dfQuadDist * dfQuadDist)
         {
             CPLAssert(dfDistSq > 0.0);
-            dfQuadDist = sqrt(dfDistSq);
+            dfQuadDist = std::sqrt(dfDistSq);
             dfQuadValue = dfTargetValue;
         }
     }

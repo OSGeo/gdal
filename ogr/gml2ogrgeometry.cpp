@@ -1776,7 +1776,7 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
         const double dfDirY = (poLS->getY(1) - poLS->getY(0)) / 2.0;
         double dfNormX = -dfDirY;
         double dfNormY = dfDirX;
-        const double dfNorm = sqrt(dfNormX * dfNormX + dfNormY * dfNormY);
+        const double dfNorm = std::sqrt(dfNormX * dfNormX + dfNormY * dfNormY);
         if (dfNorm != 0.0)
         {
             dfNormX /= dfNorm;

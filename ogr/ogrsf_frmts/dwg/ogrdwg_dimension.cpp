@@ -14,6 +14,8 @@
 #include "ogr_dwg.h"
 #include "cpl_conv.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                         TranslateDIMENSION()                         */
 /************************************************************************/
@@ -159,7 +161,7 @@ OGRFeature *OGRDWGLayer::TranslateDIMENSION(OdDbEntityPtr poEntity)
 /*      constructing arrowheads.  We want them to be about 3% of the    */
 /*      length of line on which the arrows will be drawn.               */
 /* -------------------------------------------------------------------- */
-#define VECTOR_LEN(x, y) sqrt((x) * (x) + (y) * (y))
+#define VECTOR_LEN(x, y) std::sqrt((x) * (x) + (y) * (y))
 #define POINT_DIST(x1, y1, x2, y2) VECTOR_LEN((x2 - x1), (y2 - y1))
 
     double dfBaselineLength =

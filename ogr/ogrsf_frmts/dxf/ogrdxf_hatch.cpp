@@ -415,7 +415,7 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
             }
 
             const double dfMajorRadius =
-                sqrt(dfMajorX * dfMajorX + dfMajorY * dfMajorY);
+                std::sqrt(dfMajorX * dfMajorX + dfMajorY * dfMajorY);
             const double dfMinorRadius = dfMajorRadius * dfRatio;
 
             const double dfRotation =

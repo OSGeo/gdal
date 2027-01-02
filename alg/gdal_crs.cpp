@@ -1059,7 +1059,7 @@ static int worst_outlier(struct Control_Points *cp, double x_mean,
         // dfLineResidual += dfLineRes*dfLineRes;
 
         padfResiduals[nI] =
-            sqrt(dfSampleRes * dfSampleRes + dfLineRes * dfLineRes);
+            std::sqrt(dfSampleRes * dfSampleRes + dfLineRes * dfLineRes);
     }
 
     int nIndex = -1;

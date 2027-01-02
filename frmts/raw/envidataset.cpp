@@ -570,9 +570,9 @@ void ENVIDataset::WriteProjectionInfo()
     CPLString osRotation;
 
     const double dfPixelXSize =
-        sqrt(m_gt.xscale * m_gt.xscale + m_gt.xrot * m_gt.xrot);
+        std::sqrt(m_gt.xscale * m_gt.xscale + m_gt.xrot * m_gt.xrot);
     const double dfPixelYSize =
-        sqrt(m_gt.yrot * m_gt.yrot + m_gt.yscale * m_gt.yscale);
+        std::sqrt(m_gt.yrot * m_gt.yrot + m_gt.yscale * m_gt.yscale);
     const bool bHasNonDefaultGT = m_gt.xorig != 0.0 || m_gt.xscale != 1.0 ||
                                   m_gt.xrot != 0.0 || m_gt.yorig != 0.0 ||
                                   m_gt.yrot != 0.0 || m_gt.yscale != 1.0;

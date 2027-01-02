@@ -110,7 +110,7 @@ double ReflectanceCalculator::rSunDistance() const
                  0.000719 * cos(2 * theta) + 0.000077 * sin(2 * theta);
     // The calculated distance is expressed as a factor of the "average
     // sun-distance" (on 1 Jan approx. 0.98, on 1 Jul approx. 1.01)
-    return 1 / sqrt(rE0);
+    return 1 / std::sqrt(rE0);
 }
 
 int ReflectanceCalculator::iDaysInYear(int iYear)

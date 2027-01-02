@@ -347,7 +347,7 @@ zero but less than or equal to one, the semimajor axis is set to
 padfPrjParams[0] and the semiminor axis is computed from the eccentricity
 squared value padfPrjParams[1]:<p>
 
-semiminor = sqrt(1.0 - ES)semimajor<p>
+semiminor = std::sqrt(1.0 - ES)semimajor<p>
 
 where<p>
 
@@ -669,7 +669,7 @@ OGRErr OGRSpatialReference::importFromUSGS(long iProjSys, long iZone,
                 else if (padfPrjParams[1] > 0.0)
                 {
                     dfInvFlattening =
-                        1.0 / (1.0 - sqrt(1.0 - padfPrjParams[1]));
+                        1.0 / (1.0 - std::sqrt(1.0 - padfPrjParams[1]));
                 }
                 else
                 {

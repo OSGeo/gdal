@@ -233,7 +233,7 @@ CPLErr GS7BGRasterBand::ScanForMinMaxZ()
     nMaxZRow = nNewMaxZRow;
 
     double dfMean = dfSum / nValuesRead;
-    double dfStdDev = sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
+    double dfStdDev = std::sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
     SetStatistics(dfMinZ, dfMaxZ, dfMean, dfStdDev);
 
     return CE_None;

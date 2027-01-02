@@ -363,7 +363,7 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
             }
             piwEllips++;
         }
-        scale = cos(phits) / sqrt(1. - e2 * sin(phits) * sin(phits));
+        scale = cos(phits) / std::sqrt(1. - e2 * sin(phits) * sin(phits));
     }
 }
 

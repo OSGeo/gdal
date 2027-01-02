@@ -710,7 +710,7 @@ GDALMDArray::GetGridded(const std::string &osGridOptions,
     {
         const double dfTotalArea = (sEnvelope.MaxY - sEnvelope.MinY) *
                                    (sEnvelope.MaxX - sEnvelope.MinX);
-        dfRes = sqrt(dfTotalArea / static_cast<double>(adfXVals.size()));
+        dfRes = std::sqrt(dfTotalArea / static_cast<double>(adfXVals.size()));
         // CPLDebug("GDAL", "dfRes = %f", dfRes);
 
         // Take 10 "random" points in the set, and find the minimum distance from
@@ -748,7 +748,7 @@ GDALMDArray::GetGridded(const std::string &osGridOptions,
         poLyr->SetSpatialFilter(nullptr);
         if (nCountDistMin > 0)
         {
-            const double dfNewRes = sqrt(dfSumDist2Min / nCountDistMin);
+            const double dfNewRes = std::sqrt(dfSumDist2Min / nCountDistMin);
             // CPLDebug("GDAL", "dfRes = %f, dfNewRes = %f", dfRes, dfNewRes);
             dfRes = dfNewRes;
         }

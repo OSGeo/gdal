@@ -14,8 +14,10 @@
 #include "ogr_dxf.h"
 #include "cpl_conv.h"
 #include "../../../alg/gdallinearsystem.h"
+
 #include <stdexcept>
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 static void InterpolateSpline(OGRLineString *const poLine,
@@ -30,15 +32,15 @@ static void InterpolateSpline(OGRLineString *const poLine,
 
 inline static double PointDist(double x1, double y1, double x2, double y2)
 {
-    return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+    return std::sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
 }
 #endif
 
 inline static double PointDist(double x1, double y1, double z1, double x2,
                                double y2, double z2)
 {
-    return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) +
-                (z2 - z1) * (z2 - z1));
+    return std::sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) +
+                     (z2 - z1) * (z2 - z1));
 }
 
 /************************************************************************/

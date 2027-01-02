@@ -1092,14 +1092,14 @@ retry:
         dfDeltaY = dfMaxYOut - dfMinYOut;
     }
 
-    dfDiagonalDist = sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+    dfDiagonalDist = std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 
     /* -------------------------------------------------------------------- */
     /*      Compute a pixel size from this.                                 */
     /* -------------------------------------------------------------------- */
     double dfPixelSize =
-        dfDiagonalDist / sqrt(static_cast<double>(nInXSize) * nInXSize +
-                              static_cast<double>(nInYSize) * nInYSize);
+        dfDiagonalDist / std::sqrt(static_cast<double>(nInXSize) * nInXSize +
+                                   static_cast<double>(nInYSize) * nInYSize);
 
     double dfPixels = (dfMaxXOut - dfMinXOut) / dfPixelSize;
     double dfLines = (dfMaxYOut - dfMinYOut) / dfPixelSize;

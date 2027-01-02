@@ -1748,9 +1748,9 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
     // interpolated
     const double dfBaseRes = std::max(dfLowResResX, dfLowResResY);
     // Default 0.5 * dfBaseRes covers diagonal gaps up to 0.35 * dfBaseRes
-    // sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
+    // std::sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
     // expand to 1.2 * dfBaseRes to cover a (0.5, 1.0) spacing
-    // sqrt(0.5^2 + 1^2) ~= 1.118
+    // std::sqrt(0.5^2 + 1^2) ~= 1.118
     const double dfDefaultMaxDistance = 0.5 * dfBaseRes;
     const double dfExpandedMaxDistance = 1.2 * dfBaseRes;
 

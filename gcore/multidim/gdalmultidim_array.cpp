@@ -1653,7 +1653,7 @@ bool GDALMDArray::ComputeStatistics(bool bApproxOK, double *pdfMin,
         *pdfMean = sData.dfMean;
 
     const double dfStdDev =
-        sData.nValidCount > 0 ? sqrt(sData.dfM2 / sData.nValidCount) : 0.0;
+        sData.nValidCount > 0 ? std::sqrt(sData.dfM2 / sData.nValidCount) : 0.0;
     if (pdfStdDev)
         *pdfStdDev = dfStdDev;
 

@@ -2085,7 +2085,7 @@ double OGRSimpleCurve::get_Length() const
 
         const double dfDeltaX = paoPoints[i + 1].x - paoPoints[i].x;
         const double dfDeltaY = paoPoints[i + 1].y - paoPoints[i].y;
-        dfLength += sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+        dfLength += std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
     }
 
     return dfLength;
@@ -2133,7 +2133,7 @@ void OGRSimpleCurve::Value(double dfDistance, OGRPoint *poPoint) const
         const double dfDeltaX = paoPoints[i + 1].x - paoPoints[i].x;
         const double dfDeltaY = paoPoints[i + 1].y - paoPoints[i].y;
         const double dfSegLength =
-            sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+            std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 
         if (dfSegLength > 0)
         {
@@ -2288,7 +2288,7 @@ OGRLineString *OGRSimpleCurve::getSubLine(double dfDistanceFrom,
             const double dfDeltaX = paoPoints[i + 1].x - paoPoints[i].x;
             const double dfDeltaY = paoPoints[i + 1].y - paoPoints[i].y;
             const double dfSegLength =
-                sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+                std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 
             if (dfSegLength > 0)
             {
@@ -2371,7 +2371,7 @@ OGRLineString *OGRSimpleCurve::getSubLine(double dfDistanceFrom,
         const double dfDeltaX = paoPoints[i + 1].x - paoPoints[i].x;
         const double dfDeltaY = paoPoints[i + 1].y - paoPoints[i].y;
         const double dfSegLength =
-            sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+            std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 
         if (dfSegLength > 0)
         {
@@ -2689,8 +2689,9 @@ bool OGRSimpleCurve::segmentize(double dfMaxLength)
         if (dfSquareDist - dfSquareMaxLength >
             REL_EPSILON_LENGTH_SQUARE * dfSquareMaxLength)
         {
-            const double dfIntermediatePoints = std::floor(
-                sqrt(dfSquareDist / dfSquareMaxLength) - REL_EPSILON_ROUND);
+            const double dfIntermediatePoints =
+                std::floor(std::sqrt(dfSquareDist / dfSquareMaxLength) -
+                           REL_EPSILON_ROUND);
             const int nIntermediatePoints =
                 DoubleToIntClamp(dfIntermediatePoints);
 
@@ -2773,8 +2774,9 @@ bool OGRSimpleCurve::segmentize(double dfMaxLength)
         if (dfSquareDist - dfSquareMaxLength >
             REL_EPSILON_LENGTH_SQUARE * dfSquareMaxLength)
         {
-            const double dfIntermediatePoints = std::floor(
-                sqrt(dfSquareDist / dfSquareMaxLength) - REL_EPSILON_ROUND);
+            const double dfIntermediatePoints =
+                std::floor(std::sqrt(dfSquareDist / dfSquareMaxLength) -
+                           REL_EPSILON_ROUND);
             const int nIntermediatePoints =
                 DoubleToIntClamp(dfIntermediatePoints);
             const double dfRatioX =

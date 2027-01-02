@@ -313,7 +313,7 @@ void FileGDBTable::ComputeOptimalSpatialIndexGridResolution()
                 (poGeomField->GetYMax() - poGeomField->GetYMin());
             if (dfArea != 0)
             {
-                m_adfSpatialIndexGridResolution[0] = sqrt(dfArea / nValid);
+                m_adfSpatialIndexGridResolution[0] = std::sqrt(dfArea / nValid);
             }
             else if (poGeomField->GetXMax() > poGeomField->GetXMin())
             {
@@ -365,7 +365,7 @@ void FileGDBTable::ComputeOptimalSpatialIndexGridResolution()
                 (poGeomField->GetYMax() - poGeomField->GetYMin());
             if (dfArea != 0)
             {
-                m_adfSpatialIndexGridResolution[0] = sqrt(dfArea / nValid);
+                m_adfSpatialIndexGridResolution[0] = std::sqrt(dfArea / nValid);
             }
             else if (poGeomField->GetXMax() > poGeomField->GetXMin())
             {

@@ -16,6 +16,7 @@
 #include "gdal_alg_priv.h"
 
 #include <climits>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -1292,10 +1293,10 @@ static CPLErr GDALRasterizeGeometriesInternal(
             std::min(static_cast<GIntBig>(knIntMax / nPixelSize / nYBlockSize /
                                           nXBlockSize),
                      nbMaxBlocks64));
-        const int nbBlocksX = std::max(
-            1,
-            std::min(static_cast<int>(sqrt(static_cast<double>(nbMaxBlocks))),
-                     nXBlocks));
+        const int nbBlocksX =
+            std::max(1, std::min(static_cast<int>(std::sqrt(
+                                     static_cast<double>(nbMaxBlocks))),
+                                 nXBlocks));
         const int nbBlocksY =
             std::max(1, std::min(nbMaxBlocks / nbBlocksX, nYBlocks));
 

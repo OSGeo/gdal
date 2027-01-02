@@ -649,7 +649,7 @@ CPLErr VRTKernelFilteredSource::FilterData(int nXSize, int nYSize,
                     {
                         fResult =
                             nValidCount
-                                ? static_cast<float>(sqrt(
+                                ? static_cast<float>(std::sqrt(
                                       dfM2 / static_cast<double>(nValidCount)))
                             : bHasNoData ? fNoData
                                          : 0.0f;

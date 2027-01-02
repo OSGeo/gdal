@@ -1792,7 +1792,8 @@ static OGRCurve *OGRShapeCreateCompoundCurve(int nPartStartIdx, int nPartPoints,
             double dfAngleEnd = atan2(dfDeltaY, dfDeltaX);
             // Note: This definition from center and 2 points may be
             // not a circle.
-            double dfRadius = sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+            double dfRadius =
+                std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
             if (pasCurves[i].u.ArcByCenterPoint.bIsCCW)
             {
                 if (dfAngleStart >= dfAngleEnd)

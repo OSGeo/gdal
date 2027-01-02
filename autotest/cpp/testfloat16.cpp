@@ -148,7 +148,8 @@ TEST(TestFloat16, math)
     {
         const double x = i;
         using std::sqrt;
-        EXPECT_NEAR(sqrt(GFloat16(x)), sqrt(x), std::fabs(sqrt(x) / 1024));
+        EXPECT_NEAR(sqrt(GFloat16(x)), std::sqrt(x),
+                    std::fabs(std::sqrt(x) / 1024));
     }
 
     // To avoid Coverity Scan false positive about first value not positive...

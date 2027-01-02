@@ -327,8 +327,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
         /* --------------------------------------------------------------------
          */
         const double dfReduction =
-            sqrt(static_cast<double>(nRasterXSize) * nRasterYSize /
-                 GDALSTAT_APPROX_NUMSAMPLES);
+            std::sqrt(static_cast<double>(nRasterXSize) * nRasterYSize /
+                      GDALSTAT_APPROX_NUMSAMPLES);
 
         int nXReduced = nRasterXSize;
         int nYReduced = nRasterYSize;
@@ -462,7 +462,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                             static_cast<GInt16 *>(pData)[iOffset * 2 + 1];
                         if (std::isnan(dfReal) || std::isnan(dfImag))
                             continue;
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                     }
                     break;
                     case GDT_CInt32:
@@ -473,7 +473,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                             static_cast<GInt32 *>(pData)[iOffset * 2 + 1];
                         if (std::isnan(dfReal) || std::isnan(dfImag))
                             continue;
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                     }
                     break;
                     case GDT_CFloat16:
@@ -484,7 +484,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                             static_cast<GFloat16 *>(pData)[iOffset * 2 + 1];
                         if (std::isnan(dfReal) || std::isnan(dfImag))
                             continue;
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CFloat32:
@@ -495,7 +495,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                             static_cast<float *>(pData)[iOffset * 2 + 1]);
                         if (std::isnan(dfReal) || std::isnan(dfImag))
                             continue;
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CFloat64:
@@ -506,7 +506,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                             static_cast<double *>(pData)[iOffset * 2 + 1];
                         if (std::isnan(dfReal) || std::isnan(dfImag))
                             continue;
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_Unknown:
@@ -561,9 +561,9 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
         int nSampleRate = 1;
         if (bApproxOK)
         {
-            nSampleRate = static_cast<int>(std::max(
-                1.0,
-                sqrt(static_cast<double>(nBlocksPerRow) * nBlocksPerColumn)));
+            nSampleRate = static_cast<int>(
+                std::max(1.0, std::sqrt(static_cast<double>(nBlocksPerRow) *
+                                        nBlocksPerColumn)));
             // We want to avoid probing only the first column of blocks for
             // a square shaped raster, because it is not unlikely that it may
             // be padding only (#6378).
@@ -734,7 +734,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                                 static_cast<GInt16 *>(pData)[iOffset * 2];
                             double dfImag =
                                 static_cast<GInt16 *>(pData)[iOffset * 2 + 1];
-                            dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                            dfValue =
+                                std::sqrt(dfReal * dfReal + dfImag * dfImag);
                             break;
                         }
                         case GDT_CInt32:
@@ -743,7 +744,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                                 static_cast<GInt32 *>(pData)[iOffset * 2];
                             double dfImag =
                                 static_cast<GInt32 *>(pData)[iOffset * 2 + 1];
-                            dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                            dfValue =
+                                std::sqrt(dfReal * dfReal + dfImag * dfImag);
                             break;
                         }
                         case GDT_CFloat16:
@@ -754,7 +756,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                                 static_cast<GFloat16 *>(pData)[iOffset * 2 + 1];
                             if (std::isnan(dfReal) || std::isnan(dfImag))
                                 continue;
-                            dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                            dfValue =
+                                std::sqrt(dfReal * dfReal + dfImag * dfImag);
                             break;
                         }
                         case GDT_CFloat32:
@@ -765,7 +768,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                                 static_cast<float *>(pData)[iOffset * 2 + 1]);
                             if (std::isnan(dfReal) || std::isnan(dfImag))
                                 continue;
-                            dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                            dfValue =
+                                std::sqrt(dfReal * dfReal + dfImag * dfImag);
                             break;
                         }
                         case GDT_CFloat64:
@@ -776,7 +780,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                                 static_cast<double *>(pData)[iOffset * 2 + 1];
                             if (std::isnan(dfReal) || std::isnan(dfImag))
                                 continue;
-                            dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                            dfValue =
+                                std::sqrt(dfReal * dfReal + dfImag * dfImag);
                             break;
                         }
                         case GDT_Unknown:
@@ -3174,8 +3179,9 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
         /*      approximate value. */
         /* --------------------------------------------------------------------
          */
-        double dfReduction = sqrt(static_cast<double>(nRasterXSize) *
-                                  nRasterYSize / GDALSTAT_APPROX_NUMSAMPLES);
+        double dfReduction =
+            std::sqrt(static_cast<double>(nRasterXSize) * nRasterYSize /
+                      GDALSTAT_APPROX_NUMSAMPLES);
 
         int nXReduced = nRasterXSize;
         int nYReduced = nRasterYSize;
@@ -3277,9 +3283,9 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
         int nSampleRate = 1;
         if (bApproxOK)
         {
-            nSampleRate = static_cast<int>(std::max(
-                1.0,
-                sqrt(static_cast<double>(nBlocksPerRow) * nBlocksPerColumn)));
+            nSampleRate = static_cast<int>(
+                std::max(1.0, std::sqrt(static_cast<double>(nBlocksPerRow) *
+                                        nBlocksPerColumn)));
             // We want to avoid probing only the first column of blocks for
             // a square shaped raster, because it is not unlikely that it may
             // be padding only (#6378)
@@ -3539,14 +3545,14 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
                 const GDALUInt128 nTmpForStdDev(
                     GDALUInt128::Mul(nSumSquare, nValidCount) -
                     GDALUInt128::Mul(nSum, nSum));
-                dfStdDev =
-                    nValidCount > 0
-                        ? sqrt(static_cast<double>(nTmpForStdDev)) / nValidCount
-                        : 0.0;
+                dfStdDev = nValidCount > 0
+                               ? std::sqrt(static_cast<double>(nTmpForStdDev)) /
+                                     nValidCount
+                               : 0.0;
             }
             else if (nValidCount > 0)
             {
-                dfStdDev = sqrt(dfM2 / static_cast<double>(nValidCount));
+                dfStdDev = std::sqrt(dfM2 / static_cast<double>(nValidCount));
             }
 
             /// Save computed information
@@ -4093,7 +4099,8 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
     /* -------------------------------------------------------------------- */
     /*      Save computed information.                                      */
     /* -------------------------------------------------------------------- */
-    const double dfStdDev = nValidCount > 0 ? sqrt(dfM2 / nValidCount) : 0.0;
+    const double dfStdDev =
+        nValidCount > 0 ? std::sqrt(dfM2 / nValidCount) : 0.0;
 
     if (nValidCount > 0)
     {
@@ -4707,8 +4714,9 @@ CPLErr GDALRasterBand::ComputeRasterMinMax(int bApproxOK, double *adfMinMax)
         /*      approximate value. */
         /* --------------------------------------------------------------------
          */
-        double dfReduction = sqrt(static_cast<double>(nRasterXSize) *
-                                  nRasterYSize / GDALSTAT_APPROX_NUMSAMPLES);
+        double dfReduction =
+            std::sqrt(static_cast<double>(nRasterXSize) * nRasterYSize /
+                      GDALSTAT_APPROX_NUMSAMPLES);
 
         int nXReduced = nRasterXSize;
         int nYReduced = nRasterYSize;
@@ -4787,9 +4795,9 @@ CPLErr GDALRasterBand::ComputeRasterMinMax(int bApproxOK, double *adfMinMax)
 
         if (bApproxOK)
         {
-            nSampleRate = static_cast<int>(std::max(
-                1.0,
-                sqrt(static_cast<double>(nBlocksPerRow) * nBlocksPerColumn)));
+            nSampleRate = static_cast<int>(
+                std::max(1.0, std::sqrt(static_cast<double>(nBlocksPerRow) *
+                                        nBlocksPerColumn)));
             // We want to avoid probing only the first column of blocks for
             // a square shaped raster, because it is not unlikely that it may
             // be padding only (#6378).

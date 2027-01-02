@@ -2082,7 +2082,7 @@ static bool IsFullCircle(OGRCircularString *poCS, double &cx, double &cy,
         const double y1 = poCS->getY(1);
         cx = (x0 + x1) / 2;
         cy = (y0 + y1) / 2;
-        R = sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
+        R = std::sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
         return true;
     }
     // Full circle defined by 2 arcs?

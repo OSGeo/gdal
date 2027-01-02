@@ -252,7 +252,8 @@ GDALRasterNeighborsAlgorithm::GDALRasterNeighborsAlgorithm(
                             CSLT_STRIPLEADSPACES | CSLT_STRIPENDSPACES));
                         const double dfSize =
                             static_cast<double>(aosValues.size());
-                        const int nSqrt = static_cast<int>(sqrt(dfSize) + 0.5);
+                        const int nSqrt =
+                            static_cast<int>(std::sqrt(dfSize) + 0.5);
                         if (!((aosValues.size() % 2) == 1 &&
                               nSqrt * nSqrt == aosValues.size()))
                         {
@@ -348,8 +349,8 @@ GDALRasterNeighborsAlgorithm::GDALRasterNeighborsAlgorithm(
                             CSLT_STRIPLEADSPACES | CSLT_STRIPENDSPACES));
                         const double dfSize =
                             static_cast<double>(aosValues.size());
-                        const int size =
-                            static_cast<int>(std::floor(sqrt(dfSize) + 0.5));
+                        const int size = static_cast<int>(
+                            std::floor(std::sqrt(dfSize) + 0.5));
                         if (m_size != size)
                         {
                             ReportError(CE_Failure, CPLE_AppDefined,
@@ -428,7 +429,7 @@ bool GDALRasterNeighborsAlgorithm::RunStep(GDALPipelineStepRunContext &)
                                    CSLT_STRIPLEADSPACES | CSLT_STRIPENDSPACES));
             const double dfSize = static_cast<double>(aosValues.size());
             KernelDef def;
-            def.size = static_cast<int>(std::floor(sqrt(dfSize) + 0.5));
+            def.size = static_cast<int>(std::floor(std::sqrt(dfSize) + 0.5));
             double dfSum = 0;
             for (const char *pszC : cpl::Iterate(aosValues))
             {

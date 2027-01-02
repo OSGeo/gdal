@@ -1670,8 +1670,8 @@ S57StrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
     }
 
     const double dfRadius =
-        sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
-             (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
+        std::sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
+                  (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
 
     return S57StrokeArcToOGRGeometry_Angles(
         dfCenterX, dfCenterY, dfRadius, dfStartAngle, dfEndAngle, nVertexCount);

@@ -1198,7 +1198,7 @@ bool OGRGenSQLResultsLayer::PrepareSummary() const
                             const double dfVariance =
                                 oSummary.sq_dist_from_mean_acc / oSummary.count;
                             m_poSummaryFeature->SetField(iField,
-                                                         sqrt(dfVariance));
+                                                         std::sqrt(dfVariance));
                         }
                         break;
                     }
@@ -1211,7 +1211,7 @@ bool OGRGenSQLResultsLayer::PrepareSummary() const
                                 oSummary.sq_dist_from_mean_acc /
                                 (oSummary.count - 1);
                             m_poSummaryFeature->SetField(
-                                iField, sqrt(dfSampleVariance));
+                                iField, std::sqrt(dfSampleVariance));
                         }
                         break;
                     }

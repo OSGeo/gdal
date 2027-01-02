@@ -3668,7 +3668,7 @@ static void RemovePoint(OGRGeometry *poGeom, const OGRPoint *poPoint)
 
 static double GetDist(double dfDeltaX, double dfDeltaY)
 {
-    return sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+    return std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 }
 
 /************************************************************************/
@@ -4768,7 +4768,7 @@ double OGRGeometryFactory::GetDefaultArcStepSize()
 
 static inline double DISTANCE(double x1, double y1, double x2, double y2)
 {
-    return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+    return std::sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
 }
 
 /************************************************************************/

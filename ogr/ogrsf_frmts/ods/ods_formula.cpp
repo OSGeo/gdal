@@ -30,7 +30,7 @@ int ods_formulalex(ods_formula_node **ppNode,
 } /* end of anonymous namespace */
 
 static const SingleOpStruct apsSingleOp[] = {
-    {"ABS", ODS_ABS, std::fabs}, {"SQRT", ODS_SQRT, sqrt},
+    {"ABS", ODS_ABS, std::fabs}, {"SQRT", ODS_SQRT, std::sqrt},
     {"COS", ODS_COS, cos},       {"SIN", ODS_SIN, sin},
     {"TAN", ODS_TAN, tan},       {"ACOS", ODS_ACOS, acos},
     {"ASIN", ODS_ASIN, asin},    {"ATAN", ODS_ATAN, atan},

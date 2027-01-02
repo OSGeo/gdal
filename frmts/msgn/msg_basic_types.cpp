@@ -14,6 +14,7 @@
 #include "cpl_error.h"
 #include "msg_basic_types.h"
 
+#include <cmath>
 #include <stdio.h>
 
 namespace msg_native_format
@@ -220,14 +221,14 @@ void Conversions::convert_pixel_to_geo(double line, double column,
     double x = (column - COFF - 0.0) / CFAC_scaled;
     double y = (line - LOFF - 0.0) / LFAC_scaled;
 
-    double sd = sqrt(SQR(altitude * cos(x) * cos(y)) -
-                     (SQR(cos(y)) + SQR(sin(y)) / ratio2) * dtp2);
+    double sd = std::sqrt(SQR(altitude * cos(x) * cos(y)) -
+                          (SQR(cos(y)) + SQR(sin(y)) / ratio2) * dtp2);
     double sn = (altitude * cos(x) * cos(y) - sd) /
                 (SQR(cos(y)) + SQR(sin(y)) / ratio2);
     double s1 = altitude - sn * SQR(cos(y));
     double s2 = sn * sin(x) * cos(y);
     double s3 = -sn * sin(y);
-    double sxy = sqrt(s1 * s1 + s2 * s2);
+    double sxy = std::sqrt(s1 * s1 + s2 * s2);
 
     longitude = atan(s2 / s1);
     latitude = atan((s3 / sxy) / ratio2);
@@ -250,7 +251,7 @@ void Conversions::compute_pixel_xyz(double line, double column, double &x,
 
     double p = -1;
     double q = tanas;
-    double r = tanal * sqrt(1 + q * q);
+    double r = tanal * std::sqrt(1 + q * q);
 
     double a = q * q + SQR((r * req / rpol)) + p * p;
     double b = 2 * altitude * p;
@@ -260,7 +261,7 @@ void Conversions::compute_pixel_xyz(double line, double column, double &x,
 
     if (det > 0)
     {
-        double k = (-b - sqrt(det)) / (2 * a);
+        double k = (-b - std::sqrt(det)) / (2 * a);
         x = altitude + k * p;
         y = k * q;
         z = k * r;
@@ -281,11 +282,11 @@ double Conversions::compute_pixel_area_sqkm(double line, double column)
     compute_pixel_xyz(line - 0.5, column - 0.5, x1, y1, z1);
     compute_pixel_xyz(line + 0.5, column - 0.5, x2, y2, z2);
 
-    double xlen = sqrt(SQR(x1 - x2) + SQR(y1 - y2) + SQR(z1 - z2));
+    double xlen = std::sqrt(SQR(x1 - x2) + SQR(y1 - y2) + SQR(z1 - z2));
 
     compute_pixel_xyz(line - 0.5, column + 0.5, x2, y2, z2);
 
-    double ylen = sqrt(SQR(x1 - x2) + SQR(y1 - y2) + SQR(z1 - z2));
+    double ylen = std::sqrt(SQR(x1 - x2) + SQR(y1 - y2) + SQR(z1 - z2));
 
     return xlen * ylen;
 }
@@ -298,11 +299,11 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     longitude = longitude * deg_to_rad;
 
     double c_lat = atan(ratio2 * tan(latitude));
-    double r_l = rpol / sqrt(1 - eccentricity2 * cos(c_lat) * cos(c_lat));
+    double r_l = rpol / std::sqrt(1 - eccentricity2 * cos(c_lat) * cos(c_lat));
     double r1 = altitude - r_l * cos(c_lat) * cos(longitude);
     double r2 = -r_l * cos(c_lat) * sin(longitude);
     double r3 = r_l * sin(c_lat);
-    double rn = sqrt(r1 * r1 + r2 * r2 + r3 * r3);
+    double rn = std::sqrt(r1 * r1 + r2 * r2 + r3 * r3);
 
     double x = atan(-r2 / r1) * CFAC_scaled + COFF;
     double y = asin(-r3 / rn) * LFAC_scaled + LOFF;

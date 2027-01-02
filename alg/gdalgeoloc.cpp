@@ -984,7 +984,7 @@ void GDALInverseBilinearInterpolation(const double x, const double y,
     }
     else
     {
-        const double sqrtTerm = sqrt(B * B - A * C);
+        const double sqrtTerm = std::sqrt(B * B - A * C);
         const double s1 = ((A - B) + sqrtTerm) / denom;
         const double s2 = ((A - B) - sqrtTerm) / denom;
         if (s1 < 0 || s1 > 1)
@@ -1034,8 +1034,8 @@ bool GDALGeoLoc<Accessors>::GenerateBackMap(
     const double dfTargetPixels =
         static_cast<double>(nXSize) * nYSize * psTransform->dfOversampleFactor;
     const double dfPixelSizeSquare =
-        sqrt((psTransform->dfMaxX - psTransform->dfMinX) *
-             (psTransform->dfMaxY - psTransform->dfMinY) / dfTargetPixels);
+        std::sqrt((psTransform->dfMaxX - psTransform->dfMinX) *
+                  (psTransform->dfMaxY - psTransform->dfMinY) / dfTargetPixels);
     if (dfPixelSizeSquare == 0.0)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Invalid pixel size for backmap");

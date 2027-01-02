@@ -328,7 +328,7 @@ int OGRGetCentroid(OGRPolygon *poPoly, OGRPoint *poCentroid)
             x2 = poRing->getX(j);
             y2 = poRing->getY(j);
 
-            len = sqrt(pow((x2 - x1), 2) + pow((y2 - y1), 2));
+            len = std::sqrt(pow((x2 - x1), 2) + pow((y2 - y1), 2));
             cent_weight_x += len * ((x1 + x2) / 2.0);
             cent_weight_y += len * ((y1 + y2) / 2.0);
             total_len += len;

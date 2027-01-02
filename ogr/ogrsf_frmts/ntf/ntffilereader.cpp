@@ -18,6 +18,7 @@
 #include "ogr_api.h"
 
 #include <algorithm>
+#include <cmath>
 
 #define DIGIT_ZERO '0'
 
@@ -663,8 +664,8 @@ OGRGeometry *NTFFileReader::ProcessGeometry(NTFRecord *poRecord, int *pnGeomId)
             GetYOrigin();
 
         const double dfRadius =
-            sqrt((dfCenterX - dfArcX) * (dfCenterX - dfArcX) +
-                 (dfCenterY - dfArcY) * (dfCenterY - dfArcY));
+            std::sqrt((dfCenterX - dfArcX) * (dfCenterX - dfArcX) +
+                      (dfCenterY - dfArcY) * (dfCenterY - dfArcY));
 
         poGeometry = NTFStrokeArcToOGRGeometry_Angles(dfCenterX, dfCenterY,
                                                       dfRadius, 0.0, 360.0, 72);

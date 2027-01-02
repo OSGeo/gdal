@@ -2002,7 +2002,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateELLIPSE()
     /*      rotation for the ellipse.                                       */
     /* -------------------------------------------------------------------- */
     double dfPrimaryRadius =
-        sqrt(dfAxisX * dfAxisX + dfAxisY * dfAxisY + dfAxisZ * dfAxisZ);
+        std::sqrt(dfAxisX * dfAxisX + dfAxisY * dfAxisY + dfAxisZ * dfAxisZ);
 
     double dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 

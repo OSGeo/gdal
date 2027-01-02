@@ -133,10 +133,10 @@ int DGNStrokeCurve(CPL_UNUSED DGNHandle hFile, DGNElemMultiPoint *psCurve,
     for (int k = 0; k < nDGNPoints - 1; k++)
     {
         /* coverity[overrun-local] */
-        padfD[k] = sqrt((pasDGNPoints[k + 1].x - pasDGNPoints[k].x) *
-                            (pasDGNPoints[k + 1].x - pasDGNPoints[k].x) +
-                        (pasDGNPoints[k + 1].y - pasDGNPoints[k].y) *
-                            (pasDGNPoints[k + 1].y - pasDGNPoints[k].y));
+        padfD[k] = std::sqrt((pasDGNPoints[k + 1].x - pasDGNPoints[k].x) *
+                                 (pasDGNPoints[k + 1].x - pasDGNPoints[k].x) +
+                             (pasDGNPoints[k + 1].y - pasDGNPoints[k].y) *
+                                 (pasDGNPoints[k + 1].y - pasDGNPoints[k].y));
         if (padfD[k] == 0.0)
         {
             padfD[k] = 0.0001;

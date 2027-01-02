@@ -288,7 +288,7 @@ static double GetAverageSegmentLength(const OGRGeometry *poGeom)
                 double dfY2 = poLS->getY(i + 1);
                 double dfDX = dfX2 - dfX1;
                 double dfDY = dfY2 - dfY1;
-                dfSum += sqrt(dfDX * dfDX + dfDY * dfDY);
+                dfSum += std::sqrt(dfDX * dfDX + dfDY * dfDY);
             }
             return dfSum / nPoints;
         }
@@ -4084,7 +4084,7 @@ static GDALDatasetH GDALWarpCreateOutput(
             std::vector<std::pair<double, double>> aoResPairs;
 
             const auto Distance = [](double x, double y)
-            { return sqrt(x * x + y * y); };
+            { return std::sqrt(x * x + y * y); };
 
             const int nSrcXSize = GDALGetRasterXSize(hSrcDS);
             const int nSrcYSize = GDALGetRasterYSize(hSrcDS);
@@ -5162,7 +5162,7 @@ static double GetMaximumSegmentLength(const OGRGeometry *poGeom)
                 dfMaxSquaredLength =
                     std::max(dfMaxSquaredLength, dfSquaredLength);
             }
-            return sqrt(dfMaxSquaredLength);
+            return std::sqrt(dfMaxSquaredLength);
         }
 
         case wkbPolygon:

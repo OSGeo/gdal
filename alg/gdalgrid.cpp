@@ -2187,7 +2187,7 @@ CPLErr GDALGridDataMetricAverageDistance(const void *poOptionsIn,
                         dfRadius1Square * dfRY * dfRY <=
                     dfR12Square)
                 {
-                    dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                    dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                     n++;
                 }
             }
@@ -2216,7 +2216,7 @@ CPLErr GDALGridDataMetricAverageDistance(const void *poOptionsIn,
             if (dfRadius2Square * dfRX * dfRX + dfRadius1Square * dfRY * dfRY <=
                 dfR12Square)
             {
-                dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                 n++;
             }
 
@@ -2345,7 +2345,7 @@ static CPLErr GDALGridDataMetricAverageDistancePerQuadrant(
             continue;
         }
 
-        dfAccumulator += sqrt(aoIter[iQuadrant]->first);
+        dfAccumulator += std::sqrt(aoIter[iQuadrant]->first);
         ++aoIter[iQuadrant];
 
         n++;
@@ -2483,7 +2483,8 @@ CPLErr GDALGridDataMetricAverageDistancePts(
                             const double dfRX = padfX[ji] - padfX[i];
                             const double dfRY = padfY[ji] - padfY[i];
 
-                            dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                            dfAccumulator +=
+                                std::sqrt(dfRX * dfRX + dfRY * dfRY);
                             n++;
                         }
                     }
@@ -2539,7 +2540,7 @@ CPLErr GDALGridDataMetricAverageDistancePts(
                         const double dfRX = padfX[j] - padfX[i];
                         const double dfRY = padfY[j] - padfY[i];
 
-                        dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                        dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                         n++;
                     }
                 }
@@ -3452,7 +3453,7 @@ void GDALGridContextCreateQuadTree(GDALGridContext *psContext)
 
         // Initial value for search radius is the typical dimension of a
         // "pixel" of the point array (assuming rather uniform distribution).
-        psContext->sExtraParameters.dfInitialSearchRadius = sqrt(
+        psContext->sExtraParameters.dfInitialSearchRadius = std::sqrt(
             (sRect.maxx - sRect.minx) * (sRect.maxy - sRect.miny) / nPoints);
 
         psContext->sExtraParameters.hQuadTree =

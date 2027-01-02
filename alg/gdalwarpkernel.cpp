@@ -1184,8 +1184,8 @@ CPLErr GDALWarpKernel::PerformWarp()
                         LENGTH_RELATIVE_TOLERANCE * std::fabs(len02_sq))
                 {
                     // Using a geometric average here of lenAB_sq and lenCD_sq,
-                    // hence a sqrt(), and as this is still a squared value,
-                    // we need another sqrt() to get a distance.
+                    // hence a std::sqrt(), and as this is still a squared value,
+                    // we need another std::sqrt() to get a distance.
                     const double dfXLength =
                         std::sqrt(std::sqrt(len01_sq * len23_sq));
                     const double dfYLength =
@@ -3961,8 +3961,8 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
         {
             psWrkStruct->dfCosPiXScaleOver3 = cos(M_PI / 3 * poWK->dfXScale);
             psWrkStruct->dfSinPiXScaleOver3 =
-                sqrt(1 - psWrkStruct->dfCosPiXScaleOver3 *
-                             psWrkStruct->dfCosPiXScaleOver3);
+                std::sqrt(1 - psWrkStruct->dfCosPiXScaleOver3 *
+                                  psWrkStruct->dfCosPiXScaleOver3);
             // "Naive":
             // const double dfCosPiXScale = cos(  M_PI * dfXScale );
             // const double dfSinPiXScale = sin(  M_PI * dfXScale );
@@ -3971,7 +3971,7 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
                                               psWrkStruct->dfCosPiXScaleOver3 -
                                           3) *
                                          psWrkStruct->dfCosPiXScaleOver3;
-            psWrkStruct->dfSinPiXScale = sqrt(
+            psWrkStruct->dfSinPiXScale = std::sqrt(
                 1 - psWrkStruct->dfCosPiXScale * psWrkStruct->dfCosPiXScale);
         }
 
@@ -3979,8 +3979,8 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
         {
             psWrkStruct->dfCosPiYScaleOver3 = cos(M_PI / 3 * poWK->dfYScale);
             psWrkStruct->dfSinPiYScaleOver3 =
-                sqrt(1 - psWrkStruct->dfCosPiYScaleOver3 *
-                             psWrkStruct->dfCosPiYScaleOver3);
+                std::sqrt(1 - psWrkStruct->dfCosPiYScaleOver3 *
+                                  psWrkStruct->dfCosPiYScaleOver3);
             // "Naive":
             // const double dfCosPiYScale = cos(  M_PI * dfYScale );
             // const double dfSinPiYScale = sin(  M_PI * dfYScale );
@@ -3989,7 +3989,7 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
                                               psWrkStruct->dfCosPiYScaleOver3 -
                                           3) *
                                          psWrkStruct->dfCosPiYScaleOver3;
-            psWrkStruct->dfSinPiYScale = sqrt(
+            psWrkStruct->dfSinPiYScale = std::sqrt(
                 1 - psWrkStruct->dfCosPiYScale * psWrkStruct->dfCosPiYScale);
         }
     }
@@ -4343,8 +4343,9 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             const double dfSinPIDeltaXOver3 = sin((-M_PI / 3.0) * dfDeltaX);
             const double dfSin2PIDeltaXOver3 =
                 dfSinPIDeltaXOver3 * dfSinPIDeltaXOver3;
-            // Ok to use sqrt(1-sin^2) since M_PI / 3 * dfDeltaX < PI/2.
-            const double dfCosPIDeltaXOver3 = sqrt(1.0 - dfSin2PIDeltaXOver3);
+            // Ok to use std::sqrt(1-sin^2) since M_PI / 3 * dfDeltaX < PI/2.
+            const double dfCosPIDeltaXOver3 =
+                std::sqrt(1.0 - dfSin2PIDeltaXOver3);
             const double dfSinPIDeltaX =
                 (3.0 - 4 * dfSin2PIDeltaXOver3) * dfSinPIDeltaXOver3;
             const double dfInvPI2Over3 = 3.0 / (M_PI * M_PI);
@@ -4460,8 +4461,9 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             const double dfSinPIDeltaYOver3 = sin((-M_PI / 3.0) * dfDeltaY);
             const double dfSin2PIDeltaYOver3 =
                 dfSinPIDeltaYOver3 * dfSinPIDeltaYOver3;
-            // Ok to use sqrt(1-sin^2) since M_PI / 3 * dfDeltaY < PI/2.
-            const double dfCosPIDeltaYOver3 = sqrt(1.0 - dfSin2PIDeltaYOver3);
+            // Ok to use std::sqrt(1-sin^2) since M_PI / 3 * dfDeltaY < PI/2.
+            const double dfCosPIDeltaYOver3 =
+                std::sqrt(1.0 - dfSin2PIDeltaYOver3);
             const double dfSinPIDeltaY =
                 (3.0 - 4.0 * dfSin2PIDeltaYOver3) * dfSinPIDeltaYOver3;
             const double dfInvPI2Over3 = 3.0 / (M_PI * M_PI);
@@ -8072,7 +8074,7 @@ static void GWKAverageOrModeThread(void *pData)
 
                     if (dfTotalWeight > 0)
                     {
-                        dfValueReal = sqrt(dfTotalReal / dfTotalWeight);
+                        dfValueReal = std::sqrt(dfTotalReal / dfTotalWeight);
 
                         if (poWK->bApplyVerticalShift)
                         {
@@ -8087,7 +8089,8 @@ static void GWKAverageOrModeThread(void *pData)
                         }
 
                         if (bIsComplex)
-                            dfValueImag = sqrt(dfTotalImag / dfTotalWeight);
+                            dfValueImag =
+                                std::sqrt(dfTotalImag / dfTotalWeight);
 
                         dfBandDensity = 1;
                         bHasFoundDensity = true;

@@ -18,6 +18,7 @@
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 /************************************************************************/
@@ -149,8 +150,8 @@ OGRGeometry *NTFStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
         }
     }
 
-    dfRadius = sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
-                    (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
+    dfRadius = std::sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
+                         (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
 
     return NTFStrokeArcToOGRGeometry_Angles(
         dfCenterX, dfCenterY, dfRadius, dfStartAngle, dfEndAngle, nVertexCount);

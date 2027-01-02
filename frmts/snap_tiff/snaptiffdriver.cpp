@@ -421,9 +421,9 @@ bool SNAPTIFFDataset::GetGeolocationMetadata()
         // Assume that the geolocation array has the same proportion as the
         // main array
         const double dfGCPArrayWidth =
-            sqrt(double(nRasterXSize) * numGCPs / nRasterYSize);
+            std::sqrt(double(nRasterXSize) * numGCPs / nRasterYSize);
         const double dfGCPArrayHeight =
-            sqrt(double(nRasterYSize) * numGCPs / nRasterXSize);
+            std::sqrt(double(nRasterYSize) * numGCPs / nRasterXSize);
         if (dfGCPArrayWidth > INT_MAX || dfGCPArrayHeight > INT_MAX)
         {
             return false;

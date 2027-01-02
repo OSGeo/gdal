@@ -12,6 +12,8 @@
  ****************************************************************************/
 
 #include "ogr_sosi.h"
+
+#include <cmath>
 #include <map>
 #include <math.h>
 
@@ -797,7 +799,7 @@ void OGRSOSIDataSource::buildOGRLineStringFromArc(long iSerial)
     double cN = (dE13 * p12 - dE12 * p13) / (dN12 * dE13 - dE12 * dN13);
 
     /* radius of the circle */
-    double r = sqrt(sqr(e1 - cE) + sqr(n1 - cN));
+    double r = std::sqrt(sqr(e1 - cE) + sqr(n1 - cN));
 
     /* angles of points A and B (1 and 3) */
     double th1 = atan2(n1 - cN, e1 - cE);

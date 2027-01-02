@@ -558,8 +558,8 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
                 const double radLat = center_lat * M_PI / 180;  // in radians
                 const double localRadius =
                     semi_major * semi_minor /
-                    sqrt(pow(semi_minor * cos(radLat), 2) +
-                         pow(semi_major * sin(radLat), 2));
+                    std::sqrt(pow(semi_minor * cos(radLat), 2) +
+                              pow(semi_major * sin(radLat), 2));
                 sphere_name += "_localRadius";
                 oSRS.SetGeogCS(geog_name, datum_name, sphere_name, localRadius,
                                0.0, "Reference_Meridian", 0.0);

@@ -1439,7 +1439,7 @@ DGNElemCore *DGNCreateTextElem(DGNHandle hDGN, const char *pszText, int nFontId,
     //calculate rotated bounding box coordinates
     const double length = sMax.x-sMin.x;
     const double height = sMax.y-sMin.y;
-    const double diagonal=sqrt(length*length+height*height);
+    const double diagonal=std::sqrt(length*length+height*height);
     const DGNPoint sLowLeft = { sMin.x, sMin.y, 0.0 };
     const DGNPoint sLowRight = {
        sMin.x+cos(psText->rotation*M_PI/180.0)*length,
