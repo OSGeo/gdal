@@ -173,7 +173,7 @@ else ()
     set(VSI_OPEN64 "open")
   endif ()
 
-  check_function_exists(fseek64 HAVE_LSEEK64)
+  check_function_exists(lseek64 HAVE_LSEEK64)
   if (HAVE_LSEEK64)
     set(VSI_LSEEK64 "lseek64")
   else()
