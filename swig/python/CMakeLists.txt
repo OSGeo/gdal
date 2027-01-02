@@ -79,7 +79,7 @@ set(GDAL_PYTHON_CSOURCES
         -I${PROJECT_SOURCE_DIR}/swig/include/python/docs ${SWIG_PY3_DEPRECATED} -threads ${SWIG_NOGIL} -relativeimport -outdir
         ${CMAKE_CURRENT_BINARY_DIR}/osgeo ${SWIG_DEFINES} -I${PROJECT_SOURCE_DIR}/gdal -c++ -python -o ${ARRAY_OUTPUT}
         ${ARRAY_INPUT}
-      COMMAND ${CMAKE_COMMAND} ${WERROR_DEV_FLAG} "-DFILE=${CMAKE_CURRENT_BINARY_DIR}/osgeo/gdal_array.py" -P ${PROJECT_SOURCE_DIR}/swig/python/modify_cpp_files.cmake
+      COMMAND ${CMAKE_COMMAND} ${WERROR_DEV_FLAG} "-DFILE=${ARRAY_OUTPUT}" -P ${PROJECT_SOURCE_DIR}/swig/python/modify_cpp_files.cmake
       DEPENDS ${ARRAY_INPUT}
               ${PROJECT_SOURCE_DIR}/swig/include/python/typemaps_python.i
               ${CMAKE_CURRENT_SOURCE_DIR}/modify_cpp_files.cmake
