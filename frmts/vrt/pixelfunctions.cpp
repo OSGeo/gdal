@@ -1947,9 +1947,9 @@ static CPLErr Log10PixelFuncHelper(void **papoSources, int nSources,
         const void *const pImag =
             static_cast<GByte *>(papoSources[0]) + nOffset;
 
-        /* We should compute fact * log10( std::sqrt( dfReal * dfReal + dfImag *
+        /* We should compute fact * std::log10( std::sqrt( dfReal * dfReal + dfImag *
          * dfImag ) ) */
-        /* Given that log10(std::sqrt(x)) = 0.5 * log10(x) */
+        /* Given that std::log10(std::sqrt(x)) = 0.5 * std::log10(x) */
         /* we can remove the std::sqrt() by multiplying fact by 0.5 */
         fact *= 0.5;
 
@@ -1964,7 +1964,7 @@ static CPLErr Log10PixelFuncHelper(void **papoSources, int nSources,
                 const double dfImag = GetSrcVal(pImag, eSrcType, ii);
 
                 const double dfPixVal =
-                    fact * log10(dfReal * dfReal + dfImag * dfImag);
+                    fact * std::log10(dfReal * dfReal + dfImag * dfImag);
 
                 GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                               static_cast<GByte *>(pData) +

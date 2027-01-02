@@ -6339,7 +6339,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     double dfScale = std::max(1.0, R_1);
     dfScale = std::max(dfScale, std::fabs(cx_1));
     dfScale = std::max(dfScale, std::fabs(cy_1));
-    dfScale = pow(10.0, std::ceil(log10(dfScale)));
+    dfScale = pow(10.0, std::ceil(std::log10(dfScale)));
     const double dfInvScale = 1.0 / dfScale;
 
     const int bInitialConstantStep =
@@ -6414,9 +6414,9 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
         if (dfRelDiffR > 0.0 && dfRelDiffCx > 0.0 && dfRelDiffCy > 0.0)
         {
             const double dfLogRelDiff =
-                std::min(std::min(std::fabs(log10(dfRelDiffR)),
-                                  std::fabs(log10(dfRelDiffCx))),
-                         std::fabs(log10(dfRelDiffCy)));
+                std::min(std::min(std::fabs(std::log10(dfRelDiffR)),
+                                  std::fabs(std::log10(dfRelDiffCx))),
+                         std::fabs(std::log10(dfRelDiffCy)));
             // printf("dfLogRelDiff = %f, dfLastLogRelDiff=%f, "/*ok*/
             //        "dfLogRelDiff - dfLastLogRelDiff=%f\n",
             //         dfLogRelDiff, dfLastLogRelDiff,

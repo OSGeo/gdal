@@ -898,8 +898,8 @@ int TABMAPHeaderBlock::InitNewBlock(VSILFILE *fpSrc, int nBlockSize,
  **********************************************************************/
 void TABMAPHeaderBlock::UpdatePrecision()
 {
-    m_XPrecision = pow(10.0, std::round(log10(m_XScale)));
-    m_YPrecision = pow(10.0, std::round(log10(m_YScale)));
+    m_XPrecision = pow(10.0, std::round(std::log10(m_XScale)));
+    m_YPrecision = pow(10.0, std::round(std::log10(m_YScale)));
 }
 
 /**********************************************************************

@@ -2073,7 +2073,7 @@ void ValueRange::init(double rRaw0)
     short iBeforeDec = 1;
     double rMax = std::max(std::fabs(get_rLo()), std::fabs(get_rHi()));
     if (rMax != 0)
-        iBeforeDec = (short)std::floor(log10(rMax)) + 1;
+        iBeforeDec = (short)std::floor(std::log10(rMax)) + 1;
     if (get_rLo() < 0)
         iBeforeDec++;
     _iWidth = (short)(iBeforeDec + _iDec);
