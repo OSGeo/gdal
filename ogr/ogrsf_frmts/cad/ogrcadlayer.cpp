@@ -581,7 +581,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                      * Get arc's starting angle.
                      */
                     double dfA =
-                        atan2(
+                        std::atan2(
                             (stOgrArcCenter.getY() - stCurrentVertex.getY()),
                             (stOgrArcCenter.getX() - stCurrentVertex.getX())) *
                         RAD2DEG;
@@ -594,8 +594,9 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     /*
                      * Get arc's ending angle.
                      */
-                    dfA = atan2((stOgrArcCenter.getY() - stNextVertex.getY()),
-                                (stOgrArcCenter.getX() - stNextVertex.getX())) *
+                    dfA = std::atan2(
+                              (stOgrArcCenter.getY() - stNextVertex.getY()),
+                              (stOgrArcCenter.getX() - stNextVertex.getX())) *
                           RAD2DEG;
                     if (bClockwise && (dfLineDir == 1.0))
                         dfA += (dfLineDir * 180.0);
@@ -748,7 +749,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
             dfSecondaryRadius = dfAxisRatio * dfPrimaryRadius;
 
             dfRotation =
-                -1 * atan2(vectSMAxis.getY(), vectSMAxis.getX()) * RAD2DEG;
+                -1 * std::atan2(vectSMAxis.getY(), vectSMAxis.getX()) * RAD2DEG;
             /* NOTE: alternative way:
             OGRCircularString * poEllipse = new OGRCircularString();
             OGRPoint  oEllipsePoint1;

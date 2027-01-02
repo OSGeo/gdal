@@ -1632,11 +1632,11 @@ S57StrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
     {
         double dfDeltaX = dfStartX - dfCenterX;
         double dfDeltaY = dfStartY - dfCenterY;
-        dfStartAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfStartAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfEndX - dfCenterX;
         dfDeltaY = dfEndY - dfCenterY;
-        dfEndAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfEndAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
 #ifdef notdef
         if (dfStartAngle > dfAlongAngle && dfAlongAngle > dfEndAngle)

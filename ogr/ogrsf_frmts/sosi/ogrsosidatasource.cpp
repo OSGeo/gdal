@@ -802,8 +802,8 @@ void OGRSOSIDataSource::buildOGRLineStringFromArc(long iSerial)
     double r = std::sqrt(sqr(e1 - cE) + sqr(n1 - cN));
 
     /* angles of points A and B (1 and 3) */
-    double th1 = atan2(n1 - cN, e1 - cE);
-    double th3 = atan2(n3 - cN, e3 - cE);
+    double th1 = std::atan2(n1 - cN, e1 - cE);
+    double th3 = std::atan2(n3 - cN, e3 - cE);
 
     /* interpolation step in radians */
     double dth = th3 - th1;

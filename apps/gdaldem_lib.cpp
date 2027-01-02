@@ -862,7 +862,7 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
 
     slope = std::atan(std::sqrt(x*x + y*y));
 
-    aspect = atan2(y,x);
+    aspect = std::atan2(y,x);
 
     cang = sin(alt) * cos(slope) +
            cos(alt) * sin(slope) *
@@ -888,8 +888,8 @@ We can avoid a lot of trigonometric computations:
     But:
     sin(aspect - az) = sin(aspect)*cos(az) - cos(aspect)*sin(az))
 
-and as sin(aspect)=sin(atan2(y,x)) = y / std::sqrt(xx_plus_yy)
-   and cos(aspect)=cos(atan2(y,x)) = x / std::sqrt(xx_plus_yy)
+and as sin(aspect)=sin(std::atan2(y,x)) = y / std::sqrt(xx_plus_yy)
+   and cos(aspect)=cos(std::atan2(y,x)) = x / std::sqrt(xx_plus_yy)
 
     sin(aspect - az) = (y * cos(az) - x * sin(az)) / std::sqrt(xx_plus_yy)
 

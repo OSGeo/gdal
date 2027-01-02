@@ -184,15 +184,15 @@ int OGROCIStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
 
         dfDeltaX = dfStartX - dfCenterX;
         dfDeltaY = dfStartY - dfCenterY;
-        dfStartAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfStartAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfAlongX - dfCenterX;
         dfDeltaY = dfAlongY - dfCenterY;
-        dfAlongAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfAlongAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfEndX - dfCenterX;
         dfDeltaY = dfEndY - dfCenterY;
-        dfEndAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfEndAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         // Try positive (clockwise?) winding.
         while (dfAlongAngle < dfStartAngle)

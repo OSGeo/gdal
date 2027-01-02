@@ -419,7 +419,7 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
             const double dfMinorRadius = dfMajorRadius * dfRatio;
 
             const double dfRotation =
-                -1 * atan2(dfMajorY, dfMajorX) * 180 / M_PI;
+                -1 * std::atan2(dfMajorY, dfMajorX) * 180 / M_PI;
 
             // The start and end angles are stored as circular angles. However,
             // approximateArcAngles is expecting elliptical angles (what AutoCAD

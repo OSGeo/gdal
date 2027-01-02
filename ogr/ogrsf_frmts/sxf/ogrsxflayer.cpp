@@ -21,6 +21,8 @@
 #include "ogr_srs_api.h"
 #include "cpl_multiproc.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                            OGRSXFLayer()                             */
 /************************************************************************/
@@ -1366,7 +1368,7 @@ OGRSXFLayer::TranslateVetorAngle(const SXFRecordDescription &certifInfo,
 
     const double xDiff = poPT->getX() - poAngPT->getX();
     const double yDiff = poPT->getY() - poAngPT->getY();
-    double dfAngle = atan2(xDiff, yDiff) * TO_DEGREES - 90;
+    double dfAngle = std::atan2(xDiff, yDiff) * TO_DEGREES - 90;
     if (dfAngle < 0)
         dfAngle += 360;
 

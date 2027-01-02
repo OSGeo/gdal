@@ -608,7 +608,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMTEXT()
 
             case 21:
                 dfYDirection = CPLAtof(szLineBuf);
-                dfAngle = atan2(dfYDirection, dfXDirection) * 180.0 / M_PI;
+                dfAngle = std::atan2(dfYDirection, dfXDirection) * 180.0 / M_PI;
                 break;
 
             case 1:
@@ -2006,7 +2006,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateELLIPSE()
 
     double dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 
-    double dfRotation = -1 * atan2(dfAxisY, dfAxisX) * 180 / M_PI;
+    double dfRotation = -1 * std::atan2(dfAxisY, dfAxisX) * 180 / M_PI;
 
     /* -------------------------------------------------------------------- */
     /*      Create geometry                                                 */

@@ -845,7 +845,7 @@ double OGRDWGLayer::AngleCorrect(double dfTrueAngle, double dfRatio)
     dfDeltaX = cos(dfTrueAngle);
     dfDeltaY = sin(dfTrueAngle);
 
-    dfRotAngle = atan2(dfDeltaY, dfDeltaX * dfRatio);
+    dfRotAngle = std::atan2(dfDeltaY, dfDeltaX * dfRatio);
 
     dfRotAngle *= (180 / M_PI);  // convert to degrees.
 
@@ -910,7 +910,7 @@ OGRFeature *OGRDWGLayer::TranslateELLIPSE(OdDbEntityPtr poEntity)
 
     dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 
-    dfRotation = -1 * atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
+    dfRotation = -1 * std::atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
 
     /* -------------------------------------------------------------------- */
     /*      Create geometry                                                 */

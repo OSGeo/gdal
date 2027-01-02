@@ -485,7 +485,7 @@ static CPLErr PhasePixelFunc(void **papoSources, int nSources, void *pData,
                 const double dfReal = GetSrcVal(pReal, eSrcType, ii);
                 const double dfImag = GetSrcVal(pImag, eSrcType, ii);
 
-                const double dfPixVal = atan2(dfImag, dfReal);
+                const double dfPixVal = std::atan2(dfImag, dfReal);
 
                 GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                               static_cast<GByte *>(pData) +

@@ -1666,7 +1666,7 @@ static double GetAngleOnEllipse(double dfPointOnArcX, double dfPointOnArcY,
         (dfSinRot * dfDeltaX + dfCosRot * dfDeltaY) / dfSemiMinor;
     // We could check that dfCosA^2 + dfSinA^2 ~= 1 to verify that the point
     // is on the ellipse.
-    const double dfAngle = atan2(dfSinA, dfCosA) / M_PI * 180;
+    const double dfAngle = std::atan2(dfSinA, dfCosA) / M_PI * 180;
     if (dfAngle < -180)
         return dfAngle + 360;
     return dfAngle;
@@ -1786,10 +1786,10 @@ static OGRCurve *OGRShapeCreateCompoundCurve(int nPartStartIdx, int nPartPoints,
             const double dfCenterY = pasCurves[i].u.ArcByCenterPoint.dfY;
             double dfDeltaY = padfY[nStartPointIdx] - dfCenterY;
             double dfDeltaX = padfX[nStartPointIdx] - dfCenterX;
-            double dfAngleStart = atan2(dfDeltaY, dfDeltaX);
+            double dfAngleStart = std::atan2(dfDeltaY, dfDeltaX);
             dfDeltaY = padfY[nStartPointIdx + 1] - dfCenterY;
             dfDeltaX = padfX[nStartPointIdx + 1] - dfCenterX;
-            double dfAngleEnd = atan2(dfDeltaY, dfDeltaX);
+            double dfAngleEnd = std::atan2(dfDeltaY, dfDeltaX);
             // Note: This definition from center and 2 points may be
             // not a circle.
             double dfRadius =
@@ -1837,8 +1837,8 @@ static OGRCurve *OGRShapeCreateCompoundCurve(int nPartStartIdx, int nPartPoints,
             const double dfY2 = pasCurves[i].u.Bezier.dfY2;
             const double dfX3 = padfX[nStartPointIdx + 1];
             const double dfY3 = padfY[nStartPointIdx + 1];
-            double dfStartAngle = atan2(dfY1 - dfY0, dfX1 - dfX0);
-            double dfEndAngle = atan2(dfY3 - dfY2, dfX3 - dfX2);
+            double dfStartAngle = std::atan2(dfY1 - dfY0, dfX1 - dfX0);
+            double dfEndAngle = std::atan2(dfY3 - dfY2, dfX3 - dfX2);
             if (dfStartAngle + M_PI < dfEndAngle)
                 dfStartAngle += 2 * M_PI;
             else if (dfEndAngle + M_PI < dfStartAngle)

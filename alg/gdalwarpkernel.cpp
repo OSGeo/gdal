@@ -8653,7 +8653,7 @@ static void getConvexPolyIntersection(const XYPoly &poly1, const XYPoly &poly2,
         }
     };
 
-    // Sort points by increasing atan2(y-lowest_y, x-lowest_x) to form a convex
+    // Sort points by increasing std::atan2(y-lowest_y, x-lowest_x) to form a convex
     // hull
     std::sort(intersection.begin(), intersection.end(), sortFunc);
 

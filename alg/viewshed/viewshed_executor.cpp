@@ -1099,28 +1099,28 @@ void ViewshedExecutor::calcTestAngles()
     {
         int ysize = m_nY + 1;
         int xsize = oCurExtent.xStop - m_nX;
-        m_testAngle[1] = atan2(ysize, xsize / 2.0);
+        m_testAngle[1] = std::atan2(ysize, xsize / 2.0);
     }
 
     // Quadrant 2.
     {
         int ysize = m_nY + 1;
         int xsize = m_nX + 1;
-        m_testAngle[2] = atan2(ysize, -xsize / 2.0);
+        m_testAngle[2] = std::atan2(ysize, -xsize / 2.0);
     }
 
     // Quadrant 3.
     {
         int ysize = oCurExtent.yStop - m_nY;
         int xsize = m_nX + 1;
-        m_testAngle[3] = atan2(-ysize, -xsize / 2.0);
+        m_testAngle[3] = std::atan2(-ysize, -xsize / 2.0);
     }
 
     // Quadrant 4.
     {
         int ysize = oCurExtent.yStop - m_nY;
         int xsize = oCurExtent.xStop - m_nX;
-        m_testAngle[4] = atan2(-ysize, xsize / 2.0);
+        m_testAngle[4] = std::atan2(-ysize, xsize / 2.0);
     }
 
     // Adjust range to [0, 2 * M_PI)

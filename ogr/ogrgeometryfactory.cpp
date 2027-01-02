@@ -5842,7 +5842,7 @@ int OGRGeometryFactory::GetCurveParameters(double x0, double y0, double x1,
             cy = (y0 + y1) / 2;
             R = DISTANCE(cx, cy, x0, y0);
             // Arbitrarily pick counter-clock-wise order (like PostGIS does).
-            alpha0 = atan2(y0 - cy, x0 - cx);
+            alpha0 = std::atan2(y0 - cy, x0 - cx);
             alpha1 = alpha0 + M_PI;
             alpha2 = alpha0 + 2 * M_PI;
             return TRUE;
@@ -5887,9 +5887,9 @@ int OGRGeometryFactory::GetCurveParameters(double x0, double y0, double x1,
     cx = 0.5 * dfScale * (c01 * dy12 - c12 * dy01) / det;
     cy = 0.5 * dfScale * (-c01 * dx12 + c12 * dx01) / det;
 
-    alpha0 = atan2((y0 - cy) * dfInvScale, (x0 - cx) * dfInvScale);
-    alpha1 = atan2((y1 - cy) * dfInvScale, (x1 - cx) * dfInvScale);
-    alpha2 = atan2((y2 - cy) * dfInvScale, (x2 - cx) * dfInvScale);
+    alpha0 = std::atan2((y0 - cy) * dfInvScale, (x0 - cx) * dfInvScale);
+    alpha1 = std::atan2((y1 - cy) * dfInvScale, (x1 - cx) * dfInvScale);
+    alpha2 = std::atan2((y2 - cy) * dfInvScale, (x2 - cx) * dfInvScale);
     R = DISTANCE(cx, cy, x0, y0);
 
     // If det is negative, the orientation if clockwise.
@@ -6652,7 +6652,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             {
                 OGRPoint p;
                 poLS->getPoint(k, &p);
-                double dfAlpha = atan2(p.getY() - cy_1, p.getX() - cx_1);
+                double dfAlpha = std::atan2(p.getY() - cy_1, p.getX() - cx_1);
                 dfAlpha = OGRGF_FixAngle(alpha0_1, dfLastValidAlpha, dfAlpha);
                 if (k > i &&
                     ((dfAlpha < dfLastValidAlpha && dfAlphaMid < dfAlpha) ||

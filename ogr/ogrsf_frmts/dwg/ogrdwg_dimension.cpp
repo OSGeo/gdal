@@ -154,7 +154,7 @@ OGRFeature *OGRDWGLayer::TranslateDIMENSION(OdDbEntityPtr poEntity)
     /* -------------------------------------------------------------------- */
     /*      Compute the text angle.                                         */
     /* -------------------------------------------------------------------- */
-    double dfAngle = atan2(dfVec2Y, dfVec2X) * 180.0 / M_PI;
+    double dfAngle = std::atan2(dfVec2Y, dfVec2X) * 180.0 / M_PI;
 
 /* -------------------------------------------------------------------- */
 /*      Rescale the direction vectors so we can use them in             */

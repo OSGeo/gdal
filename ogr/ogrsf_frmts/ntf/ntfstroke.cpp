@@ -125,15 +125,15 @@ OGRGeometry *NTFStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
     {
         double dfDeltaX = dfStartX - dfCenterX;
         double dfDeltaY = dfStartY - dfCenterY;
-        dfStartAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfStartAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfAlongX - dfCenterX;
         dfDeltaY = dfAlongY - dfCenterY;
-        double dfAlongAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        double dfAlongAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfEndX - dfCenterX;
         dfDeltaY = dfEndY - dfCenterY;
-        dfEndAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfEndAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         while (dfAlongAngle < dfStartAngle)
             dfAlongAngle += 360.0;

@@ -37,7 +37,7 @@ static double GetLength(const DXFSmoothPolylineVertex &start,
 static double GetAngle(const DXFSmoothPolylineVertex &start,
                        const DXFSmoothPolylineVertex &end)
 {
-    return atan2((start.y - end.y), (start.x - end.x)) * 180.0 / M_PI;
+    return std::atan2((start.y - end.y), (start.x - end.x)) * 180.0 / M_PI;
 }
 
 static double GetOGRangle(double angle)

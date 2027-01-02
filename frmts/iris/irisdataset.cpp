@@ -633,7 +633,7 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
     const double dfCosU1 = 1 / std::sqrt((1 + dfTanU1 * dfTanU1));
     const double dfSinU1 = dfTanU1 * dfCosU1;
 
-    const double dfSigma1 = atan2(dfTanU1, dfCosAlpha1);
+    const double dfSigma1 = std::atan2(dfTanU1, dfCosAlpha1);
     const double dfSinAlpha = dfCosU1 * dfSinAlpha1;
     const double dfCosSqAlpha = 1 - dfSinAlpha * dfSinAlpha;
     const double dfUSq =
@@ -675,12 +675,12 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
 
     const double dfTmp =
         dfSinU1 * dfSinSigma - dfCosU1 * dfCosSigma * dfCosAlpha1;
-    const double dfLat2 = atan2(
+    const double dfLat2 = std::atan2(
         dfSinU1 * dfCosSigma + dfCosU1 * dfSinSigma * dfCosAlpha1,
         (1 - fFlattening) * std::sqrt(dfSinAlpha * dfSinAlpha + dfTmp * dfTmp));
     const double dfLambda =
-        atan2(dfSinSigma * dfSinAlpha1,
-              dfCosU1 * dfCosSigma - dfSinU1 * dfSinSigma * dfCosAlpha1);
+        std::atan2(dfSinSigma * dfSinAlpha1,
+                   dfCosU1 * dfCosSigma - dfSinU1 * dfSinSigma * dfCosAlpha1);
     const double dfC = fFlattening / 16 * dfCosSqAlpha *
                        (4 + fFlattening * (4 - 3 * dfCosSqAlpha));
     const double dfL =

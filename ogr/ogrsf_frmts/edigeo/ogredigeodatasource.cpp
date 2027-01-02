@@ -14,6 +14,7 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 
+#include <cmath>
 #include <mutex>
 #include <utility>
 
@@ -980,7 +981,7 @@ int OGREDIGEODataSource::SetStyle(const CPLString &osFEA,
                                 poFeature->GetFieldAsDouble(iDI3);
                             double dfBaseVectorY =
                                 poFeature->GetFieldAsDouble(iDI4);
-                            dfAngle = atan2(dfBaseVectorY, dfBaseVectorX) /
+                            dfAngle = std::atan2(dfBaseVectorY, dfBaseVectorX) /
                                       M_PI * 180;
                             if (dfAngle < 0)
                                 dfAngle += 360;

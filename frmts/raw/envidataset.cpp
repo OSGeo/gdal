@@ -584,9 +584,9 @@ void ENVIDataset::WriteProjectionInfo()
     else if (bHasNonDefaultGT)
     {
         const double dfRotation1 =
-            -atan2(-m_gt.xrot, m_gt.xscale) * kdfRadToDeg;
+            -std::atan2(-m_gt.xrot, m_gt.xscale) * kdfRadToDeg;
         const double dfRotation2 =
-            -atan2(-m_gt.yrot, -m_gt.yscale) * kdfRadToDeg;
+            -std::atan2(-m_gt.yrot, -m_gt.yscale) * kdfRadToDeg;
         const double dfRotation = (dfRotation1 + dfRotation2) / 2.0;
 
         if (std::fabs(dfRotation1 - dfRotation2) > 1e-5)

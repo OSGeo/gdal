@@ -1138,8 +1138,8 @@ void OGRDXFLayer::InsertArrowhead(OGRDXFFeature *const poFeature,
         oTransformer.dfYOffset = oPoint1.getY();
         oTransformer.dfZOffset = oPoint1.getZ();
         // Arrowhead blocks always point to the right (--->)
-        oTransformer.dfAngle = atan2(oPoint2.getY() - oPoint1.getY(),
-                                     oPoint2.getX() - oPoint1.getX()) +
+        oTransformer.dfAngle = std::atan2(oPoint2.getY() - oPoint1.getY(),
+                                          oPoint2.getX() - oPoint1.getX()) +
                                M_PI;
         oTransformer.dfXScale = oTransformer.dfYScale = oTransformer.dfZScale =
             dfArrowheadSize;
