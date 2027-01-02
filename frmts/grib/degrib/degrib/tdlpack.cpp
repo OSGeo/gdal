@@ -1080,9 +1080,9 @@ static int ReadTDLPSect4 (uChar *bds, sInt4 tdlpLen, sInt4 *curLoc,
       free (grp);
       return -1;
    }
-   if ((t_numBytes + ceil (t_numBits / 8.)) > sectLen) {
+   if ((t_numBytes + std::ceil (t_numBits / 8.)) > sectLen) {
       errSprintf ("# bytes in groups %ld (%ld + %ld / 8) > sectLen %ld\n",
-                  (sInt4) (t_numBytes + ceil (t_numBits / 8.)),
+                  (sInt4) (t_numBytes + std::ceil (t_numBits / 8.)),
                   t_numBytes, t_numBits, sectLen);
       free (grp);
       return -1;
@@ -1092,9 +1092,9 @@ static int ReadTDLPSect4 (uChar *bds, sInt4 tdlpLen, sInt4 *curLoc,
 
 #ifdef DEBUG
    printf ("nbit %d, ibit %d, jbit %d, kbit %d\n", nbit, ibit, jbit, kbit);
-   if ((t_numBytes + ceil (t_numBits / 8.)) != sectLen) {
+   if ((t_numBytes + std::ceil (t_numBits / 8.)) != sectLen) {
       printf ("Caution: # bytes in groups %d (%u + %u / 8) != "
-              "sectLen %u\n", (sInt4) (t_numBytes + ceil (t_numBits / 8.)),
+              "sectLen %u\n", (sInt4) (t_numBytes + std::ceil (t_numBits / 8.)),
               t_numBytes, t_numBits, sectLen);
    }
 #endif
@@ -1652,7 +1652,7 @@ int ReadTDLPRecord (DataSource &fp, double **TDLP_Data, uInt4 *tdlp_DataLen,
     * record size.  However it only stores in the gribLen the non-rounded
     * amount, so we need to take care of the rounding, and the trailing 4
     * bytes here. */
-   pad = ((sInt4) (ceil (tdlpLen / 8.0))) * 8 - tdlpLen + 4;
+   pad = ((sInt4) (std::ceil (tdlpLen / 8.0))) * 8 - tdlpLen + 4;
    if (fp.DataSourceFread(buffer, sizeof (char), pad) != pad) {
       errSprintf ("Ran out of file\n");
       return -1;
@@ -4173,13 +4173,13 @@ int WriteTDLPRecord (FILE * fp, double *Data, sInt4 DataLen, int DSF,
    }
    if (!f_sndOrder) {
       if (f_secMiss) {
-         sec4Len = 16 + (sInt4) (ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
+         sec4Len = 16 + (sInt4) (std::ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
                                         + groupSize) / 8.));
       } else if (f_primMiss) {
-         sec4Len = 12 + (sInt4) (ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
+         sec4Len = 12 + (sInt4) (std::ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
                                         + groupSize) / 8.));
       } else {
-         sec4Len = 8 + (sInt4) (ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
+         sec4Len = 8 + (sInt4) (std::ceil ((5 + 1 + nbit + 16 + 5 + 5 + 5
                                        + groupSize) / 8.));
       }
    } else {
@@ -4191,19 +4191,19 @@ int WriteTDLPRecord (FILE * fp, double *Data, sInt4 DataLen, int DSF,
       if (f_secMiss) {
          sec4Len =
                16 +
-               (sInt4) (ceil
+               (sInt4) (std::ceil
                         ((32 + 5 + 1 + mbit + 5 + 1 + nbit + 16 + 5 + 5 + 5 +
                           groupSize) / 8.));
       } else if (f_primMiss) {
          sec4Len =
                12 +
-               (sInt4) (ceil
+               (sInt4) (std::ceil
                         ((32 + 5 + 1 + mbit + 5 + 1 + nbit + 16 + 5 + 5 + 5 +
                           groupSize) / 8.));
       } else {
          sec4Len =
                8 +
-               (sInt4) (ceil
+               (sInt4) (std::ceil
                         ((32 + 5 + 1 + mbit + 5 + 1 + nbit + 16 + 5 + 5 + 5 +
                           groupSize) / 8.));
       }
@@ -4214,7 +4214,7 @@ int WriteTDLPRecord (FILE * fp, double *Data, sInt4 DataLen, int DSF,
       tdlRecSize = 8 + sec1Len + 0 + 0 + sec4Len + 4;
    }
    /* Actual recSize is 8 + round(tdlRecSize) to nearest 8 byte boundary. */
-   recSize = 8 + (sInt4) (ceil (tdlRecSize / 8.0)) * 8;
+   recSize = 8 + (sInt4) (std::ceil (tdlRecSize / 8.0)) * 8;
    pad = (int) ((recSize - 8) - tdlRecSize);
 
    /* --- Start Writing record. --- */

@@ -1285,7 +1285,7 @@ int VRTSimpleSource::GetSrcDstWindow(
             if (dfOutRightXOff > INT_MAX)
                 dfOutRightXOff = INT_MAX;
             const int nOutRightXOff =
-                static_cast<int>(ceil(dfOutRightXOff - EPS));
+                static_cast<int>(std::ceil(dfOutRightXOff - EPS));
             *pnOutXSize = nOutRightXOff - *pnOutXOff;
 
             if (*pnOutXSize > INT_MAX - *pnOutXOff ||
@@ -1329,7 +1329,8 @@ int VRTSimpleSource::GetSrcDstWindow(
                 return FALSE;
             if (dfOutTopYOff > INT_MAX)
                 dfOutTopYOff = INT_MAX;
-            const int nOutTopYOff = static_cast<int>(ceil(dfOutTopYOff - EPS));
+            const int nOutTopYOff =
+                static_cast<int>(std::ceil(dfOutTopYOff - EPS));
             *pnOutYSize = nOutTopYOff - *pnOutYOff;
 
             if (*pnOutYSize > INT_MAX - *pnOutYOff ||

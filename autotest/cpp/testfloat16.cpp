@@ -136,7 +136,7 @@ TEST(TestFloat16, math)
         using std::fabs;
         EXPECT_NEAR(cbrt(GFloat16(x)), cbrt(x), std::fabs(cbrt(x) / 1024));
         using std::ceil;
-        EXPECT_EQ(ceil(GFloat16(x)), ceil(x));
+        EXPECT_EQ(ceil(GFloat16(x)), std::ceil(x));
         using std::fabs;
         EXPECT_EQ(fabs(GFloat16(x)), std::fabs(x));
         using std::floor;

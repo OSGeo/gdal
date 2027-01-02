@@ -373,7 +373,7 @@ bool VRTSourcedRasterBand::CanMultiThreadRasterIO(
             poSimpleSource->GetDstWindow(dfSourceXOff, dfSourceYOff,
                                          dfSourceXSize, dfSourceYSize);
             constexpr double EPSILON = 1e-1;
-            // We std::floor/ceil to detect potential overlaps of sources whose
+            // We std::floor/std::ceil to detect potential overlaps of sources whose
             // destination offset is not integer. Otherwise, in case of
             // multithreading, this could cause one line to be written
             // concurrently by multiple threads.

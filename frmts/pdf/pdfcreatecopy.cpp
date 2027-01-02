@@ -2187,10 +2187,10 @@ void GDALPDFBaseWriter::ComputeIntBBox(
                                                adfMatrix[0] - dfSemiWidth));
         bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
                                                adfMatrix[2] - dfSemiHeight));
-        bboxXMax = static_cast<int>(
-            ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfSemiWidth));
-        bboxYMax = static_cast<int>(
-            ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfSemiHeight));
+        bboxXMax = static_cast<int>(std::ceil(sEnvelope.MaxX * adfMatrix[1] +
+                                              adfMatrix[0] + dfSemiWidth));
+        bboxYMax = static_cast<int>(std::ceil(sEnvelope.MaxY * adfMatrix[3] +
+                                              adfMatrix[2] + dfSemiHeight));
     }
     else
     {
@@ -2210,9 +2210,9 @@ void GDALPDFBaseWriter::ComputeIntBBox(
         bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
                                                adfMatrix[2] - dfMargin));
         bboxXMax = static_cast<int>(
-            ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfMargin));
+            std::ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfMargin));
         bboxYMax = static_cast<int>(
-            ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfMargin));
+            std::ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfMargin));
     }
 }
 
@@ -4368,17 +4368,17 @@ GDALDataset *GDALPDFCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             {
                 if (dfWidthInUserUnit >= dfHeightInUserUnit)
                 {
-                    dfDPI = ceil(double(nWidth) /
-                                 (MAXIMUM_SIZE_IN_UNITS -
-                                  (sMargins.nLeft + sMargins.nRight)) /
-                                 USER_UNIT_IN_INCH);
+                    dfDPI = std::ceil(double(nWidth) /
+                                      (MAXIMUM_SIZE_IN_UNITS -
+                                       (sMargins.nLeft + sMargins.nRight)) /
+                                      USER_UNIT_IN_INCH);
                 }
                 else
                 {
-                    dfDPI = ceil(double(nHeight) /
-                                 (MAXIMUM_SIZE_IN_UNITS -
-                                  (sMargins.nBottom + sMargins.nTop)) /
-                                 USER_UNIT_IN_INCH);
+                    dfDPI = std::ceil(double(nHeight) /
+                                      (MAXIMUM_SIZE_IN_UNITS -
+                                       (sMargins.nBottom + sMargins.nTop)) /
+                                      USER_UNIT_IN_INCH);
                 }
                 CPLDebug("PDF",
                          "Adjusting DPI to %d so that page dimension in "

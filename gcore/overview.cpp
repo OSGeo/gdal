@@ -1303,7 +1303,7 @@ GDALResampleChunk_AverageOrRMS_T(const GDALOverviewResampleArgs &args,
             std::max(static_cast<int>(dfSrcXOff + 1e-8), nChunkXOff);
         const double dfSrcXOff2 =
             dfSrcXDelta + (iDstPixel + 1) * dfXRatioDstToSrc;
-        int nSrcXOff2 = static_cast<int>(ceil(dfSrcXOff2 - 1e-8));
+        int nSrcXOff2 = static_cast<int>(std::ceil(dfSrcXOff2 - 1e-8));
         if (nSrcXOff2 == nSrcXOff)
             nSrcXOff2++;
         if (nSrcXOff2 > nChunkRightXOff)
@@ -1344,7 +1344,7 @@ GDALResampleChunk_AverageOrRMS_T(const GDALOverviewResampleArgs &args,
 
         const double dfSrcYOff2 =
             dfSrcYDelta + (iDstLine + 1) * dfYRatioDstToSrc;
-        int nSrcYOff2 = static_cast<int>(ceil(dfSrcYOff2 - 1e-8));
+        int nSrcYOff2 = static_cast<int>(std::ceil(dfSrcYOff2 - 1e-8));
         if (nSrcYOff2 == nSrcYOff)
             ++nSrcYOff2;
         if (nSrcYOff2 > nChunkBottomYOff)
@@ -2403,7 +2403,7 @@ static CPLErr GDALResampleChunk_ModeT(const GDALOverviewResampleArgs &args,
 
         const double dfSrcYOff2 =
             dfSrcYDelta + (iDstLine + 1) * dfYRatioDstToSrc;
-        int nSrcYOff2 = static_cast<int>(ceil(dfSrcYOff2 - 1e-8));
+        int nSrcYOff2 = static_cast<int>(std::ceil(dfSrcYOff2 - 1e-8));
 #ifdef only_pixels_with_more_than_10_pct_participation
         // When oversampling, don't take into account pixels that have a tiny
         // participation in the resulting pixel
@@ -2448,7 +2448,7 @@ static CPLErr GDALResampleChunk_ModeT(const GDALOverviewResampleArgs &args,
 
             const double dfSrcXOff2 =
                 dfSrcXDelta + (iDstPixel + 1) * dfXRatioDstToSrc;
-            int nSrcXOff2 = static_cast<int>(ceil(dfSrcXOff2 - 1e-8));
+            int nSrcXOff2 = static_cast<int>(std::ceil(dfSrcXOff2 - 1e-8));
 #ifdef only_pixels_with_more_than_10_pct_participation
             // When oversampling, don't take into account pixels that have a
             // tiny participation in the resulting pixel
@@ -6528,7 +6528,7 @@ CPLErr GDALRegenerateOverviewsMultiBand(
 
             int nChunkYOff = static_cast<int>(nDstYOff * dfYRatioDstToSrc);
             int nChunkYOff2 = static_cast<int>(
-                ceil((nDstYOff + nDstYCount) * dfYRatioDstToSrc));
+                std::ceil((nDstYOff + nDstYCount) * dfYRatioDstToSrc));
             if (nChunkYOff2 > nSrcHeight ||
                 nDstYOff + nDstYCount == nDstTotalHeight)
                 nChunkYOff2 = nSrcHeight;
@@ -6569,7 +6569,7 @@ CPLErr GDALRegenerateOverviewsMultiBand(
 
                 int nChunkXOff = static_cast<int>(nDstXOff * dfXRatioDstToSrc);
                 int nChunkXOff2 = static_cast<int>(
-                    ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
+                    std::ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
                 if (nChunkXOff2 > nSrcWidth ||
                     nDstXOff + nDstXCount == nDstTotalWidth)
                     nChunkXOff2 = nSrcWidth;

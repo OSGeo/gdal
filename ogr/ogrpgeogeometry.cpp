@@ -1858,13 +1858,14 @@ static OGRCurve *OGRShapeCreateCompoundCurve(int nPartStartIdx, int nPartPoints,
                 (dfLength < 1e-9)
                     ? 1
                     : static_cast<int>(std::min(
-                          1000.0, ceil(std::max(2.0, std::fabs(dfEndAngle -
-                                                               dfStartAngle) /
-                                                         dfStepSizeRad) *
-                                       std::max(1.0, 5.0 *
-                                                         (dfLengthTangentStart +
-                                                          dfLengthTangentEnd) /
-                                                         dfLength))));
+                          1000.0,
+                          std::ceil(std::max(2.0, std::fabs(dfEndAngle -
+                                                            dfStartAngle) /
+                                                      dfStepSizeRad) *
+                                    std::max(1.0, 5.0 *
+                                                      (dfLengthTangentStart +
+                                                       dfLengthTangentEnd) /
+                                                      dfLength))));
             poLine->setNumPoints(nSteps + 1);
             poLine->setPoint(0, dfX0, dfY0,
                              padfZ != nullptr ? padfZ[nStartPointIdx] : 0.0,

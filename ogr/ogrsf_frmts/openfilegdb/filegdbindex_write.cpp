@@ -702,8 +702,8 @@ static bool WriteIndex(
         nDepth = 3;
 
         // imagine simpler case: NUM_MAX_FEATURES_PER_PAGE = 2 and 9 values
-        // ==> nNumFeaturePages = ceil(9 / 2) = 5
-        // ==> nNumPagesLevel2 = ceil((5-1) / 2) = 2
+        // ==> nNumFeaturePages = std::ceil(9 / 2) = 5
+        // ==> nNumPagesLevel2 = std::ceil((5-1) / 2) = 2
         // level 1:
         //      page 1: point to page 2(, 3)
         // level 2:
@@ -717,8 +717,8 @@ static bool WriteIndex(
         //      page 8: point to feature 9
 
         // or NUM_MAX_FEATURES_PER_PAGE = 2 and 11 values
-        // ==> nNumFeaturePages = ceil(11 / 2) = 6
-        // ==> nNumPagesLevel2 = ceil((6-1) / 2) = 3
+        // ==> nNumFeaturePages = std::ceil(11 / 2) = 6
+        // ==> nNumPagesLevel2 = std::ceil((6-1) / 2) = 3
         // level 1:
         //      page 1: point to page 2, 3(, 4)
         // level 2:
@@ -734,8 +734,8 @@ static bool WriteIndex(
         //      page 10: point to feature 11
 
         // or NUM_MAX_FEATURES_PER_PAGE = 2 and 14 values
-        // ==> nNumFeaturePages = ceil(14 / 2) = 7
-        // ==> nNumPagesLevel2 = ceil((7-1) / 2) = 3
+        // ==> nNumFeaturePages = std::ceil(14 / 2) = 7
+        // ==> nNumPagesLevel2 = std::ceil((7-1) / 2) = 3
         // level 1:
         //      page 1: point to page 2, 3(, 4)
         // level 2:

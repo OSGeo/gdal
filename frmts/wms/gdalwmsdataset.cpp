@@ -32,6 +32,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                           GDALWMSDataset()                           */
@@ -563,7 +564,7 @@ CPLErr GDALWMSDataset::Initialize(CPLXMLNode *config, char **l_papszOpenOptions)
                             log(static_cast<double>(min_overview_size)) /
                                 log(2.0);
                         nOverviews = std::max(
-                            0, std::min(static_cast<int>(ceil(a)), 32));
+                            0, std::min(static_cast<int>(std::ceil(a)), 32));
                     }
                 }
                 if (ret == CE_None)

@@ -3295,10 +3295,10 @@ CPLErr GDALWarpOperation::ComputeSourceWindow(
     const double dfYScale = std::max(1e-3, static_cast<double>(nDstYSize) /
                                                (dfMaxYOut - dfMinYOut));
     int nXRadius = dfXScale < 0.95
-                       ? static_cast<int>(ceil(nResWinSize / dfXScale))
+                       ? static_cast<int>(std::ceil(nResWinSize / dfXScale))
                        : nResWinSize;
     int nYRadius = dfYScale < 0.95
-                       ? static_cast<int>(ceil(nResWinSize / dfYScale))
+                       ? static_cast<int>(std::ceil(nResWinSize / dfYScale))
                        : nResWinSize;
 
     /* -------------------------------------------------------------------- */
@@ -3343,9 +3343,9 @@ CPLErr GDALWarpOperation::ComputeSourceWindow(
     const int nMinXOutClamped = static_cast<int>(std::max(0.0, dfMinXOut));
     const int nMinYOutClamped = static_cast<int>(std::max(0.0, dfMinYOut));
     const int nMaxXOutClamped = static_cast<int>(
-        std::min(ceil(dfMaxXOut), static_cast<double>(nRasterXSize)));
+        std::min(std::ceil(dfMaxXOut), static_cast<double>(nRasterXSize)));
     const int nMaxYOutClamped = static_cast<int>(
-        std::min(ceil(dfMaxYOut), static_cast<double>(nRasterYSize)));
+        std::min(std::ceil(dfMaxYOut), static_cast<double>(nRasterYSize)));
 
     const double dfSrcXSizeRaw = std::max(
         0.0, std::min(static_cast<double>(nRasterXSize - nMinXOutClamped),

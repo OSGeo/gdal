@@ -1976,9 +1976,9 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
         if (bTargetAlignedPixels)
         {
             minX = std::floor(minX / we_res) * we_res;
-            maxX = ceil(maxX / we_res) * we_res;
+            maxX = std::ceil(maxX / we_res) * we_res;
             minY = std::floor(minY / -ns_res) * -ns_res;
-            maxY = ceil(maxY / -ns_res) * -ns_res;
+            maxY = std::ceil(maxY / -ns_res) * -ns_res;
         }
 
         nRasterXSize = static_cast<int>(0.5 + (maxX - minX) / we_res);

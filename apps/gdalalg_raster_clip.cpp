@@ -298,10 +298,12 @@ bool GDALRasterClipAlgorithm::RunStep(GDALPipelineStepRunContext &)
                 gt.xscale;
         const double dfMinY =
             gt.yorig +
-            ceil((env.MinY - gt.yorig) / gt.yscale - REL_EPS_PIXEL) * gt.yscale;
+            std::ceil((env.MinY - gt.yorig) / gt.yscale - REL_EPS_PIXEL) *
+                gt.yscale;
         const double dfMaxX =
             gt.xorig +
-            ceil((env.MaxX - gt.xorig) / gt.xscale - REL_EPS_PIXEL) * gt.xscale;
+            std::ceil((env.MaxX - gt.xorig) / gt.xscale - REL_EPS_PIXEL) *
+                gt.xscale;
         const double dfMaxY =
             gt.yorig +
             std::floor((env.MaxY - gt.yorig) / gt.yscale + REL_EPS_PIXEL) *

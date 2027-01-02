@@ -1596,11 +1596,11 @@ OGRErr MBTilesVectorLayer::ISetSpatialFilter(int iGeomField,
                 0, static_cast<int>(std::floor(
                        (m_sFilterEnvelope.MinY + MAX_GM) / dfTileDim)));
             m_nFilterMaxX =
-                std::min(static_cast<int>(ceil(
+                std::min(static_cast<int>(std::ceil(
                              (m_sFilterEnvelope.MaxX + MAX_GM) / dfTileDim)),
                          (1 << m_nZoomLevel) - 1);
             m_nFilterMaxY =
-                std::min(static_cast<int>(ceil(
+                std::min(static_cast<int>(std::ceil(
                              (m_sFilterEnvelope.MaxY + MAX_GM) / dfTileDim)),
                          (1 << m_nZoomLevel) - 1);
         }

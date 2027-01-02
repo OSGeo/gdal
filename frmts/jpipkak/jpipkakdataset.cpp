@@ -19,6 +19,7 @@
 #include "jpipkakdrivercore.h"
 
 #include <algorithm>
+#include <cmath>
 
 /*
 ** The following are for testing premature stream termination support.
@@ -1522,17 +1523,17 @@ void JPIPKAKAsyncReader::Start()
         exp_numerator.x = nBufXSize;
         exp_numerator.y = nBufYSize;
 
-        exp_denominator.x = (int)ceil(nXSize / (double)nRes);
-        exp_denominator.y = (int)ceil(nYSize / (double)nRes);
+        exp_denominator.x = (int)std::ceil(nXSize / (double)nRes);
+        exp_denominator.y = (int)std::ceil(nYSize / (double)nRes);
 
         // formulate jpip parameters and adjust offsets for current level
         int fx = view_siz->x / nRes;
         int fy = view_siz->y / nRes;
 
-        rr_win.pos.x = (int)ceil(nXOff / (1.0 * nRes));    // roffx
-        rr_win.pos.y = (int)ceil(nYOff / (1.0 * nRes));    // roffy
-        rr_win.size.x = (int)ceil(nXSize / (1.0 * nRes));  // rsizx
-        rr_win.size.y = (int)ceil(nYSize / (1.0 * nRes));  // rsizy
+        rr_win.pos.x = (int)std::ceil(nXOff / (1.0 * nRes));    // roffx
+        rr_win.pos.y = (int)std::ceil(nYOff / (1.0 * nRes));    // roffy
+        rr_win.size.x = (int)std::ceil(nXSize / (1.0 * nRes));  // rsizx
+        rr_win.size.y = (int)std::ceil(nYSize / (1.0 * nRes));  // rsizy
 
         if (rr_win.pos.x + rr_win.size.x > fx)
             rr_win.size.x = fx - rr_win.pos.x;
@@ -1731,10 +1732,10 @@ GDALAsyncStatusType JPIPKAKAsyncReader::GetNextUpdatedRegion(double dfTimeout,
 
         region = rr_win;
 
-        region.pos.x = (int)ceil(region.pos.x * x_ratio);
-        region.pos.y = (int)ceil(region.pos.y * y_ratio);
-        region.size.x = (int)ceil(region.size.x * x_ratio);
-        region.size.y = (int)ceil(region.size.y * y_ratio);
+        region.pos.x = (int)std::ceil(region.pos.x * x_ratio);
+        region.pos.y = (int)std::ceil(region.pos.y * y_ratio);
+        region.size.x = (int)std::ceil(region.size.x * x_ratio);
+        region.size.y = (int)std::ceil(region.size.y * y_ratio);
 
         region.size.x = std::min(region.size.x, nBufXSize);
         region.size.y = std::min(region.size.y, nBufYSize);

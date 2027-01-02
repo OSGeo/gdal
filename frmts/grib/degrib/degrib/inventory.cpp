@@ -1247,7 +1247,7 @@ int GRIB2Inventory (VSILFILE *fp, inventoryType **Inv, uInt4 *LenInv,
           * bytes for a final FORTRAN record size.  However it only stores
           * in_ the gribLen the non-rounded amount, so we need to take care
           * of the rounding, and the trailing 4 bytes here. */
-         increment = buffLen + ((uInt4) ceil (gribLen / 8.0)) * 8 + 4;
+         increment = buffLen + ((uInt4) std::ceil (gribLen / 8.0)) * 8 + 4;
       } else
 #endif
       {

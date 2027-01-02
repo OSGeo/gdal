@@ -1324,7 +1324,7 @@ CPLErr BAGResampledBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 0, static_cast<int>((dfInterMinX - dfMinX) / rgrid.fResX));
             const int nMinSrcY = std::max(
                 0, static_cast<int>((dfInterMinY - dfMinY) / rgrid.fResY));
-            // Need to use ceil due to numerical imprecision
+            // Need to use std::ceil due to numerical imprecision
             const int nMaxSrcX =
                 std::min(static_cast<int>(rgrid.nWidth) - 1,
                          static_cast<int>(

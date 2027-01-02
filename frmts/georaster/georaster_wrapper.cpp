@@ -1842,8 +1842,8 @@ bool GeoRasterWrapper::InitializeIO(void)
             // Recalculate blocks quantity
             // ------------------------------------------------------------
 
-            nTCB = (int)ceil((double)nXSize / nCBS);
-            nTRB = (int)ceil((double)nYSize / nRBS);
+            nTCB = (int)std::ceil((double)nXSize / nCBS);
+            nTRB = (int)std::ceil((double)nYSize / nRBS);
         }
 
         // --------------------------------------------------------------------

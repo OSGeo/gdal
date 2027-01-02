@@ -2824,7 +2824,7 @@ void GRIBDataset::SetGribMetaData(grib_MetaData *meta)
             {
                 // Find the first row number east of the antimeridian
                 const int nSplitAndSwapColumnCandidate =
-                    static_cast<int>(ceil((180 - rMinX) / rPixelSizeX));
+                    static_cast<int>(std::ceil((180 - rMinX) / rPixelSizeX));
                 if (nSplitAndSwapColumnCandidate < nRasterXSize)
                 {
                     nSplitAndSwapColumn = nSplitAndSwapColumnCandidate;

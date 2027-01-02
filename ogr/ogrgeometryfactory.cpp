@@ -4839,10 +4839,10 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
     dfEndAngle *= -1;
 
     // Figure out the number of slices to make this into.
-    int nVertexCount =
-        std::max(2, static_cast<int>(ceil(std::fabs(dfEndAngle - dfStartAngle) /
-                                          dfMaxAngleStepSizeDegrees) +
-                                     1));
+    int nVertexCount = std::max(
+        2, static_cast<int>(std::ceil(std::fabs(dfEndAngle - dfStartAngle) /
+                                      dfMaxAngleStepSizeDegrees) +
+                            1));
     const double dfSlice = (dfEndAngle - dfStartAngle) / (nVertexCount - 1);
 
     // If it is a full circle we will work out the last point separately.
@@ -6336,7 +6336,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     double dfScale = std::max(1.0, R_1);
     dfScale = std::max(dfScale, std::fabs(cx_1));
     dfScale = std::max(dfScale, std::fabs(cy_1));
-    dfScale = pow(10.0, ceil(log10(dfScale)));
+    dfScale = pow(10.0, std::ceil(log10(dfScale)));
     const double dfInvScale = 1.0 / dfScale;
 
     const int bInitialConstantStep =

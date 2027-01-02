@@ -1798,15 +1798,15 @@ OGRErr OGRMVTDirectoryLayer::ISetSpatialFilter(int iGeomField,
             0, static_cast<int>(std::floor(
                    (m_poDS->GetTopYOrigin() - sEnvelope.MaxY) / dfTileDim)));
         m_nFilterMaxX = std::min(
-            static_cast<int>(
-                ceil((sEnvelope.MaxX - m_poDS->GetTopXOrigin()) / dfTileDim)),
+            static_cast<int>(std::ceil(
+                (sEnvelope.MaxX - m_poDS->GetTopXOrigin()) / dfTileDim)),
             static_cast<int>(std::min<int64_t>(
                 INT_MAX, (static_cast<int64_t>(1) << m_nZ) *
                                  m_poDS->GetTileMatrixWidth0() -
                              1)));
         m_nFilterMaxY = std::min(
-            static_cast<int>(
-                ceil((m_poDS->GetTopYOrigin() - sEnvelope.MinY) / dfTileDim)),
+            static_cast<int>(std::ceil(
+                (m_poDS->GetTopYOrigin() - sEnvelope.MinY) / dfTileDim)),
             static_cast<int>(std::min<int64_t>(
                 INT_MAX, (static_cast<int64_t>(1) << m_nZ) *
                                  m_poDS->GetTileMatrixHeight0() -

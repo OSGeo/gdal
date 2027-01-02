@@ -951,8 +951,9 @@ GDALDataset *RIKDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (offsetBounds || !header.iVertBlocks)
         {
-            double dfVertBlocks = ceil((header.fNorth - header.fSouth) /
-                                       (header.iBlockHeight * metersPerPixel));
+            double dfVertBlocks =
+                std::ceil((header.fNorth - header.fSouth) /
+                          (header.iBlockHeight * metersPerPixel));
             if (dfVertBlocks < 1 || dfVertBlocks > INT_MAX)
                 return nullptr;
             header.iVertBlocks = static_cast<GUInt32>(dfVertBlocks);

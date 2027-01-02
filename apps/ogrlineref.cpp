@@ -299,7 +299,7 @@ static OGRErr CreateSubline(OGRLayer *const poPkLayer, double dfPosBeg,
 
     // Round input to step
     const double dfPosBegLow = std::floor(dfPosBeg / dfStep) * dfStep;
-    const double dfPosEndHigh = ceil(dfPosEnd / dfStep) * dfStep;
+    const double dfPosEndHigh = std::ceil(dfPosEnd / dfStep) * dfStep;
 
     CPLString szAttributeFilter;
     szAttributeFilter.Printf("%s >= %f AND %s <= %f", FIELD_START, dfPosBegLow,
@@ -750,9 +750,9 @@ static OGRErr CreatePartsFromLineString(
         fprintf(stdout, "\nCreate pickets.\n");
     }
 
-    const double dfRoundBeg = pPtBeg != nullptr
-                                  ? ceil(dfPtBegPosition / dfStep) * dfStep
-                                  : ceil(dfBeginPosition / dfStep) * dfStep;
+    const double dfRoundBeg =
+        pPtBeg != nullptr ? std::ceil(dfPtBegPosition / dfStep) * dfStep
+                          : std::ceil(dfBeginPosition / dfStep) * dfStep;
 
     if (pPtEnd != nullptr)
         dfEndPosition = dfPtEndPosition;

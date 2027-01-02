@@ -294,14 +294,14 @@ static int GenerateChildKml(
         double zareasize1 = pow(2.0, (maxzoom - zoom - 1)) * dysize;
         xchildren.push_back(ix * 2);
         int tmp = ix * 2 + 1;
-        int tmp1 = static_cast<int>(ceil(xsize / zareasize));
+        int tmp1 = static_cast<int>(std::ceil(xsize / zareasize));
         if (tmp < tmp1)
         {
             xchildren.push_back(ix * 2 + 1);
         }
         ychildern.push_back(iy * 2);
         tmp = iy * 2 + 1;
-        tmp1 = static_cast<int>(ceil(ysize / zareasize1));
+        tmp1 = static_cast<int>(std::ceil(ysize / zareasize1));
         if (tmp < tmp1)
         {
             ychildern.push_back(iy * 2 + 1);

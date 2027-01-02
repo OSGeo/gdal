@@ -1320,8 +1320,8 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
     }
     else if (!bOutsizeExplicitlySet)
     {
-        double dfOXSize = ceil(psOptions->srcWin.dfXSize - 0.001);
-        double dfOYSize = ceil(psOptions->srcWin.dfYSize - 0.001);
+        double dfOXSize = std::ceil(psOptions->srcWin.dfXSize - 0.001);
+        double dfOYSize = std::ceil(psOptions->srcWin.dfYSize - 0.001);
         if (dfOXSize < 1 || !GDALIsValueInRange<int>(dfOXSize) ||
             dfOYSize < 1 || !GDALIsValueInRange<int>(dfOYSize))
         {
@@ -1467,10 +1467,10 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
             const double dfRatioY =
                 static_cast<double>(poSrcDSOri->GetRasterYSize()) /
                 poSrcOvrDS->GetRasterYSize();
-            nOXSize =
-                std::max(1, static_cast<int>(ceil(nOXSize / dfRatioX - 0.001)));
-            nOYSize =
-                std::max(1, static_cast<int>(ceil(nOYSize / dfRatioY - 0.001)));
+            nOXSize = std::max(
+                1, static_cast<int>(std::ceil(nOXSize / dfRatioX - 0.001)));
+            nOYSize = std::max(
+                1, static_cast<int>(std::ceil(nOYSize / dfRatioY - 0.001)));
         }
     }
 

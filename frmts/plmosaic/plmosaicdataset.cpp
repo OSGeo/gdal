@@ -891,8 +891,8 @@ int PLMosaicDataset::OpenMosaic()
             double dfTileSize = dfResolution * nQuadSize;
             xmin = std::floor(xmin / dfTileSize) * dfTileSize;
             ymin = std::floor(ymin / dfTileSize) * dfTileSize;
-            xmax = ceil(xmax / dfTileSize) * dfTileSize;
-            ymax = ceil(ymax / dfTileSize) * dfTileSize;
+            xmax = std::ceil(xmax / dfTileSize) * dfTileSize;
+            ymax = std::ceil(ymax / dfTileSize) * dfTileSize;
             m_gt.xorig = xmin;
             m_gt.yorig = ymax;
             nRasterXSize = static_cast<int>((xmax - xmin) / dfResolution + 0.5);

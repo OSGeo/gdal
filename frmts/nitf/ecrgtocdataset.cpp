@@ -290,7 +290,7 @@ constexpr int nBCst_ADRG = 400384;
 // TODO: Why are these two functions done this way?
 static int CEIL_ROUND(double a, double b)
 {
-    return static_cast<int>(ceil(a / b) * b);
+    return static_cast<int>(std::ceil(a / b) * b);
 }
 
 static int NEAR_ROUND(double a, double b)
@@ -325,7 +325,7 @@ static void GetExtent(const char *pszFrameName, int nScale, int nZone,
     /************************************************************************/
     /* MIL-PRF-32283 - D.2.1.7 - Longitudinal frames and subframes */
     const int nCols =
-        static_cast<int>(ceil(static_cast<double>(nEW) / ECRG_PIXELS));
+        static_cast<int>(std::ceil(static_cast<double>(nEW) / ECRG_PIXELS));
 
     /************************************************************************/
     /*  Compute north-south constant                                        */
@@ -345,8 +345,8 @@ static void GetExtent(const char *pszFrameName, int nScale, int nZone,
     const double dfFrameLatHeight = dfPixelYSize * ECRG_PIXELS;
 
     /* MIL-PRF-32283 - D.2.1.5 - Equatorward and poleward zone extents. */
-    int nUpperZoneFrames =
-        static_cast<int>(ceil(anZoneUpperLat[nAbsZone] / dfFrameLatHeight));
+    int nUpperZoneFrames = static_cast<int>(
+        std::ceil(anZoneUpperLat[nAbsZone] / dfFrameLatHeight));
     int nBottomZoneFrames = static_cast<int>(
         std::floor(anZoneUpperLat[nAbsZone - 1] / dfFrameLatHeight));
     const int nRows = nUpperZoneFrames - nBottomZoneFrames;

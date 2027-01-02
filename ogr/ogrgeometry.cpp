@@ -9213,15 +9213,17 @@ void OGRGeomCoordinateBinaryPrecision::SetFrom(
     if (prec.dfXYResolution != 0)
     {
         nXYBitPrecision =
-            static_cast<int>(ceil(log2(1. / prec.dfXYResolution)));
+            static_cast<int>(std::ceil(log2(1. / prec.dfXYResolution)));
     }
     if (prec.dfZResolution != 0)
     {
-        nZBitPrecision = static_cast<int>(ceil(log2(1. / prec.dfZResolution)));
+        nZBitPrecision =
+            static_cast<int>(std::ceil(log2(1. / prec.dfZResolution)));
     }
     if (prec.dfMResolution != 0)
     {
-        nMBitPrecision = static_cast<int>(ceil(log2(1. / prec.dfMResolution)));
+        nMBitPrecision =
+            static_cast<int>(std::ceil(log2(1. / prec.dfMResolution)));
     }
 }
 

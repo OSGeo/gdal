@@ -117,8 +117,8 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
     int iPoint, iAppendLocation, nVertexCount;
     double dfEps = dfRadius / 100000.0;
 
-    nVertexCount = (int)ceil(std::fabs(dfEndAngle - dfStartAngle) /
-                             dfMaxAngleStepSizeDegrees) +
+    nVertexCount = (int)std::ceil(std::fabs(dfEndAngle - dfStartAngle) /
+                                  dfMaxAngleStepSizeDegrees) +
                    1;
     nVertexCount = std::max(2, nVertexCount);
     dfSlice = (dfEndAngle - dfStartAngle) / (nVertexCount - 1);

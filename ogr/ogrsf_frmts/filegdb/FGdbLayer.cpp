@@ -242,7 +242,7 @@ void FGdbLayer::WorkAroundExtentProblem()
     /* The characteristic of the bug is that the reported extent */
     /* is the real extent truncated incorrectly to integer values */
     /* We work around that by temporary updating one feature with a geometry */
-    /* whose coordinates are integer values but ceil'ed and std::floor'ed */
+    /* whose coordinates are integer values but std::ceil'ed and std::floor'ed */
     /* such that they include the real layer extent. */
     if (((double)(int)sEnvelope.MinX == sEnvelope.MinX &&
          (double)(int)sEnvelope.MinY == sEnvelope.MinY &&
@@ -288,7 +288,8 @@ void FGdbLayer::WorkAroundExtentProblem()
 
         OGRPoint oP1(std::floor(sLayerEnvelope.MinX),
                      std::floor(sLayerEnvelope.MinY));
-        OGRPoint oP2(ceil(sLayerEnvelope.MaxX), ceil(sLayerEnvelope.MaxY));
+        OGRPoint oP2(std::ceil(sLayerEnvelope.MaxX),
+                     std::ceil(sLayerEnvelope.MaxY));
 
         OGRLinearRing oLR;
         oLR.addPoint(&oP1);

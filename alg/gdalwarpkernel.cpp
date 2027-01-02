@@ -1308,10 +1308,12 @@ CPLErr GDALWarpKernel::PerformWarp()
     dfXFilter = anGWKFilterRadius[eResample];
     dfYFilter = anGWKFilterRadius[eResample];
 
-    nXRadius = dfXScale < 1.0 ? static_cast<int>(ceil(dfXFilter / dfXScale))
-                              : static_cast<int>(dfXFilter);
-    nYRadius = dfYScale < 1.0 ? static_cast<int>(ceil(dfYFilter / dfYScale))
-                              : static_cast<int>(dfYFilter);
+    nXRadius = dfXScale < 1.0
+                   ? static_cast<int>(std::ceil(dfXFilter / dfXScale))
+                   : static_cast<int>(dfXFilter);
+    nYRadius = dfYScale < 1.0
+                   ? static_cast<int>(std::ceil(dfYFilter / dfYScale))
+                   : static_cast<int>(dfYFilter);
 
     // Filter window offset depends on the parity of the kernel radius.
     nFiltInitX = ((anGWKFilterRadius[eResample] + 1) % 2) - nXRadius;
@@ -6991,7 +6993,7 @@ static bool GWKAverageOrModeComputeSourceCoords(
         return false;
     iSrcXMin = static_cast<int>(std::max(std::floor(dfXMin + EPSILON), 0.0));
     iSrcXMax = static_cast<int>(
-        std::min(ceil(dfXMax - EPSILON), static_cast<double>(INT_MAX)));
+        std::min(std::ceil(dfXMax - EPSILON), static_cast<double>(INT_MAX)));
     if (!bWrapOverX)
         iSrcXMax = std::min(iSrcXMax, nSrcXSize);
     if (iSrcXMin == iSrcXMax && iSrcXMax < nSrcXSize)
@@ -7005,7 +7007,8 @@ static bool GWKAverageOrModeComputeSourceCoords(
     if (!(dfYMax > -EPSILON && dfYMin < nSrcYSize + EPSILON))
         return false;
     iSrcYMin = static_cast<int>(std::max(std::floor(dfYMin + EPSILON), 0.0));
-    iSrcYMax = std::min(static_cast<int>(ceil(dfYMax - EPSILON)), nSrcYSize);
+    iSrcYMax =
+        std::min(static_cast<int>(std::ceil(dfYMax - EPSILON)), nSrcYSize);
     if (iSrcYMin == iSrcYMax && iSrcYMax < nSrcYSize)
         iSrcYMax++;
 

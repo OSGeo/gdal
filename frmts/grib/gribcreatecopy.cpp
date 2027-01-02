@@ -306,7 +306,7 @@ bool GRIB2Section3Writer::WriteGeographic()
             {
                 // Find the first row number east of the prime meridian
                 nSplitAndSwapColumn =
-                    static_cast<int>(ceil((0 - dfOrigLLX) / m_gt.xscale));
+                    static_cast<int>(std::ceil((0 - dfOrigLLX) / m_gt.xscale));
                 CPLDebug("GRIB",
                          "Rewrapping around the prime meridian at column %d",
                          nSplitAndSwapColumn);
@@ -366,7 +366,7 @@ bool GRIB2Section3Writer::WriteRotatedLatLon(double dfLatSouthernPole,
             {
                 // Find the first row number east of the prime meridian
                 nSplitAndSwapColumn =
-                    static_cast<int>(ceil((0 - dfOrigLLX) / m_gt.xscale));
+                    static_cast<int>(std::ceil((0 - dfOrigLLX) / m_gt.xscale));
                 CPLDebug("GRIB",
                          "Rewrapping around the prime meridian at column %d",
                          nSplitAndSwapColumn);
@@ -994,7 +994,8 @@ float *GRIB2Section567Writer::GetFloatData()
     // This shouldn't happen for well-behaved drivers, but this can still
     // happen in practice, if some drivers don't completely fill buffers etc.
     if (m_fMax > m_fMin && GDALDataTypeIsInteger(m_eDT) &&
-        ceil(log(m_fMax - m_fMin) / log(2.0)) > GDALGetDataTypeSizeBits(m_eDT))
+        std::ceil(log(m_fMax - m_fMin) / log(2.0)) >
+            GDALGetDataTypeSizeBits(m_eDT))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Garbage values found when requesting input dataset");
@@ -1040,8 +1041,8 @@ bool GRIB2Section567Writer::WriteSimplePacking()
     if (pafData == nullptr)
         return false;
 
-    const int nBitCorrectionForDec =
-        static_cast<int>(ceil(m_nDecimalScaleFactor * log(10.0) / log(2.0)));
+    const int nBitCorrectionForDec = static_cast<int>(
+        std::ceil(m_nDecimalScaleFactor * log(10.0) / log(2.0)));
     const int nMaxBitsPerElt = std::max(
         1, std::min(31, (m_nBits > 0) ? m_nBits
                                       : GDALGetDataTypeSizeBits(m_eDT) +
@@ -1243,8 +1244,8 @@ bool GRIB2Section567Writer::WriteComplexPacking(int nSpatialDifferencingOrder)
         return true;
     }
 
-    const int nBitCorrectionForDec =
-        static_cast<int>(ceil(m_nDecimalScaleFactor * log(10.0) / log(2.0)));
+    const int nBitCorrectionForDec = static_cast<int>(
+        std::ceil(m_nDecimalScaleFactor * log(10.0) / log(2.0)));
     const int nMaxBitsPerElt = std::max(
         1, std::min(31, (m_nBits > 0) ? m_nBits
                                       : GDALGetDataTypeSizeBits(m_eDT) +
@@ -1273,12 +1274,13 @@ bool GRIB2Section567Writer::WriteComplexPacking(int nSpatialDifferencingOrder)
         (m_fMax == m_fMin) ? 1 : (m_fMax - m_fMin) * m_dfDecimalScale;
     if (m_nBits == 0)
     {
-        double dfTemp = log(ceil(dfScaledMaxDiff)) / log(2.0);
-        m_nBits = std::max(1, std::min(31, static_cast<int>(ceil(dfTemp))));
+        double dfTemp = log(std::ceil(dfScaledMaxDiff)) / log(2.0);
+        m_nBits =
+            std::max(1, std::min(31, static_cast<int>(std::ceil(dfTemp))));
     }
     const int nMaxNum = (m_nBits == 31) ? INT_MAX : ((1 << m_nBits) - 1);
     double dfTemp = log(nMaxNum / dfScaledMaxDiff) / log(2.0);
-    int nBinaryScaleFactor = static_cast<GInt16>(ceil(-dfTemp));
+    int nBinaryScaleFactor = static_cast<GInt16>(std::ceil(-dfTemp));
 
     // Indices expected by cmplxpack()
     enum
@@ -1548,7 +1550,7 @@ static GUInt16 *GetScaledData(GUInt32 nDataPoints, const float *pafData,
     const double dfScaledMaxDiff = (fMax - fMin) * dfDecimalScale;
     if (nBits == 0)
     {
-        nBits = (g2int)ceil(log(ceil(dfScaledMaxDiff)) / log(2.0));
+        nBits = (g2int)std::ceil(log(std::ceil(dfScaledMaxDiff)) / log(2.0));
         if (nBits > 16)
         {
             CPLError(CE_Warning, CPLE_AppDefined,
@@ -1580,7 +1582,7 @@ static GUInt16 *GetScaledData(GUInt32 nDataPoints, const float *pafData,
         }
         const int nMaxNum = (1 << nBits) - 1;
         double dfTemp = log(nMaxNum / dfScaledMaxDiff) / log(2.0);
-        nBinaryScaleFactor = static_cast<GInt16>(ceil(-dfTemp));
+        nBinaryScaleFactor = static_cast<GInt16>(std::ceil(-dfTemp));
         double dfBinaryScale = pow(2.0, -1.0 * nBinaryScaleFactor);
         for (GUInt32 i = 0; i < nDataPoints; i++)
         {

@@ -2208,7 +2208,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_gt.xrot = 0.0;
                 poDS->m_gt.yorig =
                     oTM.dfTLY +
-                    ceil((sAOI.MaxY - oTM.dfTLY) / oTM.dfPixelSize - 1e-10) *
+                    std::ceil((sAOI.MaxY - oTM.dfTLY) / oTM.dfPixelSize -
+                              1e-10) *
                         oTM.dfPixelSize;
                 poDS->m_gt.yrot = 0.0;
                 poDS->m_gt.yscale = -oTM.dfPixelSize;
@@ -2261,8 +2262,9 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_gt.xorig + poDS->nRasterXSize * poDS->m_gt.xscale;
             double dfLRY =
                 poDS->m_gt.yorig + poDS->nRasterYSize * poDS->m_gt.yscale;
-            dfLRX = dfULX + ceil((dfLRX - dfULX) / dfTileWidthUnits - 1e-10) *
-                                dfTileWidthUnits;
+            dfLRX =
+                dfULX + std::ceil((dfLRX - dfULX) / dfTileWidthUnits - 1e-10) *
+                            dfTileWidthUnits;
             dfLRY = dfULY +
                     std::floor((dfLRY - dfULY) / dfTileHeightUnits + 1e-10) *
                         dfTileHeightUnits;
