@@ -1042,3 +1042,16 @@ def test_libertiff_read_jpeg2000():
         21053,
         21349,
     ]
+
+
+###############################################################################
+# Test reading subpages with different compression
+
+
+def test_libertiff_read_second_page_zlib():
+
+    ds = libertiff_open("GTIFF_DIR:1:data/gtiff/second_page_zlib.tif")
+    assert ds.GetRasterBand(1).Checksum() == 35614
+
+    ds = libertiff_open("GTIFF_DIR:2:data/gtiff/second_page_zlib.tif")
+    assert ds.GetRasterBand(1).Checksum() == 36380

@@ -2244,6 +2244,8 @@ bool LIBERTIFFDataset::ProcessCompressionMethod()
 
 bool LIBERTIFFDataset::Open(std::unique_ptr<const LIBERTIFF_NS::Image> image)
 {
+    CPLAssert(nBands == 0);
+
     m_image = std::move(image);
 
     // Basic sanity checks
@@ -2623,26 +2625,25 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (!Open(std::move(mainImage)))
-        return false;
-
     // Iterate over overviews
+    std::unique_ptr<const LIBERTIFF_NS::Image> selectedImage;
+
     LIBERTIFFDataset *poLastNonMaskDS = this;
-    auto imageNext = m_image->next();
+    auto imageNext = mainImage->next();
     if (imageNext &&
-        (m_image->subFileType() == 0 ||
-         m_image->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page) &&
+        (mainImage->subFileType() == 0 ||
+         mainImage->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page) &&
         (imageNext->subFileType() == 0 ||
          imageNext->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page))
     {
         int iSubDS = 1;
         CPLStringList aosList;
-        auto curImage = std::move(m_image);
+        auto curImage = std::move(mainImage);
         do
         {
             if (iSelectedSubDS > 0 && iSubDS == iSelectedSubDS)
             {
-                m_image = std::move(curImage);
+                selectedImage = std::move(curImage);
                 break;
             }
             if (iSelectedSubDS < 0)
@@ -2665,6 +2666,7 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             }
             curImage = curImage->next();
         } while (curImage);
+
         if (iSelectedSubDS < 0)
         {
             for (int i = 0; i < nBands; ++i)
@@ -2676,7 +2678,7 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             GDALDataset::SetMetadata(aosList.List(), GDAL_MDD_SUBDATASETS);
             return true;
         }
-        else if (!m_image)
+        else if (!selectedImage)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot open %dth image",
                      iSelectedSubDS);
@@ -2685,6 +2687,11 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
     }
     else if (iSelectedSubDS < 0)
     {
+        const auto mainImageWidth = mainImage->width();
+        const auto mainImageHeight = mainImage->height();
+        const auto mainImageSamplesPerPixel = mainImage->samplesPerPixel();
+        const auto mainImageDataType =
+            LIBERTIFFDataset::ComputeGDALDataType(*(mainImage.get()));
         auto curImage = std::move(imageNext);
         int iters = 0;
         while (curImage)
@@ -2693,12 +2700,11 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             if (curImage->subFileType() ==
                 LIBERTIFF_NS::SubFileTypeFlags::ReducedImage)
             {
-                if (curImage->samplesPerPixel() ==
-                        static_cast<unsigned>(nBands) &&
-                    curImage->width() <= static_cast<unsigned>(nRasterXSize) &&
-                    curImage->height() <= static_cast<unsigned>(nRasterYSize) &&
+                if (curImage->samplesPerPixel() == mainImageSamplesPerPixel &&
+                    curImage->width() <= mainImageWidth &&
+                    curImage->height() <= mainImageWidth &&
                     LIBERTIFFDataset::ComputeGDALDataType(*(curImage.get())) ==
-                        GetRasterBand(1)->GetRasterDataType())
+                        mainImageDataType)
                 {
                     auto poOvrDS = std::make_unique<LIBERTIFFDataset>();
                     if (poOvrDS->Open(std::move(curImage)))
@@ -2717,10 +2723,8 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 if (!poLastNonMaskDS->m_poMaskDS)
                 {
                     if (curImage->samplesPerPixel() == 1 &&
-                        curImage->width() ==
-                            static_cast<unsigned>(nRasterXSize) &&
-                        curImage->height() ==
-                            static_cast<unsigned>(nRasterYSize) &&
+                        curImage->width() == mainImageWidth &&
+                        curImage->height() == mainImageHeight &&
                         LIBERTIFFDataset::ComputeGDALDataType(
                             *(curImage.get())) == GDT_UInt8)
                     {
@@ -2756,7 +2760,17 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 break;
             }
         }
+
+        selectedImage = std::move(mainImage);
     }
+    else
+    {
+        selectedImage = std::move(mainImage);
+    }
+
+    CPLAssert(selectedImage);
+    if (!Open(std::move(selectedImage)))
+        return false;
 
     static const struct
     {
