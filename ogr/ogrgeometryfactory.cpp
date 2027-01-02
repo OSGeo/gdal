@@ -6339,7 +6339,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     double dfScale = std::max(1.0, R_1);
     dfScale = std::max(dfScale, std::fabs(cx_1));
     dfScale = std::max(dfScale, std::fabs(cy_1));
-    dfScale = pow(10.0, std::ceil(std::log10(dfScale)));
+    dfScale = std::pow(10.0, std::ceil(std::log10(dfScale)));
     const double dfInvScale = 1.0 / dfScale;
 
     const int bInitialConstantStep =

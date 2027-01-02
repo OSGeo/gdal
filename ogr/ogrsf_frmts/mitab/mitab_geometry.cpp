@@ -328,7 +328,7 @@ int OGRGetCentroid(OGRPolygon *poPoly, OGRPoint *poCentroid)
             x2 = poRing->getX(j);
             y2 = poRing->getY(j);
 
-            len = std::sqrt(pow((x2 - x1), 2) + pow((y2 - y1), 2));
+            len = std::sqrt(std::pow((x2 - x1), 2) + std::pow((y2 - y1), 2));
             cent_weight_x += len * ((x1 + x2) / 2.0);
             cent_weight_y += len * ((y1 + y2) / 2.0);
             total_len += len;
@@ -405,7 +405,7 @@ int OGRPolylineLabelPoint(OGRLineString *poLine, OGRPoint *poLabelPoint)
         x2 = poLine->getX(i);
         y2 = poLine->getY(i);
 
-        double segment_length = pow((x2 - x1), 2) + pow((y2 - y1), 2);
+        double segment_length = std::pow((x2 - x1), 2) + std::pow((y2 - y1), 2);
         if (segment_length > max_segment_length)
         {
             max_segment_length = segment_length;

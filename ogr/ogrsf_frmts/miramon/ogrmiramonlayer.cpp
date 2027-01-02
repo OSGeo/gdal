@@ -2308,7 +2308,7 @@ int OGRMiraMonLayer::MM_SprintfDoubleSignifFigures(char *szChain,
     requested with 12 significant digits jumps to exponential notation and
     writes -9.00000000000E-07, which also fits (in this case, comfortably)
     within the 20 characters of dBASE.
-    The expression could be replaced by: pow(10,-max(0,20-2-signif_digits)); */
+    The expression could be replaced by: std::pow(10,-max(0,20-2-signif_digits)); */
     double fraccions_de_10[N_POWERS + 1] = {
         1E-1,  1E-2,  1E-3,  1E-4,  1E-5,  1E-6,  1E-7,  1E-8,  1E-9,
         1E-10, 1E-11, 1E-12, 1E-13, 1E-14, 1E-15, 1E-16, 1E-17, 1E-18};

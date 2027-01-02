@@ -496,8 +496,8 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     poCADLWPolyline->getVertex(iCurrentVertex + 1);
 
                 double dfLength = std::sqrt(
-                    pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
-                    pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
+                    std::pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
+                    std::pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
 
                 /*
                  * Handling straight polyline segment.

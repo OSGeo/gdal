@@ -794,13 +794,13 @@ static void DumpRESxBox(CPLXMLNode *psBox, GDALJP2Box &oBox,
             const char *pszVRes =
                 (nDenomV == 0) ? "invalid"
                                : CPLSPrintf("%.03f", 1.0 * nNumV / nDenomV *
-                                                         pow(10.0, nExpV));
+                                                         std::pow(10.0, nExpV));
             AddElement(psDecodedContent, psLastChild, psDumpContext,
                        CPLCreateXMLElementAndValue(nullptr, "VRes", pszVRes));
             const char *pszHRes =
                 (nDenomH == 0) ? "invalid"
                                : CPLSPrintf("%.03f", 1.0 * nNumH / nDenomH *
-                                                         pow(10.0, nExpH));
+                                                         std::pow(10.0, nExpH));
             AddElement(psDecodedContent, psLastChild, psDumpContext,
                        CPLCreateXMLElementAndValue(nullptr, "HRes", pszHRes));
         }

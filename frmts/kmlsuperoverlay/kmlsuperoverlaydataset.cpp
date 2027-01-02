@@ -290,8 +290,8 @@ static int GenerateChildKml(
     int maxLodPix = -1;
     if (zoom < maxzoom)
     {
-        double zareasize = pow(2.0, (maxzoom - zoom - 1)) * dxsize;
-        double zareasize1 = pow(2.0, (maxzoom - zoom - 1)) * dysize;
+        double zareasize = std::pow(2.0, (maxzoom - zoom - 1)) * dxsize;
+        double zareasize1 = std::pow(2.0, (maxzoom - zoom - 1)) * dysize;
         xchildren.push_back(ix * 2);
         int tmp = ix * 2 + 1;
         int tmp1 = static_cast<int>(std::ceil(xsize / zareasize));
@@ -727,11 +727,11 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
     std::vector<double> zoomypixels;
     for (int zoom = 0; zoom < maxzoom + 1; zoom++)
     {
-        zoomxpixels.push_back(gt.xscale * pow(2.0, (maxzoom - zoom)));
-        // zoomypixels.push_back(abs(gt.yscale) * pow(2.0, (maxzoom -
+        zoomxpixels.push_back(gt.xscale * std::pow(2.0, (maxzoom - zoom)));
+        // zoomypixels.push_back(abs(gt.yscale) * std::pow(2.0, (maxzoom -
         // zoom)));
         zoomypixels.push_back(std::fabs(gt.yscale) *
-                              pow(2.0, (maxzoom - zoom)));
+                              std::pow(2.0, (maxzoom - zoom)));
     }
 
     std::vector<std::string> fileVector;

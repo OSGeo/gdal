@@ -274,7 +274,7 @@ int TABMAPHeaderBlock::InitBlockFromData(GByte *pabyBuf, int nBlockSize,
      */
     if (m_nMAPVersionNumber <= 100)
     {
-        m_XScale = pow(10.0, m_nCoordPrecision);
+        m_XScale = std::pow(10.0, m_nCoordPrecision);
         m_YScale = m_XScale;
         m_XDispl = 0.0;
         m_YDispl = 0.0;
@@ -898,8 +898,8 @@ int TABMAPHeaderBlock::InitNewBlock(VSILFILE *fpSrc, int nBlockSize,
  **********************************************************************/
 void TABMAPHeaderBlock::UpdatePrecision()
 {
-    m_XPrecision = pow(10.0, std::round(std::log10(m_XScale)));
-    m_YPrecision = pow(10.0, std::round(std::log10(m_YScale)));
+    m_XPrecision = std::pow(10.0, std::round(std::log10(m_XScale)));
+    m_YPrecision = std::pow(10.0, std::round(std::log10(m_YScale)));
 }
 
 /**********************************************************************

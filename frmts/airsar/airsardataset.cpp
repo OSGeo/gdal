@@ -327,7 +327,7 @@ CPLErr AirSARDataset::LoadLine(int iLine)
         signed char *byte = (signed char *)pabyCompressedLine + 10 * iPixel - 1;
         const double gen_fac = 1.0;  // should we have a general scale factor?
 
-        M[M11] = (byte[2] / 254.0 + 1.5) * pow(2.0, byte[1]) * gen_fac;
+        M[M11] = (byte[2] / 254.0 + 1.5) * std::pow(2.0, byte[1]) * gen_fac;
         M[M12] = byte[3] * M[M11] / 127.0;
         M[M13] = byte[4] * std::fabs((double)byte[4]) * M[M11] / (127 * 127);
         M[M14] = byte[5] * std::fabs((double)byte[5]) * M[M11] / (127 * 127);

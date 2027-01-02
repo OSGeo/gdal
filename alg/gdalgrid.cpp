@@ -167,7 +167,7 @@ CPLErr GDALGridInverseDistanceToAPower(const void *poOptionsIn, GUInt32 nPoints,
                 return CE_None;
             }
 
-            const double dfW = pow(dfR2, dfPowerDiv2);
+            const double dfW = std::pow(dfR2, dfPowerDiv2);
             const double dfInvW = 1.0 / dfW;
             dfNominator += dfInvW * padfZ[i];
             dfDenominator += dfInvW;
@@ -318,7 +318,7 @@ CPLErr GDALGridInverseDistanceToAPowerNearestNeighbor(
         const double dfR2 = oMapDistanceToZValuesIter->first;
         const double dfZ = oMapDistanceToZValuesIter->second;
 
-        const double dfW = pow(dfR2, dfPowerDiv2);
+        const double dfW = std::pow(dfR2, dfPowerDiv2);
         const double dfInvW = 1.0 / dfW;
         dfNominator += dfInvW * dfZ;
         dfDenominator += dfInvW;
@@ -449,7 +449,7 @@ static CPLErr GDALGridInverseDistanceToAPowerNearestNeighborPerQuadrant(
         const double dfZ = aoIter[iQuadrant]->second;
         ++aoIter[iQuadrant];
 
-        const double dfW = pow(dfR2, dfPowerDiv2);
+        const double dfW = std::pow(dfR2, dfPowerDiv2);
         const double dfInvW = 1.0 / dfW;
         dfNominator += dfInvW * dfZ;
         dfDenominator += dfInvW;
@@ -563,7 +563,7 @@ CPLErr GDALGridInverseDistanceToAPowerNoSearch(
                 break;
             }
 
-            const double dfW = pow(dfR2, dfPowerDiv2);
+            const double dfW = std::pow(dfR2, dfPowerDiv2);
             const double dfInvW = 1.0 / dfW;
             dfNominator += dfInvW * padfZ[i];
             dfDenominator += dfInvW;
@@ -3379,7 +3379,8 @@ GDALGridContext *GDALGridContextCreate(GDALGridAlgorithm eAlgorithm,
                 const GDALGridInverseDistanceToAPowerNearestNeighborOptions *>(
                 poOptions)
                 ->dfRadius;
-        psContext->sExtraParameters.dfRadiusPower2PreComp = pow(dfRadius, 2);
+        psContext->sExtraParameters.dfRadiusPower2PreComp =
+            std::pow(dfRadius, 2);
     }
 
     if (eAlgorithm == GGA_Linear)

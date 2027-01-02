@@ -941,7 +941,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GByte));
                         nVal = double(nTmpVal) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 1;
@@ -958,7 +958,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GInt16));
                         nVal = double(CPL_LSBWORD16(nTmpVal)) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 2;
@@ -975,7 +975,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GInt32));
                         nVal = double(CPL_LSBWORD32(nTmpVal)) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 4;
@@ -993,7 +993,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                                sizeof(double));
                         CPL_LSBPTR64(&dfTmpVal);
                         const double d =
-                            dfTmpVal * pow(10.0, (double)stAttInfo.nScale);
+                            dfTmpVal * std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, d);
 

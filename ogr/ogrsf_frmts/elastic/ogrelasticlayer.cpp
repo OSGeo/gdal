@@ -2095,7 +2095,7 @@ static void BuildGeoJSONGeometry(json_object *geometry,
                                  const OGRGeometry *poGeom)
 {
     const int nPrecision = 10;
-    double dfEps = pow(10.0, -(double)nPrecision);
+    double dfEps = std::pow(10.0, -(double)nPrecision);
     const char *pszGeomType = "";
     switch (wkbFlatten(poGeom->getGeometryType()))
     {

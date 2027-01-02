@@ -121,9 +121,9 @@ void IVFKFeature::GetCircleCenterFrom3Points(double c_xy[2], double x[3],
 
     /* solve three linear equations */
     double z[3] = {1.0, 1.0, 1.0};
-    double c[3] = {-(pow(x_r[0], 2) + pow(y_r[0], 2)),
-                   -(pow(x_r[1], 2) + pow(y_r[1], 2)),
-                   -(pow(x_r[2], 2) + pow(y_r[2], 2))};
+    double c[3] = {-(std::pow(x_r[0], 2) + std::pow(y_r[0], 2)),
+                   -(std::pow(x_r[1], 2) + std::pow(y_r[1], 2)),
+                   -(std::pow(x_r[2], 2) + std::pow(y_r[2], 2))};
     const double det_A = GetDeterminatOfMatrixDim3(x_r, y_r, z);
 
     if (epsilon_min <= std::fabs(det_A) && std::fabs(det_A) <= epsilon_max)
@@ -299,8 +299,9 @@ bool IVFKFeature::SetGeometry(const OGRGeometry *poGeom, const char *ftype)
                         return false;
                     }
 
-                    r = pow(pow((c_xy[0] - x[0]), 2) + pow((c_xy[1] - y[0]), 2),
-                            0.5);
+                    r = std::pow(pow((c_xy[0] - x[0]), 2) +
+                                     std::pow((c_xy[1] - y[0]), 2),
+                                 0.5);
 
                     CPLDebug(
                         "OGR-VFK",

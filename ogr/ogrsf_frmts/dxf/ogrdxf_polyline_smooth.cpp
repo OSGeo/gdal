@@ -31,7 +31,8 @@ static double GetRadius(double bulge, double length)
 static double GetLength(const DXFSmoothPolylineVertex &start,
                         const DXFSmoothPolylineVertex &end)
 {
-    return std::sqrt(pow(end.x - start.x, 2) + pow(end.y - start.y, 2));
+    return std::sqrt(std::pow(end.x - start.x, 2) +
+                     std::pow(end.y - start.y, 2));
 }
 
 static double GetAngle(const DXFSmoothPolylineVertex &start,

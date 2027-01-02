@@ -362,7 +362,7 @@ static CPLErr PolarPixelFunc(void **papoSources, int nSources, void *pData,
                 case GAT_dB:
                     dfAmp = dfAmp <= 0
                                 ? -std::numeric_limits<double>::infinity()
-                                : pow(10, dfAmp / 20.);
+                                : std::pow(10, dfAmp / 20.);
                     break;
                 case GAT_amplitude:
                     break;
@@ -2065,7 +2065,7 @@ static CPLErr ExpPixelFuncHelper(void **papoSources, int nSources, void *pData,
             const double dfVal = GetSrcVal(papoSources[0], eSrcType, ii);
             const double dfPixVal = bHasNoData && IsNoData(dfVal, dfNoData)
                                         ? dfNoData
-                                        : pow(base, dfVal * fact);
+                                        : std::pow(base, dfVal * fact);
 
             GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                           static_cast<GByte *>(pData) +

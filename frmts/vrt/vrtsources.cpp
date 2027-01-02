@@ -4086,10 +4086,10 @@ CPLErr VRTComplexSource::RasterIOInternal(
                     {
                         dfPowVal = std::clamp(dfPowVal, 0.0, 1.0);
                     }
-                    fResult =
-                        static_cast<WorkingDT>((m_dfDstMax - m_dfDstMin) *
-                                                   pow(dfPowVal, m_dfExponent) +
-                                               m_dfDstMin);
+                    fResult = static_cast<WorkingDT>(
+                        (m_dfDstMax - m_dfDstMin) *
+                            std::pow(dfPowVal, m_dfExponent) +
+                        m_dfDstMin);
                 }
 
                 if (!m_adfLUTInputs.empty())

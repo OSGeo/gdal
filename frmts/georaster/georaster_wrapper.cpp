@@ -1818,7 +1818,7 @@ bool GeoRasterWrapper::InitializeIO(void)
         // Calculate the actual size of a lower resolution block
         // --------------------------------------------------------------------
 
-        double dfScale = pow((double)2.0, (double)iLevel);
+        double dfScale = std::pow((double)2.0, (double)iLevel);
 
         int nXSize = (int)std::floor((double)nRasterColumns / dfScale);
         int nYSize = (int)std::floor((double)nRasterRows / dfScale);

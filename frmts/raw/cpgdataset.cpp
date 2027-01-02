@@ -1299,7 +1299,7 @@ CPLErr SIRC_QSLCRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff,
     {
         for (int i = 0; i < 256; i++)
         {
-            afPowTable[i] = static_cast<float>(pow(2.0, i - 128));
+            afPowTable[i] = static_cast<float>(std::pow(2.0, i - 128));
         }
         return ret;
     }(true);

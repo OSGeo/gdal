@@ -1899,7 +1899,7 @@ static bool JP2KAKCreateCopy_WriteTile(
                 if (kdu_sample32 *dest32 = apoLines[c]->get_buf32())
                 {
                     const float fScale = static_cast<float>(
-                        pow(2.0, -static_cast<double>(nBits)));
+                        std::pow(2.0, -static_cast<double>(nBits)));
                     const int32_t nMin =
                         (nBits == 32) ? std::numeric_limits<int32_t>::min()
                                       : -(1 << (nBits - 1));
@@ -1934,7 +1934,7 @@ static bool JP2KAKCreateCopy_WriteTile(
                 if (kdu_sample32 *dest32 = apoLines[c]->get_buf32())
                 {
                     const float fScale = static_cast<float>(
-                        pow(2.0, -static_cast<double>(nBits)));
+                        std::pow(2.0, -static_cast<double>(nBits)));
                     const uint32_t nMax =
                         (nBits == 32)
                             ? std::numeric_limits<uint32_t>::max()

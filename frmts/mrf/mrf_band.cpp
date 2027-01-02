@@ -57,6 +57,7 @@
 #include "ogr_srs_api.h"
 #include "ogr_spatialref.h"
 
+#include <cmath>
 #include <vector>
 #include <algorithm>
 #include <cassert>
@@ -740,7 +741,7 @@ CPLErr MRFRasterBand::FetchBlock(int xblk, int yblk, void *buffer)
     }
 
     // Scale to base resolution
-    double scl = pow(poMRFDS->scale, m_l);
+    double scl = std::pow(poMRFDS->scale, m_l);
     if (0 == m_l)
         scl = 1;  // To allow for precision issues
 

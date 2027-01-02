@@ -1584,7 +1584,7 @@ static GUInt16 *GetScaledData(GUInt32 nDataPoints, const float *pafData,
         const int nMaxNum = (1 << nBits) - 1;
         double dfTemp = std::log(nMaxNum / dfScaledMaxDiff) / std::log(2.0);
         nBinaryScaleFactor = static_cast<GInt16>(std::ceil(-dfTemp));
-        double dfBinaryScale = pow(2.0, -1.0 * nBinaryScaleFactor);
+        double dfBinaryScale = std::pow(2.0, -1.0 * nBinaryScaleFactor);
         for (GUInt32 i = 0; i < nDataPoints; i++)
         {
             panData[i] = static_cast<GUInt16>(
@@ -2081,7 +2081,8 @@ bool GRIB2Section567Writer::Write(float fValOffset, CSLConstList papszOptions,
             m_nDecimalScaleFactor = atoi(pszDecimalScaleFactor);
         }
     }
-    m_dfDecimalScale = pow(10.0, static_cast<double>(m_nDecimalScaleFactor));
+    m_dfDecimalScale =
+        std::pow(10.0, static_cast<double>(m_nDecimalScaleFactor));
 
     if (pszJ2KDriver != nullptr && eDataEncoding != JPEG2000)
     {

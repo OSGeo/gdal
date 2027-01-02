@@ -423,7 +423,7 @@ CPLErr CCPRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff, int nBlockYOff,
 
         for (int i = 0; i < 256; i++)
         {
-            afPowTable[i] = (float)pow(2.0, i - 128);
+            afPowTable[i] = (float)std::pow(2.0, i - 128);
         }
     }
 
@@ -608,7 +608,7 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
     }
     else if (nBand == 4)
     {
-        const double sqrt_2 = pow(2.0, 0.5);
+        const double sqrt_2 = std::pow(2.0, 0.5);
         GInt16 *panLine = (GInt16 *)pImage;
 
         for (int i = 0; i < nBlockXSize * 2; i++)
@@ -620,7 +620,7 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
     else if (nBand == 6)
     {
         GInt16 *panLine = (GInt16 *)pImage;
-        const double sqrt_2 = pow(2.0, 0.5);
+        const double sqrt_2 = std::pow(2.0, 0.5);
 
         // real portion - just multiple by std::sqrt(2)
         for (int i = 0; i < nBlockXSize * 2; i += 2)

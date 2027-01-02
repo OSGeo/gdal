@@ -2717,7 +2717,7 @@ const char *CPLDecToDMS(double dfAngle, const char *pszAxis, int nPrecision)
     if (std::isnan(dfAngle))
         return "Invalid angle";
 
-    const double dfEpsilon = (0.5 / 3600.0) * pow(0.1, nPrecision);
+    const double dfEpsilon = (0.5 / 3600.0) * std::pow(0.1, nPrecision);
     const double dfABSAngle = std::abs(dfAngle) + dfEpsilon;
     if (dfABSAngle > 361.0)
     {

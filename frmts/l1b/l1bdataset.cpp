@@ -27,6 +27,7 @@
 #include "ogr_srs_api.h"
 
 #include <algorithm>
+#include <cmath>
 
 typedef enum
 {                     // File formats
@@ -1132,10 +1133,10 @@ void L1BDataset::FetchMetadata()
              */
             if ((i % 2) == 0)
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(2.0, 30.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(2.0, 30.0)));
             else
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(2.0, 22.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(2.0, 22.0)));
         }
         CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%d", pabyRecordHeader[52]));
         CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "\n"));
@@ -1319,19 +1320,19 @@ void L1BDataset::FetchMetadataNOAA15()
                 i32 = GetInt32(pabyRecordHeader + nOffset);
                 nOffset += 4;
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(10.0, 7.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(10.0, 7.0)));
                 i32 = GetInt32(pabyRecordHeader + nOffset);
                 nOffset += 4;
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(10.0, 6.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(10.0, 6.0)));
                 i32 = GetInt32(pabyRecordHeader + nOffset);
                 nOffset += 4;
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(10.0, 7.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(10.0, 7.0)));
                 i32 = GetInt32(pabyRecordHeader + nOffset);
                 nOffset += 4;
                 CPL_IGNORE_RET_VAL(
-                    VSIFPrintfL(fpCSV, "%f,", i32 / pow(10.0, 6.0)));
+                    VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(10.0, 6.0)));
                 i32 = GetInt32(pabyRecordHeader + nOffset);
                 nOffset += 4;
                 CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%d,", i32));
@@ -1341,7 +1342,8 @@ void L1BDataset::FetchMetadataNOAA15()
         {
             i32 = GetInt32(pabyRecordHeader + nOffset);
             nOffset += 4;
-            CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%f,", i32 / pow(10.0, 6.0)));
+            CPL_IGNORE_RET_VAL(
+                VSIFPrintfL(fpCSV, "%f,", i32 / std::pow(10.0, 6.0)));
         }
 
         n32 = GetUInt32(pabyRecordHeader + 312);
@@ -1355,11 +1357,12 @@ void L1BDataset::FetchMetadataNOAA15()
         for (i = 0; i < 3; i++)
         {
             i16 = GetUInt16(pabyRecordHeader + 320 + 2 * i);
-            CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%f,", i16 / pow(10.0, 3.0)));
+            CPL_IGNORE_RET_VAL(
+                VSIFPrintfL(fpCSV, "%f,", i16 / std::pow(10.0, 3.0)));
         }
 
         n16 = GetUInt16(pabyRecordHeader + 326);
-        CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%f", n16 / pow(10.0, 1.0)));
+        CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "%f", n16 / std::pow(10.0, 1.0)));
 
         CPL_IGNORE_RET_VAL(VSIFPrintfL(fpCSV, "\n"));
     }

@@ -11,6 +11,8 @@
 
 #include "gdal_simplesurf.h"
 
+#include <cmath>
+
 /************************************************************************/
 /* ==================================================================== */
 /*                          GDALIntegralImage                           */
@@ -147,9 +149,10 @@ GDALIntegralImage::~GDALIntegralImage()
 
 GDALOctaveLayer::GDALOctaveLayer(int nOctave, int nInterval)
     : octaveNum(nOctave),
-      filterSize(3 * static_cast<int>(pow(2.0, nOctave)) * nInterval + 1),
-      radius((filterSize - 1) / 2), scale(static_cast<int>(pow(2.0, nOctave))),
-      width(0), height(0), detHessians(nullptr), signs(nullptr)
+      filterSize(3 * static_cast<int>(std::pow(2.0, nOctave)) * nInterval + 1),
+      radius((filterSize - 1) / 2),
+      scale(static_cast<int>(std::pow(2.0, nOctave))), width(0), height(0),
+      detHessians(nullptr), signs(nullptr)
 {
 }
 
