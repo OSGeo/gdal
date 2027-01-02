@@ -5507,7 +5507,7 @@ static void SphericalMercatorToLongLat(double *x, double *y)
 {
     double lng = *x / kmSPHERICAL_RADIUS / M_PI * 180;
     double lat =
-        2 * (atan(exp(*y / kmSPHERICAL_RADIUS)) - M_PI / 4) / M_PI * 180;
+        2 * (atan(std::exp(*y / kmSPHERICAL_RADIUS)) - M_PI / 4) / M_PI * 180;
     *x = lng;
     *y = lat;
 }

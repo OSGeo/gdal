@@ -4384,7 +4384,7 @@ static CPLErr BasicPixelFunc(void **papoSources, int nSources, void *pData,
  * - "complex": make a complex band merging two bands used as real and
  *              imag values
  * - "polar": make a complex band using input bands for amplitude and
- *            phase values (b1 * exp( j * b2 ))
+ *            phase values (b1 * std::exp( j * b2 ))
  * - "mod": extract module from a single raster band (real or complex)
  * - "phase": extract phase from a single raster band [-PI,PI] (0 or PI for
               non-complex)
