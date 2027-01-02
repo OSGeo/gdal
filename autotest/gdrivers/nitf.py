@@ -282,6 +282,7 @@ def test_nitf_8():
 # Create and read a JPEG encoded NITF file.
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_9(tmp_path):
 
     src_ds = gdal.Open("data/rgbsmall.tif")
@@ -1428,6 +1429,7 @@ with a newline."""
 # Check that statistics are persisted (#3985)
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_36(tmp_path):
 
     src_ds = gdal.Open("data/rgbsmall.tif")
@@ -1573,6 +1575,7 @@ def test_nitf_38(tmp_path):
 # Create and read a JPEG encoded NITF file (M3) with several blocks
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_39(tmp_path):
 
     src_ds = gdal.Open("data/rgbsmall.tif")
@@ -1662,6 +1665,7 @@ def test_nitf_40(tmp_path):
 # Check reading a 12-bit JPEG compressed NITF
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_41(not_jpeg_9b):
     # Check if JPEG driver supports 12bit JPEG reading/writing
     jpg_drv = gdal.GetDriverByName("JPEG")
@@ -1680,6 +1684,7 @@ def test_nitf_41(not_jpeg_9b):
 # Check creating a 12-bit JPEG compressed NITF
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_42(not_jpeg_9b, tmp_path):
     # Check if JPEG driver supports 12bit JPEG reading/writing
     jpg_drv = gdal.GetDriverByName("JPEG")
@@ -1704,6 +1709,7 @@ def test_nitf_42(not_jpeg_9b, tmp_path):
 # Check creating a 12-bit JPEG compressed NITF
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_write_jpeg12(not_jpeg_9b, tmp_path):
     # Check if JPEG driver supports 12bit JPEG reading/writing
     jpg_drv = gdal.GetDriverByName("JPEG")
@@ -1803,6 +1809,7 @@ def test_nitf_44(tmp_path):
 # Check overviews on a JPEG compressed subdataset
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_45(tmp_path):
 
     shutil.copyfile("data/nitf/two_images_jpeg.ntf", tmp_path / "nitf45.ntf")
@@ -2721,6 +2728,7 @@ def test_nitf_69(tmp_vsimem):
 # Create and read a JPEG encoded NITF file with NITF dimensions != JPEG dimensions
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_70(tmp_path):
 
     src_ds = gdal.Open("data/rgbsmall.tif")
@@ -5641,6 +5649,7 @@ def test_nitf_create_too_large_file(tmp_vsimem):
 # Test creating file with multiple image segments
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_create_two_images_final_with_C3_compression(tmp_vsimem):
 
     src_ds = gdal.Open("data/rgbsmall.tif")
@@ -5682,6 +5691,7 @@ def test_nitf_create_two_images_final_with_C3_compression(tmp_vsimem):
 # Test creating file with multiple image segments
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_create_three_images_final_uncompressed(tmp_vsimem):
 
     src_ds_2049 = gdal.GetDriverByName("MEM").Create("", 2049, 1)
@@ -5749,6 +5759,7 @@ def test_nitf_create_three_images_final_uncompressed(tmp_vsimem):
 # Test update of CLEVEL
 
 
+@pytest.mark.require_driver("JPEG")
 def test_nitf_CLEVEL_update(tmp_vsimem):
 
     if False:
@@ -6095,6 +6106,7 @@ def test_nitf_report_ABPP_as_NBITS(tmp_vsimem):
 # Test reading SAR products with I,Q bands
 
 
+@pytest.mark.require_driver("DERIVED")
 def test_nitf_readSAR_IQ(tmp_vsimem):
 
     out_filename = str(tmp_vsimem / "tmp.ntf")

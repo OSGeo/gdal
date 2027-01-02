@@ -495,6 +495,7 @@ class WFSHTTPHandler(BaseHTTPRequestHandler):
 # Test reading a local fake WFS server
 
 
+@pytest.mark.require_driver("GML")
 @gdaltest.enable_exceptions()
 @pytest.mark.parametrize("using_wfs_prefix", [True, False])
 def test_ogr_wfs_fake_wfs_server(using_wfs_prefix):
@@ -1781,6 +1782,7 @@ def wfs110_onelayer_get_caps_with_bbox_no_hits():
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_getfeature(
     wfs110_onelayer_get_caps_with_bbox_no_hits,
     wfs110_onelayer_describefeaturetype,
@@ -1874,6 +1876,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_getextent(
     wfs110_onelayer_get_caps_with_bbox_no_hits,
     wfs110_onelayer_describefeaturetype,
@@ -2099,6 +2102,7 @@ def wfs110_onelayer_get_caps_detailed():
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_getfeature_ogr_getfeature(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -2174,6 +2178,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_filter_gml_id_success(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -2225,6 +2230,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_filter(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -2278,6 +2284,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_filter_spatial_ops(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -2508,6 +2515,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_spatial_filter(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -2572,6 +2580,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_one_layer_spatial_filter_and_attribute_filter(
     wfs110_onelayer_get_caps_detailed,
     wfs110_onelayer_describefeaturetype,
@@ -3233,6 +3242,7 @@ def test_ogr_wfs_vsimem_wfs110_updatefeature(
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_deletefeature(
     wfs110_onelayer_get_caps_transaction,
     wfs110_onelayer_describefeaturetype,
@@ -3380,6 +3390,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_schema_not_understood(with_and_without_streaming):
 
     # Invalid response, but enough for use
@@ -3638,6 +3649,7 @@ def test_ogr_wfs_vsimem_wfs110_multiple_layers(with_and_without_streaming):
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs110_multiple_layers_same_name_different_ns(
     with_and_without_streaming,
 ):
@@ -3739,6 +3751,7 @@ xsi:schemaLocation="http://ns1 /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=2.0.
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 @pytest.mark.parametrize("numberMatched", ["unknown", "4"])
 def test_ogr_wfs_vsimem_wfs200_paging(with_and_without_streaming, numberMatched):
 
@@ -3983,6 +3996,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
                 pytest.fail()
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs200_with_no_primary_key(with_and_without_streaming):
     # This server 'supports' paging, but the datasource doesn't have a primary key,
     # so in practice doesn't actually support paging.
@@ -4354,6 +4368,7 @@ str,"POINT(2 49)"
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs200_join(with_and_without_streaming):
 
     with gdaltest.tempfile(
@@ -4833,6 +4848,7 @@ def test_ogr_wfs_vsimem_wfs200_join(with_and_without_streaming):
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs200_join_layer_with_namespace_prefix(
     with_and_without_streaming,
 ):
@@ -4953,6 +4969,7 @@ def test_ogr_wfs_vsimem_wfs200_join_layer_with_namespace_prefix(
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs200_join_distinct(with_and_without_streaming):
 
     with gdaltest.tempfile(
@@ -5114,6 +5131,7 @@ def test_ogr_wfs_vsimem_wfs200_join_distinct(with_and_without_streaming):
 # Test GetSupportedSRSList() and SetActiveSRS()
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_vsimem_wfs200_supported_crs():
 
     with gdaltest.tempfile(
@@ -5235,6 +5253,7 @@ def test_ogr_wfs_vsimem_wfs200_supported_crs():
 # Test GetFeatureCount() with client-side only filter
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_get_feature_count_issue_11920():
 
     getfeatures_response = """<wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema"
@@ -5373,6 +5392,7 @@ xsi:schemaLocation="http://foo /vsimem/wfs_endpoint?SERVICE=WFS&amp;VERSION=1.1.
 # Test fix for https://github.com/OSGeo/gdal/issues/13120
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_wfs_does_not_understand_schema():
 
     getfeatures_response = """<wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema"

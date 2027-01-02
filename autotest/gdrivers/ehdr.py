@@ -27,6 +27,7 @@ pytestmark = pytest.mark.require_driver("EHDR")
 # 16bit image.
 
 
+@pytest.mark.require_driver("PNG")
 def test_ehdr_1():
 
     tst = gdaltest.GDALTest("EHDR", "png/rgba16.png", 2, 2042)

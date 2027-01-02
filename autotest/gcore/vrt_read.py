@@ -1788,6 +1788,7 @@ def test_vrt_protocol_expand_option():
 
 @gdaltest.enable_exceptions()
 @pytest.mark.require_driver("HDF5")
+@pytest.mark.require_driver("HDF5Image")
 def test_vrt_protocol_transpose_option():
 
     ds = gdal.Open("vrt://../gdrivers/data/hdf5/fwhm.h5?transpose=/MyDataField:0,1")

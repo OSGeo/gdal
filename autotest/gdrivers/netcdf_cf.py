@@ -402,7 +402,17 @@ def test_netcdf_cf_3(tmp_path):
 
 
 @gdaltest.disable_exceptions()
-@pytest.mark.parametrize("proj_key", netcdf_cfproj_tuples.keys())
+@pytest.mark.parametrize(
+    "proj_key",
+    [
+        (
+            pytest.param(key, marks=pytest.mark.require_driver("HFA"))
+            if netcdf_cfproj_int_fmt_maps.get(key) == "HFA"
+            else key
+        )
+        for key in netcdf_cfproj_tuples
+    ],
+)
 def test_netcdf_cf_4(proj_key):
     # Test a Geotiff file can be converted to NetCDF, and projection in
     # CF-1 conventions can be successfully maintained.

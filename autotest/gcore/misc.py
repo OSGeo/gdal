@@ -495,6 +495,7 @@ def test_misc_6(tmp_path):
         and "DCAP_RASTER" in gdal.GetDriver(i).GetMetadata()
     ],
 )
+@pytest.mark.uses_any_driver
 def test_update_metadata(tmp_path, tmp_vsimem, driver_name):
     if driver_name in ("OpenFileGDB"):
         pytest.skip("OpenFileGDB does not support creating raster datasets")
@@ -674,6 +675,7 @@ def test_misc_11(tmp_path):
 @pytest.mark.parametrize(
     "driver_name", [gdal.GetDriver(i).ShortName for i in range(gdal.GetDriverCount())]
 )
+@pytest.mark.uses_any_driver
 def test_misc_12(driver_name, tmp_vsimem):
 
     drv = gdal.GetDriverByName(driver_name)

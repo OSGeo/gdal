@@ -91,6 +91,7 @@ def ogr_virtualogr_run_sql(sql_statement):
 # Basic tests
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_virtualogr_1(require_auto_load_extension):
     # Invalid syntax
     assert not ogr_virtualogr_run_sql("CREATE VIRTUAL TABLE poly USING VirtualOGR()")
@@ -158,6 +159,7 @@ def test_ogr_virtualogr_1(require_auto_load_extension):
 # Test detection of suspicious use of VirtualOGR
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_virtualogr_2(require_auto_load_extension):
     ds = ogr.GetDriverByName("SQLite").CreateDataSource("/vsimem/ogr_virtualogr_2.db")
     ds.ExecuteSQL("CREATE VIRTUAL TABLE foo USING VirtualOGR('data/poly.shp')")
@@ -265,6 +267,7 @@ def test_ogr_virtualogr_3(require_auto_load_extension):
 # Test ogr_datasource_load_layers()
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_virtualogr_4(require_auto_load_extension):
     ds = ogr.GetDriverByName("SQLite").CreateDataSource("/vsimem/ogr_virtualogr_4.db")
     sql_lyr = ds.ExecuteSQL("SELECT ogr_datasource_load_layers('data/poly.shp')")
@@ -352,6 +355,7 @@ def test_ogr_virtualogr_5(require_auto_load_extension):
 ###############################################################################
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_sqlite_load_extensions_load_self(require_auto_load_extension):
 
     # Find path of libgdal
@@ -382,6 +386,7 @@ def test_ogr_sqlite_load_extensions_load_self(require_auto_load_extension):
 ###############################################################################
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_sqlite_load_extensions_load_my_test_sqlite3_ext_name(
     require_auto_load_extension,
 ):

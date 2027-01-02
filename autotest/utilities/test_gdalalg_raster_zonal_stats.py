@@ -1134,6 +1134,7 @@ def test_gdalalg_raster_zonal_stats_vector_zones_weights_resampled(
     )
 
 
+@pytest.mark.require_driver("CSV")
 def test_gdalalg_raster_zonal_stats_pipeline_usage(zonal, tmp_vsimem, polyrast):
 
     pipeline = gdal.Algorithm("pipeline")
@@ -1163,6 +1164,7 @@ def test_gdalalg_raster_zonal_stats_pipeline_usage(zonal, tmp_vsimem, polyrast):
         assert dst.GetLayer(0).GetFeatureCount() == 10
 
 
+@pytest.mark.require_driver("CSV")
 def test_gdalalg_raster_zonal_stats_pipeline_piped_is_zones(
     zonal, tmp_vsimem, polyrast
 ):

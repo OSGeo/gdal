@@ -1226,6 +1226,7 @@ def test_ogr_mvt_write_conf(tmp_vsimem):
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 def test_ogr_mvt_write_mbtiles():
 
@@ -1256,6 +1257,7 @@ def test_ogr_mvt_write_mbtiles():
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 @pytest.mark.parametrize("implicit_limitation", [True, False])
 @gdaltest.enable_exceptions()
@@ -1319,6 +1321,7 @@ def test_ogr_mvt_write_limitations_max_size(implicit_limitation, tmp_path):
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 def test_ogr_mvt_write_polygon_repaired():
 
@@ -1411,6 +1414,7 @@ def test_ogr_mvt_write_polygon_repaired():
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 def test_ogr_mvt_write_conflicting_innner_ring():
 
@@ -1450,6 +1454,7 @@ def test_ogr_mvt_write_conflicting_innner_ring():
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 def test_ogr_mvt_write_limitations_max_size_polygon():
 
@@ -1491,6 +1496,7 @@ def test_ogr_mvt_write_limitations_max_size_polygon():
 
 
 @pytest.mark.require_driver("SQLite")
+@pytest.mark.require_driver("MBTILES")
 @pytest.mark.require_geos
 @pytest.mark.parametrize("implicit_limitation", [True, False])
 @gdaltest.enable_exceptions()

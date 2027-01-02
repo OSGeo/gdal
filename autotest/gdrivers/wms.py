@@ -211,6 +211,7 @@ def test_wms_7(metacarta_tms):
 
 
 @pytest.mark.network
+@pytest.mark.require_driver("PNG")
 def test_wms_8(tmp_path):
 
     # server_url = 'http://tilecache.osgeo.org/wms-c/Basic.py'
@@ -774,6 +775,7 @@ def wms_17():
 
 
 @pytest.mark.network
+@pytest.mark.require_driver("PNG")
 def test_wms_18():
 
     srv = "http://sampleserver6.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer"
@@ -819,6 +821,7 @@ def test_wms_18():
 
 
 @pytest.mark.network
+@pytest.mark.require_driver("JPEG")
 def test_wms_19():
 
     if (
@@ -854,6 +857,8 @@ def test_wms_19():
 # Test reading data via MRF/LERC
 
 
+# LERC tiles are read by the LERC driver, or by MRF if built with internal LERC
+@pytest.mark.uses_any_driver
 @pytest.mark.network
 @pytest.mark.require_creation_option("MRF", "LERC")
 def test_wms_data_via_mrf():

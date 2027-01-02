@@ -484,6 +484,7 @@ def test_gdalwarp_lib_invalid_et(testgdalwarp_gcp_tif):
 
 
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_cutline():
 
     ds = gdal.Warp(
@@ -548,6 +549,7 @@ def test_gdalwarp_lib_cutline_WKT():
 
 @pytest.mark.require_driver("CSV")
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_cutline_reprojection(tmp_vsimem):
 
     cutline_filename = tmp_vsimem / "cutline.gpkg"
@@ -576,6 +578,7 @@ def test_gdalwarp_lib_cutline_reprojection(tmp_vsimem):
 
 @pytest.mark.require_driver("CSV")
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_cutline_reprojection_and_coordinate_operation(tmp_vsimem):
 
     cutline_filename = tmp_vsimem / "cutline.gpkg"
@@ -690,6 +693,7 @@ def test_gdalwarp_lib_cutline_larger_source_dataset(tmp_vsimem, options):
 
 
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_23():
 
     ds = gdal.Warp(
@@ -825,6 +829,7 @@ def test_gdalwarp_lib_45():
 
 @pytest.mark.require_driver("CSV")
 @pytest.mark.require_driver("GeoJSON")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_46(tmp_vsimem):
 
     ds = gdal.Warp(
@@ -1180,6 +1185,7 @@ def test_gdalwarp_lib_110():
 
 
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_gdalwarp_lib_111():
 
     ds = gdal.Warp(

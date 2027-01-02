@@ -282,6 +282,7 @@ def test_ngw_6():
 # Test getting subdatasets
 
 
+@pytest.mark.require_driver("WMS")
 def test_ngw_7():
 
     # FIXME: depends on previous test
@@ -346,6 +347,7 @@ def test_ngw_8():
 # Check webmap as raster and basemap
 
 
+@pytest.mark.require_driver("WMS")
 def test_ngw_9():
     url = gdaltest.ngw_test_server + "/api/resource/search/?cls=webmap"
 

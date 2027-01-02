@@ -56,6 +56,7 @@ def test_kro_3():
 # Create 4-band rgba uint16
 
 
+@pytest.mark.require_driver("PNG")
 def test_kro_4():
 
     tst = gdaltest.GDALTest("KRO", "png/rgba16.png", 1, 1886)

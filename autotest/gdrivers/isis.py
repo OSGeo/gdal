@@ -1819,6 +1819,8 @@ End""",
 # json:ISIS3 metadata domain is preserved.
 
 
+@pytest.mark.uses_any_driver
+@pytest.mark.require_driver("PDS4")
 def test_isis3_preserve_label_across_format():
 
     gdal.FileFromMemBuffer(

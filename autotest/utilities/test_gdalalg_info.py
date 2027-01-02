@@ -82,6 +82,7 @@ def test_gdalalg_info_run_cannot_be_run():
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_info_mixed_raster_vector(tmp_vsimem):
 
     filename = str(tmp_vsimem / "test.gpkg")
@@ -94,6 +95,7 @@ def test_gdalalg_info_mixed_raster_vector(tmp_vsimem):
 
 
 @pytest.mark.require_driver("GPKG")
+@pytest.mark.require_driver("PNG")
 def test_gdalalg_info_mixed_raster_vector_with_invalid_arg(tmp_vsimem):
 
     filename = str(tmp_vsimem / "test.gpkg")

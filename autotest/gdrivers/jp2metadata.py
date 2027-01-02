@@ -27,9 +27,12 @@ def have_jpeg2000_capable_driver():
     return False
 
 
-pytestmark = pytest.mark.skipif(
-    not have_jpeg2000_capable_driver(), reason="No JPEG2000 capable driver"
-)
+pytestmark = [
+    pytest.mark.uses_any_driver,
+    pytest.mark.skipif(
+        not have_jpeg2000_capable_driver(), reason="No JPEG2000 capable driver"
+    ),
+]
 
 ###############################################################################
 # Test bugfix for #5249 (Irrelevant ERDAS GeoTIFF JP2Box read)

@@ -499,6 +499,7 @@ def test_gdalalg_raster_index_stac_geoparquet_error_not_parquet(tmp_vsimem):
 
 
 @pytest.mark.require_driver("PARQUET")
+@pytest.mark.require_driver("GPKG")
 def test_gdalalg_raster_index_stac_geoparquet_error_not_parquet_bis(tmp_vsimem):
 
     with pytest.raises(

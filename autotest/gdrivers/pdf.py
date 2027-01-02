@@ -1288,6 +1288,7 @@ def test_pdf_extra_rasters(tmp_path, poppler_or_pdfium, monkeypatch):
 
 
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_pdf_write_ogr(tmp_path, poppler_or_pdfium):
     csv_file = tmp_path / "test.csv"
     with gdal.VSIFile(csv_file, "wb") as f:
@@ -1407,6 +1408,7 @@ def test_pdf_write_ogr(tmp_path, poppler_or_pdfium):
 
 
 @pytest.mark.require_driver("CSV")
+@pytest.mark.require_driver("OGR_VRT")
 def test_pdf_write_ogr_with_reprojection(tmp_path, poppler_or_pdfium):
 
     f = gdal.VSIFOpenL(str(tmp_path / "test.csv"), "wb")

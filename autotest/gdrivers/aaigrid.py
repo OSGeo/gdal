@@ -253,6 +253,7 @@ def test_aaigrid_8(tmp_path):
 # Test DECIMAL_PRECISION creation option
 
 
+@pytest.mark.require_driver("EHdr")
 def test_aaigrid_9(tmp_path):
 
     ds = gdal.Open("data/ehdr/float32.bil")
@@ -319,6 +320,7 @@ def test_aaigrid_10():
 # Test SIGNIFICANT_DIGITS creation option (same as DECIMAL_PRECISION test)
 
 
+@pytest.mark.require_driver("EHdr")
 def test_aaigrid_11(tmp_path):
 
     ds = gdal.Open("data/ehdr/float32.bil")

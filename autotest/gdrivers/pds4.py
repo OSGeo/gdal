@@ -1684,6 +1684,7 @@ def test_pds4_createlabelonly_bigtiff():
 # Test CREATE_LABEL_ONLY=YES with ISIS3
 
 
+@pytest.mark.require_driver("ISIS3")
 def test_pds4_createlabelonly_isis3():
 
     gdal.GetDriverByName("ISIS3").CreateCopy(
@@ -1700,6 +1701,7 @@ def test_pds4_createlabelonly_isis3():
 # Test CREATE_LABEL_ONLY=YES with VICAR
 
 
+@pytest.mark.require_driver("VICAR")
 def test_pds4_createlabelonly_vicar():
 
     gdal.FileFromMemBuffer(
@@ -1717,13 +1719,10 @@ def test_pds4_createlabelonly_vicar():
 # Test CREATE_LABEL_ONLY=YES with FITS
 
 
+@pytest.mark.require_driver("FITS")
 def test_pds4_createlabelonly_fits(tmp_path):
 
-    fits_drv = gdal.GetDriverByName("FITS")
-    if not fits_drv:
-        pytest.skip()
-
-    fits_drv.CreateCopy(
+    gdal.GetDriverByName("FITS").CreateCopy(
         str(tmp_path / "input.fits"), gdal.Open("../gcore/data/int16.tif")
     )
 
@@ -1742,6 +1741,7 @@ def test_pds4_createlabelonly_fits(tmp_path):
 # Test CREATE_LABEL_ONLY=YES with PDS3
 
 
+@pytest.mark.require_driver("PDS")
 def test_pds4_createlabelonly_pds3():
 
     gdal.FileFromMemBuffer(

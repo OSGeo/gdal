@@ -207,6 +207,7 @@ def test_ogr_vfk_7(vfk_ds):
 # Open DB file as datasource (new in GDAL 2.2)
 
 
+@pytest.mark.require_driver("SQLite")
 def test_ogr_vfk_8(vfk_ds):
 
     dsn = pathlib.Path(vfk_ds.GetDescription())

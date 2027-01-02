@@ -360,6 +360,7 @@ def test_thread_safe_open_options(tmp_path):
 
 @pytest.mark.require_driver("HDF5")
 @pytest.mark.require_driver("netCDF")
+@pytest.mark.require_driver("HDF5Image")
 def test_thread_safe_reuse_same_driver_as_prototype():
     """Checks that thread-safe mode honours the opening driver"""
 

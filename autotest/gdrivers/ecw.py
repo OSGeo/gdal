@@ -265,6 +265,7 @@ def test_ecw_5(tmp_path):
 # Write the same image to NITF.
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecw_7(tmp_path):
     if gdaltest.jp2ecw_drv is None or not has_write_support():
         pytest.skip("ECW write support not available")
@@ -372,6 +373,7 @@ def test_ecw_9(tmp_path):
 # Test direct creation of an NITF/JPEG2000 file.
 
 
+@pytest.mark.require_driver("NITF")
 def test_ecw_11(tmp_path):
     if gdaltest.jp2ecw_drv is None or not has_write_support():
         pytest.skip("ECW write support not available")

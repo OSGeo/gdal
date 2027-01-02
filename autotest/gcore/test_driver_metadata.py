@@ -23,12 +23,15 @@ from osgeo import gdal
 # mingw64 component, although the diff between a broken and working CI run
 # does not show an obvious culprit. And this works in a local VM...
 # And now this breaks on build-windows-conda too
-pytestmark = pytest.mark.skipif(
-    gdaltest.is_travis_branch("mingw64")
-    or gdaltest.is_travis_branch("build-windows-conda")
-    or gdaltest.is_travis_branch("build-windows-minimum"),
-    reason="Crashes for unknown reason",
-)
+pytestmark = [
+    pytest.mark.uses_any_driver,
+    pytest.mark.skipif(
+        gdaltest.is_travis_branch("mingw64")
+        or gdaltest.is_travis_branch("build-windows-conda")
+        or gdaltest.is_travis_branch("build-windows-minimum"),
+        reason="Crashes for unknown reason",
+    ),
+]
 
 
 all_driver_names = [

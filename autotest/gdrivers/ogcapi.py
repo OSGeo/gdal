@@ -304,8 +304,16 @@ def test_ogr_ogcapi_vector_tiles(vector_format):
 @pytest.mark.parametrize(
     "api,collection",
     (
-        ("MAP", "Collection ne_10m_lakes_europe"),
-        ("TILES", "Collection ne_10m_lakes_europe"),
+        pytest.param(
+            "MAP",
+            "Collection ne_10m_lakes_europe",
+            marks=pytest.mark.require_driver("PNG"),
+        ),
+        pytest.param(
+            "TILES",
+            "Collection ne_10m_lakes_europe",
+            marks=pytest.mark.require_driver("PNG"),
+        ),
         ("COVERAGE", "SRTM"),
     ),
 )
@@ -403,6 +411,7 @@ def test_wrong_url(api, of_type):
 
 
 @pytest.mark.require_driver("WMS")
+@pytest.mark.require_driver("PNG")
 def test_ogc_api_raster_tiles():
 
     ds = gdal.Open(

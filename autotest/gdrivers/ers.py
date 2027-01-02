@@ -43,6 +43,7 @@ def test_ers_1():
 # Create simple copy and check.
 
 
+@pytest.mark.require_driver("EHdr")
 def test_ers_2(tmp_path):
 
     tst = gdaltest.GDALTest("ERS", "ehdr/float32.bil", 1, 27)

@@ -264,6 +264,7 @@ def test_tiff_ovr_5(tmp_path, both_endian):
 # Same as tiff_ovr_5 but with USE_RDD=YES to force external overview
 
 
+@pytest.mark.require_driver("HFA")
 def test_tiff_ovr_6(tmp_path, both_endian):
     tif_fname = str(tmp_path / "ovr6.tif")
 

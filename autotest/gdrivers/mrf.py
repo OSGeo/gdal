@@ -200,6 +200,7 @@ def cleanup(base="/vsimem/out."):
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
+@pytest.mark.require_driver("JPEG")
 def test_mrf_zen_test(tmp_path):
 
     expectedCS = 770

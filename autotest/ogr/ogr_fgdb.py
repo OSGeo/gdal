@@ -885,6 +885,7 @@ def test_ogr_filegdb_shape_length_shape_area_as_default_in_field_defn(
 # Test explicit CREATE_SHAPE_AREA_AND_LENGTH_FIELDS=YES option
 
 
+@pytest.mark.require_driver("OpenFileGDB")
 def test_ogr_filegdb_CREATE_SHAPE_AREA_AND_LENGTH_FIELDS_explicit(fgdb_drv, tmp_path):
 
     dirname = (
@@ -957,6 +958,7 @@ def test_ogr_filegdb_CREATE_SHAPE_AREA_AND_LENGTH_FIELDS_explicit(fgdb_drv, tmp_
 # Test explicit CREATE_SHAPE_AREA_AND_LENGTH_FIELDS=YES option
 
 
+@pytest.mark.require_driver("OpenFileGDB")
 def test_ogr_filegdb_CREATE_SHAPE_AREA_AND_LENGTH_FIELDS_implicit(fgdb_drv, tmp_path):
 
     dirname = (

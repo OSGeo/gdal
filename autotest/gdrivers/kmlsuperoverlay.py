@@ -41,6 +41,7 @@ def setup_and_cleanup():
 # Test CreateCopy() to a KMZ file
 
 
+@pytest.mark.require_driver("PNG")
 def test_kmlsuperoverlay_1():
 
     tst = gdaltest.GDALTest(
@@ -54,6 +55,7 @@ def test_kmlsuperoverlay_1():
 # Test CreateCopy() to a KML file
 
 
+@pytest.mark.require_driver("PNG")
 def test_kmlsuperoverlay_2():
 
     tst = gdaltest.GDALTest(
@@ -67,6 +69,7 @@ def test_kmlsuperoverlay_2():
 # Test CreateCopy() to a KML file
 
 
+@pytest.mark.require_driver("JPEG")
 def test_kmlsuperoverlay_3(tmp_path):
 
     src_ds = gdal.Open("data/utm.tif")
@@ -117,6 +120,7 @@ def test_kmlsuperoverlay_3(tmp_path):
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
+@pytest.mark.require_driver("PNG")
 def test_kmlsuperoverlay_4():
 
     vrt_xml = """<VRTDataset rasterXSize="800" rasterYSize="400">
@@ -225,6 +229,7 @@ def test_kmlsuperoverlay_4():
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
+@pytest.mark.require_driver("JPEG")
 def test_kmlsuperoverlay_5(tmp_path):
 
     from xml.etree import ElementTree
@@ -288,6 +293,7 @@ def test_kmlsuperoverlay_5(tmp_path):
 # Test raster KML with alternate structure (such as http://opentopo.sdsc.edu/files/Haiti/NGA_Haiti_LiDAR2.kmz))
 
 
+@pytest.mark.require_driver("PNG")
 def test_kmlsuperoverlay_6():
 
     ds = gdal.Open("data/kml/kmlimage.kmz")
@@ -390,6 +396,8 @@ def test_kmlsuperoverlay_gx_latlonquad():
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
+@pytest.mark.require_driver("JPEG")
+@pytest.mark.require_driver("PNG")
 def test_kmlsuperoverlay_8(tmp_path):
 
     # a large raster with actual data on each end and blank space in between

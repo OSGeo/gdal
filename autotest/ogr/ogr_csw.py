@@ -163,6 +163,7 @@ def test_ogr_csw_vsimem_fail_because_missing_version(tmp_vsimem):
 ###############################################################################
 
 
+@pytest.mark.require_driver("GML")
 def test_ogr_csw_vsimem_csw_minimal_instance(tmp_vsimem):
     # Invalid response, but enough for use
     gdal.FileFromMemBuffer(

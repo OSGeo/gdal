@@ -3833,6 +3833,7 @@ def test_jp2openjpeg_mosaic():
     not gdaltest.vrt_has_open_support(),
     reason="VRT driver open missing",
 )
+@pytest.mark.require_driver("HTTP")
 def test_jp2openjpeg_vrt_protocol():
 
     webserver_process, webserver_port = webserver.launch(

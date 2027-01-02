@@ -2106,6 +2106,7 @@ Content-Type: application/json
 ###############################################################################
 
 
+@pytest.mark.require_driver("PNG")
 def test_daas_png_response_4_bands_for_a_one_band_request(tmp_vsimem):
 
     # Valid JSon but invalid height (string)

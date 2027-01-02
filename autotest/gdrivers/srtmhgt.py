@@ -81,6 +81,7 @@ def n43w080_hgt(tmp_path):
     return n43w080_hgt_fname
 
 
+@pytest.mark.require_driver("DTED")
 def test_srtmhgt_1(n43w080_hgt):
 
     with gdal.Open(n43w080_hgt) as ds:
@@ -95,6 +96,7 @@ def test_srtmhgt_1(n43w080_hgt):
 # Test creating an in memory copy.
 
 
+@pytest.mark.require_driver("DTED")
 def test_srtmhgt_2(n43w080_hgt):
 
     ds = gdal.Open(n43w080_hgt)
@@ -120,6 +122,7 @@ def test_srtmhgt_2(n43w080_hgt):
 # Test reading from a .hgt.zip file
 
 
+@pytest.mark.require_driver("DTED")
 def test_srtmhgt_3(n43w080_hgt):
 
     ds = gdal.Open(n43w080_hgt)

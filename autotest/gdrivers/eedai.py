@@ -408,6 +408,7 @@ def test_eedai_gce_credentials():
 # Request in PNG mode
 
 
+@pytest.mark.require_driver("PNG")
 def test_eedai_4():
 
     gdal.FileFromMemBuffer(

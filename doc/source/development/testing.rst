@@ -168,6 +168,11 @@ beginning of a test file that requires a given driver to be available for
 all its test cases. This is typically when writing tests for a particular
 driver.
 
+To find tests that use an optional driver without declaring it, run ``pytest``
+with ``--hide-undeclared-drivers``. It makes such tests fail, even if the driver
+is present. Use ``@pytest.mark.uses_any_driver`` as an annotation for a test case
+that works with whichever drivers are present.
+
 Use ``@pytest.mark.require_run_on_demand`` as an annotation to signal a test
 that should not be run by default, typically because it requires special
 pre-conditions, use a lot of RAM, etc. and is thus not appropriate to be

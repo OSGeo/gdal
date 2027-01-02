@@ -38,6 +38,7 @@ def test_xyz_1():
 # Test CreateCopy() of float.img
 
 
+@pytest.mark.require_driver("HFA")
 def test_xyz_2(tmp_path):
 
     src_ds = gdal.Open("data/hfa/float.img")

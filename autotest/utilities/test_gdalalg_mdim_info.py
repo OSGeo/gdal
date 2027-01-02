@@ -422,6 +422,7 @@ def test_gdalalg_mdim_info_text_array_detailed_stats(tmp_path):
 """, out
 
 
+@pytest.mark.require_driver("HDF5")
 def test_gdalalg_mdim_info_text_structural_md_and_line_truncation():
 
     with gdal.alg.mdim.info(
