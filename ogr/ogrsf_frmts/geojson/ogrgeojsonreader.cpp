@@ -23,6 +23,7 @@
 #include <limits>
 #include <set>
 #include <functional>
+#include <string_view>
 #include <utility>
 
 /************************************************************************/

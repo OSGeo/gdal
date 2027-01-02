@@ -23,6 +23,7 @@
 #include <json.h>  // JSON-C
 
 #include <set>
+#include <string_view>
 
 /************************************************************************/
 /*                 OGRJSONFGReader::~OGRJSONFGReader()                  */

@@ -42,6 +42,7 @@
 #include <cstring>
 
 #include <limits>
+#include <string_view>
 #include <utility>
 
 #include "cpl_config.h"

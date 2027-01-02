@@ -31,6 +31,7 @@
 #include <limits>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <utility>
 
 #define COMPILATION_ALLOWED

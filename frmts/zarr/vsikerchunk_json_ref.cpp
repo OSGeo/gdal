@@ -33,6 +33,7 @@
 #include <limits>
 #include <mutex>
 #include <set>
+#include <string_view>
 #include <utility>
 
 /************************************************************************/

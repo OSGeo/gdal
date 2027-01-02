@@ -19,6 +19,8 @@
 #include "vsikerchunk.h"
 #include "vsikerchunk_inline.hpp"
 
+#include <string_view>
+
 /************************************************************************/
 /*                    CheckExistenceOfOneZarrFile()                     */
 /************************************************************************/

@@ -25,6 +25,7 @@
 #include <cmath>
 #include <algorithm>
 #include <limits>
+#include <string_view>
 
 // Uncomment to recognize also .gen files in addition to .img files
 // #define OPEN_GEN

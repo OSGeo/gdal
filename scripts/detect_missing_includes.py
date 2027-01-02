@@ -107,6 +107,7 @@ symbols = {
     "std::variant": "variant",
     "std::visit": "variant",
     "std::get(": ["tuple", "variant"],
+    "std::string_view": "string_view",
     "std::is_base_of": "type_traits",
     "std::is_const": "type_traits",
     "std::is_floating_point": "type_traits",

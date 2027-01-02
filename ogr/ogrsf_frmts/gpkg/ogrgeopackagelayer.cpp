@@ -20,6 +20,8 @@
 #include "ograrrowarrayhelper.h"
 #include "ogrlayerarrow.h"
 
+#include <string_view>
+
 /************************************************************************/
 /*                         OGRGeoPackageLayer()                         */
 /************************************************************************/

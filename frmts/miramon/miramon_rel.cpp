@@ -17,6 +17,7 @@
 #include "cpl_string.h"
 #include "cpl_time.h"
 #include <set>
+#include <string_view>
 
 #include "miramon_rel.h"
 #include "miramon_band.h"

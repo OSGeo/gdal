@@ -28,6 +28,7 @@
 #include <limits>
 #include <map>
 #include <new>
+#include <string_view>
 #include <vector>
 
 #include "cpl_conv.h"

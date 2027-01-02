@@ -22,6 +22,8 @@
 
 #include "ogr_geometry.h"
 
+#include <string_view>
+
 static char *GetDataBlockName(const char *);
 
 /*!

@@ -18,6 +18,7 @@
 #include <string.h>  // strlen
 #include <vector>
 #include <string>
+#include <string_view>
 
 #include "cpl_conv.h"
 #include "cpl_string.h"
