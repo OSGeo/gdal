@@ -1720,7 +1720,7 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
         const double alpha4 =
             alpha2 > alpha0 ? alpha0 + kdf2PI : alpha0 - kdf2PI;
         const double alpha3 = (alpha2 + alpha4) / 2.0;
-        const double x = cx + R * cos(alpha3);
+        const double x = cx + R * std::cos(alpha3);
         const double y = cy + R * sin(alpha3);
         if (poCC->getCoordinateDimension() == 3)
             poCC->addPoint(x, y, p.getZ());
@@ -1927,14 +1927,14 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
             std::swap(dfCenterX, dfCenterY);
 
         auto poCC = std::make_unique<OGRCircularString>();
-        p.setX(dfCenterX + dfRadius * cos(dfStartAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfStartAngle * kdfD2R));
         p.setY(dfCenterY + dfRadius * sin(dfStartAngle * kdfD2R));
         poCC->addPoint(&p);
         const double dfAverageAngle = (dfStartAngle + dfEndAngle) / 2.0;
-        p.setX(dfCenterX + dfRadius * cos(dfAverageAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfAverageAngle * kdfD2R));
         p.setY(dfCenterY + dfRadius * sin(dfAverageAngle * kdfD2R));
         poCC->addPoint(&p);
-        p.setX(dfCenterX + dfRadius * cos(dfEndAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfEndAngle * kdfD2R));
         p.setY(dfCenterY + dfRadius * sin(dfEndAngle * kdfD2R));
         poCC->addPoint(&p);
 

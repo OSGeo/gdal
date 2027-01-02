@@ -182,10 +182,10 @@ CPLErr GXFDataset::GetGeoTransform(GDALGeoTransform &gt) const
     // Transform to radians.
     dfRotation = (dfRotation / 360.0) * 2.0 * M_PI;
 
-    gt.xscale = dfXSize * cos(dfRotation);
+    gt.xscale = dfXSize * std::cos(dfRotation);
     gt.xrot = dfYSize * sin(dfRotation);
     gt.yrot = dfXSize * sin(dfRotation);
-    gt.yscale = -1 * dfYSize * cos(dfRotation);
+    gt.yscale = -1 * dfYSize * std::cos(dfRotation);
 
     // take into account that GXF is point or center of pixel oriented.
     gt.xorig = dfXOrigin - 0.5 * gt.xscale - 0.5 * gt.xrot;

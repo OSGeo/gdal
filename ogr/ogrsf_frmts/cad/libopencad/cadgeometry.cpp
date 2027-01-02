@@ -43,7 +43,7 @@ void Matrix::translate( const CADVector& vector )
 void Matrix::rotate( double rotation )
 {
     const double s = sin( rotation );
-    const double c = cos( rotation );
+    const double c = std::cos( rotation );
     double a00 = matrix[0];
     double a01 = matrix[1];
     double a02 = matrix[2];

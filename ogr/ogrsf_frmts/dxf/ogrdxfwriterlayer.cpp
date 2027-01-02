@@ -1356,9 +1356,9 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         WriteValue(43, 0.0);    // Pattern line base point, X component
         WriteValue(44, 0.0);    // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
                            roundIfClose(
                                sin((angle + 90.0) / 180 *
@@ -1380,9 +1380,9 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         WriteValue(43, 0.0);     // Pattern line base point, X component
         WriteValue(44, 0.0);     // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle1 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle1 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
                            roundIfClose(
                                sin((angle1 + 90.0) / 180 *
@@ -1394,9 +1394,9 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         WriteValue(43, 0.0);     // Pattern line base point, X component
         WriteValue(44, 0.0);     // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle2 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle2 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
                            roundIfClose(
                                sin((angle2 + 90.0) / 180 *

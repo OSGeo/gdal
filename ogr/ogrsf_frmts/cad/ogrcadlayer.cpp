@@ -373,21 +373,21 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
 
             OGRPoint oCirclePoint;
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfStartAngle));
+                              poCADArc->getRadius() * std::cos(dfStartAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
                               poCADArc->getRadius() * sin(dfStartAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
             poCircle->addPoint(&oCirclePoint);
 
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfMidAngle));
+                              poCADArc->getRadius() * std::cos(dfMidAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
                               poCADArc->getRadius() * sin(dfMidAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
             poCircle->addPoint(&oCirclePoint);
 
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfEndAngle));
+                              poCADArc->getRadius() * std::cos(dfEndAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
                               poCADArc->getRadius() * sin(dfEndAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
@@ -754,7 +754,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
             OGRCircularString * poEllipse = new OGRCircularString();
             OGRPoint  oEllipsePoint1;
             oEllipsePoint1.setX( stEllipseCenter.getX() - dfPrimaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint1.setY( stEllipseCenter.getY() + dfPrimaryRadius *
                                                             sin( dfRotation ) );
             oEllipsePoint1.setZ( stEllipseCenter.getZ() );
@@ -762,7 +762,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
 
             OGRPoint  oEllipsePoint2;
             oEllipsePoint2.setX( stEllipseCenter.getX() + dfSecondaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint2.setY( stEllipseCenter.getY() + dfSecondaryRadius *
                                                             sin( dfRotation ) );
             oEllipsePoint2.setZ( stEllipseCenter.getZ() );
@@ -770,7 +770,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
 
             OGRPoint  oEllipsePoint3;
             oEllipsePoint3.setX( stEllipseCenter.getX() + dfPrimaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint3.setY( stEllipseCenter.getY() - dfPrimaryRadius *
                                                             sin( dfRotation ) );
             oEllipsePoint3.setZ( stEllipseCenter.getZ() );
@@ -778,7 +778,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
 
             OGRPoint  oEllipsePoint4;
             oEllipsePoint4.setX( stEllipseCenter.getX() - dfSecondaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint4.setY( stEllipseCenter.getY() - dfSecondaryRadius *
                                                             sin( dfRotation ) );
             oEllipsePoint4.setZ( stEllipseCenter.getZ() );

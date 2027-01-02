@@ -395,7 +395,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = -111319.4907933 * (90.0 - PSO / 3600.0) *
-                       cos(LSO * M_PI / 648000.0);
+                       std::cos(LSO * M_PI / 648000.0);
             gt.yrot = 0.0;
             gt.yscale = -40075016.68558 / ARV;
         }
@@ -407,7 +407,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = 111319.4907933 * (90.0 + PSO / 3600.0) *
-                       cos(LSO * M_PI / 648000.0);
+                       std::cos(LSO * M_PI / 648000.0);
             gt.yrot = 0.0;
             gt.yscale = -40075016.68558 / ARV;
         }

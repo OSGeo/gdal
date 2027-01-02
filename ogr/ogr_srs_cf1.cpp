@@ -499,11 +499,11 @@ OGRErr OGRSpatialReference::importFromCF1(CSLConstList papszKeyValues,
                     // dfStdP1=dfCenterLat and (25,26), needs more data
                     // for testing.  Other option: use the 2SP variant -
                     // how to compute new standard parallels?
-                    dfScale =
-                        (cos(dfStdP1) *
-                         pow(tan(M_PI / 4 + dfStdP1 / 2), sin(dfStdP1))) /
-                        (cos(dfCenterLat) * pow(tan(M_PI / 4 + dfCenterLat / 2),
-                                                sin(dfCenterLat)));
+                    dfScale = (std::cos(dfStdP1) *
+                               pow(tan(M_PI / 4 + dfStdP1 / 2), sin(dfStdP1))) /
+                              (std::cos(dfCenterLat) *
+                               pow(tan(M_PI / 4 + dfCenterLat / 2),
+                                   sin(dfCenterLat)));
                 }
                 // Default is 1.0.
                 else

@@ -19,6 +19,7 @@
 #include "iso8211.h"
 #include "ogr_spatialref.h"
 
+#include <cmath>
 #include <limits>
 #include <new>
 
@@ -766,7 +767,7 @@ ADRGDataset *ADRGDataset::OpenDataset(const char *pszGENFileName,
         poDS->m_gt.xscale = 40075016.68558 / ARV;
         poDS->m_gt.xrot = 0.0;
         poDS->m_gt.yorig =
-            -111319.4907933 * (90.0 - PSO) * cos(LSO * M_PI / 180.0);
+            -111319.4907933 * (90.0 - PSO) * std::cos(LSO * M_PI / 180.0);
         poDS->m_gt.yrot = 0.0;
         poDS->m_gt.yscale = -40075016.68558 / ARV;
         poDS->m_oSRS.importFromWkt(
@@ -788,7 +789,7 @@ ADRGDataset *ADRGDataset::OpenDataset(const char *pszGENFileName,
         poDS->m_gt.xscale = 40075016.68558 / ARV;
         poDS->m_gt.xrot = 0.0;
         poDS->m_gt.yorig =
-            111319.4907933 * (90.0 + PSO) * cos(LSO * M_PI / 180.0);
+            111319.4907933 * (90.0 + PSO) * std::cos(LSO * M_PI / 180.0);
         poDS->m_gt.yrot = 0.0;
         poDS->m_gt.yscale = -40075016.68558 / ARV;
         poDS->m_oSRS.importFromWkt(

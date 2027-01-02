@@ -3959,14 +3959,15 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
 
         if (poWK->dfXScale < 1)
         {
-            psWrkStruct->dfCosPiXScaleOver3 = cos(M_PI / 3 * poWK->dfXScale);
+            psWrkStruct->dfCosPiXScaleOver3 =
+                std::cos(M_PI / 3 * poWK->dfXScale);
             psWrkStruct->dfSinPiXScaleOver3 =
                 std::sqrt(1 - psWrkStruct->dfCosPiXScaleOver3 *
                                   psWrkStruct->dfCosPiXScaleOver3);
             // "Naive":
-            // const double dfCosPiXScale = cos(  M_PI * dfXScale );
+            // const double dfCosPiXScale = std::cos(  M_PI * dfXScale );
             // const double dfSinPiXScale = sin(  M_PI * dfXScale );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and x between 0 and M_PI
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and x between 0 and M_PI
             psWrkStruct->dfCosPiXScale = (4 * psWrkStruct->dfCosPiXScaleOver3 *
                                               psWrkStruct->dfCosPiXScaleOver3 -
                                           3) *
@@ -3977,14 +3978,15 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
 
         if (poWK->dfYScale < 1)
         {
-            psWrkStruct->dfCosPiYScaleOver3 = cos(M_PI / 3 * poWK->dfYScale);
+            psWrkStruct->dfCosPiYScaleOver3 =
+                std::cos(M_PI / 3 * poWK->dfYScale);
             psWrkStruct->dfSinPiYScaleOver3 =
                 std::sqrt(1 - psWrkStruct->dfCosPiYScaleOver3 *
                                   psWrkStruct->dfCosPiYScaleOver3);
             // "Naive":
-            // const double dfCosPiYScale = cos(  M_PI * dfYScale );
+            // const double dfCosPiYScale = std::cos(  M_PI * dfYScale );
             // const double dfSinPiYScale = sin(  M_PI * dfYScale );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and x between 0 and M_PI
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and x between 0 and M_PI
             psWrkStruct->dfCosPiYScale = (4 * psWrkStruct->dfCosPiYScaleOver3 *
                                               psWrkStruct->dfCosPiYScaleOver3 -
                                           3) *
@@ -4271,13 +4273,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             double dfX = (iMin - dfDeltaX) * dfXScale;
 
             double dfPIXover3 = M_PI / 3 * dfX;
-            double dfCosOver3 = cos(dfPIXover3);
+            double dfCosOver3 = std::cos(dfPIXover3);
             double dfSinOver3 = sin(dfPIXover3);
 
             // "Naive":
             // double dfSin = sin( M_PI * dfX );
-            // double dfCos = cos( M_PI * dfX );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
+            // double dfCos = std::cos( M_PI * dfX );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
             double dfSin = (3 - 4 * dfSinOver3 * dfSinOver3) * dfSinOver3;
             double dfCos = (4 * dfCosOver3 * dfCosOver3 - 3) * dfCosOver3;
 
@@ -4329,15 +4331,15 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             // TODO(schwehr): Move this somewhere where it can be rendered at
             // LaTeX.
             // clang-format off
-            // sin(M_PI * (dfBase + k)) = sin(M_PI * dfBase) * cos(M_PI * k) +
-            //                            cos(M_PI * dfBase) * sin(M_PI * k)
-            // sin(M_PI * (dfBase + k)) = dfSinPIBase * cos(M_PI * k) + dfCosPIBase * sin(M_PI * k)
-            // sin(M_PI * (dfBase + k)) = dfSinPIBase * cos(M_PI * k)
+            // sin(M_PI * (dfBase + k)) = sin(M_PI * dfBase) * std::cos(M_PI * k) +
+            //                            std::cos(M_PI * dfBase) * sin(M_PI * k)
+            // sin(M_PI * (dfBase + k)) = dfSinPIBase * std::cos(M_PI * k) + dfCosPIBase * sin(M_PI * k)
+            // sin(M_PI * (dfBase + k)) = dfSinPIBase * std::cos(M_PI * k)
             // sin(M_PI * (dfBase + k)) = dfSinPIBase * (((k % 2) == 0) ? 1 : -1)
 
-            // sin(M_PI / dfR * (dfBase + k)) = sin(M_PI / dfR * dfBase) * cos(M_PI / dfR * k) +
-            //                                  cos(M_PI / dfR * dfBase) * sin(M_PI / dfR * k)
-            // sin(M_PI / dfR * (dfBase + k)) = dfSinPIBaseOverR * cos(M_PI / dfR * k) + dfCosPIBaseOverR * sin(M_PI / dfR * k)
+            // sin(M_PI / dfR * (dfBase + k)) = sin(M_PI / dfR * dfBase) * std::cos(M_PI / dfR * k) +
+            //                                  std::cos(M_PI / dfR * dfBase) * sin(M_PI / dfR * k)
+            // sin(M_PI / dfR * (dfBase + k)) = dfSinPIBaseOverR * std::cos(M_PI / dfR * k) + dfCosPIBaseOverR * sin(M_PI / dfR * k)
             // clang-format on
 
             const double dfSinPIDeltaXOver3 = sin((-M_PI / 3.0) * dfDeltaX);
@@ -4406,13 +4408,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             double dfY = (jMin - dfDeltaY) * dfYScale;
 
             double dfPIYover3 = M_PI / 3 * dfY;
-            double dfCosOver3 = cos(dfPIYover3);
+            double dfCosOver3 = std::cos(dfPIYover3);
             double dfSinOver3 = sin(dfPIYover3);
 
             // "Naive":
             // double dfSin = sin( M_PI * dfY );
-            // double dfCos = cos( M_PI * dfY );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
+            // double dfCos = std::cos( M_PI * dfY );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
             double dfSin = (3 - 4 * dfSinOver3 * dfSinOver3) * dfSinOver3;
             double dfCos = (4 * dfCosOver3 * dfCosOver3 - 3) * dfCosOver3;
 

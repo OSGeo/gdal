@@ -2453,11 +2453,12 @@ CPLString GDALPDFBaseWriter::GenerateDrawingStream(OGRGeometryH hGeom,
             for (int i = 1; i < 10; i++)
             {
                 double dfFactor = ((i % 2) == 1) ? dfSin18divSin126 : 1.0;
-                osDS += CPLOPrintf("%f %f l\n",
-                                   dfX + cos(M_PI / 2 - i * M_PI * 36 / 180) *
-                                             dfRadius * dfFactor,
-                                   dfY + sin(M_PI / 2 - i * M_PI * 36 / 180) *
-                                             dfRadius * dfFactor);
+                osDS +=
+                    CPLOPrintf("%f %f l\n",
+                               dfX + std::cos(M_PI / 2 - i * M_PI * 36 / 180) *
+                                         dfRadius * dfFactor,
+                               dfY + sin(M_PI / 2 - i * M_PI * 36 / 180) *
+                                         dfRadius * dfFactor);
             }
             if (os.osSymbolId == "ogr-sym-8")
                 osDS += CPLOPrintf("s\n"); /* not filled */
@@ -2555,24 +2556,24 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteLabel(
 
     if (os.nTextAnchor % 3 == 2)  // horizontal center
     {
-        os.dfTextDx -= (dfWidth / 2) * cos(os.dfTextAngle);
+        os.dfTextDx -= (dfWidth / 2) * std::cos(os.dfTextAngle);
         os.dfTextDy -= (dfWidth / 2) * sin(os.dfTextAngle);
     }
     else if (os.nTextAnchor % 3 == 0)  // right
     {
-        os.dfTextDx -= dfWidth * cos(os.dfTextAngle);
+        os.dfTextDx -= dfWidth * std::cos(os.dfTextAngle);
         os.dfTextDy -= dfWidth * sin(os.dfTextAngle);
     }
 
     if (os.nTextAnchor >= 4 && os.nTextAnchor <= 6)  // vertical center
     {
         os.dfTextDx += (dfHeight / 2) * sin(os.dfTextAngle);
-        os.dfTextDy -= (dfHeight / 2) * cos(os.dfTextAngle);
+        os.dfTextDy -= (dfHeight / 2) * std::cos(os.dfTextAngle);
     }
     else if (os.nTextAnchor >= 7 && os.nTextAnchor <= 9)  // top
     {
         os.dfTextDx += dfHeight * sin(os.dfTextAngle);
-        os.dfTextDy -= dfHeight * cos(os.dfTextAngle);
+        os.dfTextDy -= dfHeight * std::cos(os.dfTextAngle);
     }
     // modes 10,11,12 (baseline) unsupported for the time being
 
@@ -2637,10 +2638,10 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteLabel(
     }
 
     VSIFPrintfL(m_fp, "%f %f %f %f %f %f Tm\n",
-                cos(os.dfTextAngle) * adfMatrix[1] * os.dfTextStretch,
+                std::cos(os.dfTextAngle) * adfMatrix[1] * os.dfTextStretch,
                 sin(os.dfTextAngle) * adfMatrix[3] * os.dfTextStretch,
                 -sin(os.dfTextAngle) * adfMatrix[1],
-                cos(os.dfTextAngle) * adfMatrix[3], dfX, dfY);
+                std::cos(os.dfTextAngle) * adfMatrix[3], dfX, dfY);
 
     VSIFPrintfL(m_fp, "%f %f %f rg\n", os.nTextR / 255.0, os.nTextG / 255.0,
                 os.nTextB / 255.0);

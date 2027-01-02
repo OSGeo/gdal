@@ -346,7 +346,7 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
 {
     if (cpl::starts_with_ci(sEllips, "Sphere"))
     {
-        scale = cos(phits);
+        scale = std::cos(phits);
     }
     else
     {
@@ -363,7 +363,7 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
             }
             piwEllips++;
         }
-        scale = cos(phits) / std::sqrt(1. - e2 * sin(phits) * sin(phits));
+        scale = std::cos(phits) / std::sqrt(1. - e2 * sin(phits) * sin(phits));
     }
 }
 

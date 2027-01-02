@@ -392,7 +392,7 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 for (int j = 1; j <= nIntermediatePoints; ++j)
                 {
                     double alpha = alpha0 + dfStep * j;
-                    const double x = cx + R * cos(alpha);
+                    const double x = cx + R * std::cos(alpha);
                     const double y = cy + R * sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
@@ -433,7 +433,7 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 for (int j = 1; j <= nIntermediatePoints; ++j)
                 {
                     const double alpha = alpha1 + dfStep * j;
-                    const double x = cx + R * cos(alpha);
+                    const double x = cx + R * std::cos(alpha);
                     const double y = cy + R * sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
@@ -610,7 +610,7 @@ void OGRCircularString::Value(double dfDistance, OGRPoint *poPoint) const
 
                     const double alpha =
                         alpha0 * (1 - dfRatio) + alpha2 * dfRatio;
-                    const double x = cx + R * cos(alpha);
+                    const double x = cx + R * std::cos(alpha);
                     const double y = cy + R * sin(alpha);
 
                     poPoint->setX(x);

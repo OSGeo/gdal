@@ -1087,7 +1087,7 @@ void DGNRotationToQuaternion(double dfRotation, int *panQuaternion)
 {
     const double dfRadianRot = (dfRotation / 180.0) * M_PI;
 
-    panQuaternion[0] = (int)(cos(-dfRadianRot / 2.0) * 2147483647);
+    panQuaternion[0] = (int)(std::cos(-dfRadianRot / 2.0) * 2147483647);
     panQuaternion[1] = 0;
     panQuaternion[2] = 0;
     panQuaternion[3] = (int)(sin(-dfRadianRot / 2.0) * 2147483647);

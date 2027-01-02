@@ -710,7 +710,7 @@ void PDSDataset::ParseSRS()
             const double sin_rot =
                 rotation == 90 ? 1.0 : sin(rotation / 180 * M_PI);
             const double cos_rot =
-                rotation == 90 ? 0.0 : cos(rotation / 180 * M_PI);
+                rotation == 90 ? 0.0 : std::cos(rotation / 180 * M_PI);
             const double gt_1 = cos_rot * m_gt.xscale - sin_rot * m_gt.yrot;
             const double gt_2 = cos_rot * m_gt.xrot - sin_rot * m_gt.yscale;
             const double gt_0 = cos_rot * m_gt.xorig - sin_rot * m_gt.yorig;

@@ -627,7 +627,7 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
 {
     const double dfAlpha1 = DEG2RAD * fAngle;
     const double dfSinAlpha1 = sin(dfAlpha1);
-    const double dfCosAlpha1 = cos(dfAlpha1);
+    const double dfCosAlpha1 = std::cos(dfAlpha1);
 
     const double dfTanU1 = (1 - fFlattening) * tan(fLat * DEG2RAD);
     const double dfCosU1 = 1 / std::sqrt((1 + dfTanU1 * dfTanU1));
@@ -656,9 +656,9 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
     int nIter = 0;
     while (std::fabs(dfSigma - dfSigmaP) > 1e-12)
     {
-        dfCos2SigmaM = cos(2 * dfSigma1 + dfSigma);
+        dfCos2SigmaM = std::cos(2 * dfSigma1 + dfSigma);
         dfSinSigma = sin(dfSigma);
-        dfCosSigma = cos(dfSigma);
+        dfCosSigma = std::cos(dfSigma);
         const double dfDeltaSigma =
             dfB * dfSinSigma *
             (dfCos2SigmaM +

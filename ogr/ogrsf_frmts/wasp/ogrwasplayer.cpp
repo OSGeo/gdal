@@ -339,9 +339,9 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
             {
                 /* the % is necessary to make sure the ring */
                 /* is really closed and not open due to     */
-                /* roundoff error of cos(2pi) and sin(2pi)  */
+                /* roundoff error of std::cos(2pi) and sin(2pi)  */
                 poLine->setPoint(
-                    v, cx + radius * cos((v % nbPt) * (2 * M_PI / nbPt)),
+                    v, cx + radius * std::cos((v % nbPt) * (2 * M_PI / nbPt)),
                     cy + radius * sin((v % nbPt) * (2 * M_PI / nbPt)));
             }
         }

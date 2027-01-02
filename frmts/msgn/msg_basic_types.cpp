@@ -221,12 +221,12 @@ void Conversions::convert_pixel_to_geo(double line, double column,
     double x = (column - COFF - 0.0) / CFAC_scaled;
     double y = (line - LOFF - 0.0) / LFAC_scaled;
 
-    double sd = std::sqrt(SQR(altitude * cos(x) * cos(y)) -
-                          (SQR(cos(y)) + SQR(sin(y)) / ratio2) * dtp2);
-    double sn = (altitude * cos(x) * cos(y) - sd) /
-                (SQR(cos(y)) + SQR(sin(y)) / ratio2);
-    double s1 = altitude - sn * SQR(cos(y));
-    double s2 = sn * sin(x) * cos(y);
+    double sd = std::sqrt(SQR(altitude * std::cos(x) * std::cos(y)) -
+                          (SQR(std::cos(y)) + SQR(sin(y)) / ratio2) * dtp2);
+    double sn = (altitude * std::cos(x) * std::cos(y) - sd) /
+                (SQR(std::cos(y)) + SQR(sin(y)) / ratio2);
+    double s1 = altitude - sn * SQR(std::cos(y));
+    double s2 = sn * sin(x) * std::cos(y);
     double s3 = -sn * sin(y);
     double sxy = std::sqrt(s1 * s1 + s2 * s2);
 
@@ -299,9 +299,10 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     longitude = longitude * deg_to_rad;
 
     double c_lat = std::atan(ratio2 * tan(latitude));
-    double r_l = rpol / std::sqrt(1 - eccentricity2 * cos(c_lat) * cos(c_lat));
-    double r1 = altitude - r_l * cos(c_lat) * cos(longitude);
-    double r2 = -r_l * cos(c_lat) * sin(longitude);
+    double r_l =
+        rpol / std::sqrt(1 - eccentricity2 * std::cos(c_lat) * std::cos(c_lat));
+    double r1 = altitude - r_l * std::cos(c_lat) * std::cos(longitude);
+    double r2 = -r_l * std::cos(c_lat) * sin(longitude);
     double r3 = r_l * sin(c_lat);
     double rn = std::sqrt(r1 * r1 + r2 * r2 + r3 * r3);
 

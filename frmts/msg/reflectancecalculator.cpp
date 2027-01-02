@@ -55,7 +55,8 @@ double ReflectanceCalculator::rGetReflectance(double rRadiance, double rLat,
     double rSunDist = rSunDistance();
     double ReflectanceNumerator = rRadiance * rSunDist * rSunDist;
     double zenithAngle = rZenithAngle(phi, rDeclination(), rHourAngle(rLon));
-    double ReflectanceDenominator = m_rRTOA * cos(zenithAngle * M_PI / 180);
+    double ReflectanceDenominator =
+        m_rRTOA * std::cos(zenithAngle * M_PI / 180);
     double Reflectance = ReflectanceNumerator / ReflectanceDenominator;
     return Reflectance;
 }
@@ -64,7 +65,8 @@ double ReflectanceCalculator::rZenithAngle(double phi, double rDeclin,
                                            double l_rHourAngle)
 {
     double rCosZen =
-        (sin(phi) * sin(rDeclin) + cos(phi) * cos(rDeclin) * cos(l_rHourAngle));
+        (sin(phi) * sin(rDeclin) +
+         std::cos(phi) * std::cos(rDeclin) * std::cos(l_rHourAngle));
     double zenithAngle = acos(rCosZen) * 180 / M_PI;
     return zenithAngle;
 }
@@ -75,9 +77,9 @@ double ReflectanceCalculator::rDeclination() const
     double yearFraction = (rJulianDay + m_rHours / 24) / iDaysInYear(m_iYear);
     double T = 2 * M_PI * yearFraction;
 
-    double declin = 0.006918 - 0.399912 * cos(T) + 0.070257 * sin(T) -
-                    0.006758 * cos(2 * T) + 0.000907 * sin(2 * T) -
-                    0.002697 * cos(3 * T) + 0.00148 * sin(3 * T);
+    double declin = 0.006918 - 0.399912 * std::cos(T) + 0.070257 * sin(T) -
+                    0.006758 * std::cos(2 * T) + 0.000907 * sin(2 * T) -
+                    0.002697 * std::cos(3 * T) + 0.00148 * sin(3 * T);
     return declin;
 }
 
@@ -89,8 +91,10 @@ double ReflectanceCalculator::rHourAngle(double rLon) const
     double yearFraction = (rJulianDay + m_rHours / 24) / iDaysInYear(m_iYear);
     double T = 2 * M_PI * yearFraction;
 
-    double EOT2 = 229.18 * (0.000075 + 0.001868 * cos(T) - 0.032077 * sin(T));
-    double EOT3 = 229.18 * (-0.014615 * cos(2 * T) - 0.040849 * sin(2 * T));
+    double EOT2 =
+        229.18 * (0.000075 + 0.001868 * std::cos(T) - 0.032077 * sin(T));
+    double EOT3 =
+        229.18 * (-0.014615 * std::cos(2 * T) - 0.040849 * sin(2 * T));
     double EOT = EOT2 + EOT3;
     double TimeOffset = EOT + (4. * rLon);
     // True solar time in minutes:
@@ -106,8 +110,8 @@ double ReflectanceCalculator::rSunDistance() const
     int iJulianDay = m_iDay - 1;
     double theta = 2 * M_PI * (iJulianDay - 3) / 365.25;
     // rE0 is the inverse of the square of the sun-distance ratio
-    double rE0 = 1.000110 + 0.034221 * cos(theta) + 0.00128 * sin(theta) +
-                 0.000719 * cos(2 * theta) + 0.000077 * sin(2 * theta);
+    double rE0 = 1.000110 + 0.034221 * std::cos(theta) + 0.00128 * sin(theta) +
+                 0.000719 * std::cos(2 * theta) + 0.000077 * sin(2 * theta);
     // The calculated distance is expressed as a factor of the "average
     // sun-distance" (on 1 Jan approx. 0.98, on 1 Jul approx. 1.01)
     return 1 / std::sqrt(rE0);

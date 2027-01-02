@@ -57,14 +57,14 @@ int TABGenerateArc(OGRLineString *poLine, int numPoints, double dCenterX,
     for (int i = 0; i < numPoints; i++)
     {
         dAngle = dStartAngle + i * dAngleStep;
-        const double dX = dCenterX + dXRadius * cos(dAngle);
+        const double dX = dCenterX + dXRadius * std::cos(dAngle);
         const double dY = dCenterY + dYRadius * sin(dAngle);
         poLine->addPoint(dX, dY);
     }
 
     // Complete the arc with the last EndAngle, to make sure that
     // the arc is correctly closed.
-    const double dX = dCenterX + dXRadius * cos(dAngle);
+    const double dX = dCenterX + dXRadius * std::cos(dAngle);
     const double dY = dCenterY + dYRadius * sin(dAngle);
     poLine->addPoint(dX, dY);
 

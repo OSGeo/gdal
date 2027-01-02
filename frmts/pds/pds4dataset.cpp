@@ -1501,7 +1501,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                 const double cos_rot =
                     dfMapProjectionRotation == 90
                         ? 0.0
-                        : cos(dfMapProjectionRotation / 180 * M_PI);
+                        : std::cos(dfMapProjectionRotation / 180 * M_PI);
                 const double gt_1 = cos_rot * m_gt.xscale - sin_rot * m_gt.yrot;
                 const double gt_2 = cos_rot * m_gt.xrot - sin_rot * m_gt.yscale;
                 const double gt_0 = cos_rot * m_gt.xorig - sin_rot * m_gt.yorig;

@@ -3521,14 +3521,14 @@ bool OGRDXFLayer::GenerateINSERTFeatures()
 
     const double dfExtraXOffset =
         m_oInsertState.m_iCurCol * m_oInsertState.m_dfColumnSpacing *
-            cos(m_oInsertState.m_oTransformer.dfAngle) +
+            std::cos(m_oInsertState.m_oTransformer.dfAngle) +
         m_oInsertState.m_iCurRow * m_oInsertState.m_dfRowSpacing *
             -sin(m_oInsertState.m_oTransformer.dfAngle);
     const double dfExtraYOffset =
         m_oInsertState.m_iCurCol * m_oInsertState.m_dfColumnSpacing *
             sin(m_oInsertState.m_oTransformer.dfAngle) +
         m_oInsertState.m_iCurRow * m_oInsertState.m_dfRowSpacing *
-            cos(m_oInsertState.m_oTransformer.dfAngle);
+            std::cos(m_oInsertState.m_oTransformer.dfAngle);
 
     OGRDXFInsertTransformer oTransformer(m_oInsertState.m_oTransformer);
     oTransformer.dfXOffset += dfExtraXOffset;

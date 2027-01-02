@@ -5601,7 +5601,7 @@ int TABText::ReadGeometryFromMAPFile(TABMAPFile *poMapFile,
      * on the MBR after rotation, the text height and the rotation angle.
      *----------------------------------------------------------------*/
     double dSin = sin(m_dAngle * M_PI / 180.0);
-    double dCos = cos(m_dAngle * M_PI / 180.0);
+    double dCos = std::cos(m_dAngle * M_PI / 180.0);
     double dX = 0.0;
     double dY = 0.0;
     if (dSin > 0.0 && dCos > 0.0)
@@ -5641,10 +5641,10 @@ int TABText::ReadGeometryFromMAPFile(TABMAPFile *poMapFile,
      *       teta = rotation angle
      *
      *  For [-PI/4..teta..+PI/4] or [3*PI/4..teta..5*PI/4], we'll use:
-     *   W = H * (dX - H * sin(teta)) / (H * cos(teta))
+     *   W = H * (dX - H * sin(teta)) / (H * std::cos(teta))
      *
      * and for other teta values, use:
-     *   W = H * (dY - H * cos(teta)) / (H * sin(teta))
+     *   W = H * (dY - H * std::cos(teta)) / (H * sin(teta))
      *----------------------------------------------------------------*/
     dSin = std::abs(dSin);
     dCos = std::abs(dCos);
@@ -5967,7 +5967,7 @@ int TABText::UpdateMBR(TABMAPFile *poMapFile /*=NULL*/)
         const double dY0 = poPoint->getY();
 
         const double dSin = sin(m_dAngle * M_PI / 180.0);
-        const double dCos = cos(m_dAngle * M_PI / 180.0);
+        const double dCos = std::cos(m_dAngle * M_PI / 180.0);
 
         GetTextBoxWidth();  // Force default width value if necessary.
 
