@@ -668,6 +668,11 @@ void CPL_STDCALL GDALAllRegister()
     GDALRegister_KEA();
 #endif
 
+/* Register NISAR before HDF5 */
+#ifdef FRMT_nisar
+    GDALRegister_NISAR();
+#endif
+
 #ifdef FRMT_hdf5
     GDALRegister_BAG();
     GDALRegister_S102();

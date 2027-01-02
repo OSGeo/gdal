@@ -106,6 +106,7 @@ void CPL_DLL GDALRegister_S111(void);
 void CPL_DLL GDALRegister_HDF5(void);
 void DeclareDeferredHDF5Plugin(void);
 void CPL_DLL GDALRegister_HDF5Image(void);
+void CPL_DLL GDALRegister_NISAR(void);
 void CPL_DLL GDALRegister_MSGN(void);
 void CPL_DLL GDALRegister_MSG(void);
 void DeclareDeferredMSGPlugin(void);

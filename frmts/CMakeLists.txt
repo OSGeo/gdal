@@ -165,6 +165,7 @@ gdal_dependent_format(daas "Airbus DS Intelligence Data As A Service(DAAS)" "GDA
 gdal_dependent_format(eeda "Earth Engine Data API" "GDAL_USE_CURL")
 gdal_dependent_format(fits "FITS Driver" "GDAL_USE_CFITSIO")
 gdal_dependent_format(hdf5 "Hierarchical Data Format Release 5 (HDF5)" "GDAL_USE_HDF5")
+gdal_dependent_format(nisar "NASA-ISRO SAR (NISAR) HDF5 products" "GDAL_USE_HDF5")
 gdal_dependent_format(plmosaic "PLMosaic (Planet Labs Mosaics API)" "GDAL_USE_CURL")
 gdal_dependent_format(wms "Web Map Services" "GDAL_USE_CURL")
 gdal_dependent_format(ogcapi "OGCAPI" "GDAL_USE_CURL")

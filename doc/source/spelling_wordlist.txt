@@ -552,6 +552,8 @@ datasource
 Datasource
 datasources
 Datasources
+dataspace
+dataspaces
 datastore
 Datastores
 datastream
@@ -1536,6 +1538,7 @@ Kartoza
 Kavraisky
 kdu
 kepts
+Kerchunk
 KEYNAME
 keystore
 Khronos
