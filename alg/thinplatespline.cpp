@@ -20,7 +20,6 @@
 #include "thinplatespline.h"
 #include "gdallinearsystem.h"
 
-#include <climits>
 #include <cstdio>
 #include <cstring>
 

@@ -21,6 +21,7 @@
 #include "gdal_openinfo.h"
 #include "gdal_cpp_functions.h"
 
+#include <climits>
 #include <limits>
 
 // Enable if you want to see lots of BMP debugging output.

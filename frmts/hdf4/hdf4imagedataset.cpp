@@ -40,6 +40,7 @@
 #include "hdf4drivercore.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 extern const char *const pszGDALSignature;

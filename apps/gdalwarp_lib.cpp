@@ -21,6 +21,7 @@
 
 #include <cctype>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

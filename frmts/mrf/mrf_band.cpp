@@ -57,6 +57,7 @@
 #include "ogr_srs_api.h"
 #include "ogr_spatialref.h"
 
+#include <climits>
 #include <cmath>
 #include <vector>
 #include <algorithm>

@@ -14,7 +14,6 @@
 #include "ogrs101readerconstants.h"
 
 #include <algorithm>
-#include <climits>
 #include <memory>
 #include <set>
 

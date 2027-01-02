@@ -24,6 +24,7 @@
 #include "ogr_wkb.h"
 
 #include <cassert>
+#include <climits>
 #include <utility>
 
 /************************************************************************/

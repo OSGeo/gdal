@@ -13,6 +13,7 @@
 /*! @cond Doxygen_Suppress */
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <mutex>

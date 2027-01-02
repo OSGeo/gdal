@@ -17,6 +17,7 @@
 #include "gdal_utils.h"
 #include "ogr_spatialref.h"
 
+#include <climits>
 #include <cmath>
 
 //! @cond Doxygen_Suppress

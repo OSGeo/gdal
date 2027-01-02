@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <memory>

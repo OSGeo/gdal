@@ -27,6 +27,7 @@
 #endif
 
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <vector>
 #include <algorithm>

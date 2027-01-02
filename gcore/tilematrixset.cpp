@@ -15,8 +15,8 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
-#include <cfloat>
 #include <limits>
 #include <set>
 

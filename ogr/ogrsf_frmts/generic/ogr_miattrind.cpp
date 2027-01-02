@@ -14,6 +14,8 @@
 
 #include "ogr_attrind.h"
 
+#include <climits>
+
 #ifdef HAVE_MITAB
 
 #include "mitab/mitab_priv.h"

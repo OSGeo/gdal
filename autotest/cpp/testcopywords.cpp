@@ -14,6 +14,7 @@
 #include "cpl_float.h"
 #include "gdal.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <iostream>

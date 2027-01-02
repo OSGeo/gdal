@@ -17,6 +17,7 @@
 #include "io_selafin.h"
 
 #include <algorithm>
+#include <climits>
 #include <ctime>
 
 /************************************************************************/

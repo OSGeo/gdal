@@ -26,6 +26,7 @@
 #include "subfile_source.h"
 #include "vsil_target.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>

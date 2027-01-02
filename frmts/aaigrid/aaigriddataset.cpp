@@ -20,7 +20,6 @@
 
 #include <cassert>
 #include <cctype>
-#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

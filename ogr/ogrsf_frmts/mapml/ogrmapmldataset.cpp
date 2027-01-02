@@ -14,6 +14,7 @@
 #include "gdal_pam.h"
 #include "ogrsf_frmts.h"
 
+#include <climits>
 #include <map>
 #include <memory>
 #include <set>

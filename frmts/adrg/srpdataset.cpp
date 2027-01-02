@@ -22,6 +22,7 @@
 #include "iso8211.h"
 #include "ogr_spatialref.h"
 
+#include <climits>
 #include <cmath>
 #include <algorithm>
 #include <limits>

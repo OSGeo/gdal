@@ -14,6 +14,7 @@
 #include "wmsdriver.h"
 #include "minidriver_tms.h"
 
+#include <climits>
 #include <cmath>
 
 WMSMiniDriver_TMS::WMSMiniDriver_TMS()

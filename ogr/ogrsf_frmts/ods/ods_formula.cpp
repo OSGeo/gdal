@@ -12,6 +12,7 @@
  ****************************************************************************/
 
 #include <cctype>
+#include <climits>
 #include <cmath>
 
 #include "cpl_conv.h"

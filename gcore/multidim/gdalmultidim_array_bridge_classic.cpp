@@ -17,6 +17,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <climits>
 
 //! @cond Doxygen_Suppress
 

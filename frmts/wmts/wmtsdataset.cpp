@@ -20,6 +20,7 @@
 #include "wmtsdrivercore.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <map>
 #include <set>

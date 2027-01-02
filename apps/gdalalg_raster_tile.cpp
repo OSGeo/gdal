@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <mutex>
 #include <utility>

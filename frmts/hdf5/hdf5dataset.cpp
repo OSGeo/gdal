@@ -25,6 +25,7 @@
 #include "hdf5vfl.h"
 
 #include <algorithm>
+#include <climits>
 #include <stdio.h>
 #include <string.h>
 #include <string>

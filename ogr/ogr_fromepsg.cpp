@@ -15,6 +15,7 @@
 #include "cpl_port.h"
 #include "ogr_srs_api.h"
 
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

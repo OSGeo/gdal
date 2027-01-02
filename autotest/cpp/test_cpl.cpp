@@ -48,6 +48,7 @@
 #include <algorithm>
 #include <atomic>
 #include <charconv>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <fstream>

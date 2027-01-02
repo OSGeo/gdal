@@ -15,6 +15,7 @@
 #include "memdataset.h"
 #include "pdfcreatefromcomposition.h"
 
+#include <climits>
 #include <cmath>
 
 /************************************************************************/

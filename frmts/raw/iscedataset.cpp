@@ -16,6 +16,7 @@
 #include "rawdataset.h"
 
 #include <algorithm>
+#include <climits>
 #include <utility>
 
 static const char *const apszISCE2GDALDatatypes[] = {

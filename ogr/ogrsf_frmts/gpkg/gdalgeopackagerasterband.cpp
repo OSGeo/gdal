@@ -18,6 +18,7 @@
 #include "cpl_float.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <set>

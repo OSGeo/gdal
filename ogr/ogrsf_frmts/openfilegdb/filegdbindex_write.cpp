@@ -15,6 +15,7 @@
 #include "filegdbtable.h"
 #include "filegdbtable_priv.h"
 
+#include <climits>
 #include <cmath>
 #include <cctype>
 #include <cstdint>

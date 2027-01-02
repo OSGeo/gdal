@@ -15,7 +15,7 @@
 #include "ogrs101readerconstants.h"
 
 #include <algorithm>
-#include <cfloat>
+#include <climits>
 #include <iterator>
 #include <limits>
 #include <memory>

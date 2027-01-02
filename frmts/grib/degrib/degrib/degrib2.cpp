@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <math.h>
 
+#include <climits>
 #include <limits>
 
 #include "myassert.h"

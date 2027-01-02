@@ -16,6 +16,7 @@
 
 #include "gt_overview.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 

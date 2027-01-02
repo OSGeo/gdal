@@ -18,6 +18,7 @@
 #include "cpl_http.h"
 #include "cpl_multiproc.h"
 
+#include <climits>
 #include <string_view>
 
 #define TO_JSONOBJ(x) static_cast<json_object *>(x)

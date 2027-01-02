@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <errno.h>
 #include <limits.h>

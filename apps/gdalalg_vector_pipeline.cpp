@@ -59,6 +59,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 
 //! @cond Doxygen_Suppress
 

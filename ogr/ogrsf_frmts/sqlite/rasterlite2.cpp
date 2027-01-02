@@ -22,6 +22,7 @@
 #include "ogrsqliteutility.h"
 #include "rasterlite2_header.h"
 
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <algorithm>

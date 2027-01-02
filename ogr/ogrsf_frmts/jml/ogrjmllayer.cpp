@@ -13,6 +13,8 @@
 #include "ogr_jml.h"
 #include "ogr_p.h"
 
+#include <climits>
+
 #ifdef HAVE_EXPAT
 
 constexpr int PARSER_BUF_SIZE = 8192;

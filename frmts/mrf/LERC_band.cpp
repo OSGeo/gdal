@@ -21,6 +21,7 @@ Authors:  Lucian Plesea
 
 #include "marfa.h"
 #include <algorithm>
+#include <climits>
 #include <vector>
 #include "LERCV1/Lerc1Image.h"
 

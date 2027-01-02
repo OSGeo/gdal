@@ -45,6 +45,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 
 #ifndef _
 #define _(x) (x)

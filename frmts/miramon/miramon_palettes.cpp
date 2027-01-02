@@ -18,6 +18,8 @@
 
 #include "../miramon_common/mm_gdal_functions.h"  // For MMCheck_REL_FILE()
 
+#include <climits>
+
 MMRPalettes::MMRPalettes(MMRRel &fRel, int nIBand) : m_pfRel(&fRel)
 {
     // Is the palette a constant color? Then, which color is it?

@@ -14,6 +14,7 @@
 #include "gh5_convenience.h"
 
 #include <cinttypes>
+#include <climits>
 #include <limits>
 
 /************************************************************************/

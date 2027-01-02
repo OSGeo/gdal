@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <climits>
 #include <limits>
 #include <map>
 #include <optional>

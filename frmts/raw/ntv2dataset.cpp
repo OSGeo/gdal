@@ -23,6 +23,7 @@
 #include "rawdataset.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 // Format documentation: https://github.com/Esri/ntv2-file-routines

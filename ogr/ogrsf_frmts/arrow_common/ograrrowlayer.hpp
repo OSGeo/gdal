@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cinttypes>
+#include <climits>
 #include <limits>
 #include <set>
 #include <string_view>

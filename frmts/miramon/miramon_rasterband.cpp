@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 #include "miramon_dataset.h"

@@ -29,6 +29,7 @@ constexpr double NULL3 = -3.4028226550889044521e+38;
 #include "rawdataset.h"
 #include "pdsdrivercore.h"
 
+#include <climits>
 #include <cmath>
 
 /************************************************************************/

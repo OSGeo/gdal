@@ -13,6 +13,7 @@
 #include "cpl_port.h"
 #include "ogr_openfilegdb.h"
 
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

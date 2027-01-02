@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "gdal_alg_priv.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

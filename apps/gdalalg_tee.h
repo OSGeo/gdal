@@ -18,6 +18,7 @@
 #include "gdalalg_vector_pipeline.h"
 #include "ogrsf_frmts.h"
 
+#include <climits>
 #include <utility>
 
 //! @cond Doxygen_Suppress

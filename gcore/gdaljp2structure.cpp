@@ -14,6 +14,7 @@
 #include "gdaljp2metadata.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstring>
 

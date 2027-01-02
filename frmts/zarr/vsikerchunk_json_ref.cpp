@@ -30,6 +30,7 @@
 
 #include <cerrno>
 #include <cinttypes>
+#include <climits>
 #include <limits>
 #include <mutex>
 #include <set>

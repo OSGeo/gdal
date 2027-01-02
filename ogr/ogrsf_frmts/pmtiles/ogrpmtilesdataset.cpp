@@ -18,6 +18,7 @@
 #include "mvtutils.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 /************************************************************************/

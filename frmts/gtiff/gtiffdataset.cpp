@@ -16,6 +16,7 @@
 #include "gtiffjpegoverviewds.h"
 
 #include <cassert>
+#include <climits>
 
 #include <algorithm>
 #include <limits>

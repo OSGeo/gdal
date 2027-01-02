@@ -59,6 +59,7 @@
  */
 #pragma once
 
+#include <climits>
 #include <string>
 #include <thread>
 #include <vector>

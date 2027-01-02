@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <vector>
 #include <map>

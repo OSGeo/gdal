@@ -16,6 +16,8 @@
 #include "gdal_priv.h"
 #include "cpl_string.h"
 #include "cpl_time.h"
+
+#include <climits>
 #include <set>
 #include <string_view>
 

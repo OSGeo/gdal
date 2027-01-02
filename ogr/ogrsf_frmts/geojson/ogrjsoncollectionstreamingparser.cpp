@@ -26,6 +26,7 @@
 #endif
 
 #include <charconv>
+#include <climits>
 #include <limits>
 #include <string_view>
 

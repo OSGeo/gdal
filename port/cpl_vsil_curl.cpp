@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <climits>
 #include <limits>
 #include <list>
 #include <map>

@@ -15,7 +15,6 @@
 
 #include <cctype>
 #include <cerrno>
-#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

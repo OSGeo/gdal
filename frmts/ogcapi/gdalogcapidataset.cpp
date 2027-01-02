@@ -24,6 +24,7 @@
 #include "parsexsd.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <iterator>
 #include <memory>

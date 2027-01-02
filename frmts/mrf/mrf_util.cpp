@@ -49,7 +49,9 @@
 
 #include "marfa.h"
 #include <zlib.h>
+
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include "mrfdrivercore.h"

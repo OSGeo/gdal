@@ -13,6 +13,7 @@
 
 #include <limits>
 #include <algorithm>
+#include <climits>
 
 /* This file is to be used with openjpeg 2.1 or later */
 #ifdef __clang__

@@ -22,6 +22,7 @@
 #include "vrtdataset.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cctype>
 #include <limits>

@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 #include <limits>
 #include <memory>
 #include <mutex>

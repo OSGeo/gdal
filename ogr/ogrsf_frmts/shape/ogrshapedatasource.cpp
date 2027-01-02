@@ -15,6 +15,7 @@
 #include "ogrshape.h"
 
 #include <algorithm>
+#include <climits>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>

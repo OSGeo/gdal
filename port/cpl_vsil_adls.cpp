@@ -20,6 +20,7 @@
 #include <errno.h>
 
 #include <algorithm>
+#include <climits>
 #include <map>
 #include <memory>
 

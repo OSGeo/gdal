@@ -25,6 +25,7 @@
 #include "tilematrixset.hpp"
 
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>

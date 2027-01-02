@@ -18,6 +18,7 @@
 #include "rawdataset.h"
 
 #include <cctype>
+#include <climits>
 #include <limits>
 
 /************************************************************************/

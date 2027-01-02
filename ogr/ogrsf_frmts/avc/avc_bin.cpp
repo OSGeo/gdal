@@ -115,6 +115,7 @@
 #include "avc.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cctype> /* for std::isspace() */
 

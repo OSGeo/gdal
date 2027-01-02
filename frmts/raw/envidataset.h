@@ -18,7 +18,6 @@
 #include "cpl_port.h"
 #include "rawdataset.h"
 
-#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

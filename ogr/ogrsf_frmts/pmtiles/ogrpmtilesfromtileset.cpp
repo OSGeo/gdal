@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <climits>
 #include <map>
 #include <unordered_map>
 #include <unordered_set>

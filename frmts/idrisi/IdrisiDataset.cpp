@@ -29,6 +29,7 @@
 #include "proj_experimental.h"
 #include "ogr_proj_p.h"
 
+#include <climits>
 #include <cmath>
 
 #ifdef _WIN32

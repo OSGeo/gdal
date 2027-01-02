@@ -15,6 +15,7 @@
 #include "filegdb_gdbtoogrfieldtype.h"
 
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

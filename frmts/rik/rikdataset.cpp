@@ -11,7 +11,6 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <cfloat>
 #include <zlib.h>
 #include "gdal_frmts.h"
 #include "gdal_colortable.h"
@@ -21,6 +20,7 @@
 #include "gdal_openinfo.h"
 #include "gdal_cpp_functions.h"
 
+#include <climits>
 #include <cmath>
 
 #define RIK_HEADER_DEBUG 0

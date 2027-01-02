@@ -24,7 +24,6 @@
 #include "gdal_alg.h"
 #include "gdal_alg_priv.h"
 
-#include <climits>
 #include <cmath>
 #include <cstring>
 

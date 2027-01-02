@@ -15,8 +15,6 @@
 #include "gdalgrid.h"
 #include "gdalgrid_priv.h"
 
-#include <cfloat>
-#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

@@ -18,6 +18,7 @@
 #include "rawdataset.h"
 
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <vector>
 

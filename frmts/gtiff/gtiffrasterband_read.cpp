@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 #include <limits>
 #include <map>
 #include <utility>

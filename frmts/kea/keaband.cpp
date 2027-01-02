@@ -17,6 +17,7 @@
 
 #include "gdal_rat.h"
 
+#include <climits>
 #include <limits>
 #include <map>
 #include <vector>

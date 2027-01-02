@@ -19,6 +19,7 @@
 #include "rawdataset.h"
 
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <algorithm>
 

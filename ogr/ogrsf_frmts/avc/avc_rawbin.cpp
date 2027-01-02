@@ -62,6 +62,7 @@
 #include "avc_mbyte.h"
 
 #include <algorithm>
+#include <climits>
 
 /*---------------------------------------------------------------------
  * Define a static flag and set it with the byte ordering on this machine

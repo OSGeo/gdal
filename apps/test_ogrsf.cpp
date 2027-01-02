@@ -22,6 +22,7 @@
 #include "commonutils.h"
 
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <algorithm>
 #include <limits>

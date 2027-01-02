@@ -32,6 +32,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 /************************************************************************/

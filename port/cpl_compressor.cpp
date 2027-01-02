@@ -48,6 +48,7 @@
 #endif
 
 #include <algorithm>
+#include <climits>
 #include <limits>
 #include <mutex>
 #include <type_traits>

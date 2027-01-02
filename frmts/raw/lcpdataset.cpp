@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <climits>
 #include <limits>
 #include <utility>
 

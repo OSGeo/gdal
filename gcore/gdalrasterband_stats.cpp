@@ -24,6 +24,7 @@
 #include "gdal_thread_pool.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <type_traits>

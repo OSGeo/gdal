@@ -14,6 +14,7 @@
  ****************************************************************************/
 
 #include <cassert>
+#include <climits>
 #include <vector>
 
 #include "cpl_atomic_ops.h"

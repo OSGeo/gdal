@@ -116,6 +116,22 @@ symbols = {
     "std::is_same": "type_traits",
     "std::is_same_v": "type_traits",
     "std::make_unsigned": "type_traits",
+    "INT_MIN": "climits",
+    "INT_MAX": "climits",
+    "UINT_MIN": "climits",
+    "UINT_MAX": "climits",
+    "SCHAR_MIN": "climits",
+    "SCHAR_MAX": "climits",
+    "SHRT_MIN": "climits",
+    "SHRT_MAX": "climits",
+    "LONG_MIN": "climits",
+    "LONG_MAX": "climits",
+    "FLT_MIN": "cfloat",
+    "FLT_MAX": "cfloat",
+    "FLT_EPSILON": "cfloat",
+    "DBL_MIN": "cfloat",
+    "DBL_MAX": "cfloat",
+    "DBL_EPSILON": "cfloat",
 }
 
 map_include_to_symbols = {}
@@ -174,7 +190,26 @@ def main():
                             ):
                                 missing_includes.add(str(header))
 
-        if missing_includes:
+        if missing_includes and not (
+            (
+                missing_includes == set(["climits"])
+                or missing_includes == set(["cfloat"])
+                or missing_includes == set(["cfloat", "climits"])
+            )
+            and (
+                "cpl_port.h" in path
+                or "sse2neon.h" in path
+                or "/libcsf/" in path
+                or "/libjson/" in path
+                or "/libtiff/" in path
+                or "/libpng/" in path
+                or "/internal_libqhull/" in path
+                or "/zlib/" in path
+                or "/miramon_common/" in path
+                or "swq_parser.cpp" in path
+                or "ods_formula_parser.cpp" in path
+            )
+        ):
             errors = True
             sys.stderr.write(
                 f"{path}: missing includes: {', '.join(missing_includes)}\n"

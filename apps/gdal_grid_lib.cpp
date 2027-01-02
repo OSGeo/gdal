@@ -17,6 +17,7 @@
 #include "commonutils.h"
 #include "gdalargumentparser.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>

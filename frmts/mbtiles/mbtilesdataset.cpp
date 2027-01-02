@@ -31,6 +31,7 @@
 #include "ogrlibjsonutils.h"
 #include "mbtiles.h"
 
+#include <climits>
 #include <cmath>
 #include <math.h>
 #include <algorithm>

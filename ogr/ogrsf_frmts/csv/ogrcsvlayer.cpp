@@ -15,7 +15,6 @@
 #include "ogr_csv.h"
 
 #include <cerrno>
-#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>

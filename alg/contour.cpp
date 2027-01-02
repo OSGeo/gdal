@@ -30,7 +30,6 @@
 #include "ogr_srs_api.h"
 #include "ogr_geometry.h"
 
-#include <climits>
 #include <limits>
 
 static CPLErr OGRPolygonContourWriter(double dfLevelMin, double dfLevelMax,

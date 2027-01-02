@@ -69,6 +69,8 @@
 
 #include "marfa.h"
 #include <setjmp.h>
+
+#include <climits>
 #include <vector>
 
 CPL_C_START

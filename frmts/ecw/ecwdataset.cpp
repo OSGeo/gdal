@@ -25,6 +25,7 @@
 #include "ecwdrivercore.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 #undef NOISY_DEBUG

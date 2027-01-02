@@ -17,6 +17,7 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 
+#include <climits>
 #include <cmath>
 
 /************************************************************************/

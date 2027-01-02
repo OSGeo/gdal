@@ -18,7 +18,7 @@
 #include "mitab.h"
 
 #include <algorithm>
-#include <limits.h>
+#include <climits>
 #include <stddef.h>
 
 #include "cpl_conv.h"

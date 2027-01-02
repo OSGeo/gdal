@@ -18,6 +18,7 @@
 #include "gdalargumentparser.h"
 
 #include <cmath>
+#include <climits>
 #include <limits>
 #include <stdarg.h>
 #include <stdio.h>

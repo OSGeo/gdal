@@ -13,6 +13,7 @@
 
 #include <array>
 #include <charconv>
+#include <climits>
 #include <cmath>
 #include "gdal.h"
 #include "vrtdataset.h"

@@ -19,6 +19,8 @@
 #include "gdal_priv.h"
 #include "gdal_utils.h"
 
+#include <climits>
+
 //! @cond Doxygen_Suppress
 
 #ifndef _

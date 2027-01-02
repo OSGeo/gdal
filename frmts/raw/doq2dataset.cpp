@@ -16,6 +16,8 @@
 #include "gdal_priv.h"
 #include "rawdataset.h"
 
+#include <climits>
+
 #ifndef UTM_FORMAT_defined
 #define UTM_FORMAT_defined
 

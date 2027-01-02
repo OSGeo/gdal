@@ -36,6 +36,7 @@ constexpr double VICAR_NULL3 = -32768.0;
 #include "gt_wkt_srs_priv.h"
 #endif
 
+#include <climits>
 #include <cmath>
 #include <exception>
 #include <limits>

@@ -19,6 +19,7 @@
 #include "gdal_cpp_functions.h"
 #include "ogr_spatialref.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cmath>
 

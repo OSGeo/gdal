@@ -16,6 +16,7 @@
 #include "ogrsf_frmts.h"
 #include "avc.h"
 
+#include <climits>
 #include <vector>
 
 constexpr int SERIAL_ACCESS_FID = INT_MIN;

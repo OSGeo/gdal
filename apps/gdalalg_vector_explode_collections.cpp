@@ -15,6 +15,7 @@
 #include "gdal_priv.h"
 #include "ogrsf_frmts.h"
 
+#include <climits>
 #include <list>
 #include <utility>
 

@@ -33,6 +33,7 @@
 #include "cpl_json.h"
 
 #include <cmath>
+#include <climits>
 #include <limits>
 #include <utility>
 #include <algorithm>

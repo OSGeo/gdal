@@ -18,6 +18,7 @@
 #include "ogr_api.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 #define DIGIT_ZERO '0'

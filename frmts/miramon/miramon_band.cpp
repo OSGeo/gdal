@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 #include <algorithm>
+#include <climits>
 #include <limits>
 #include <set>
 

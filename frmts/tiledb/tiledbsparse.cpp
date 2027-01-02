@@ -20,6 +20,7 @@
 #include "ogr_swq.h"
 
 #include <algorithm>
+#include <climits>
 #include <limits>
 #include <optional>
 

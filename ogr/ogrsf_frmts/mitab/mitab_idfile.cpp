@@ -18,6 +18,7 @@
 #include "mitab.h"
 
 #include <algorithm>
+#include <climits>
 #include <limits.h>
 #include <string.h>
 

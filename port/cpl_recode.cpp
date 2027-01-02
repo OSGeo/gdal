@@ -26,6 +26,7 @@
 #include "cpl_port.h"
 #include "cpl_string.h"
 
+#include <climits>
 #include <cstring>
 
 #include "cpl_conv.h"

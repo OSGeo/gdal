@@ -17,6 +17,7 @@
 #include "cpl_safemaths.hpp"
 
 #include <algorithm>
+#include <climits>
 
 namespace OGRPDS
 {
