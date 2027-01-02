@@ -16,6 +16,7 @@
 #include <climits>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -1953,7 +1954,7 @@ static double doubleConv(const char *s)
 
     // skip leading spaces; strtol will return 0 on a std::string with only
     // spaces which is not what we want
-    while (isspace((unsigned char)*begin))
+    while (std::isspace((unsigned char)*begin))
         ++begin;
 
     if (strlen(begin) == 0)

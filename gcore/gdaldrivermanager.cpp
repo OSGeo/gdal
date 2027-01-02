@@ -15,6 +15,7 @@
 #include "gdal_priv.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <map>
 #include <set>
@@ -1225,7 +1226,7 @@ void GDALDriverManager::ReorderDrivers()
             continue;
         int i = 0;
         while (pszLine[i] != 0 &&
-               isspace(static_cast<unsigned char>(pszLine[i])))
+               std::isspace(static_cast<unsigned char>(pszLine[i])))
             i++;
         if (pszLine[i] == 0)
             continue;

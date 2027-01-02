@@ -22,6 +22,7 @@
 #include "ogr_gml.h"
 
 #include <algorithm>
+#include <cctype>
 #include <utility>
 #include <vector>
 
@@ -3360,7 +3361,7 @@ void OGRGMLDataSource::FindAndParseTopElements(VSILFILE *fp)
             const char *pszEndTag = nullptr;
             for (const char *pszIter = pszStartTag; *pszIter != '\0'; pszIter++)
             {
-                if (isspace(static_cast<unsigned char>(*pszIter)) ||
+                if (std::isspace(static_cast<unsigned char>(*pszIter)) ||
                     *pszIter == '>')
                 {
                     pszEndTag = pszIter;

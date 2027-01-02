@@ -26,6 +26,7 @@
 #include "cpl_port.h"
 #include "ogr_srs_api.h"
 
+#include <cctype>
 #include <cmath>
 #include <string>
 
@@ -94,7 +95,7 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
     const char *pszIter = pszText;
     while (*pszIter)
     {
-        while (*pszIter && isspace(static_cast<unsigned char>(*pszIter)))
+        while (*pszIter && std::isspace(static_cast<unsigned char>(*pszIter)))
             ++pszIter;
         if (!*pszIter)
             break;
@@ -108,13 +109,14 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
 
         // Read the keyword name.
         std::string osKey;
-        while (*pszIter && !isspace(static_cast<unsigned char>(*pszIter)) &&
+        while (*pszIter &&
+               !std::isspace(static_cast<unsigned char>(*pszIter)) &&
                *pszIter != '=')
         {
             osKey += *pszIter;
             ++pszIter;
         }
-        while (*pszIter && isspace(static_cast<unsigned char>(*pszIter)))
+        while (*pszIter && std::isspace(static_cast<unsigned char>(*pszIter)))
             ++pszIter;
 
         // Group/Object terminators carry no value.

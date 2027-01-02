@@ -17,6 +17,7 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
+#include <cctype>
 #include <limits>
 
 /************************************************************************/
@@ -130,10 +131,10 @@ const char *EIRDataset::GetKeyValue(const char *pszKey, const char *pszDefault)
     for (int i = 0; papszHDR[i] != nullptr; i++)
     {
         if (EQUALN(pszKey, papszHDR[i], strlen(pszKey)) &&
-            isspace((unsigned char)papszHDR[i][strlen(pszKey)]))
+            std::isspace((unsigned char)papszHDR[i][strlen(pszKey)]))
         {
             const char *pszValue = papszHDR[i] + strlen(pszKey);
-            while (isspace(static_cast<unsigned char>(*pszValue)))
+            while (std::isspace(static_cast<unsigned char>(*pszValue)))
                 pszValue++;
 
             return pszValue;

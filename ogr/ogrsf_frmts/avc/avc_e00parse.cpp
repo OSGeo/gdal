@@ -79,6 +79,7 @@
 #include "avc.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 /**********************************************************************
@@ -426,7 +427,8 @@ AVCFileType AVCE00ParseSectionHeader(AVCE00ParseInfo *psInfo,
              */
             eNewType = psInfo->eSuperSectionType;
         }
-        else if (strlen(pszLine) > 0 && !isspace((unsigned char)pszLine[0]) &&
+        else if (strlen(pszLine) > 0 &&
+                 !std::isspace((unsigned char)pszLine[0]) &&
                  !STARTS_WITH_CI(pszLine, "JABBERWOCKY") &&
                  !STARTS_WITH_CI(pszLine, "EOI") &&
                  !(psInfo->eSuperSectionType == AVCFileRPL &&

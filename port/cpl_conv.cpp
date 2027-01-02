@@ -878,7 +878,7 @@ const char *CPLReadLine3L(VSILFILE *fp, int nMaxCars, int *pnBufLength,
  * characters will be read if a null character is encountered.
  *
  * @param bTrimSpaces If TRUE, trim ending spaces from the input string.
- * Character considered as empty using isspace(3) function.
+ * Character considered as empty using std::isspace(3) function.
  *
  * @param bNormalize If TRUE, replace ':' symbol with the '_'. It is needed if
  * resulting string will be used in CPL dictionaries.

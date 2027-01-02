@@ -112,13 +112,13 @@ static bool PosIsAggregateFunctionArgument(const std::string &expression,
     // scan backwards for a ( and find only variable names, literals or commas.
     while (pos != 0)
     {
-        const char c = expression[pos];
+        const unsigned char c = expression[pos];
         if (c == '(')
         {
             pos--;
             break;
         }
-        if (!(isspace(c) || std::isalnum(c) || c == ',' || c == '.' ||
+        if (!(std::isspace(c) || std::isalnum(c) || c == ',' || c == '.' ||
               c == '[' || c == ']' || c == '_'))
         {
             return false;

@@ -20,6 +20,7 @@
 #include <json.h>  // JSON-C
 
 #include <algorithm>
+#include <cctype>
 #include <memory>
 #include <string_view>
 
@@ -56,7 +57,8 @@ static bool IsJSONObject(const char *pszText)
     /* -------------------------------------------------------------------- */
     /*      This is a primitive test, but we need to perform it fast.       */
     /* -------------------------------------------------------------------- */
-    while (*pszText != '\0' && isspace(static_cast<unsigned char>(*pszText)))
+    while (*pszText != '\0' &&
+           std::isspace(static_cast<unsigned char>(*pszText)))
         pszText++;
 
     const char *const apszPrefix[] = {"loadGeoJSON(", "jsonp("};
@@ -182,7 +184,7 @@ static CPLString GetCompactJSon(const char *pszText, size_t nMaxSize)
             bInString = true;
             osWithoutSpace += '"';
         }
-        else if (!isspace(static_cast<unsigned char>(pszText[i])))
+        else if (!std::isspace(static_cast<unsigned char>(pszText[i])))
         {
             osWithoutSpace += pszText[i];
         }
@@ -425,7 +427,8 @@ IsLikelyNewlineSequenceGeoJSON(VSILFILE *fpL, const GByte *pabyHeader,
                 {
                     bEOLFound = true;
                 }
-                else if (!isspace(static_cast<unsigned char>(abyBuffer[i])))
+                else if (!std::isspace(
+                             static_cast<unsigned char>(abyBuffer[i])))
                 {
                     return GDAL_IDENTIFY_FALSE;
                 }

@@ -784,9 +784,9 @@ char **CSLTokenizeStringComplex(const char *pszString,
  * delimiters in a row occur with no other text between them.  If not set,
  * empty tokens will be discarded;
  * - CSLT_STRIPLEADSPACES: strip leading space characters from the token (as
- * reported by isspace());
+ * reported by std::isspace());
  * - CSLT_STRIPENDSPACES: strip ending space characters from the token (as
- * reported by isspace());
+ * reported by std::isspace());
  * - CSLT_HONOURSTRINGS: double quotes can be used to hold values that should
  * not be broken into multiple tokens;
  * - CSLT_HONOURSINGLEQUOTES: single quotes can be used to hold values that should
@@ -1510,9 +1510,10 @@ int CPLsscanf(const char *str, CPL_SCANF_FORMAT_STRING(const char *fmt), ...)
                 break;
             }
         }
-        else if (isspace(static_cast<unsigned char>(*fmt)))
+        else if (std::isspace(static_cast<unsigned char>(*fmt)))
         {
-            while (*str != '\0' && isspace(static_cast<unsigned char>(*str)))
+            while (*str != '\0' &&
+                   std::isspace(static_cast<unsigned char>(*str)))
                 ++str;
         }
         else if (*str != *fmt)
@@ -2958,7 +2959,7 @@ CPLValueType CPLGetValueType(const char *pszValue)
     const char *pszValueInit = pszValue;
 
     // Skip leading spaces.
-    while (isspace(static_cast<unsigned char>(*pszValue)))
+    while (std::isspace(static_cast<unsigned char>(*pszValue)))
         ++pszValue;
 
     if (*pszValue == '\0')
@@ -2986,10 +2987,10 @@ CPLValueType CPLGetValueType(const char *pszValue)
             bIsLastCharExponent = false;
             bFoundMantissa = true;
         }
-        else if (isspace(static_cast<unsigned char>(*pszValue)))
+        else if (std::isspace(static_cast<unsigned char>(*pszValue)))
         {
             const char *pszTmp = pszValue;
-            while (isspace(static_cast<unsigned char>(*pszTmp)))
+            while (std::isspace(static_cast<unsigned char>(*pszTmp)))
                 ++pszTmp;
             if (*pszTmp == 0)
                 break;
@@ -3417,7 +3418,7 @@ std::string_view trim(std::string_view str)
 
     size_t start = 0;
     while (start < str.size() &&
-           isspace(static_cast<unsigned char>(str[start])))
+           std::isspace(static_cast<unsigned char>(str[start])))
     {
         start++;
     }
@@ -3428,7 +3429,8 @@ std::string_view trim(std::string_view str)
     }
 
     size_t stop = str.size();
-    while (stop > start && isspace(static_cast<unsigned char>(str[stop - 1])))
+    while (stop > start &&
+           std::isspace(static_cast<unsigned char>(str[stop - 1])))
     {
         stop--;
     }
@@ -3458,7 +3460,7 @@ std::string_view ltrim(std::string_view str)
 
     size_t start = 0;
     while (start < str.size() &&
-           isspace(static_cast<unsigned char>(str[start])))
+           std::isspace(static_cast<unsigned char>(str[start])))
     {
         start++;
     }
@@ -3487,7 +3489,7 @@ std::string_view rtrim(std::string_view str)
     }
 
     size_t stop = str.size();
-    while (stop > 0 && isspace(static_cast<unsigned char>(str[stop - 1])))
+    while (stop > 0 && std::isspace(static_cast<unsigned char>(str[stop - 1])))
     {
         stop--;
     }

@@ -180,7 +180,7 @@ static XMLTokenType ReadToken(ParseContext *psContext, CPLErr &eLastErrorType)
     psContext->pszToken[0] = '\0';
 
     char chNext = ReadChar(psContext);
-    while (isspace(static_cast<unsigned char>(chNext)))
+    while (std::isspace(static_cast<unsigned char>(chNext)))
         chNext = ReadChar(psContext);
 
     /* -------------------------------------------------------------------- */

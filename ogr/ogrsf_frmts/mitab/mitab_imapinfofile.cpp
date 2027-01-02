@@ -134,7 +134,7 @@ IMapInfoFile *IMapInfoFile::SmartOpen(GDALDataset *poDS, const char *pszFname,
         const char *pszLine = nullptr;
         while (fp && (pszLine = CPLReadLineL(fp)) != nullptr)
         {
-            while (isspace(static_cast<unsigned char>(*pszLine)))
+            while (std::isspace(static_cast<unsigned char>(*pszLine)))
                 pszLine++;
             if (STARTS_WITH_CI(pszLine, "Fields"))
                 bFoundFields = TRUE;

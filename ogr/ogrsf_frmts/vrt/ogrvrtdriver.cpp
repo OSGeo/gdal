@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "ogr_vrt.h"
 
+#include <cctype>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -54,7 +55,7 @@ static int OGRVRTDriverIdentify(GDALOpenInfo *poOpenInfo)
         // Skip any leading spaces/blanks.
         const char *pszTestXML = poOpenInfo->pszFilename;
         while (*pszTestXML != '\0' &&
-               isspace(static_cast<unsigned char>(*pszTestXML)))
+               std::isspace(static_cast<unsigned char>(*pszTestXML)))
             pszTestXML++;
         if (STARTS_WITH_CI(pszTestXML, "<OGRVRTDataSource>"))
         {
@@ -84,7 +85,7 @@ static GDALDataset *OGRVRTDriverOpen(GDALOpenInfo *poOpenInfo)
     // Skip any leading spaces/blanks.
     const char *pszTestXML = poOpenInfo->pszFilename;
     while (*pszTestXML != '\0' &&
-           isspace(static_cast<unsigned char>(*pszTestXML)))
+           std::isspace(static_cast<unsigned char>(*pszTestXML)))
         pszTestXML++;
 
     char *pszXML = nullptr;

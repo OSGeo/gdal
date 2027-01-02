@@ -108,7 +108,7 @@ void CPLJSonStreamingParser::AdvanceChar(const char *&pStr, size_t &nLength)
 
 void CPLJSonStreamingParser::SkipSpace(const char *&pStr, size_t &nLength)
 {
-    while (nLength > 0 && isspace(static_cast<unsigned char>(*pStr)))
+    while (nLength > 0 && std::isspace(static_cast<unsigned char>(*pStr)))
     {
         AdvanceChar(pStr, nLength);
     }
@@ -478,8 +478,8 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                     }
                     m_osToken += ch;
                 }
-                else if (isspace(static_cast<unsigned char>(ch)) || ch == ',' ||
-                         ch == '}' || ch == ']')
+                else if (std::isspace(static_cast<unsigned char>(ch)) ||
+                         ch == ',' || ch == '}' || ch == ']')
                 {
                     SkipSpace(pStr, nLength);
                     break;
@@ -909,8 +909,8 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                         return EmitUnexpectedChar(*pStr);
                     }
                 }
-                else if (isspace(static_cast<unsigned char>(ch)) || ch == ',' ||
-                         ch == '}' || ch == ']')
+                else if (std::isspace(static_cast<unsigned char>(ch)) ||
+                         ch == ',' || ch == '}' || ch == ']')
                 {
                     SkipSpace(pStr, nLength);
                     break;

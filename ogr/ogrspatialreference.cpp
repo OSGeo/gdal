@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "ogr_spatialref.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -4102,7 +4103,7 @@ OGRErr OGRSpatialReference::SetFromUserInput(const char *pszDefinition,
     TAKE_OPTIONAL_LOCK();
 
     // Skip leading white space
-    while (isspace(static_cast<unsigned char>(*pszDefinition)))
+    while (std::isspace(static_cast<unsigned char>(*pszDefinition)))
         pszDefinition++;
 
     if (STARTS_WITH_CI(pszDefinition, "ESRI::"))

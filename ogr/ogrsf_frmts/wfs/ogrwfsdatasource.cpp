@@ -23,6 +23,7 @@
 #include "memdataset.h"
 
 #include <algorithm>
+#include <cctype>
 #include <set>
 
 typedef struct
@@ -2269,7 +2270,7 @@ OGRLayer *OGRWFSDataSource::ExecuteSQL(const char *pszSQLCommand,
 
 {
     while (*pszSQLCommand &&
-           isspace(static_cast<unsigned char>(*pszSQLCommand)))
+           std::isspace(static_cast<unsigned char>(*pszSQLCommand)))
         ++pszSQLCommand;
 
     swq_select_parse_options oParseOptions;

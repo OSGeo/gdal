@@ -20,6 +20,7 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -701,8 +702,9 @@ bool GDALRasterPixelInfoAlgorithm::RunStep(GDALPipelineStepRunContext &)
                             osExtraContent += ' ';
                         osExtraContent += aosTokens[i];
                     }
-                    while (!osExtraContent.empty() &&
-                           isspace(static_cast<int>(osExtraContent.back())))
+                    while (
+                        !osExtraContent.empty() &&
+                        std::isspace(static_cast<int>(osExtraContent.back())))
                     {
                         osExtraContent.pop_back();
                     }

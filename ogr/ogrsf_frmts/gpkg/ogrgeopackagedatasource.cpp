@@ -24,6 +24,7 @@
 
 #include "tilematrixset.hpp"
 
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
@@ -7440,7 +7441,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     FlushMetadata();
 
     while (*pszSQLCommand != '\0' &&
-           isspace(static_cast<unsigned char>(*pszSQLCommand)))
+           std::isspace(static_cast<unsigned char>(*pszSQLCommand)))
         pszSQLCommand++;
 
     CPLString osSQLCommand(pszSQLCommand);

@@ -154,7 +154,8 @@ CPLErr AAIGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
 
         char szToken[500] = {'\0'};
         int iTokenChar = 0;
-        while (chNext != '\0' && !isspace(static_cast<unsigned char>(chNext)))
+        while (chNext != '\0' &&
+               !std::isspace(static_cast<unsigned char>(chNext)))
         {
             if (iTokenChar == sizeof(szToken) - 2)
             {

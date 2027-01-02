@@ -116,7 +116,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ctype.h> /* for isspace() */
+#include <cctype> /* for std::isspace() */
 
 #ifdef WITHOUT_SHAPEFILE
 
@@ -2142,7 +2142,8 @@ AVCBinFile *_AVCBinReadOpenTable(const char *pszInfoPath,
             sTableDef.szDataFile[80] = '\0';
 
             for (i = (int)strlen(sTableDef.szDataFile) - 1;
-                 i >= 0 && isspace((unsigned char)sTableDef.szDataFile[i]); i--)
+                 i >= 0 && std::isspace((unsigned char)sTableDef.szDataFile[i]);
+                 i--)
             {
                 sTableDef.szDataFile[i] = '\0';
             }

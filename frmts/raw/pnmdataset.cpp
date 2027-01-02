@@ -180,7 +180,8 @@ GDALDataset *PNMDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
                     iIn++;
             }
 
-            if (iOut != 0 && isspace(static_cast<unsigned char>(pszSrc[iIn])))
+            if (iOut != 0 &&
+                std::isspace(static_cast<unsigned char>(pszSrc[iIn])))
             {
                 szToken[iOut] = '\0';
 
@@ -196,7 +197,7 @@ GDALDataset *PNMDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
                 break;
             }
 
-            else if (!isspace(static_cast<unsigned char>(pszSrc[iIn])))
+            else if (!std::isspace(static_cast<unsigned char>(pszSrc[iIn])))
             {
                 szToken[iOut++] = pszSrc[iIn];
             }

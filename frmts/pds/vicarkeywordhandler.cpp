@@ -19,6 +19,7 @@
 #include "vicardataset.h"
 
 #include <algorithm>
+#include <cctype>
 #include <limits>
 
 /************************************************************************/
@@ -70,7 +71,7 @@ bool VICARKeywordHandler::Ingest(VSILFILE *fp, const GByte *pabyHeader)
     if (pch1 == nullptr)
         return false;
     ++pch1;
-    while (isspace(static_cast<unsigned char>(*pch1)))
+    while (std::isspace(static_cast<unsigned char>(*pch1)))
         ++pch1;
     const char *pch2 = strchr(pch1, ' ');
     if (pch2 == nullptr)
@@ -164,7 +165,7 @@ bool VICARKeywordHandler::Ingest(VSILFILE *fp, const GByte *pabyHeader)
         return false;
     }
     ++pch1;
-    while (isspace(static_cast<unsigned char>(*pch1)))
+    while (std::isspace(static_cast<unsigned char>(*pch1)))
         ++pch1;
     pch2 = strchr(pch1, ' ');
     if (pch2 == nullptr)
@@ -352,7 +353,7 @@ bool VICARKeywordHandler::ReadName(CPLString &osWord)
         return false;
 
     while (*pszHeaderNext != '=' &&
-           !isspace(static_cast<unsigned char>(*pszHeaderNext)))
+           !std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
     {
         if (*pszHeaderNext == '\0')
             return false;
@@ -411,7 +412,7 @@ bool VICARKeywordHandler::ReadValue(CPLString &osWord, bool bInList,
     }
     else
     {
-        while (!isspace(static_cast<unsigned char>(*pszHeaderNext)))
+        while (!std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
         {
             if (*pszHeaderNext == '\0')
                 return !bInList;
@@ -442,7 +443,7 @@ void VICARKeywordHandler::SkipWhite()
 {
     for (; true;)
     {
-        if (isspace(static_cast<unsigned char>(*pszHeaderNext)))
+        if (std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
         {
             pszHeaderNext++;
             continue;

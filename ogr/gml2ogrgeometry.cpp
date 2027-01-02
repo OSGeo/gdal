@@ -313,7 +313,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
         // Skip leading whitespace. See
         // https://github.com/OSGeo/gdal/issues/5494
         while (*pszCoordString != '\0' &&
-               isspace(static_cast<unsigned char>(*pszCoordString)))
+               std::isspace(static_cast<unsigned char>(*pszCoordString)))
         {
             pszCoordString++;
         }
@@ -343,7 +343,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                         dfX = CPLAtofDelim(pszStr, chDecimal);
                 }
                 while (*pszStr != '\0' && *pszStr != chCS &&
-                       !isspace(static_cast<unsigned char>(*pszStr)))
+                       !std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 if (*pszStr == '\0')
@@ -353,7 +353,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     return false;
                 }
                 else if (chCS == ',' && pszCS == nullptr &&
-                         isspace(static_cast<unsigned char>(*pszStr)))
+                         std::isspace(static_cast<unsigned char>(*pszStr)))
                 {
                     // In theory, the coordinates inside a coordinate tuple
                     // should be separated by a comma. However it has been found
@@ -376,7 +376,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                         dfY = CPLAtofDelim(pszStr, chDecimal);
                 }
                 while (*pszStr != '\0' && *pszStr != chCS && *pszStr != chTS &&
-                       !isspace(static_cast<unsigned char>(*pszStr)))
+                       !std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 double dfZ = 0.0;
@@ -393,7 +393,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     nDimension = 3;
                     while (*pszStr != '\0' && *pszStr != chCS &&
                            *pszStr != chTS &&
-                           !isspace(static_cast<unsigned char>(*pszStr)))
+                           !std::isspace(static_cast<unsigned char>(*pszStr)))
                         pszStr++;
                 }
 
@@ -402,7 +402,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     pszStr++;
                 }
 
-                while (isspace(static_cast<unsigned char>(*pszStr)))
+                while (std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 if (iter == 1)

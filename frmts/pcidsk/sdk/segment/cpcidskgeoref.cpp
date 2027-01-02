@@ -420,7 +420,7 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
     while( cp < local_buf + 16 && cp[1] != '\0' )
         cp++;
 
-    while( cp > local_buf && isspace(static_cast<unsigned char>(*cp)) )
+    while( cp > local_buf && std::isspace(static_cast<unsigned char>(*cp)) )
         cp--;
 
     last = '\0';
@@ -439,7 +439,7 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
         i = atoi( cp+1 );
         if(    i > -100 && i < 1000
                && (cp == local_buf
-                   || ( cp >  local_buf && isspace( static_cast<unsigned char>(*(cp-1)) ) )
+                   || ( cp >  local_buf && std::isspace( static_cast<unsigned char>(*(cp-1)) ) )
                    )
                )
         {
@@ -472,12 +472,12 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
     else if( STARTS_WITH_CI(local_buf, "UTM") )
     {
         /* Attempt to find a zone and ellipsoid */
-        for( ptr=local_buf+3; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
+        for( ptr=local_buf+3; std::isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
         if( std::isdigit( (unsigned char)*ptr ) || *ptr == '-' )
         {
             zone = atoi(ptr);
             for( ; std::isdigit((unsigned char)*ptr) || *ptr == '-'; ptr++ ) {}
-            for( ; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
+            for( ; std::isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
             if( isalpha(static_cast<unsigned char>(*ptr))
                 && !std::isdigit((unsigned char)*(ptr+1))
                 && ptr[1] != '-' )
@@ -532,7 +532,7 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
     {
         int nSPZone = 0;
 
-        for( ptr=local_buf+4; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
+        for( ptr=local_buf+4; std::isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
         nSPZone = atoi(ptr);
 
         if      ( STARTS_WITH_CI(local_buf, "SPCS ") )
@@ -695,7 +695,7 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
     else if( STARTS_WITH_CI(local_buf, "UPS ") )
     {
         /* Attempt to find UPS zone */
-        for( ptr=local_buf+3; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
+        for( ptr=local_buf+3; std::isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
         if( *ptr == 'A' || *ptr == 'B' || *ptr == 'Y' || *ptr == 'Z' )
             ups_zone = *ptr;
         else if( *ptr == 'a' || *ptr == 'b' || *ptr == 'y' || *ptr == 'z' )

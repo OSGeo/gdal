@@ -38,6 +38,8 @@
 
 #include "nasakeywordhandler.h"
 #include "ogrlibjsonutils.h"
+
+#include <cctype>
 #include <vector>
 
 //! @cond Doxygen_Suppress
@@ -331,7 +333,7 @@ bool NASAKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
             }
 
             osValue += osWord;
-            while (isspace(static_cast<unsigned char>(*pszHeaderNext)))
+            while (std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
             {
                 pszHeaderNext++;
             }
@@ -373,7 +375,7 @@ bool NASAKeywordHandler::ReadPair(CPLString &osName, CPLString &osValue,
                 // FOO = (#123456,
                 //        #123456)
                 // where we could confuse the second line with a comment.
-                while (isspace(static_cast<unsigned char>(*pszHeaderNext)))
+                while (std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
                 {
                     pszHeaderNext++;
                 }
@@ -516,7 +518,7 @@ bool NASAKeywordHandler::ReadWord(CPLString &osWord,
     SkipWhite();
 
     if (!(*pszHeaderNext != '\0' && *pszHeaderNext != '=' &&
-          !isspace(static_cast<unsigned char>(*pszHeaderNext))))
+          !std::isspace(static_cast<unsigned char>(*pszHeaderNext))))
         return false;
 
     /* Extract a text string delimited by '\"' */
@@ -587,12 +589,12 @@ bool NASAKeywordHandler::ReadWord(CPLString &osWord,
      * which is taken as a line extender, and we suck up white space to new
      * text.
      */
-    while (
-        *pszHeaderNext != '\0' && *pszHeaderNext != '=' &&
-        ((bParseList && *pszHeaderNext != ',' && *pszHeaderNext != '(' &&
-          *pszHeaderNext != ')' && *pszHeaderNext != '{' &&
-          *pszHeaderNext != '}') ||
-         (!bParseList && !isspace(static_cast<unsigned char>(*pszHeaderNext)))))
+    while (*pszHeaderNext != '\0' && *pszHeaderNext != '=' &&
+           ((bParseList && *pszHeaderNext != ',' && *pszHeaderNext != '(' &&
+             *pszHeaderNext != ')' && *pszHeaderNext != '{' &&
+             *pszHeaderNext != '}') ||
+            (!bParseList &&
+             !std::isspace(static_cast<unsigned char>(*pszHeaderNext)))))
     {
         osWord += *pszHeaderNext;
         pszHeaderNext++;
@@ -663,7 +665,7 @@ void NASAKeywordHandler::SkipWhite()
         }
 
         // Skip white space (newline, space, tab, etc )
-        if (isspace(static_cast<unsigned char>(*pszHeaderNext)))
+        if (std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
         {
             pszHeaderNext++;
             continue;

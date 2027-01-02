@@ -18,6 +18,7 @@
 #include "../frmts/vrt/vrtdataset.h"
 #include "../frmts/vrt/vrtreclassifier.h"
 
+#include <cctype>
 #include <optional>
 
 //! @cond Doxygen_Suppress
@@ -152,7 +153,7 @@ bool GDALRasterReclassifyAlgorithm::RunStep(GDALPipelineStepRunContext &)
             while (const char *line =
                        CPLReadLine2L(f.get(), MAX_CHARS_PER_LINE, nullptr))
             {
-                while (isspace(*line))
+                while (std::isspace(static_cast<unsigned char>(*line)))
                 {
                     line++;
                 }

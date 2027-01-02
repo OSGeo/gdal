@@ -23,6 +23,7 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 typedef struct
@@ -56,7 +57,7 @@ static int ReadInt(VSILFILE *fp)
         }
         if (bInProlog)
         {
-            if (!isspace(static_cast<unsigned char>(c)))
+            if (!std::isspace(static_cast<unsigned char>(c)))
             {
                 bInProlog = false;
             }
@@ -156,7 +157,7 @@ static int USGSDEMReadIntFromBuffer(Buffer *psBuffer, int *pbSuccess = nullptr)
 
         c = psBuffer->buffer[psBuffer->cur_index];
         psBuffer->cur_index++;
-        if (!isspace(static_cast<unsigned char>(c)))
+        if (!std::isspace(static_cast<unsigned char>(c)))
             break;
     }
 

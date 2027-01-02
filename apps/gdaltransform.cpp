@@ -442,7 +442,7 @@ MAIN_START(argc, argv)
                     osExtraContent += aosTokens[i];
                 }
                 while (!osExtraContent.empty() &&
-                       isspace(static_cast<int>(osExtraContent.back())))
+                       std::isspace(static_cast<int>(osExtraContent.back())))
                 {
                     osExtraContent.pop_back();
                 }
