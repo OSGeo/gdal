@@ -16,7 +16,9 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "cpl_hash_set.h"
+
 #include <cctype>
+#include <optional>
 #include <set>
 
 #include "memdataset.h"

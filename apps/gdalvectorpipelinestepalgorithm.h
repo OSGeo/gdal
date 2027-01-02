@@ -21,6 +21,7 @@
 
 #include <map>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 //! @cond Doxygen_Suppress

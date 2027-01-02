@@ -24,6 +24,7 @@
 #endif
 
 #include <limits>
+#include <list>
 
 #include "gtest_include.h"
 

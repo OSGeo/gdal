@@ -16,7 +16,6 @@
 #include "cpl_port.h"
 #include "cpl_conv.h"
 
-#include <cctype>
 #include <climits>
 #include <cstddef>
 #include <cstdio>

@@ -20,9 +20,11 @@
 #include <cstring>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifdef HAVE_TIFF

@@ -6304,7 +6304,7 @@ const char *TABText::GetLabelStyleString() const
 
     if (QueryFontStyle(TABFSAllCaps))
         for (int i = 0; pszTextString[i]; ++i)
-            if (isalpha(static_cast<unsigned char>(pszTextString[i])))
+            if (std::isalpha(static_cast<unsigned char>(pszTextString[i])))
                 pszTextString[i] = static_cast<char>(
                     CPLToupper(static_cast<unsigned char>(pszTextString[i])));
 

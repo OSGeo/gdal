@@ -16,6 +16,8 @@
 
 #include "cpl_enumerate.h"
 
+#include <algorithm>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <utility>

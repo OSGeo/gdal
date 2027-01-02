@@ -20,6 +20,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <utility>
 
 constexpr int HEADER_SIZE = 1011;
 

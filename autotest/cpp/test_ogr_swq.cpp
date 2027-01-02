@@ -18,6 +18,8 @@
 
 #include "gtest_include.h"
 
+#include <tuple>
+
 namespace
 {
 

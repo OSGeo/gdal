@@ -24,7 +24,6 @@
 #include <algorithm>
 #include <array>
 #include <limits>
-#include <set>
 
 #include "commonutils.h"
 #include "cpl_conv.h"

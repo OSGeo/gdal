@@ -14,6 +14,7 @@
 #include "ogr_sosi.h"
 #include <map>
 #include <memory>
+#include <utility>
 #include <stdio.h>
 #include <string.h>
 

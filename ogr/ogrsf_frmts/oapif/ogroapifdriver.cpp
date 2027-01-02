@@ -20,8 +20,9 @@
 #include <algorithm>
 #include <cinttypes>
 #include <memory>
-#include <vector>
 #include <set>
+#include <utility>
+#include <vector>
 
 // g++ -Wshadow -Wextra -std=c++11 -fPIC -g -Wall
 // ogr/ogrsf_frmts/wfs/ogroapif*.cpp -shared -o ogr_OAPIF.so -Iport -Igcore

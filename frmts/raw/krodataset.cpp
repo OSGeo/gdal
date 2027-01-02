@@ -17,6 +17,7 @@
 #include "rawdataset.h"
 
 #include <algorithm>
+#include <utility>
 
 // http://www.autopano.net/wiki-en/Format_KRO
 

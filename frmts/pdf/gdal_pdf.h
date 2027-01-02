@@ -30,7 +30,6 @@
 #include <array>
 #include <map>
 #include <set>
-#include <stack>
 #include <utility>
 #include <bitset>  // For detecting usage of PDF library
 #include <algorithm>

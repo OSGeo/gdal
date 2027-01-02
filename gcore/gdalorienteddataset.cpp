@@ -14,7 +14,7 @@
 
 #include "gdal_utils.h"
 
-#include <algorithm>
+#include <utility>
 
 //! @cond Doxygen_Suppress
 

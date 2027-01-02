@@ -18,8 +18,8 @@
 #include "cpl_mem_cache.h"
 
 #include <unordered_map>
+#include <list>
 #include <memory>
-#include <utility>
 
 /*! @cond Doxygen_Suppress */
 

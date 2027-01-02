@@ -17,6 +17,8 @@
 #include "memdataset.h"
 
 #include <map>
+#include <mutex>
+#include <utility>
 
 #ifdef EMBED_RESOURCE_FILES
 #include "embedded_resources.h"

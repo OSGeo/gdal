@@ -26,6 +26,7 @@
 #include <cassert>
 #include <cmath>
 #include <map>
+#include <utility>
 
 #include "ogr_swq.h"
 

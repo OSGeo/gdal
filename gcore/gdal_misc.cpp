@@ -27,6 +27,7 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -2114,7 +2115,7 @@ CPLString GDALFindAssociatedFile(const char *pszBaseFilename,
         {
             CPLString osAltExt = pszExt;
 
-            if (islower(static_cast<unsigned char>(pszExt[0])))
+            if (std::islower(static_cast<unsigned char>(pszExt[0])))
                 osAltExt = osAltExt.toupper();
             else
                 osAltExt = osAltExt.tolower();

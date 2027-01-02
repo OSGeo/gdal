@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <set>
 #include <utility>
 
 //! @cond Doxygen_Suppress

@@ -25,7 +25,6 @@
 #include "rcmdrivercore.h"
 
 #include <algorithm>
-#include <limits>
 
 constexpr int max_space_for_string = 32;
 

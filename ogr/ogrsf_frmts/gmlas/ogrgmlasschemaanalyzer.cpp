@@ -27,6 +27,7 @@ static XSModel *getGrammarPool(XMLGrammarPool *pool)
 
 #include <algorithm>
 #include <list>
+#include <set>
 
 static OGRwkbGeometryType GetOGRGeometryType(XSTypeDefinition *poTypeDef);
 

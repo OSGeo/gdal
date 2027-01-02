@@ -16,10 +16,13 @@
 
 #include "marching_squares/square.h"
 #include "marching_squares/level_generator.h"
+
+#include <cmath>
 #include <vector>
 #include <limits>
 #include <map>
 #include <fstream>
+#include <utility>
 
 #include "gtest_include.h"
 

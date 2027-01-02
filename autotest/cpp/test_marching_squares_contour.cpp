@@ -18,6 +18,8 @@
 #include "marching_squares/segment_merger.h"
 #include "marching_squares/contour_generator.h"
 
+#include <algorithm>
+#include <cmath>
 #include <limits>
 
 #include "gtest_include.h"

@@ -7,7 +7,9 @@
 #include <tuple>
 #include <functional>
 #include <algorithm>
+#include <iterator>
 #include <limits> // for std::numeric_limits<>
+#include <utility>
 
 namespace pmtiles {
 

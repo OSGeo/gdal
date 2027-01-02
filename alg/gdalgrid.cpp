@@ -25,6 +25,7 @@
 #include <map>
 #include <utility>
 #include <algorithm>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_cpu_features.h"

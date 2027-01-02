@@ -27,6 +27,7 @@
 #include <list>
 #include <set>
 #include <map>
+#include <utility>
 #include <vector>
 
 typedef std::pair<CPLString, CPLString> PairURIFilename;

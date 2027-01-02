@@ -12,6 +12,8 @@
 
 #include "gdal_alg.h"
 
+#include <cmath>
+
 // Subtract 1 from the theoretical max, reserving that number for empty or
 // null geometries.
 constexpr uint32_t GDAL_HILBERT_MAX = (1 << 16) - 2;

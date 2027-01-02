@@ -30,9 +30,11 @@
 #include "gpb.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
-#include <vector>
 #include <set>
+#include <utility>
+#include <vector>
 
 const char *SRS_EPSG_3857 =
     "PROJCS[\"WGS 84 / Pseudo-Mercator\",GEOGCS[\"WGS "

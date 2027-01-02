@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 #include "ogr_vrt.h"
 
-#include <cctype>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>

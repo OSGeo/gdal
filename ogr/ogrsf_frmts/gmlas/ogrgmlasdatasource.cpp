@@ -18,6 +18,8 @@
 #include "cpl_sha256.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 /************************************************************************/
 /*                XercesInitializer::XercesInitializer()                */

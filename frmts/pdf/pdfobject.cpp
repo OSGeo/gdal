@@ -20,6 +20,7 @@
 #include "gdal_pdf.h"
 
 #include <cassert>
+#include <cmath>
 #include <limits>
 #include <type_traits>
 #include <vector>

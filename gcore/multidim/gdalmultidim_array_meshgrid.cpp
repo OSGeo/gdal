@@ -13,7 +13,6 @@
 #include "gdal_priv.h"
 
 #include <algorithm>
-#include <limits>
 
 //! @cond Doxygen_Suppress
 

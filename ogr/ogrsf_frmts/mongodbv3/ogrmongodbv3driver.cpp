@@ -18,6 +18,7 @@
 #include "ogrsf_frmts.h"
 #include "ogr_p.h"
 
+#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>

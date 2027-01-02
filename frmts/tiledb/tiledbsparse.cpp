@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 
 constexpr int SECONDS_PER_DAY = 3600 * 24;
 

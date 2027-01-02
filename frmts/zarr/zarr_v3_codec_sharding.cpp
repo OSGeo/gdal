@@ -21,6 +21,7 @@
 #include <cinttypes>
 #include <limits>
 #include <mutex>
+#include <utility>
 
 // Process-wide LRU cache for shard indices.
 // Key: shard filepath/URL.  Value: flat byte buffer of Location entries

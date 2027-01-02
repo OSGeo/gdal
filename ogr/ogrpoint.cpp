@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <limits>
 #include <new>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "ogr_core.h"

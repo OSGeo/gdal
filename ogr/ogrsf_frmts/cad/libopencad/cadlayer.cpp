@@ -18,6 +18,7 @@
 #include <cassert>
 #include <iostream>
 #include <algorithm>
+#include <utility>
 
 CADLayer::CADLayer( CADFile * file ) :
     frozen( false ),

@@ -22,6 +22,7 @@
 #include <cinttypes>
 #include <limits>
 #include <set>
+#include <utility>
 
 // Useful links:
 // - https://paulbourke.net/dataformats/e57/

@@ -15,10 +15,12 @@
 #include "filegdbtable.h"
 #include "filegdbtable_priv.h"
 
+#include <cmath>
 #include <cctype>
 #include <cstdint>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 #include "cpl_string.h"
 

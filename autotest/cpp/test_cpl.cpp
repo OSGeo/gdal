@@ -51,6 +51,7 @@
 #include <cmath>
 #include <limits>
 #include <fstream>
+#include <mutex>
 #include <string>
 
 #if !defined(_WIN32)

@@ -19,6 +19,7 @@
 #include "contour_generator.h"
 #include "segment_merger.h"
 #include <algorithm>
+#include <cmath>
 
 #include "gdal.h"
 #include "gdal_alg.h"

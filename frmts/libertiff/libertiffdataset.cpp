@@ -18,12 +18,12 @@
 #include "cpl_worker_thread_pool.h"  // CPLJobQueue, CPLWorkerThreadPool
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <limits>
 #include <map>
 #include <mutex>
 #include <type_traits>
+#include <utility>
 
 #include "gdal_frmts.h"
 #include "gdal_pam.h"

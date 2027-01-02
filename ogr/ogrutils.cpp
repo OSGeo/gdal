@@ -23,9 +23,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <cctype>
+#include <iomanip>
 #include <limits>
 #include <sstream>
-#include <iomanip>
+#include <set>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

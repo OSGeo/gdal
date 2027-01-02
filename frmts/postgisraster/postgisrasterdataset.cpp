@@ -18,14 +18,10 @@
 #include "gdal_frmts.h"
 #include "postgisraster.h"
 #include "postgisrasterdrivercore.h"
-#include <math.h>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
-
-#ifdef _WIN32
-#define rint(x) floor((x) + 0.5)
-#endif
 
 /* PostgreSQL defaults */
 #define DEFAULT_SCHEMA "public"
@@ -2024,11 +2020,11 @@ GBool PostGISRasterDataset::ConstructOneDatasetFromTiles(PGresult *poResult)
 #endif
 
     // Calculate the raster size from the geotransform array
-    nRasterXSize =
-        static_cast<int>(fabs(rint((xmax - xmin) / m_gt[GEOTRSFRM_WE_RES])));
+    nRasterXSize = static_cast<int>(
+        std::fabs(std::rint((xmax - xmin) / m_gt[GEOTRSFRM_WE_RES])));
 
-    nRasterYSize =
-        static_cast<int>(fabs(rint((ymax - ymin) / m_gt[GEOTRSFRM_NS_RES])));
+    nRasterYSize = static_cast<int>(
+        std::fabs(std::rint((ymax - ymin) / m_gt[GEOTRSFRM_NS_RES])));
 
 #ifdef DEBUG_VERBOSE
     CPLDebug("PostGIS_Raster",
@@ -2578,11 +2574,11 @@ GBool PostGISRasterDataset::SetRasterProperties(
                 m_gt[GEOTRSFRM_NS_RES] = scale_y;
 
                 // Calculate the raster size from the geotransform array
-                nRasterXSize = static_cast<int>(
-                    fabs(rint((xmax - xmin) / m_gt[GEOTRSFRM_WE_RES])));
+                nRasterXSize = static_cast<int>(std::fabs(
+                    std::rint((xmax - xmin) / m_gt[GEOTRSFRM_WE_RES])));
 
-                nRasterYSize = static_cast<int>(
-                    fabs(rint((ymax - ymin) / m_gt[GEOTRSFRM_NS_RES])));
+                nRasterYSize = static_cast<int>(std::fabs(
+                    std::rint((ymax - ymin) / m_gt[GEOTRSFRM_NS_RES])));
 
 #ifdef DEBUG_VERBOSE
                 CPLDebug("PostGIS_Raster",

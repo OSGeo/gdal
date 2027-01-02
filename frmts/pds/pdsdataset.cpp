@@ -34,7 +34,6 @@ constexpr double PDS_NULL3 = -3.4028226550889044521e+38;
 #include "vicardataset.h"
 #include "pdsdrivercore.h"
 
-#include <array>
 #include <optional>
 
 enum PDSLayout

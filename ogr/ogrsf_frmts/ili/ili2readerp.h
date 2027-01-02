@@ -19,8 +19,8 @@
 #include "ili2reader.h"
 #include "ogr_ili2.h"
 
+#include <list>
 #include <string>
-#include <set>
 
 namespace gdal
 {

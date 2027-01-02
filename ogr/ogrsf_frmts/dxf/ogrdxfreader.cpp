@@ -16,6 +16,7 @@
 #include "cpl_string.h"
 #include "cpl_csv.h"
 
+#include <algorithm>
 #include <cinttypes>
 
 /************************************************************************/

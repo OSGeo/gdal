@@ -30,6 +30,7 @@
 #include <string>
 #include <cctype>
 #include <limits>
+#include <mutex>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

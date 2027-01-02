@@ -12,7 +12,7 @@
  ****************************************************************************/
 
 #include <algorithm>
-#include <array>
+#include <cmath>
 
 #include "gdal_alg.h"
 #include "gdal_priv_templates.hpp"

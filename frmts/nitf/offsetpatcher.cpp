@@ -14,6 +14,7 @@
 
 #include <cinttypes>
 #include <limits>
+#include <utility>
 
 #include "offsetpatcher.h"
 

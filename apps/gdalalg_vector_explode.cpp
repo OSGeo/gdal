@@ -19,8 +19,8 @@
 #include "ogrsf_frmts.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cinttypes>
-#include <list>
 #include <memory>
 #include <numeric>
 #include <vector>

@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <list>
 #include <map>
 #include <vector>

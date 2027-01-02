@@ -18,6 +18,7 @@
 #include <cfloat>
 #include <cstdlib>
 #include <functional>
+#include <list>
 #include <map>
 #include <memory>
 #include <utility>

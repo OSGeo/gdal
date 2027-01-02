@@ -21,6 +21,8 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <string>

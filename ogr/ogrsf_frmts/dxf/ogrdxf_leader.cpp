@@ -16,6 +16,7 @@
 #include "../../../alg/gdallinearsystem.h"
 #include <stdexcept>
 #include <algorithm>
+#include <utility>
 
 static void InterpolateSpline(OGRLineString *const poLine,
                               const DXFTriple &oEndTangentDirection);

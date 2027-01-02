@@ -17,7 +17,6 @@
 #include <cassert>
 #include <limits>
 #include <map>
-#include <set>
 
 /************************************************************************/
 /*                        ZarrV3Group::Create()                         */

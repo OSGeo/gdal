@@ -17,6 +17,7 @@
 #include "cpl_string.h"
 #include "ogr_featurestyle.h"
 
+#include <cmath>
 #include <cstdlib>
 
 /************************************************************************/

@@ -21,6 +21,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <mutex>
 
 #include "cpl_config.h"
 #include "cpl_conv.h"

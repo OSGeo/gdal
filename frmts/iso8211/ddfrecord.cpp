@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <tuple>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

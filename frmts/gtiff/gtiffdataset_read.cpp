@@ -27,7 +27,6 @@
 #include <set>
 #include <string>
 #include <queue>
-#include <tuple>
 #include <utility>
 
 #include "cpl_error.h"

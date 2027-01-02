@@ -19,6 +19,8 @@
 #include "cpl_json_header.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 IGMLASInputSourceClosing::~IGMLASInputSourceClosing() = default;
 

@@ -95,6 +95,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <list>
 
 #include "cpl_error.h"
 #include "cpl_float.h"

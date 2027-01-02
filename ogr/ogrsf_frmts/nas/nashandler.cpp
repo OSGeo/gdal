@@ -17,6 +17,8 @@
 #include "cpl_string.h"
 #include "ogr_xerces.h"
 
+#include <list>
+
 #define NASDebug(fmt, ...)                                                     \
     CPLDebugOnly("NAS", "%s:%d %s " fmt, __FILE__, __LINE__, __FUNCTION__,     \
                  __VA_ARGS__)

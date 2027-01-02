@@ -21,6 +21,7 @@
 #include <vector>
 #include <map>
 #include <limits>
+#include <set>
 
 static const int DEFAULT_BLOCK_SIZE = 256;
 

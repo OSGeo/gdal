@@ -28,8 +28,10 @@
 #include "tilematrixset.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 static bool gbHasLZW = false;

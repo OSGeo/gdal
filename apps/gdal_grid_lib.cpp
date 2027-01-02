@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 #include "cpl_conv.h"

@@ -115,7 +115,6 @@ CPL_C_END
 
 #ifdef __cplusplus
 
-#include <array>
 #include <vector>
 #include "gdal_priv.h"
 

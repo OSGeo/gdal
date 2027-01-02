@@ -56,9 +56,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <iterator>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <set>
+#include <type_traits>
+#include <utility>
 
 #if HAVE_UNISTD_H
 #include <unistd.h>
@@ -905,7 +909,7 @@ char *CPLScanString(const char *pszString, int nMaxLength, int bTrimSpaces,
         while (i > 0)
         {
             i--;
-            if (!isspace(static_cast<unsigned char>(pszBuffer[i])))
+            if (!std::isspace(static_cast<unsigned char>(pszBuffer[i])))
                 break;
             pszBuffer[i] = '\0';
         }
@@ -2357,7 +2361,7 @@ void CPLLoadConfigOptionsFromFile(const char *pszFilename, int bOverrideEnvVars)
     {
         for (; *pszStr; ++pszStr)
         {
-            if (!isspace(static_cast<unsigned char>(*pszStr)))
+            if (!std::isspace(static_cast<unsigned char>(*pszStr)))
                 return false;
         }
         return true;
@@ -2624,7 +2628,7 @@ double CPLDMSToDec(const char *is)
 
 {
     // Copy string into work space.
-    while (isspace(static_cast<unsigned char>(*is)))
+    while (std::isspace(static_cast<unsigned char>(*is)))
         ++is;
 
     const char *p = is;
@@ -2904,7 +2908,8 @@ CPLErr CPL_DLL CPLStringToComplex(const char *pszString, double *pdfReal,
     // Check everything remaining is whitespace
     for (; *end != '\0'; end++)
     {
-        if (!isspace(*end) && end - pszString != iImagEnd)
+        if (!std::isspace(static_cast<unsigned char>(*end)) &&
+            end - pszString != iImagEnd)
         {
             goto error;
         }
@@ -4224,7 +4229,7 @@ std::optional<double> CPL_DLL strict_parse<double>(std::string_view str)
     double d = CPLStrtod(str.data(), &end);
 
     auto i = static_cast<decltype(str.size())>(end - str.data());
-    while (i < str.size() && std::isspace(str[i]))
+    while (i < str.size() && std::isspace(static_cast<unsigned char>(str[i])))
     {
         i++;
     }

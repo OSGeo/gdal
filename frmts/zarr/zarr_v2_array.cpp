@@ -25,7 +25,8 @@
 #include <cstdlib>
 #include <limits>
 #include <map>
-#include <set>
+#include <mutex>
+#include <utility>
 
 /************************************************************************/
 /*                      ZarrV2Array::ZarrV2Array()                      */

@@ -30,7 +30,6 @@
 #include "ogr_p.h"
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cinttypes>
 #include <cmath>

@@ -12,7 +12,6 @@
 
 #include "cpl_port.h"
 
-#include <array>
 #include <cassert>
 #include <cmath>
 #include <cstddef>

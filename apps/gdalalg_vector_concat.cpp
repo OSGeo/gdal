@@ -25,7 +25,6 @@
 #include "ogrwarpedlayer.h"
 
 #include <algorithm>
-#include <set>
 
 //! @cond Doxygen_Suppress
 

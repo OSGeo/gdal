@@ -16,6 +16,8 @@
 #include "cpl_string.h"
 #include "gdal_priv.h"
 
+#include <set>
+
 //! @cond Doxygen_Suppress
 
 #ifndef _

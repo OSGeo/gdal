@@ -21,7 +21,8 @@
 #include "stactadataset.h"
 
 #include <algorithm>
-#include <array>
+#include <cctype>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <memory>

@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <string>
 
 #include "cpl_error.h"
@@ -218,7 +219,7 @@ int swqlex(YYSTYPE *ppNode, swq_parse_context *context)
     /* -------------------------------------------------------------------- */
     /*      Handle alpha-numerics.                                          */
     /* -------------------------------------------------------------------- */
-    else if (isalnum(static_cast<unsigned char>(*pszInput)))
+    else if (std::isalnum(static_cast<unsigned char>(*pszInput)))
     {
         int nReturn = SWQT_IDENTIFIER;
         CPLString osToken;
@@ -227,7 +228,7 @@ int swqlex(YYSTYPE *ppNode, swq_parse_context *context)
         osToken += *pszInput;
 
         // collect text characters
-        while (isalnum(static_cast<unsigned char>(*pszNext)) ||
+        while (std::isalnum(static_cast<unsigned char>(*pszNext)) ||
                *pszNext == '_' || static_cast<unsigned char>(*pszNext) > 127)
             osToken += *(pszNext++);
 

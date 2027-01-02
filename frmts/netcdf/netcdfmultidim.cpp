@@ -14,6 +14,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <set>
 
 #include "cpl_multiproc.h"
 #include "gdal_pam_multidim.h"

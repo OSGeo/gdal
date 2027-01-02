@@ -21,6 +21,8 @@
 
 #include <map>
 #include <memory>
+#include <set>
+#include <utility>
 #include <vector>
 
 class GDALPDFComposerWriter final : public GDALPDFBaseWriter

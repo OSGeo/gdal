@@ -28,9 +28,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <utility>
 
 using namespace flatbuffers;
 using namespace FlatGeobuf;

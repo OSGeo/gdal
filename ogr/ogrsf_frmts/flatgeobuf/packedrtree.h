@@ -16,9 +16,12 @@
 #ifndef FLATGEOBUF_PACKEDRTREE_H_
 #define FLATGEOBUF_PACKEDRTREE_H_
 
+#include <algorithm>
 #include <cmath>
 #include <deque>
+#include <functional>
 #include <numeric>
+#include <utility>
 
 #if defined(__clang__)
 #pragma clang diagnostic push

@@ -23,8 +23,9 @@
 #include "ogrgeojsongeometry.h"
 #include "ogr_geo_utils.h"
 
-#include <cstdlib>
+#include <cmath>
 #include <set>
+#include <utility>
 
 /************************************************************************/
 /*                          CPLGettimeofday()                           */

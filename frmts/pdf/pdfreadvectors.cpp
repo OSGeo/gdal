@@ -13,7 +13,10 @@
 #include "gdal_pdf.h"
 
 #include <algorithm>
-#include <array>
+#include <cmath>
+#include <set>
+#include <stack>
+#include <utility>
 
 #define SQUARE(x) ((x) * (x))
 #define EPSILON 1e-5

@@ -17,6 +17,7 @@
 #include "cpl_minixml.h"
 
 #include <algorithm>
+#include <utility>
 
 #ifdef EMBED_RESOURCE_FILES
 #include "embedded_resources.h"

@@ -12,10 +12,10 @@
 
 /*! @cond Doxygen_Suppress */
 
-#include <array>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <mutex>
 #include <set>

@@ -18,7 +18,7 @@
 #include "../frmts/vrt/vrtdataset.h"
 #include "../frmts/vrt/vrtreclassifier.h"
 
-#include <array>
+#include <optional>
 
 //! @cond Doxygen_Suppress
 

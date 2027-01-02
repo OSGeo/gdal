@@ -22,6 +22,7 @@
 #include "ogr_gml.h"
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 #include "cpl_conv.h"

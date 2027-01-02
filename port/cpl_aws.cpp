@@ -25,6 +25,7 @@
 #include "cpl_spawn.h"
 #include "cpl_http.h"
 #include <algorithm>
+#include <mutex>
 
 // #define DEBUG_VERBOSE 1
 

@@ -29,6 +29,7 @@
 #include "gdal_priv.h"
 
 #include <cassert>
+#include <utility>
 
 /************************************************************************/
 /*           GDALAlgorithmRegistry::~GDALAlgorithmRegistry()            */

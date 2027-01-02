@@ -24,6 +24,7 @@
 #include "gmlcoverage.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "wcsdataset.h"
 #include "wcsutils.h"

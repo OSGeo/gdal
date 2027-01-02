@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cinttypes>

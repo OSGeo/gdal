@@ -36,6 +36,7 @@
 #include "ogresrijsongeometry.h"
 
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 

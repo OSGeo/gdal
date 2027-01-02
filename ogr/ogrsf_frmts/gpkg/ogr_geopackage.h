@@ -22,7 +22,6 @@
 #include "ogr_p.h"
 #include "ogr_wkb.h"
 
-#include <array>
 #include <condition_variable>
 #include <limits>
 #include <mutex>
@@ -31,6 +30,7 @@
 #include <set>
 #include <thread>
 #include <cctype>
+#include <utility>
 
 #define UNKNOWN_SRID -2
 #define DEFAULT_SRID 0

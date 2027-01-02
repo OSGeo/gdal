@@ -16,12 +16,17 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <limits>
+#include <list>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <numeric>
 #include <set>
 #include <string_view>
+#include <thread>
+#include <utility>
 
 #include "cpl_aws.h"
 #include "cpl_json.h"

@@ -22,10 +22,13 @@
 #include "packedrtree.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <unordered_map>
 #include <iostream>
+#include <utility>
 
 namespace FlatGeobuf
 {

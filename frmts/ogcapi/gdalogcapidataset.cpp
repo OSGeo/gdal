@@ -24,7 +24,10 @@
 #include "parsexsd.h"
 
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #define MEDIA_TYPE_OAPI_3_0 "application/vnd.oai.openapi+json;version=3.0"

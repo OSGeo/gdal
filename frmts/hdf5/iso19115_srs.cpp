@@ -19,7 +19,7 @@
 
 #include "cpl_port.h"
 
-#include <cstdlib>
+#include <cmath>
 #include <cstring>
 
 #include "cpl_error.h"

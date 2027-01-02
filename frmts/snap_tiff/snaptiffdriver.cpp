@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <utility>
 
 constexpr const char *SNAP_TIFF_PREFIX = "SNAP_TIFF:";
 

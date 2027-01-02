@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <utility>
 
 /************************************************************************/
 /*                          ods_formula_node()                          */

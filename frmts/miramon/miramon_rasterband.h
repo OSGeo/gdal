@@ -16,7 +16,6 @@
 
 #include <cstddef>
 #include <vector>
-#include <optional>
 #include <array>
 
 #include "gdal_pam.h"

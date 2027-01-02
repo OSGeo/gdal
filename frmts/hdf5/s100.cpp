@@ -29,6 +29,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 /************************************************************************/
 /*                          S100BaseDataset()                           */

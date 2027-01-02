@@ -12,6 +12,8 @@
 #include "netcdfdataset.h"
 #include "netcdfvirtual.h"
 
+#include <utility>
+
 // netCDF Virtual
 // Provides a layer of "virtual ncID"
 // that can be mapped to a real netCDF ID

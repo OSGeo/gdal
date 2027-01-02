@@ -20,9 +20,9 @@
 #include <errno.h>
 
 #include <algorithm>
-#include <set>
 #include <map>
 #include <memory>
+#include <utility>
 
 #include "cpl_swift.h"
 

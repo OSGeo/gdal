@@ -20,12 +20,12 @@
 #include "wmtsdrivercore.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <map>
 #include <set>
 #include <vector>
 #include <limits>
+#include <utility>
 
 // g++ -g -Wall -fPIC frmts/wmts/wmtsdataset.cpp -shared -o gdal_WMTS.so -Iport
 // -Igcore -Iogr -Iogr/ogrsf_frmts -L. -lgdal

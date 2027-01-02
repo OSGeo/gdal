@@ -23,7 +23,10 @@
 
 #include <array>
 #include <cinttypes>
+#include <cmath>
+#include <functional>
 #include <limits>
+#include <set>
 
 static constexpr int TZFLAG_UNINITIALIZED = -1;
 

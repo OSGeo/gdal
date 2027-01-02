@@ -22,7 +22,6 @@
 #include "cpl_json.h"
 
 #include <algorithm>
-#include <array>
 #include <memory>
 
 constexpr int knMIN_BLOCKSIZE = 64;

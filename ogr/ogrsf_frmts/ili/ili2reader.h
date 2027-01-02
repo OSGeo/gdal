@@ -14,7 +14,6 @@
 #define CPL_ILI2READER_H_INCLUDED
 
 #include "imdreader.h"
-#include <list>
 
 class OGRILI2DataSource;
 

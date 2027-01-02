@@ -18,12 +18,11 @@
 #include "gdal_frmts.h"
 #include "gdal_pam.h"
 #include "ogr_spatialref.h"
-#include <set>
+
 #include <map>
 #include <chrono>
 #include <ctime>
 #include <iostream>
-#include <thread>
 #include <vector>
 
 /************************************************************************/

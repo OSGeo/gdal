@@ -19,7 +19,6 @@
 #include "rawdataset.h"
 #include "ogr_spatialref.h"
 
-#include <array>
 #include <vector>
 
 class PDS4Dataset;

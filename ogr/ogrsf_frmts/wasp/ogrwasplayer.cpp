@@ -18,6 +18,7 @@
 #include <cassert>
 #include <map>
 #include <sstream>
+#include <utility>
 
 /************************************************************************/
 /*                            OGRWAsPLayer()                            */

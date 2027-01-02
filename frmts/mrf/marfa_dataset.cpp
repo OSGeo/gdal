@@ -65,6 +65,7 @@
 #include <assert.h>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <vector>
 using std::string;

@@ -15,6 +15,7 @@
 #include "ogr_geometry.h"
 
 #include <climits>
+#include <cmath>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>

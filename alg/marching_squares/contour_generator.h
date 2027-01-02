@@ -13,6 +13,7 @@
 #ifndef MARCHING_SQUARES_CONTOUR_GENERATOR_H
 #define MARCHING_SQUARES_CONTOUR_GENERATOR_H
 
+#include <algorithm>
 #include <vector>
 #include <algorithm>
 

@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cinttypes>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <map>
 #include <set>

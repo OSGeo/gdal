@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "reader_landsat.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <ctime>

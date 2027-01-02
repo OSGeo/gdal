@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <utility>
 
 static GInt16 CastToGInt16(float val)
 {

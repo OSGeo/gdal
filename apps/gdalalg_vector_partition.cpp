@@ -17,8 +17,10 @@
 #include "ogr_p.h"
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <string_view>
+#include <utility>
 
 #ifndef _
 #define _(x) (x)

@@ -23,8 +23,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <limits>
 #include <optional>
+#include <variant>
 
 //! @cond Doxygen_Suppress
 

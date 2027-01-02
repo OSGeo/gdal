@@ -14,7 +14,9 @@
 #include "cpl_worker_thread_pool.h"
 
 #include <cstddef>
+#include <functional>
 #include <memory>
+#include <mutex>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

@@ -68,6 +68,7 @@
 #include <functional>
 #include <atomic>
 #include <algorithm>
+#include <utility>
 
 #ifdef _WIN32
 #include <sys/types.h>

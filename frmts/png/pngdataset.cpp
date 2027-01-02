@@ -45,6 +45,7 @@
 #include <csetjmp>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 // Note: Callers must provide blocks in increasing Y order.

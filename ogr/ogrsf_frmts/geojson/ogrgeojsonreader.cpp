@@ -23,6 +23,7 @@
 #include <limits>
 #include <set>
 #include <functional>
+#include <utility>
 
 /************************************************************************/
 /*                   OGRGeoJSONReaderStreamingParser                    */

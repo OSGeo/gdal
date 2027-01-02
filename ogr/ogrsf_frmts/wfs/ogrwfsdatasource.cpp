@@ -23,6 +23,7 @@
 #include "memdataset.h"
 
 #include <algorithm>
+#include <set>
 
 typedef struct
 {

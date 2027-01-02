@@ -10,6 +10,8 @@
 #include "ogr_geometry.h"
 #include "ogr_spatialref.h"
 
+#include <type_traits>
+
 static std::unique_ptr<OGRPoint> OGRGeoJSONReadPoint(json_object *poObj,
                                                      bool bHasM);
 static std::unique_ptr<OGRMultiPoint>

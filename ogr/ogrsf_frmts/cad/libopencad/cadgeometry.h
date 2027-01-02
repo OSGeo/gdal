@@ -19,6 +19,7 @@
 #include "cadcolors.h"
 
 #include <array>
+#include <utility>
 
 class CADAttdef;
 class CADAttrib;

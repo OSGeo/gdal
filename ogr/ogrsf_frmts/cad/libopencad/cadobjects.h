@@ -22,6 +22,8 @@
 #define CPL_NON_FINAL
 #endif
 
+#include <utility>
+
 /*
  * @brief Class which basically implements implements 3D vertex
  */

@@ -18,6 +18,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <set>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

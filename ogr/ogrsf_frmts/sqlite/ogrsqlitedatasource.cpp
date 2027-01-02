@@ -24,6 +24,7 @@
 #include "ogrsqliteutility.h"
 #include "ogrsqlitevfs.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstddef>
 #include <cstdio>

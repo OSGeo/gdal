@@ -14,6 +14,7 @@
 #include "cpl_float.h"
 #include "gdal_multidim.h"
 
+#include <functional>
 #include <list>
 #include <map>
 #include <queue>

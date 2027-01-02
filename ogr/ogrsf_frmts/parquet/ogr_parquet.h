@@ -20,6 +20,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <utility>
 
 #include "../arrow_common/ogr_arrow.h"
 #include "ogr_include_parquet.h"

@@ -22,6 +22,7 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <utility>  // std::forward()
 #include <vector>
 
 /* ******************************************************************** */

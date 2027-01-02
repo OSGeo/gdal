@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <queue>
 #include <typeinfo>
+#include <utility>
 #include <vector>
 #include "cpl_vsi.h"
 #include "ogr_core.h"

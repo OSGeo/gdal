@@ -7,6 +7,8 @@
 
 #include "gtest_include.h"
 
+#include <type_traits>
+
 namespace
 {
 

@@ -21,8 +21,8 @@
 #include "ogr_geos.h"
 
 #include <algorithm>
-#include <cinttypes>
 #include <limits>
+#include <utility>
 
 #ifndef _
 #define _(x) (x)

@@ -19,7 +19,6 @@
 #include <cassert>
 #include <limits>
 #include <map>
-#include <set>
 #include <utility>
 
 #include "cpl_vsi_virtual.h"

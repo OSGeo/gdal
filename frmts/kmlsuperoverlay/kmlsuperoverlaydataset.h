@@ -14,7 +14,6 @@
 #ifndef KMLSUPEROVERLAYDATASET_H_INCLUDED
 #define KMLSUPEROVERLAYDATASET_H_INCLUDED
 
-#include <array>
 #include <map>
 
 #include "cpl_minixml.h"

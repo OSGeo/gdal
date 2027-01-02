@@ -17,6 +17,7 @@
 #include <cstring>
 #include <limits>
 #include <new>
+#include <utility>
 
 #include "ogr_core.h"
 #include "ogr_p.h"

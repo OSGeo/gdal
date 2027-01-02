@@ -20,6 +20,7 @@
 #include "gdalargumentparser.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 /************************************************************************/

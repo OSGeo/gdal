@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <variant>  // std::visit()
 
 #include "cpl_vsi_virtual.h"
 #include "gdal_priv_templates.hpp"

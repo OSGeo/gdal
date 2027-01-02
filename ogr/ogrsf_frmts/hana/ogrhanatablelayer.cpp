@@ -20,6 +20,7 @@
 #include <cstring>
 #include <limits>
 #include <sstream>
+#include <utility>
 
 #include "odbc/Exception.h"
 #include "odbc/PreparedStatement.h"

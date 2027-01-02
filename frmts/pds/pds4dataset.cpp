@@ -26,10 +26,11 @@
 #include "embedded_resources.h"
 #endif
 
-#include <cstdlib>
+#include <cmath>
 #include <vector>
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 #define TIFF_GEOTIFF_STRING "TIFF 6.0"
 #define BIGTIFF_GEOTIFF_STRING "TIFF 6.0"

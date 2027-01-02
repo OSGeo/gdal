@@ -20,6 +20,7 @@
 #include <cctype>
 #include <cstring>
 #include <algorithm>
+#include <set>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

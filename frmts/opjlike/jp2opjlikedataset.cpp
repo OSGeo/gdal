@@ -27,6 +27,7 @@
 #include "vrt/vrtdataset.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "jp2opjlikedataset.h"
 

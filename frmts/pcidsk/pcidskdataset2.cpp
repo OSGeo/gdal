@@ -17,6 +17,7 @@
 #include "pcidskdrivercore.h"
 
 #include <algorithm>
+#include <utility>
 
 const PCIDSK::PCIDSKInterfaces *PCIDSK2GetInterfaces(void);
 

@@ -33,9 +33,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <mutex>
+#include <set>
 #include <utility>
+#include <variant>
 #include <vector>
 
 // Refer to following documents to (hopefully) understand this file:

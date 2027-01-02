@@ -57,8 +57,8 @@
 #include <limits>
 #include <map>
 #include <memory>
-#include <set>
-#include <type_traits>
+#include <set>          // std::set
+#include <type_traits>  // std::is_same_v
 #include <utility>
 #include <vector>
 #endif

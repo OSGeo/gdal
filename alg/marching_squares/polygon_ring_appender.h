@@ -13,7 +13,6 @@
 #define MARCHING_SQUARE_POLYGON_RING_APPENDER_H
 
 #include <vector>
-#include <list>
 #include <map>
 #include <deque>
 #include <cassert>

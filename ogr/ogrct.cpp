@@ -19,8 +19,8 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
-#include <list>
 #include <mutex>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

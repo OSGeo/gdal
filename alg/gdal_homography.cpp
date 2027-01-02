@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <algorithm>
+#include <cmath>
 
 #include "cpl_atomic_ops.h"
 #include "cpl_error.h"

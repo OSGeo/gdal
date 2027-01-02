@@ -18,7 +18,7 @@
 #include "mvtutils.h"
 
 #include <algorithm>
-#include <math.h>
+#include <cmath>
 
 /************************************************************************/
 /*                         ~OGRPMTilesDataset()                         */
@@ -55,7 +55,8 @@ const OGRLayer *OGRPMTilesDataset::GetLayer(int iLayer) const
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y = SPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y = SPHERICAL_RADIUS *
+               std::log(std::tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -611,15 +612,17 @@ CPLErr OGRPMTilesDataset::IRasterIO(
     // of interest
     constexpr double EPSILON = 1e-5;
     const int nTileMinX = std::max(
-        0, static_cast<int>(floor((dfMinX + MAX_GM) / dfTileDim + EPSILON)));
+        0,
+        static_cast<int>(std::floor((dfMinX + MAX_GM) / dfTileDim + EPSILON)));
     // PMTiles uses a Y=MAX_GM as the y=0 tile
     const int nTileMinY = std::max(
-        0, static_cast<int>(floor((MAX_GM - dfMaxY) / dfTileDim + EPSILON)));
+        0,
+        static_cast<int>(std::floor((MAX_GM - dfMaxY) / dfTileDim + EPSILON)));
     const int nTileMaxX = std::min(
-        static_cast<int>(floor((dfMaxX + MAX_GM) / dfTileDim + EPSILON)),
+        static_cast<int>(std::floor((dfMaxX + MAX_GM) / dfTileDim + EPSILON)),
         (1 << m_nZoomLevel) - 1);
     const int nTileMaxY = std::min(
-        static_cast<int>(floor((MAX_GM - dfMinY) / dfTileDim + EPSILON)),
+        static_cast<int>(std::floor((MAX_GM - dfMinY) / dfTileDim + EPSILON)),
         (1 << m_nZoomLevel) - 1);
 
     // Create a GTI GeoPackage file with the tiles that intersect the window

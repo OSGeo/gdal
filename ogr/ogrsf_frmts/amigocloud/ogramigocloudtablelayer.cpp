@@ -18,6 +18,7 @@
 #include "ogrlibjsonutils.h"
 #include <sstream>
 #include <iomanip>
+#include <set>
 
 /************************************************************************/
 /*                   OGRAMIGOCLOUDEscapeIdentifier( )                   */

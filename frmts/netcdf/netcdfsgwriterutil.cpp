@@ -12,6 +12,8 @@
 #include "netcdfsgwriterutil.h"
 #include "netcdfdataset.h"
 
+#include <utility>
+
 namespace nccfdriver
 {
 SGeometry_Feature::SGeometry_Feature(OGRFeature &ft)

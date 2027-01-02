@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <limits>
+#include <set>
 
 #include "ogr_dxf.h"
 #include "cpl_conv.h"

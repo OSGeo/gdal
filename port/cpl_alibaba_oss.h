@@ -17,6 +17,7 @@
 #ifndef DOXYGEN_SKIP
 
 #include <cstddef>
+#include <mutex>
 
 #include "cpl_string.h"
 

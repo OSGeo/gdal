@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <utility>
 
 /************************************************************************/
 /*                     GDALMultiDimTranslateOptions                     */

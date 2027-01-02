@@ -25,11 +25,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
 #include <numeric>  // std::lcm
+#include <optional>
 #include <type_traits>
+#include <variant>  // std::visit()
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

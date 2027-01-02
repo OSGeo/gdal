@@ -42,6 +42,7 @@
 #include <cstring>
 
 #include <limits>
+#include <utility>
 
 #include "cpl_config.h"
 #include "cpl_multiproc.h"

@@ -42,7 +42,9 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <set>
+#include <utility>
 
 #ifdef HAVE_PDFIUM
 // To be able to use

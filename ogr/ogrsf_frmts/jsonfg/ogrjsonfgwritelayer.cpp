@@ -15,6 +15,7 @@
 #include "ogrlibjsonutils.h"  // OGRJSonParse()
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                        OGRJSONFGWriteLayer()                         */

@@ -16,7 +16,6 @@
 #include <cassert>
 #include <limits>
 #include <map>
-#include <set>
 
 /************************************************************************/
 /*                           ~ZarrGroupBase()                           */

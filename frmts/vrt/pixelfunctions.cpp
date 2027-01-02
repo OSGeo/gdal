@@ -45,7 +45,10 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <limits>
+#include <optional>
+#include <type_traits>
 
 namespace gdal
 {
@@ -159,7 +162,7 @@ static CPLErr FetchIntegerArg(CSLConstList papszArgs, const char *pszName,
 
     char *pszEnd = nullptr;
     const auto ret = std::strtol(pszVal, &pszEnd, 10);
-    while (std::isspace(*pszEnd))
+    while (std::isspace(static_cast<unsigned char>(*pszEnd)))
     {
         pszEnd++;
     }
@@ -3634,7 +3637,7 @@ struct QuantileKernel
         {
             char *end;
             const double dq = CPLStrtod(pszQ, &end);
-            while (isspace(*end))
+            while (std::isspace(static_cast<unsigned char>(*end)))
             {
                 end++;
             }

@@ -13,7 +13,7 @@
 #include "cpl_conv.h"
 #include "ogr_p.h"
 
-#include <cstdlib>
+#include <cmath>
 
 /************************************************************************/
 /*                         OGRJMLWriterLayer()                          */

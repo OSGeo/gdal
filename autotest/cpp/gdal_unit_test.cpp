@@ -24,6 +24,7 @@
 #include "test_data.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 

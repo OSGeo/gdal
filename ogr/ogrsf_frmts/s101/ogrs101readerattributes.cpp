@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>

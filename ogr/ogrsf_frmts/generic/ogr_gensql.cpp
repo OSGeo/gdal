@@ -24,6 +24,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <type_traits>
 #include <vector>
 
 //! @cond Doxygen_Suppress

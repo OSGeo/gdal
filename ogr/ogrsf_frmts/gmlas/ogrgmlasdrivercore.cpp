@@ -20,6 +20,8 @@
 #include "ogrgmlasdrivercore.h"
 #include "ogr_gmlas_consts.h"
 
+#include <cctype>
+
 /************************************************************************/
 /*                       OGRGMLASDriverIdentify()                       */
 /************************************************************************/

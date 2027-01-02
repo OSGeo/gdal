@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cfloat>
 #include <limits>
+#include <set>
 
 #include "tilematrixset.hpp"
 

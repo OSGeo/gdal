@@ -14,6 +14,8 @@
 
 #include "ogr_dxf.h"
 
+#include <cmath>
+
 OGRCoordinateTransformation *OGRDXFInsertTransformer::Clone() const
 {
     return new OGRDXFInsertTransformer(*this);

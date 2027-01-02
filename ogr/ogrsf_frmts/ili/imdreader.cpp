@@ -15,7 +15,6 @@
 #include "cpl_minixml.h"
 #include "imdreader.h"
 
-#include <set>
 #include <vector>
 #include <algorithm>
 

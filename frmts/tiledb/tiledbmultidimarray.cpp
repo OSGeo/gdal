@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 
 /************************************************************************/
 /*                      TileDBArray::TileDBArray()                      */

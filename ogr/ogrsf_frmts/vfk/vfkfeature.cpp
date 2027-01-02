@@ -17,6 +17,8 @@
 #include "cpl_conv.h"
 #include "cpl_error.h"
 
+#include <cmath>
+
 /*!
   \brief IVFKFeature constructor
 

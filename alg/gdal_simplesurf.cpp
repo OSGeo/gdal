@@ -12,6 +12,9 @@
 #include "gdal_simplesurf.h"
 
 #include <algorithm>
+#include <cmath>
+#include <list>
+#include <utility>
 
 /************************************************************************/
 /* ==================================================================== */
@@ -351,8 +354,8 @@ void GDALSimpleSURF::SetDescriptor(GDALFeaturePoint *poPoint,
 
                     dx += cur_dx;
                     dy += cur_dy;
-                    abs_dx += fabs(cur_dx);
-                    abs_dy += fabs(cur_dy);
+                    abs_dx += std::fabs(cur_dx);
+                    abs_dy += std::fabs(cur_dy);
                 }
 
             // Fills point's descriptor.

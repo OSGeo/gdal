@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <cinttypes>
+#include <cinttypes>  // PRId64
 #include <cmath>
 
 #include "../gtiff/libtiff/tif_config.h"
@@ -84,6 +84,7 @@ extern "C"
 
     void *LIBERTIFF_TIFFmallocExt(TIFF *, tmsize_t s)
     {
+        (void)PRId64;  // to justify include cinttypes
         return malloc(s);
     }
 

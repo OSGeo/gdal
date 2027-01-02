@@ -22,7 +22,7 @@
 #include <vector>
 #include <string>
 
-#include <cstdlib>
+#include <cmath>
 
 json_object *OGRAMIGOCLOUDGetSingleRow(json_object *poObj);
 CPLString OGRAMIGOCLOUDEscapeIdentifier(const char *pszStr);

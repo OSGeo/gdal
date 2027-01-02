@@ -18,6 +18,7 @@
 #include "vrt_priv.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 //! @cond Doxygen_Suppress

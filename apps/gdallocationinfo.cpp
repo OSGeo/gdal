@@ -332,7 +332,8 @@ MAIN_START(argc, argv)
                         osExtraContent += aosTokens[i];
                     }
                     while (!osExtraContent.empty() &&
-                           isspace(static_cast<int>(osExtraContent.back())))
+                           std::isspace(static_cast<unsigned char>(
+                               osExtraContent.back())))
                     {
                         osExtraContent.pop_back();
                     }
@@ -719,7 +720,8 @@ MAIN_START(argc, argv)
                         osExtraContent += aosTokens[i];
                     }
                     while (!osExtraContent.empty() &&
-                           isspace(static_cast<int>(osExtraContent.back())))
+                           std::isspace(static_cast<unsigned char>(
+                               osExtraContent.back())))
                     {
                         osExtraContent.pop_back();
                     }

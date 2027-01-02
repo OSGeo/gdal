@@ -16,6 +16,8 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <mutex>
+#include <utility>
 
 #include "viewshed_executor.h"
 #include "progress.h"

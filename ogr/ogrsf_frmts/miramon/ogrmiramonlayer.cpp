@@ -14,9 +14,10 @@
 #include "../../../frmts/miramon_common/mm_gdal_functions.h"
 #include "../../../frmts/miramon_common/mm_gdal_constants.h"
 #include "mm_rdlayr.h"  // For MMInitLayerToRead()
-#include <algorithm>    // For std::clamp()
-#include <string>       // For std::string
-#include <algorithm>    // For std::max
+
+#include <algorithm>  // For std::clamp(), std::max()
+#include <cmath>
+#include <string>  // For std::string
 
 /************************************************************************/
 /*                          OGRMiraMonLayer()                           */

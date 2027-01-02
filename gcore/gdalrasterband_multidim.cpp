@@ -18,6 +18,8 @@
 #include "gdal_typetraits.h"
 
 #include <algorithm>
+#include <cmath>
+#include <variant>  // std::visit()
 
 /************************************************************************/
 /*                      GDALRasterBandAsMDArray()                       */

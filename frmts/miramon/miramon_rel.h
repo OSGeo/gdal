@@ -21,6 +21,9 @@
 
 #include "../miramon_common/mm_gdal_driver_structs.h"  // For SECTION_VERSIO
 
+#include <set>
+#include <utility>
+
 constexpr auto pszExtRaster = ".img";
 constexpr auto pszExtRasterREL = "I.rel";
 constexpr auto pszExtREL = ".rel";

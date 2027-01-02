@@ -24,11 +24,13 @@
 
 #include "tilematrixset.hpp"
 
+#include <cmath>
 #include <cstdlib>
-
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <sstream>
+#include <utility>
 
 #define COMPILATION_ALLOWED
 #define DEFINE_OGRSQLiteSQLFunctionsSetCaseSensitiveLike

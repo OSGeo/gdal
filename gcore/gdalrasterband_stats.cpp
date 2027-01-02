@@ -1380,8 +1380,7 @@ struct ComputeStatisticsInternalGeneric
                   GUInt32 &nMax, GUIntBig &nSum, GUIntBig &nSumSquare,
                   GUIntBig &nSampleCount, GUIntBig &nValidCount)
     {
-        static_assert(std::is_same<T, GByte>::value ||
-                          std::is_same<T, GUInt16>::value,
+        static_assert(std::is_same_v<T, GByte> || std::is_same_v<T, GUInt16>,
                       "bad type for T");
         if (bHasNoData)
         {

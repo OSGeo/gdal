@@ -21,7 +21,6 @@
 #include "gdalargumentparser.h"
 
 #include <cassert>
-#include <cinttypes>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -32,7 +31,8 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <variant>
+#include <type_traits>
+#include <variant>  // std::visit()
 #include <vector>
 
 #include "commonutils.h"

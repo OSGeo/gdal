@@ -16,7 +16,8 @@
 #include "ogrsf_frmts.h"
 #include "ogr_p.h"
 
-#include <set>
+#include <algorithm>
+#include <iterator>
 
 //! @cond Doxygen_Suppress
 

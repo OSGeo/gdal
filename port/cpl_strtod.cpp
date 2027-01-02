@@ -20,7 +20,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <limits>
-#include <optional>
 
 // Coverity complains about CPLAtof(CPLGetConfigOption(...)) causing
 // a "untrusted loop bound" in the loop "Find a reasonable position for the end

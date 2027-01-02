@@ -14,6 +14,8 @@
  ****************************************************************************/
 #include <algorithm>
 #include <limits>
+#include <set>
+
 #include "gdal_rat.h"
 
 #include "miramon_rel.h"

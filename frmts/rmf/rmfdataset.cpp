@@ -13,8 +13,8 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 #include <algorithm>
-#include <array>
 #include <limits>
+#include <utility>
 
 #include "cpl_string.h"
 #include "gdal_frmts.h"

@@ -25,8 +25,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
 #include <string>
+#include <tuple>
 
 #include "test_data.h"
 

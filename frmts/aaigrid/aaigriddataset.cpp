@@ -150,7 +150,7 @@ CPLErr AAIGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
         do
         {
             chNext = poODS->Getc();
-        } while (isspace(static_cast<unsigned char>(chNext)));
+        } while (std::isspace(static_cast<unsigned char>(chNext)));
 
         char szToken[500] = {'\0'};
         int iTokenChar = 0;

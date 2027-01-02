@@ -16,6 +16,7 @@
 #include "cpl_compressor.h"
 
 #include <limits>
+#include <utility>
 
 namespace gdal::icechunk
 {

@@ -19,7 +19,9 @@
 #include <algorithm>
 #include <cinttypes>
 
+#include <iterator>
 #include <mutex>
+#include <utility>
 
 #ifdef EMBED_RESOURCE_FILES
 #include "embedded_resources.h"
