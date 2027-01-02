@@ -521,9 +521,9 @@ const char *OGRWktReadPoints(const char *pszInput, OGRRawPoint **ppaoPoints,
         pszInput = OGRWktReadToken(pszInput, szTokenX);
         pszInput = OGRWktReadToken(pszInput, szTokenY);
 
-        if ((!isdigit(static_cast<unsigned char>(szTokenX[0])) &&
+        if ((!std::isdigit(static_cast<unsigned char>(szTokenX[0])) &&
              szTokenX[0] != '-' && szTokenX[0] != '.') ||
-            (!isdigit(static_cast<unsigned char>(szTokenY[0])) &&
+            (!std::isdigit(static_cast<unsigned char>(szTokenY[0])) &&
              szTokenY[0] != '-' && szTokenY[0] != '.'))
             return nullptr;
 
@@ -560,7 +560,7 @@ const char *OGRWktReadPoints(const char *pszInput, OGRRawPoint **ppaoPoints,
          */
         pszInput = OGRWktReadToken(pszInput, szDelim);
 
-        if (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+        if (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
             szDelim[0] == '-' || szDelim[0] == '.')
         {
             if (*ppadfZ == nullptr)
@@ -586,7 +586,7 @@ const char *OGRWktReadPoints(const char *pszInput, OGRRawPoint **ppaoPoints,
         /*      If we do, just skip it. */
         /* --------------------------------------------------------------------
          */
-        if (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+        if (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
             szDelim[0] == '-' || szDelim[0] == '.')
         {
             pszInput = OGRWktReadToken(pszInput, szDelim);
@@ -670,10 +670,10 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
         pszInput = OGRWktReadToken(pszInput, szTokenX);
         pszInput = OGRWktReadToken(pszInput, szTokenY);
 
-        if ((!isdigit(static_cast<unsigned char>(szTokenX[0])) &&
+        if ((!std::isdigit(static_cast<unsigned char>(szTokenX[0])) &&
              szTokenX[0] != '-' && szTokenX[0] != '.' &&
              !EQUAL(szTokenX, "nan")) ||
-            (!isdigit(static_cast<unsigned char>(szTokenY[0])) &&
+            (!std::isdigit(static_cast<unsigned char>(szTokenY[0])) &&
              szTokenY[0] != '-' && szTokenY[0] != '.' &&
              !EQUAL(szTokenY, "nan")))
             return nullptr;
@@ -725,7 +725,7 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
 
         if (!(*flags & OGRGeometry::OGR_G_3D) &&
             !(*flags & OGRGeometry::OGR_G_MEASURED) &&
-            (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+            (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
              szDelim[0] == '-' || szDelim[0] == '.' || EQUAL(szDelim, "nan")))
         {
             *flags |= OGRGeometry::OGR_G_3D;
@@ -745,7 +745,7 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
                 *ppadfZ = static_cast<double *>(
                     CPLCalloc(sizeof(double), *pnMaxPoints));
             }
-            if (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+            if (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
                 szDelim[0] == '-' || szDelim[0] == '.' || EQUAL(szDelim, "nan"))
             {
                 (*ppadfZ)[*pnPointsRead] = CPLAtof(szDelim);
@@ -770,7 +770,7 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
          */
 
         if (!(*flags & OGRGeometry::OGR_G_MEASURED) &&
-            (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+            (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
              szDelim[0] == '-' || szDelim[0] == '.' || EQUAL(szDelim, "nan")))
         {
             if (bNoFlags)
@@ -797,7 +797,7 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
                 *ppadfM = static_cast<double *>(
                     CPLCalloc(sizeof(double), *pnMaxPoints));
             }
-            if (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+            if (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
                 szDelim[0] == '-' || szDelim[0] == '.' || EQUAL(szDelim, "nan"))
             {
                 (*ppadfM)[*pnPointsRead] = CPLAtof(szDelim);
@@ -822,7 +822,7 @@ const char *OGRWktReadPointsM(const char *pszInput, OGRRawPoint **ppaoPoints,
          */
 
         if (!(*flags & OGRGeometry::OGR_G_3D) &&
-            (isdigit(static_cast<unsigned char>(szDelim[0])) ||
+            (std::isdigit(static_cast<unsigned char>(szDelim[0])) ||
              szDelim[0] == '-' || szDelim[0] == '.' || EQUAL(szDelim, "nan")))
         {
             *flags |= OGRGeometry::OGR_G_3D;
@@ -1345,8 +1345,8 @@ int OGRParseDate(const char *pszInput, OGRField *psField, int nOptions)
             if (pszInput[0] == '-')
                 psField->Date.TZFlag = -1 * (psField->Date.TZFlag - 100) + 100;
         }
-        else if (isdigit(static_cast<unsigned char>(pszInput[3])) &&
-                 isdigit(
+        else if (std::isdigit(static_cast<unsigned char>(pszInput[3])) &&
+                 std::isdigit(
                      static_cast<unsigned char>(pszInput[4]))  // +HHMM offset
                  && atoi(pszInput + 3) % 15 == 0)
         {
@@ -1357,7 +1357,7 @@ int OGRParseDate(const char *pszInput, OGRField *psField, int nOptions)
             if (pszInput[0] == '-')
                 psField->Date.TZFlag = -1 * (psField->Date.TZFlag - 100) + 100;
         }
-        else if (isdigit(static_cast<unsigned char>(pszInput[3])) &&
+        else if (std::isdigit(static_cast<unsigned char>(pszInput[3])) &&
                  pszInput[4] == '\0'  // +HMM offset
                  && atoi(pszInput + 2) % 15 == 0)
         {

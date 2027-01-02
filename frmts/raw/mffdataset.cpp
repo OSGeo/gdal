@@ -780,7 +780,7 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
             const std::string osExtension = CPLGetExtensionSafe(aosDirFiles[i]);
             if (osExtension.size() >= 2 &&
-                isdigit(static_cast<unsigned char>(osExtension[1])) &&
+                std::isdigit(static_cast<unsigned char>(osExtension[1])) &&
                 atoi(osExtension.c_str() + 1) == nRawBand &&
                 strchr("bBcCiIjJrRxXzZ", osExtension[0]) != nullptr)
                 break;

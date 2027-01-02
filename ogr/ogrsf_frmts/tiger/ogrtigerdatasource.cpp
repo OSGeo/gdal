@@ -451,10 +451,10 @@ int OGRTigerDataSource::Open(const char *pszFilename, int bTestOpen,
             if (pszRecStart[0] != '1')
                 continue;
 
-            if (!isdigit(static_cast<unsigned char>(pszRecStart[1])) ||
-                !isdigit(static_cast<unsigned char>(pszRecStart[2])) ||
-                !isdigit(static_cast<unsigned char>(pszRecStart[3])) ||
-                !isdigit(static_cast<unsigned char>(pszRecStart[4])))
+            if (!std::isdigit(static_cast<unsigned char>(pszRecStart[1])) ||
+                !std::isdigit(static_cast<unsigned char>(pszRecStart[2])) ||
+                !std::isdigit(static_cast<unsigned char>(pszRecStart[3])) ||
+                !std::isdigit(static_cast<unsigned char>(pszRecStart[4])))
                 continue;
 
             nVersionCode = atoi(TigerFileBase::GetField(pszRecStart, 2, 5));

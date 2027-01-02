@@ -11,6 +11,7 @@
 #include "cpl_port.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -2631,7 +2632,7 @@ int MITABCoordSys2TABProjInfo(const char *pszCoordSys, TABProjInfo *psProj)
     // Fetch the units string.
     if (CSLCount(papszNextField) > 0)
     {
-        if (isdigit(static_cast<unsigned char>(papszNextField[0][0])))
+        if (std::isdigit(static_cast<unsigned char>(papszNextField[0][0])))
         {
             psProj->nUnitsId = static_cast<GByte>(atoi(papszNextField[0]));
         }

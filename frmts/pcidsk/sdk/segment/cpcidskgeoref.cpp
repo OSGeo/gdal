@@ -425,14 +425,14 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
 
     last = '\0';
     while( cp > local_buf
-           && (isdigit((unsigned char)*cp)
+           && (std::isdigit((unsigned char)*cp)
                || *cp == '-' || *cp == '+' ) )
     {
         if( last == '\0' )  last = *cp;
         cp--;
     }
 
-    if( isdigit( (unsigned char)last ) &&
+    if( std::isdigit( (unsigned char)last ) &&
         ( *cp == 'D' || *cp == 'd' ||
           *cp == 'E' || *cp == 'e'    ) )
     {
@@ -473,13 +473,13 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
     {
         /* Attempt to find a zone and ellipsoid */
         for( ptr=local_buf+3; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
-        if( isdigit( (unsigned char)*ptr ) || *ptr == '-' )
+        if( std::isdigit( (unsigned char)*ptr ) || *ptr == '-' )
         {
             zone = atoi(ptr);
-            for( ; isdigit((unsigned char)*ptr) || *ptr == '-'; ptr++ ) {}
+            for( ; std::isdigit((unsigned char)*ptr) || *ptr == '-'; ptr++ ) {}
             for( ; isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
             if( isalpha(static_cast<unsigned char>(*ptr))
-                && !isdigit((unsigned char)*(ptr+1))
+                && !std::isdigit((unsigned char)*(ptr+1))
                 && ptr[1] != '-' )
                 zone_code = *(ptr++);
         }

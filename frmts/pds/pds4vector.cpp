@@ -443,7 +443,7 @@ CPLXMLNode *PDS4TableBaseLayer::RefreshFileAreaObservationalBeginningCommon(
     {
         // Make a valid NCName
         osLocalIdentifier = GetName();
-        if (isdigit(static_cast<unsigned char>(osLocalIdentifier[0])))
+        if (std::isdigit(static_cast<unsigned char>(osLocalIdentifier[0])))
         {
             osLocalIdentifier = '_' + osLocalIdentifier;
         }

@@ -13,7 +13,7 @@
 /*! @cond Doxygen_Suppress */
 
 #include <assert.h>
-#include <ctype.h>   // isdigit...
+#include <cctype>
 #include <stdio.h>   // snprintf
 #include <string.h>  // strlen
 #include <vector>
@@ -164,8 +164,8 @@ bool CPLJSonStreamingParser::EmitUnexpectedChar(char ch,
 static bool IsValidNewToken(char ch)
 {
     return ch == '[' || ch == '{' || ch == '"' || ch == '-' || ch == '.' ||
-           isdigit(static_cast<unsigned char>(ch)) || ch == 't' || ch == 'f' ||
-           ch == 'n' || ch == 'i' || ch == 'I' || ch == 'N';
+           std::isdigit(static_cast<unsigned char>(ch)) || ch == 't' ||
+           ch == 'f' || ch == 'n' || ch == 'i' || ch == 'I' || ch == 'N';
 }
 
 /************************************************************************/
@@ -203,7 +203,7 @@ bool CPLJSonStreamingParser::StartNewToken(const char *&pStr, size_t &nLength)
         AdvanceChar(pStr, nLength);
     }
     else if (ch == '-' || ch == '.' ||
-             isdigit(static_cast<unsigned char>(ch)) || ch == 'i' ||
+             std::isdigit(static_cast<unsigned char>(ch)) || ch == 'i' ||
              ch == 'I' || ch == 'N')
     {
         m_aState.push_back(NUMBER);
@@ -469,7 +469,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
             {
                 char ch = *pStr;
                 if (ch == '+' || ch == '-' ||
-                    isdigit(static_cast<unsigned char>(ch)) || ch == '.' ||
+                    std::isdigit(static_cast<unsigned char>(ch)) || ch == '.' ||
                     ch == 'e' || ch == 'E')
                 {
                     if (m_osToken.size() == 1024)

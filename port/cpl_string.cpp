@@ -2981,7 +2981,7 @@ CPLValueType CPLGetValueType(const char *pszValue)
 
     for (; *pszValue != '\0'; ++pszValue)
     {
-        if (isdigit(static_cast<unsigned char>(*pszValue)))
+        if (std::isdigit(static_cast<unsigned char>(*pszValue)))
         {
             bIsLastCharExponent = false;
             bFoundMantissa = true;
@@ -3023,7 +3023,7 @@ CPLValueType CPLGetValueType(const char *pszValue)
             if (!bFoundMantissa)
                 return CPL_VALUE_STRING;
             if (!(pszValue[1] == '+' || pszValue[1] == '-' ||
-                  isdigit(static_cast<unsigned char>(pszValue[1]))))
+                  std::isdigit(static_cast<unsigned char>(pszValue[1]))))
                 return CPL_VALUE_STRING;
 
             bIsReal = true;

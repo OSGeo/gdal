@@ -33,6 +33,7 @@
 #include "ogrgeojsongeometry.h"
 
 #include <cassert>
+#include <cctype>
 #include <climits>
 #include <cmath>
 #include <cstdlib>
@@ -361,14 +362,14 @@ OGRErr OGRGeometryFactory::createFromWkt(const char **ppszData,
 
         auto nSRID = std::strtol(pszSRID, &pszEnd, 10);
 
-        if (static_cast<int>(nSRID) != nSRID || !isdigit(*pszSRID))
+        if (static_cast<int>(nSRID) != nSRID || !std::isdigit(*pszSRID))
         {
             return OGRERR_CORRUPT_DATA;
         }
 
         while (pszSRID != pszEnd)
         {
-            if (!isdigit(*pszSRID))
+            if (!std::isdigit(*pszSRID))
             {
                 return OGRERR_CORRUPT_DATA;
             }

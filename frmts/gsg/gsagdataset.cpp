@@ -15,6 +15,7 @@
 #include "cpl_conv.h"
 
 #include <assert.h>
+#include <cctype>
 #include <cmath>
 #include <float.h>
 #include <limits.h>
@@ -389,7 +390,7 @@ CPLErr GSAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
                 *szEnd = cOldEnd;
 
                 szEnd = szStart;
-                while (!isdigit(static_cast<unsigned char>(*szEnd)) &&
+                while (!std::isdigit(static_cast<unsigned char>(*szEnd)) &&
                        *szEnd != '.' && *szEnd != '\0')
                     szEnd++;
 

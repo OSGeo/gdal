@@ -88,7 +88,7 @@ static bool IsValidXPath(const CPLString &osXPath)
         {
             // OK
         }
-        else if (isdigit(static_cast<unsigned char>(chCur)) && i > 0 &&
+        else if (std::isdigit(static_cast<unsigned char>(chCur)) && i > 0 &&
                  (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_'))
         {
