@@ -88,7 +88,8 @@ double OGR_GreatCircle_InitialHeading(double LatA_deg, double LonA_deg,
         const double cos_diffG = std::cos(diffG);
         const double sin_diffG = std::sin(diffG);
 
-        const double denom = sin_LatA * cos_diffG - cos_LatA * tan(LatB_rad);
+        const double denom =
+            sin_LatA * cos_diffG - cos_LatA * std::tan(LatB_rad);
         if (denom == 0.0)
         {
             // Can be the case if Lat_A = -Lat_B and abs(LonA - LonB) = 180

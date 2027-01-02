@@ -424,19 +424,19 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
             // The start and end angles are stored as circular angles. However,
             // approximateArcAngles is expecting elliptical angles (what AutoCAD
             // calls "parameters"), so let's transform them.
-            dfStartAngle =
-                180.0 * std::round(dfStartAngle / 180) +
-                (std::fabs(fmod(dfStartAngle, 180)) == 90
-                     ? (std::signbit(dfStartAngle) ? 180 : -180)
-                     : 0) +
-                std::atan((1.0 / dfRatio) * tan(dfStartAngle * M_PI / 180)) *
-                    180 / M_PI;
+            dfStartAngle = 180.0 * std::round(dfStartAngle / 180) +
+                           (std::fabs(fmod(dfStartAngle, 180)) == 90
+                                ? (std::signbit(dfStartAngle) ? 180 : -180)
+                                : 0) +
+                           std::atan((1.0 / dfRatio) *
+                                     std::tan(dfStartAngle * M_PI / 180)) *
+                               180 / M_PI;
             dfEndAngle =
                 180.0 * std::round(dfEndAngle / 180) +
                 (std::fabs(fmod(dfEndAngle, 180)) == 90
                      ? (std::signbit(dfEndAngle) ? 180 : -180)
                      : 0) +
-                std::atan((1.0 / dfRatio) * tan(dfEndAngle * M_PI / 180)) *
+                std::atan((1.0 / dfRatio) * std::tan(dfEndAngle * M_PI / 180)) *
                     180 / M_PI;
 
             if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)

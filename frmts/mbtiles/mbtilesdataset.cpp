@@ -1036,8 +1036,8 @@ static void SphericalMercatorToLongLat(double *x, double *y)
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y =
-        SPHERICAL_RADIUS * std::log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y = SPHERICAL_RADIUS *
+               std::log(std::tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }

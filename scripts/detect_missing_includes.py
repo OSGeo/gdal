@@ -71,6 +71,7 @@ symbols = {
     "std::round": "cmath",
     "std::sin": "cmath",
     "std::sqrt": "cmath",
+    "std::tan": "cmath",
     "PRId64": "cinttypes",
     "PRIu64": "cinttypes",
     "std::deque": "deque",

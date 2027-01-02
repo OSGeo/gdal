@@ -247,8 +247,8 @@ void Conversions::compute_pixel_xyz(double line, double column, double &x,
     asamp *= deg_to_rad;
     aline *= deg_to_rad;
 
-    double tanal = tan(aline);
-    double tanas = tan(asamp);
+    double tanal = std::tan(aline);
+    double tanas = std::tan(asamp);
 
     double p = -1;
     double q = tanas;
@@ -299,7 +299,7 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     latitude = latitude * deg_to_rad;
     longitude = longitude * deg_to_rad;
 
-    double c_lat = std::atan(ratio2 * tan(latitude));
+    double c_lat = std::atan(ratio2 * std::tan(latitude));
     double r_l =
         rpol / std::sqrt(1 - eccentricity2 * std::cos(c_lat) * std::cos(c_lat));
     double r1 = altitude - r_l * std::cos(c_lat) * std::cos(longitude);

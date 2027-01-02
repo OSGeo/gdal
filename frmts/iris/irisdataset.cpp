@@ -629,7 +629,7 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
     const double dfSinAlpha1 = std::sin(dfAlpha1);
     const double dfCosAlpha1 = std::cos(dfAlpha1);
 
-    const double dfTanU1 = (1 - fFlattening) * tan(fLat * DEG2RAD);
+    const double dfTanU1 = (1 - fFlattening) * std::tan(fLat * DEG2RAD);
     const double dfCosU1 = 1 / std::sqrt((1 + dfTanU1 * dfTanU1));
     const double dfSinU1 = dfTanU1 * dfCosU1;
 

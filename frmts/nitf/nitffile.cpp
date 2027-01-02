@@ -2250,7 +2250,7 @@ double NITF_WGS84_Geocentric_Latitude_To_Geodetic_Latitude(double dfLat)
     dfLat = dfLat * M_PI / 180.0;
 
     /* convert to geodetic */
-    dfLat = std::atan(((a * a) / (b * b)) * tan(dfLat));
+    dfLat = std::atan(((a * a) / (b * b)) * std::tan(dfLat));
 
     /* convert back to degrees */
     dfLat = dfLat * 180.0 / M_PI;
