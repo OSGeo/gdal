@@ -3153,7 +3153,8 @@ static void SplitLineStringAtDateline(OGRGeometryCollection *poMulti,
     for (int i = 0; i < poLS->getNumPoints(); i++)
     {
         const double dfX = poLS->getX(i) + dfXOffset;
-        if (i > 0 && fabs(dfX - (poLS->getX(i - 1) + dfXOffset)) > dfDiffSpace)
+        if (i > 0 &&
+            std::fabs(dfX - (poLS->getX(i - 1) + dfXOffset)) > dfDiffSpace)
         {
             double dfX1 = poLS->getX(i - 1) + dfXOffset;
             double dfY1 = poLS->getY(i - 1);
@@ -3274,7 +3275,7 @@ static void FixPolygonCoordinatesAtDateLine(OGRPolygon *poPoly,
         {
             double dfX = poLS->getX(i);
             const double dfPrevX = poLS->getX(i - 1);
-            const double dfDiffLong = fabs(dfX - dfPrevX);
+            const double dfDiffLong = std::fabs(dfX - dfPrevX);
             if (dfDiffLong > dfDiffSpace)
             {
                 if ((dfPrevX > dfLeftBorderX && dfX < dfRightBorderX) ||
@@ -3479,7 +3480,7 @@ static void CutGeometryOnDateLineAndAddToMulti(OGRGeometryCollection *poMulti,
                     {
                         const double dfPrevX = poLS->getX(i - 1) + dfXOffset;
                         const double dfX = poLS->getX(i) + dfXOffset;
-                        const double dfDiffLong = fabs(dfX - dfPrevX);
+                        const double dfDiffLong = std::fabs(dfX - dfPrevX);
 
                         if (dfDiffLong > dfDiffSpace &&
                             ((dfX > dfLeftBorderX &&
@@ -3810,14 +3811,14 @@ static bool IsPolarToGeographic(OGRCoordinateTransformation *poCT,
         // Surprisingly, pole south projects correctly back &
         // forth for antarctic polar stereographic.  Therefore, check that
         // the projected value is not too big.
-        fabs(x) < 1e10 && fabs(y) < 1e10)
+        std::fabs(x) < 1e10 && std::fabs(y) < 1e10)
     {
         double x_tab[] = {x, x - 1e5, x + 1e5};
         double y_tab[] = {y, y - 1e5, y + 1e5};
         if (poCT->Transform(3, x_tab, y_tab) &&
-            fabs(y_tab[0] - (90.0)) < 1e-10 &&
-            fabs(x_tab[2] - x_tab[1]) > 170 &&
-            fabs(y_tab[2] - y_tab[1]) < 1e-10)
+            std::fabs(y_tab[0] - (90.0)) < 1e-10 &&
+            std::fabs(x_tab[2] - x_tab[1]) > 170 &&
+            std::fabs(y_tab[2] - y_tab[1]) < 1e-10)
         {
             bIsNorthPolar = true;
         }
@@ -3825,14 +3826,15 @@ static bool IsPolarToGeographic(OGRCoordinateTransformation *poCT,
 
     x = 0.0;
     y = -90.0;
-    if (poRevCT->Transform(1, &x, &y) && fabs(x) < 1e10 && fabs(y) < 1e10)
+    if (poRevCT->Transform(1, &x, &y) && std::fabs(x) < 1e10 &&
+        std::fabs(y) < 1e10)
     {
         double x_tab[] = {x, x - 1e5, x + 1e5};
         double y_tab[] = {y, y - 1e5, y + 1e5};
         if (poCT->Transform(3, x_tab, y_tab) &&
-            fabs(y_tab[0] - (-90.0)) < 1e-10 &&
-            fabs(x_tab[2] - x_tab[1]) > 170 &&
-            fabs(y_tab[2] - y_tab[1]) < 1e-10)
+            std::fabs(y_tab[0] - (-90.0)) < 1e-10 &&
+            std::fabs(x_tab[2] - x_tab[1]) > 170 &&
+            std::fabs(y_tab[2] - y_tab[1]) < 1e-10)
         {
             bIsSouthPolar = true;
         }
@@ -3958,7 +3960,8 @@ static std::unique_ptr<OGRGeometry> TransformBeforePolarToGeographic(
     if (oCutter.transform(poRevCT) == OGRERR_NONE &&
         // Check that longitudes +/- 180 are continuous
         // in the polar projection
-        fabs(poRing->getX(0) - poRing->getX(poRing->getNumPoints() - 2)) < 1 &&
+        std::fabs(poRing->getX(0) - poRing->getX(poRing->getNumPoints() - 2)) <
+            1 &&
         (bContainsPole || bIntersectsAntimeridian ||
          bContainsNearPoleAntimeridian || bRegularTouchesPole))
     {
@@ -4069,8 +4072,8 @@ static void CollectPointsOnAntimeridian(OGRGeometry *poGeom,
                 // sign of X)
                 if ((dfX2 - dfX) * (dfX2Trans - dfXTrans) < 0 ||
                     (dfX == dfX2 && dfX2Trans * dfXTrans < 0 &&
-                     fabs(fabs(dfXTrans) - 180) < 10 &&
-                     fabs(fabs(dfX2Trans) - 180) < 10))
+                     std::fabs(std::fabs(dfXTrans) - 180) < 10 &&
+                     std::fabs(std::fabs(dfX2Trans) - 180) < 10))
                 {
                     double dfXStart = dfX;
                     double dfYStart = dfY;
@@ -4082,9 +4085,9 @@ static void CollectPointsOnAntimeridian(OGRGeometry *poGeom,
                     const double EPS = 1e-8;
                     // Find point of the segment intersecting the antimeridian
                     // by dichotomy
-                    for (;
-                         iIter < 50 && (fabs(fabs(dfXStartTrans) - 180) > EPS ||
-                                        fabs(fabs(dfXEndTrans) - 180) > EPS);
+                    for (; iIter < 50 &&
+                           (std::fabs(std::fabs(dfXStartTrans) - 180) > EPS ||
+                            std::fabs(std::fabs(dfXEndTrans) - 180) > EPS);
                          ++iIter)
                     {
                         double dfXMid = (dfXStart + dfXEnd) / 2;
@@ -4293,23 +4296,23 @@ static void SnapCoordsCloseToLatLongBounds(OGRGeometry *poGeom)
             {
                 OGRPoint p;
                 poLS->getPoint(i, &p);
-                if (fabs(p.getX() - 180.0) < EPS)
+                if (std::fabs(p.getX() - 180.0) < EPS)
                 {
                     p.setX(180.0);
                     poLS->setPoint(i, &p);
                 }
-                else if (fabs(p.getX() - -180.0) < EPS)
+                else if (std::fabs(p.getX() - -180.0) < EPS)
                 {
                     p.setX(-180.0);
                     poLS->setPoint(i, &p);
                 }
 
-                if (fabs(p.getY() - 90.0) < EPS)
+                if (std::fabs(p.getY() - 90.0) < EPS)
                 {
                     p.setY(90.0);
                     poLS->setPoint(i, &p);
                 }
-                else if (fabs(p.getY() - -90.0) < EPS)
+                else if (std::fabs(p.getY() - -90.0) < EPS)
                 {
                     p.setY(-90.0);
                     poLS->setPoint(i, &p);
@@ -4829,7 +4832,7 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
         bUseMaxGap ? CPLAtofM(CPLGetConfigOption("OGR_ARC_MAX_GAP", "0")) : 0.0;
 
     // Is this a full circle?
-    const bool bIsFullCircle = fabs(dfEndAngle - dfStartAngle) == 360.0;
+    const bool bIsFullCircle = std::fabs(dfEndAngle - dfStartAngle) == 360.0;
 
     // Switch direction.
     dfStartAngle *= -1;
@@ -4837,7 +4840,7 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
 
     // Figure out the number of slices to make this into.
     int nVertexCount =
-        std::max(2, static_cast<int>(ceil(fabs(dfEndAngle - dfStartAngle) /
+        std::max(2, static_cast<int>(ceil(std::fabs(dfEndAngle - dfStartAngle) /
                                           dfMaxAngleStepSizeDegrees) +
                                      1));
     const double dfSlice = (dfEndAngle - dfStartAngle) / (nVertexCount - 1);
@@ -5857,13 +5860,13 @@ int OGRGeometryFactory::GetCurveParameters(double x0, double y0, double x1,
 
     // Normalize above values so as to make sure we don't end up with
     // computing a difference of too big values.
-    double dfScale = fabs(dx01);
-    if (fabs(dy01) > dfScale)
-        dfScale = fabs(dy01);
-    if (fabs(dx12) > dfScale)
-        dfScale = fabs(dx12);
-    if (fabs(dy12) > dfScale)
-        dfScale = fabs(dy12);
+    double dfScale = std::fabs(dx01);
+    if (std::fabs(dy01) > dfScale)
+        dfScale = std::fabs(dy01);
+    if (std::fabs(dx12) > dfScale)
+        dfScale = std::fabs(dx12);
+    if (std::fabs(dy12) > dfScale)
+        dfScale = std::fabs(dy12);
     const double dfInvScale = 1.0 / dfScale;
     dx01 *= dfInvScale;
     dy01 *= dfInvScale;
@@ -5871,7 +5874,7 @@ int OGRGeometryFactory::GetCurveParameters(double x0, double y0, double x1,
     dy12 *= dfInvScale;
 
     const double det = dx01 * dy12 - dx12 * dy01;
-    if (fabs(det) < 1.0e-8 || std::isnan(det))
+    if (std::fabs(det) < 1.0e-8 || std::isnan(det))
     {
         return FALSE;
     }
@@ -5924,7 +5927,7 @@ static void OGRGeometryFactoryStrokeArc(OGRLineString *poLine, double cx,
     const int nSign = dfStep > 0 ? 1 : -1;
 
     // Constant angle between all points, so as to not depend on winding order.
-    const double dfNumSteps = fabs((alpha1 - alpha0) / dfStep) + 0.5;
+    const double dfNumSteps = std::fabs((alpha1 - alpha0) / dfStep) + 0.5;
     if (dfNumSteps >= std::numeric_limits<int>::max() ||
         dfNumSteps <= std::numeric_limits<int>::min() || std::isnan(dfNumSteps))
     {
@@ -5949,7 +5952,7 @@ static void OGRGeometryFactoryStrokeArc(OGRLineString *poLine, double cx,
     {
         nSteps = 4;
     }
-    dfStep = nSign * fabs((alpha1 - alpha0) / nSteps);
+    dfStep = nSign * std::fabs((alpha1 - alpha0) / nSteps);
     double alpha = alpha0 + dfStep;
 
     for (; (alpha - alpha1) * nSign < -1e-8; alpha += dfStep)
@@ -6287,7 +6290,7 @@ static double OGRGF_FixAngle(double dfAngleStart, double dfAngleStop,
 
 static inline bool IS_ALMOST_INTEGER(double x)
 {
-    const double val = fabs(x - floor(x + 0.5));
+    const double val = std::fabs(x - floor(x + 0.5));
     return val < 1.0e-8;
 }
 
@@ -6313,7 +6316,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     if (!(OGRGeometryFactory::GetCurveParameters(
               p0.getX(), p0.getY(), p1.getX(), p1.getY(), p2.getX(), p2.getY(),
               R_1, cx_1, cy_1, alpha0_1, alpha1_1, alpha2_1) &&
-          fabs(alpha2_1 - alpha0_1) < 2.0 * 20.0 / 180.0 * M_PI))
+          std::fabs(alpha2_1 - alpha0_1) < 2.0 * 20.0 / 180.0 * M_PI))
     {
         return -1;
     }
@@ -6321,7 +6324,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     const double dfDeltaAlpha10 = alpha1_1 - alpha0_1;
     const double dfDeltaAlpha21 = alpha2_1 - alpha1_1;
     const double dfMaxDeltaAlpha =
-        std::max(fabs(dfDeltaAlpha10), fabs(dfDeltaAlpha21));
+        std::max(std::fabs(dfDeltaAlpha10), std::fabs(dfDeltaAlpha21));
     GUInt32 nAlphaRatioRef =
         OGRGF_GetHiddenValue(p1.getX(), p1.getY()) |
         (OGRGF_GetHiddenValue(p2.getX(), p2.getY()) << HIDDEN_ALPHA_HALF_WIDTH);
@@ -6331,13 +6334,13 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
     int nCountValidAlphaRatio = 1;
 
     double dfScale = std::max(1.0, R_1);
-    dfScale = std::max(dfScale, fabs(cx_1));
-    dfScale = std::max(dfScale, fabs(cy_1));
+    dfScale = std::max(dfScale, std::fabs(cx_1));
+    dfScale = std::max(dfScale, std::fabs(cy_1));
     dfScale = pow(10.0, ceil(log10(dfScale)));
     const double dfInvScale = 1.0 / dfScale;
 
     const int bInitialConstantStep =
-        (fabs(dfDeltaAlpha10 - dfDeltaAlpha21) / dfMaxDeltaAlpha) < 1.0e-4;
+        (std::fabs(dfDeltaAlpha10 - dfDeltaAlpha21) / dfMaxDeltaAlpha) < 1.0e-4;
     const double dfDeltaEpsilon =
         bInitialConstantStep ? dfMaxDeltaAlpha * 1e-4 : dfMaxDeltaAlpha / 10;
 
@@ -6349,10 +6352,10 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                   cy_1);
     printf("dfScale = %f\n", dfScale);   /*ok*/
     printf("bInitialConstantStep = %d, " /*ok*/
-           "fabs(dfDeltaAlpha10 - dfDeltaAlpha21)=%.8g, "
+           "std::fabs(dfDeltaAlpha10 - dfDeltaAlpha21)=%.8g, "
            "dfMaxDeltaAlpha = %.8f, "
            "dfDeltaEpsilon = %.8f (%.8f)\n",
-           bInitialConstantStep, fabs(dfDeltaAlpha10 - dfDeltaAlpha21),
+           bInitialConstantStep, std::fabs(dfDeltaAlpha10 - dfDeltaAlpha21),
            dfMaxDeltaAlpha, dfDeltaEpsilon, 1.0 / 180.0 * M_PI);
 #endif
     int iMidPoint = -1;
@@ -6385,9 +6388,9 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             break;
         }
 
-        const double dfRelDiffR = fabs(R_1 - R_2) * dfInvScale;
-        const double dfRelDiffCx = fabs(cx_1 - cx_2) * dfInvScale;
-        const double dfRelDiffCy = fabs(cy_1 - cy_2) * dfInvScale;
+        const double dfRelDiffR = std::fabs(R_1 - R_2) * dfInvScale;
+        const double dfRelDiffCx = std::fabs(cx_1 - cx_2) * dfInvScale;
+        const double dfRelDiffCy = std::fabs(cy_1 - cy_2) * dfInvScale;
 
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
         printf("j=%d: R = %.16g, cx = %.16g, cy = %.16g, " /*ok*/
@@ -6407,9 +6410,10 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
 
         if (dfRelDiffR > 0.0 && dfRelDiffCx > 0.0 && dfRelDiffCy > 0.0)
         {
-            const double dfLogRelDiff = std::min(
-                std::min(fabs(log10(dfRelDiffR)), fabs(log10(dfRelDiffCx))),
-                fabs(log10(dfRelDiffCy)));
+            const double dfLogRelDiff =
+                std::min(std::min(std::fabs(log10(dfRelDiffR)),
+                                  std::fabs(log10(dfRelDiffCx))),
+                         std::fabs(log10(dfRelDiffCy)));
             // printf("dfLogRelDiff = %f, dfLastLogRelDiff=%f, "/*ok*/
             //        "dfLogRelDiff - dfLastLogRelDiff=%f\n",
             //         dfLogRelDiff, dfLastLogRelDiff,
@@ -6427,8 +6431,8 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             dfLastLogRelDiff = dfLogRelDiff;
         }
 
-        const double dfStep10 = fabs(alpha1_2 - alpha0_2);
-        const double dfStep21 = fabs(alpha2_2 - alpha1_2);
+        const double dfStep10 = std::fabs(alpha1_2 - alpha0_2);
+        const double dfStep21 = std::fabs(alpha2_2 - alpha1_2);
         // Check that the angle step is consistent with the original step.
         if (!(dfStep10 < 2.0 * dfMaxDeltaAlpha &&
               dfStep21 < 2.0 * dfMaxDeltaAlpha))
@@ -6470,14 +6474,14 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             else
             {
                 if (bInitialConstantStep &&
-                    fabs(dfLastValidAlpha - alpha0_1) >= M_PI &&
+                    std::fabs(dfLastValidAlpha - alpha0_1) >= M_PI &&
                     nCountValidAlphaRatio > 10)
                 {
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
                     printf("End of curve at j=%d: " /*ok*/
-                           "fabs(dfLastValidAlpha - alpha0_1)=%f, "
+                           "std::fabs(dfLastValidAlpha - alpha0_1)=%f, "
                            "nCountValidAlphaRatio=%d\n",
-                           j, fabs(dfLastValidAlpha - alpha0_1),
+                           j, std::fabs(dfLastValidAlpha - alpha0_1),
                            nCountValidAlphaRatio);
 #endif
                     if (dfLastValidAlpha - alpha0_1 > 0)
@@ -6490,9 +6494,10 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                             j--;
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
                             printf(/*ok*/
-                                   "--> corrected as fabs(dfLastValidAlpha - "
+                                   "--> corrected as "
+                                   "std::fabs(dfLastValidAlpha - "
                                    "alpha0_1)=%f, j=%d\n",
-                                   fabs(dfLastValidAlpha - alpha0_1), j);
+                                   std::fabs(dfLastValidAlpha - alpha0_1), j);
 #endif
                         }
                     }
@@ -6506,9 +6511,10 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                             j--;
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
                             printf(/*ok*/
-                                   "--> corrected as fabs(dfLastValidAlpha - "
+                                   "--> corrected as "
+                                   "std::fabs(dfLastValidAlpha - "
                                    "alpha0_1)=%f, j=%d\n",
-                                   fabs(dfLastValidAlpha - alpha0_1), j);
+                                   std::fabs(dfLastValidAlpha - alpha0_1), j);
 #endif
                         }
                     }
@@ -6535,15 +6541,15 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
         printf("j=%d A(0,1)-maxDelta=%.8f A(1,2)-maxDelta=%.8f " /*ok*/
                "x1=%.8f y1=%.8f x2=%.8f y2=%.8f x3=%.8f y3=%.8f\n",
-               j, fabs(dfStep10 - dfMaxDeltaAlpha),
-               fabs(dfStep21 - dfMaxDeltaAlpha), p1.getX(), p1.getY(),
+               j, std::fabs(dfStep10 - dfMaxDeltaAlpha),
+               std::fabs(dfStep21 - dfMaxDeltaAlpha), p1.getX(), p1.getY(),
                p2.getX(), p2.getY(), p3.getX(), p3.getY());
 #endif
         if (j > i + 1 && iMidPoint < 0 && dfDeltaEpsilon < 1.0 / 180.0 * M_PI)
         {
-            if (fabs(dfStep10 - dfMaxDeltaAlpha) > dfDeltaEpsilon)
+            if (std::fabs(dfStep10 - dfMaxDeltaAlpha) > dfDeltaEpsilon)
                 iMidPoint = j + ((bInitialConstantStep) ? 0 : 1);
-            else if (fabs(dfStep21 - dfMaxDeltaAlpha) > dfDeltaEpsilon)
+            else if (std::fabs(dfStep21 - dfMaxDeltaAlpha) > dfDeltaEpsilon)
                 iMidPoint = j + ((bInitialConstantStep) ? 1 : 2);
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
             if (iMidPoint >= 0)
@@ -6577,15 +6583,15 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
 
     if (poLSNew != nullptr)
     {
-        double dfScale2 = std::max(1.0, fabs(p0.getX()));
-        dfScale2 = std::max(dfScale2, fabs(p0.getY()));
+        double dfScale2 = std::max(1.0, std::fabs(p0.getX()));
+        dfScale2 = std::max(dfScale2, std::fabs(p0.getY()));
         // Not strictly necessary, but helps having 'clean' lines without
         // duplicated points.
         constexpr double dfToleranceEps =
             OGRCompoundCurve::DEFAULT_TOLERANCE_EPSILON;
-        if (fabs(poLSNew->getX(poLSNew->getNumPoints() - 1) - p0.getX()) >
+        if (std::fabs(poLSNew->getX(poLSNew->getNumPoints() - 1) - p0.getX()) >
                 dfToleranceEps * dfScale2 ||
-            fabs(poLSNew->getY(poLSNew->getNumPoints() - 1) - p0.getY()) >
+            std::fabs(poLSNew->getY(poLSNew->getNumPoints() - 1) - p0.getY()) >
                 dfToleranceEps * dfScale2)
             poLSNew->addPoint(&p0);
         if (poLSNew->getNumPoints() >= 2)
@@ -6675,8 +6681,8 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                 IS_ALMOST_INTEGER(poFinalPoint->getX()) &&
                 IS_ALMOST_INTEGER(poFinalPoint->getY());
             if (bStartEndInteger &&
-                fabs(dfXMid - floor(dfXMid + 0.5)) / dfScale < 1e-4 &&
-                fabs(dfYMid - floor(dfYMid + 0.5)) / dfScale < 1e-4)
+                std::fabs(dfXMid - floor(dfXMid + 0.5)) / dfScale < 1e-4 &&
+                std::fabs(dfYMid - floor(dfYMid + 0.5)) / dfScale < 1e-4)
             {
                 dfXMid = static_cast<int>(floor(dfXMid + 0.5));
                 dfYMid = static_cast<int>(floor(dfYMid + 0.5));
@@ -6686,7 +6692,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                 // But only do that if the radius is greater than
                 // the magnitude of the delta that we will try!
                 double dfBestRError =
-                    fabs(R_1 - DISTANCE(dfXMid, dfYMid, cx_1, cy_1));
+                    std::fabs(R_1 - DISTANCE(dfXMid, dfYMid, cx_1, cy_1));
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
                 printf("initial_error=%f\n", dfBestRError); /*ok*/
 #endif
@@ -6698,7 +6704,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                     // Extend the search radius if the arc circle radius
                     // is much higher than the coordinate values.
                     double dfMaxCoords =
-                        std::max(fabs(p0.getX()), fabs(p0.getY()));
+                        std::max(std::fabs(p0.getX()), std::fabs(p0.getY()));
                     dfMaxCoords = std::max(dfMaxCoords, poFinalPoint->getX());
                     dfMaxCoords = std::max(dfMaxCoords, poFinalPoint->getY());
                     dfMaxCoords = std::max(dfMaxCoords, dfXMid);
@@ -6713,17 +6719,17 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                         {
                             const double dfCandidateX = dfXMid + iX;
                             const double dfCandidateY = dfYMid + iY;
-                            if (fabs(dfCandidateX - p0.getX()) < 1e-8 &&
-                                fabs(dfCandidateY - p0.getY()) < 1e-8)
+                            if (std::fabs(dfCandidateX - p0.getX()) < 1e-8 &&
+                                std::fabs(dfCandidateY - p0.getY()) < 1e-8)
                                 continue;
-                            if (fabs(dfCandidateX - poFinalPoint->getX()) <
+                            if (std::fabs(dfCandidateX - poFinalPoint->getX()) <
                                     1e-8 &&
-                                fabs(dfCandidateY - poFinalPoint->getY()) <
+                                std::fabs(dfCandidateY - poFinalPoint->getY()) <
                                     1e-8)
                                 continue;
-                            const double dfRError =
-                                fabs(R_1 - DISTANCE(dfCandidateX, dfCandidateY,
-                                                    cx_1, cy_1));
+                            const double dfRError = std::fabs(
+                                R_1 - DISTANCE(dfCandidateX, dfCandidateY, cx_1,
+                                               cy_1));
 #ifdef VERBOSE_DEBUG_CURVEFROMLINESTRING
                             printf("x=%d y=%d error=%f besterror=%f\n", /*ok*/
                                    static_cast<int>(dfXMid + iX),
@@ -6746,13 +6752,13 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             {
                 // Limit the number of significant figures in decimal
                 // representation.
-                if (fabs(dfXMid) < 100000000.0)
+                if (std::fabs(dfXMid) < 100000000.0)
                 {
                     dfXMid =
                         static_cast<GIntBig>(floor(dfXMid * 100000000 + 0.5)) /
                         100000000.0;
                 }
-                if (fabs(dfYMid) < 100000000.0)
+                if (std::fabs(dfYMid) < 100000000.0)
                 {
                     dfYMid =
                         static_cast<GIntBig>(floor(dfYMid * 100000000 + 0.5)) /
@@ -6892,16 +6898,16 @@ OGRCurve *OGRGeometryFactory::curveFromLineString(
         // duplicated points.
         else
         {
-            double dfScale = std::max(1.0, fabs(p.getX()));
-            dfScale = std::max(dfScale, fabs(p.getY()));
+            double dfScale = std::max(1.0, std::fabs(p.getX()));
+            dfScale = std::max(dfScale, std::fabs(p.getY()));
             if (bIsClosed && i == nLSNumPoints - 1)
                 dfScale = 0;
             constexpr double dfToleranceEps =
                 OGRCompoundCurve::DEFAULT_TOLERANCE_EPSILON;
-            if (fabs(poLSNew->getX(poLSNew->getNumPoints() - 1) - p.getX()) >
-                    dfToleranceEps * dfScale ||
-                fabs(poLSNew->getY(poLSNew->getNumPoints() - 1) - p.getY()) >
-                    dfToleranceEps * dfScale)
+            if (std::fabs(poLSNew->getX(poLSNew->getNumPoints() - 1) -
+                          p.getX()) > dfToleranceEps * dfScale ||
+                std::fabs(poLSNew->getY(poLSNew->getNumPoints() - 1) -
+                          p.getY()) > dfToleranceEps * dfScale)
             {
                 poLSNew->addPoint(&p);
             }

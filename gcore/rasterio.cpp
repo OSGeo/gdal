@@ -1066,7 +1066,7 @@ CPLErr GDALRasterBand::RasterIOResampled(
     double dfDestXOff = dfXOff / dfXRatioDstToSrc;
     bool bHasXOffVirtual = false;
     int nDestXOffVirtual = 0;
-    if (fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
     {
         bHasXOffVirtual = true;
         dfXOff = nXOff;
@@ -1076,7 +1076,7 @@ CPLErr GDALRasterBand::RasterIOResampled(
     double dfDestYOff = dfYOff / dfYRatioDstToSrc;
     bool bHasYOffVirtual = false;
     int nDestYOffVirtual = 0;
-    if (fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
     {
         bHasYOffVirtual = true;
         dfYOff = nYOff;
@@ -1545,7 +1545,7 @@ CPLErr GDALDataset::RasterIOResampled(
     double dfDestXOff = dfXOff / dfXRatioDstToSrc;
     bool bHasXOffVirtual = false;
     int nDestXOffVirtual = 0;
-    if (fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
     {
         bHasXOffVirtual = true;
         dfXOff = nXOff;
@@ -1555,7 +1555,7 @@ CPLErr GDALDataset::RasterIOResampled(
     double dfDestYOff = dfYOff / dfYRatioDstToSrc;
     bool bHasYOffVirtual = false;
     int nDestYOffVirtual = 0;
-    if (fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
     {
         bHasYOffVirtual = true;
         dfYOff = nYOff;

@@ -8257,12 +8257,14 @@ int OGRSpatialReference::GetUTMZone(int *pbNorth) const
     if (GetProjParm(SRS_PP_SCALE_FACTOR, 1.0) != 0.9996)
         return 0;
 
-    if (fabs(GetNormProjParm(SRS_PP_FALSE_EASTING, 0.0) - 500000.0) > 0.001)
+    if (std::fabs(GetNormProjParm(SRS_PP_FALSE_EASTING, 0.0) - 500000.0) >
+        0.001)
         return 0;
 
     const double dfFalseNorthing = GetNormProjParm(SRS_PP_FALSE_NORTHING, 0.0);
 
-    if (dfFalseNorthing != 0.0 && fabs(dfFalseNorthing - 10000000.0) > 0.001)
+    if (dfFalseNorthing != 0.0 &&
+        std::fabs(dfFalseNorthing - 10000000.0) > 0.001)
         return 0;
 
     if (pbNorth != nullptr)
@@ -10817,7 +10819,7 @@ void OGRSpatialReference::GetNormInfo() const
     d->dfFromGreenwich = GetPrimeMeridian(nullptr);
     d->dfToMeter = GetLinearUnits(nullptr);
     d->dfToDegrees = GetAngularUnits(nullptr) / CPLAtof(SRS_UA_DEGREE_CONV);
-    if (fabs(d->dfToDegrees - 1.0) < 0.000000001)
+    if (std::fabs(d->dfToDegrees - 1.0) < 0.000000001)
         d->dfToDegrees = 1.0;
 }
 
@@ -11517,7 +11519,7 @@ OGRErr OGRSpatialReference::importFromMICoordSys(const char *pszCoordSys)
 
 double OSRCalcInvFlattening(double dfSemiMajor, double dfSemiMinor)
 {
-    if (fabs(dfSemiMajor - dfSemiMinor) < 1e-1)
+    if (std::fabs(dfSemiMajor - dfSemiMinor) < 1e-1)
         return 0;
     if (dfSemiMajor <= 0 || dfSemiMinor <= 0 || dfSemiMinor > dfSemiMajor)
     {
@@ -11545,7 +11547,7 @@ double OSRCalcInvFlattening(double dfSemiMajor, double dfSemiMinor)
 double OSRCalcSemiMinorFromInvFlattening(double dfSemiMajor,
                                          double dfInvFlattening)
 {
-    if (fabs(dfInvFlattening) < 0.000000000001)
+    if (std::fabs(dfInvFlattening) < 0.000000000001)
         return dfSemiMajor;
     if (dfSemiMajor <= 0.0 || dfInvFlattening <= 1.0)
     {

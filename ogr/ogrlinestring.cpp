@@ -3009,7 +3009,7 @@ double OGRSimpleCurve::get_LinearArea() const
     dfAreaSum += paoPoints[nPointCount - 1].x *
                  (paoPoints[0].y - paoPoints[nPointCount - 2].y);
 
-    return 0.5 * fabs(dfAreaSum);
+    return 0.5 * std::fabs(dfAreaSum);
 }
 
 /************************************************************************/

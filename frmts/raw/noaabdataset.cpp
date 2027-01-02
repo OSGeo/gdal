@@ -17,6 +17,7 @@
 #include "rawdataset.h"
 #include "ogr_srs_api.h"
 
+#include <cmath>
 #include <limits>
 
 // Specification of the format is at "paragraph 10.2 ".b" grids (GEOCON and
@@ -149,9 +150,9 @@ int NOAA_B_Dataset::IdentifyEx(GDALOpenInfo *poOpenInfo, bool &bBigEndianOut)
         const bool bBigEndian = i == 0 ? true : false;
         GetHeaderValues(poOpenInfo, dfSWLat, dfSWLon, dfDeltaLat, dfDeltaLon,
                         nRows, nCols, iKind, bBigEndian);
-        if (!(fabs(dfSWLat) <= 90))
+        if (!(std::fabs(dfSWLat) <= 90))
             continue;
-        if (!(fabs(dfSWLon) <=
+        if (!(std::fabs(dfSWLon) <=
               360))  // NADCON5 grids typically have SWLon > 180
             continue;
         if (!(dfDeltaLat > 0 && dfDeltaLat <= 1))

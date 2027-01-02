@@ -194,7 +194,7 @@ OGRErr OGRSpatialReference::SetStatePlane(int nZone, int bNAD83,
     /*      match the provided units, and clear the authority code.         */
     /* -------------------------------------------------------------------- */
     if (pszOverrideUnitName != nullptr && dfOverrideUnit != 0.0 &&
-        fabs(dfOverrideUnit - GetLinearUnits()) > 0.0000000001)
+        std::fabs(dfOverrideUnit - GetLinearUnits()) > 0.0000000001)
     {
         const double dfFalseEasting = GetNormProjParm(SRS_PP_FALSE_EASTING);
         const double dfFalseNorthing = GetNormProjParm(SRS_PP_FALSE_NORTHING);
@@ -362,12 +362,15 @@ OGRErr OGRSpatialReference::AutoIdentifyEPSG()
 
             if (pszAuthName != nullptr && EQUAL(pszAuthName, "EPSG") &&
                 pszAuthCode != nullptr && atoi(pszAuthCode) == 4326 &&
-                fabs(fabs(dfLatOrigin) - 71.0) < 1e-15 &&
-                fabs(GetNormProjParm(SRS_PP_CENTRAL_MERIDIAN, 0.0)) < 1e-15 &&
-                fabs(GetProjParm(SRS_PP_SCALE_FACTOR, 1.0) - 1.0) < 1e-15 &&
-                fabs(GetNormProjParm(SRS_PP_FALSE_EASTING, 0.0)) < 1e-15 &&
-                fabs(GetNormProjParm(SRS_PP_FALSE_NORTHING, 0.0)) < 1e-15 &&
-                fabs(GetLinearUnits() - 1.0) < 1e-15)
+                std::fabs(std::fabs(dfLatOrigin) - 71.0) < 1e-15 &&
+                std::fabs(GetNormProjParm(SRS_PP_CENTRAL_MERIDIAN, 0.0)) <
+                    1e-15 &&
+                std::fabs(GetProjParm(SRS_PP_SCALE_FACTOR, 1.0) - 1.0) <
+                    1e-15 &&
+                std::fabs(GetNormProjParm(SRS_PP_FALSE_EASTING, 0.0)) < 1e-15 &&
+                std::fabs(GetNormProjParm(SRS_PP_FALSE_NORTHING, 0.0)) <
+                    1e-15 &&
+                std::fabs(GetLinearUnits() - 1.0) < 1e-15)
             {
                 if (dfLatOrigin > 0)
                     // Arctic Polar Stereographic

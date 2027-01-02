@@ -5101,7 +5101,7 @@ int TABArc::ReadGeometryFromMAPFile(TABMAPFile *poMapFile,
                                              : (540.0 - m_dEndAngle);
     }
 
-    if (fabs(m_dEndAngle - m_dStartAngle) >= 721)
+    if (std::fabs(m_dEndAngle - m_dStartAngle) >= 721)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Wrong start and end angles: %f %f", m_dStartAngle,

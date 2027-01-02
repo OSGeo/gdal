@@ -13,6 +13,8 @@
 #include "atlsci_spheroid.h"
 #include "cpl_string.h"
 
+#include <cmath>
+
 /**********************************************************************/
 /* ================================================================== */
 /*          Spheroid definitions                                      */
@@ -67,8 +69,8 @@ char *SpheroidList::GetSpheroidNameByRadii(double eq_radius,
     {
         const double er = spheroids[index].equitorial_radius;
         const double pr = spheroids[index].polar_radius;
-        if ((fabs(er - eq_radius) < epsilonR) &&
-            (fabs(pr - polar_radius) < epsilonR))
+        if ((std::fabs(er - eq_radius) < epsilonR) &&
+            (std::fabs(pr - polar_radius) < epsilonR))
             return CPLStrdup(spheroids[index].spheroid_name);
     }
 
@@ -82,8 +84,8 @@ char *SpheroidList::GetSpheroidNameByEqRadiusAndInvFlattening(
     {
         const double er = spheroids[index].equitorial_radius;
         const double invf = spheroids[index].inverse_flattening;
-        if ((fabs(er - eq_radius) < epsilonR) &&
-            (fabs(invf - inverse_flattening) < epsilonI))
+        if ((std::fabs(er - eq_radius) < epsilonR) &&
+            (std::fabs(invf - inverse_flattening) < epsilonI))
             return CPLStrdup(spheroids[index].spheroid_name);
     }
 

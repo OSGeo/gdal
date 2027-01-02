@@ -16,6 +16,7 @@
 #include "ogr_cad.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -523,7 +524,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     double dfRadius =
                         (dfH / 2) + (dfLength * dfLength / (8 * dfH));
                     double dfOgrArcRotation = 0,
-                           dfOgrArcRadius = fabs(dfRadius);
+                           dfOgrArcRadius = std::fabs(dfRadius);
 
                     /*
                      * Set arc's direction and keep bulge positive.
@@ -535,7 +536,8 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     /*
                      * Get arc's center point.
                      */
-                    double dfSaggita = fabs(dfSegmentBulge * (dfLength / 2.0));
+                    double dfSaggita =
+                        std::fabs(dfSegmentBulge * (dfLength / 2.0));
                     double dfApo = bClockwise ? -(dfOgrArcRadius - dfSaggita)
                                               : -(dfSaggita - dfOgrArcRadius);
 

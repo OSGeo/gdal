@@ -20236,7 +20236,7 @@ static const MapInfoBoundsInfo gasBoundsList[] = {
 
 static bool TAB_EQUAL(double a, double b, double eps)
 {
-    return fabs(a - b) < eps;
+    return std::fabs(a - b) < eps;
 }
 
 static char szPreviousMitabBoundsFile[2048] = {};

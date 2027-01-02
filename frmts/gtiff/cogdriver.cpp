@@ -378,7 +378,7 @@ static bool COGGetWarpingCharacteristics(
                 dfRes = tmList[nZoomLevel].mResX * tmList[0].mTileWidth /
                         nBlockSize;
                 if (dfComputedRes > dfRes ||
-                    fabs(dfComputedRes - dfRes) / dfRes <= 1e-8)
+                    std::fabs(dfComputedRes - dfRes) / dfRes <= 1e-8)
                     break;
                 dfPrevRes = dfRes;
             }
@@ -389,7 +389,8 @@ static bool COGGetWarpingCharacteristics(
                 return false;
             }
 
-            if (nZoomLevel > 0 && fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
+            if (nZoomLevel > 0 &&
+                std::fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
             {
                 const char *pszZoomLevelStrategy = CSLFetchNameValueDef(
                     papszOptions, "ZOOM_LEVEL_STRATEGY", "AUTO");
@@ -613,9 +614,9 @@ static std::unique_ptr<GDALDataset> CreateReprojectedDS(
 
     // to be kept in sync with gdalwarp_lib.cpp
     constexpr double RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP = 1e-8;
-    if (fabs((dfMaxX - dfMinX) / dfRes - nXSize) <=
+    if (std::fabs((dfMaxX - dfMinX) / dfRes - nXSize) <=
             RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP &&
-        fabs((dfMaxY - dfMinY) / dfRes - nYSize) <=
+        std::fabs((dfMaxY - dfMinY) / dfRes - nYSize) <=
             RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP)
     {
         // Try to produce exactly square pixels

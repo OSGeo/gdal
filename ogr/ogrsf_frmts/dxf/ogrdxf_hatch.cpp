@@ -323,7 +323,7 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
                 dfEndAngle *= -1;
             }
 
-            if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+            if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
             {
                 OGRGeometry *poArc = OGRGeometryFactory::approximateArcAngles(
                     dfCenterX, dfCenterY, dfElevation, dfRadius, dfRadius, 0.0,
@@ -426,19 +426,19 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
             // calls "parameters"), so let's transform them.
             dfStartAngle =
                 180.0 * round(dfStartAngle / 180) +
-                (fabs(fmod(dfStartAngle, 180)) == 90
+                (std::fabs(fmod(dfStartAngle, 180)) == 90
                      ? (std::signbit(dfStartAngle) ? 180 : -180)
                      : 0) +
                 atan((1.0 / dfRatio) * tan(dfStartAngle * M_PI / 180)) * 180 /
                     M_PI;
             dfEndAngle = 180.0 * round(dfEndAngle / 180) +
-                         (fabs(fmod(dfEndAngle, 180)) == 90
+                         (std::fabs(fmod(dfEndAngle, 180)) == 90
                               ? (std::signbit(dfEndAngle) ? 180 : -180)
                               : 0) +
                          atan((1.0 / dfRatio) * tan(dfEndAngle * M_PI / 180)) *
                              180 / M_PI;
 
-            if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+            if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
             {
                 OGRGeometry *poArc = OGRGeometryFactory::approximateArcAngles(
                     dfCenterX, dfCenterY, dfElevation, dfMajorRadius,

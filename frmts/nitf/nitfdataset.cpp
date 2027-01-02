@@ -1127,10 +1127,14 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
                 /* Check that the coordinates of the 4 corners in Azimuthal
                  * Equidistant projection */
                 /* are a rectangle */
-                if (fabs(dfULX_AEQD - dfLLX_AEQD) < 1e-6 * fabs(dfLLX_AEQD) &&
-                    fabs(dfURX_AEQD - dfLRX_AEQD) < 1e-6 * fabs(dfLRX_AEQD) &&
-                    fabs(dfULY_AEQD - dfURY_AEQD) < 1e-6 * fabs(dfURY_AEQD) &&
-                    fabs(dfLLY_AEQD - dfLRY_AEQD) < 1e-6 * fabs(dfLRY_AEQD))
+                if (std::fabs(dfULX_AEQD - dfLLX_AEQD) <
+                        1e-6 * std::fabs(dfLLX_AEQD) &&
+                    std::fabs(dfURX_AEQD - dfLRX_AEQD) <
+                        1e-6 * std::fabs(dfLRX_AEQD) &&
+                    std::fabs(dfULY_AEQD - dfURY_AEQD) <
+                        1e-6 * std::fabs(dfURY_AEQD) &&
+                    std::fabs(dfLLY_AEQD - dfLRY_AEQD) <
+                        1e-6 * std::fabs(dfLRY_AEQD))
                 {
                     poDS->m_oSRS = std::move(oSRS_AEQD);
 
@@ -2352,22 +2356,24 @@ CPLErr NITFDataset::SetGCPs(int nGCPCountIn, const GDAL_GCP *pasGCPListIn,
 #define EPS_GCP 1e-5
     for (int i = 0; i < 4; i++)
     {
-        if (fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
-            fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
+        if (std::fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
+            std::fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
             iUL = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
                      EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
+                 std::fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
             iUR = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
                      EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) < EPS_GCP)
+                 std::fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) <
+                     EPS_GCP)
             iLR = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) < EPS_GCP)
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
+                 std::fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) <
+                     EPS_GCP)
             iLL = i;
     }
 

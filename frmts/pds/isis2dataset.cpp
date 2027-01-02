@@ -29,6 +29,8 @@ constexpr double NULL3 = -3.4028226550889044521e+38;
 #include "rawdataset.h"
 #include "pdsdrivercore.h"
 
+#include <cmath>
+
 /************************************************************************/
 /* ==================================================================== */
 /*                      ISISDataset     version2                        */
@@ -510,7 +512,7 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
         // used to help w/ proj4 compatibility The use of a Sphere, polar radius
         // or ellipse here is based on how ISIS does it internally
         if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
-              (fabs(center_lat) == 90))) ||
+              (std::fabs(center_lat) == 90))) ||
             (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)

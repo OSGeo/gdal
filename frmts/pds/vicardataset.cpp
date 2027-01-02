@@ -36,6 +36,7 @@ constexpr double VICAR_NULL3 = -32768.0;
 #include "gt_wkt_srs_priv.h"
 #endif
 
+#include <cmath>
 #include <exception>
 #include <limits>
 #include <string>
@@ -2141,7 +2142,7 @@ void VICARDataset::ReadProjectionFromMapGroup()
     }
     else if (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC"))
     {
-        if ((fabs(center_lat) - 90) < 0.0000001)
+        if ((std::fabs(center_lat) - 90) < 0.0000001)
         {
             oSRS.SetPS(center_lat, center_lon, 1, 0, 0);
         }
@@ -2232,7 +2233,7 @@ void VICARDataset::ReadProjectionFromMapGroup()
         // proj4 compatibility The use of a Sphere, polar radius or ellipse here
         // is based on how ISIS does it internally
         if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
-              (fabs(center_lat) == 90))) ||
+              (std::fabs(center_lat) == 90))) ||
             (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)

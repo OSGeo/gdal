@@ -19,6 +19,8 @@
 #include "ogr_spatialref.h"
 #include "mdreader/reader_pleiades.h"
 #include "vrtdataset.h"
+
+#include <cmath>
 #include <map>
 #include <algorithm>
 #include <utility>
@@ -1485,7 +1487,7 @@ int DIMAPDataset::ReadImageInformation2()
         // Try to get geotransform from underlying raster,
         // but make sure it is a real geotransform.
         if (poImageDS->GetGeoTransform(m_gt) == CE_None &&
-            !(m_gt.xorig <= 1.5 && fabs(m_gt.yorig) <= 1.5))
+            !(m_gt.xorig <= 1.5 && std::fabs(m_gt.yorig) <= 1.5))
         {
             bHaveGeoTransform = TRUE;
             // fix up the origin if we did not get the geotransform from the

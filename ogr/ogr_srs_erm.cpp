@@ -336,7 +336,7 @@ OGRErr OGRSpatialReference::exportToERM(char *pszProj, char *pszDatum,
     /* -------------------------------------------------------------------- */
     const double dfUnits = GetLinearUnits();
 
-    if (fabs(dfUnits - 0.3048) < 0.0001)
+    if (std::fabs(dfUnits - 0.3048) < 0.0001)
         strcpy(pszUnits, "FEET");
     else
         strcpy(pszUnits, "METERS");

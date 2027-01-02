@@ -518,9 +518,9 @@ bool AAIGDataset::ParseHeader(const char *pszHeader, const char *pszDataType)
         // Small hack to compensate from insufficient precision in cellsize
         // parameter in datasets of
         // http://ccafs-climate.org/data/A2a_2020s/hccpr_hadcm3
-        if ((nRasterXSize % 360) == 0 && fabs(m_gt.xorig - (-180.0)) < 1e-12 &&
-            dfCellDX == dfCellDY &&
-            fabs(dfCellDX - (360.0 / nRasterXSize)) < 1e-9)
+        if ((nRasterXSize % 360) == 0 &&
+            std::fabs(m_gt.xorig - (-180.0)) < 1e-12 && dfCellDX == dfCellDY &&
+            std::fabs(dfCellDX - (360.0 / nRasterXSize)) < 1e-9)
         {
             dfCellDY = 360.0 / nRasterXSize;
             dfCellDX = dfCellDY;
@@ -588,8 +588,10 @@ bool AAIGDataset::ParseHeader(const char *pszHeader, const char *pszDataType)
             {
                 eDataType = GDT_Float32;
                 if (!std::isinf(dfNoDataValue) &&
-                    (fabs(dfNoDataValue) < std::numeric_limits<float>::min() ||
-                     fabs(dfNoDataValue) > std::numeric_limits<float>::max()))
+                    (std::fabs(dfNoDataValue) <
+                         std::numeric_limits<float>::min() ||
+                     std::fabs(dfNoDataValue) >
+                         std::numeric_limits<float>::max()))
                 {
                     eDataType = GDT_Float64;
                 }
@@ -883,46 +885,50 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
         double dfMaxTry = dfMax;
         double dfDeltaTry = dfDelta;
         if (dfRoundedDelta != dfDelta &&
-            fabs(fabs(dfMin / dfRoundedDelta) -
-                 (floor(fabs(dfMin / dfRoundedDelta)) + 0.5)) < dfRelTol &&
-            fabs(fabs(dfMax / dfRoundedDelta) -
-                 (floor(fabs(dfMax / dfRoundedDelta)) + 0.5)) < dfRelTol)
+            std::fabs(std::fabs(dfMin / dfRoundedDelta) -
+                      (floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5)) <
+                dfRelTol &&
+            std::fabs(std::fabs(dfMax / dfRoundedDelta) -
+                      (floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5)) <
+                dfRelTol)
         {
             {
-                double dfVal = (floor(fabs(dfMin / dfRoundedDelta)) + 0.5) *
-                               dfRoundedDelta;
+                double dfVal =
+                    (floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5) *
+                    dfRoundedDelta;
                 dfMinTry = (dfMin < 0) ? -dfVal : dfVal;
             }
             {
-                double dfVal = (floor(fabs(dfMax / dfRoundedDelta)) + 0.5) *
-                               dfRoundedDelta;
+                double dfVal =
+                    (floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5) *
+                    dfRoundedDelta;
                 dfMaxTry = (dfMax < 0) ? -dfVal : dfVal;
             }
             dfDeltaTry = dfRoundedDelta;
         }
         else if (dfRoundedDelta != dfDelta &&
-                 fabs(fabs(dfMin / dfRoundedDelta) -
-                      (floor(fabs(dfMin / dfRoundedDelta) + 0.5) + 0.)) <
-                     dfRelTol &&
-                 fabs(fabs(dfMax / dfRoundedDelta) -
-                      (floor(fabs(dfMax / dfRoundedDelta) + 0.5) + 0.)) <
-                     dfRelTol)
+                 std::fabs(std::fabs(dfMin / dfRoundedDelta) -
+                           (floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) +
+                            0.)) < dfRelTol &&
+                 std::fabs(std::fabs(dfMax / dfRoundedDelta) -
+                           (floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) +
+                            0.)) < dfRelTol)
         {
             {
                 double dfVal =
-                    (floor(fabs(dfMin / dfRoundedDelta) + 0.5) + 0.) *
+                    (floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) + 0.) *
                     dfRoundedDelta;
                 dfMinTry = (dfMin < 0) ? -dfVal : dfVal;
             }
             {
                 double dfVal =
-                    (floor(fabs(dfMax / dfRoundedDelta) + 0.5) + 0.) *
+                    (floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) + 0.) *
                     dfRoundedDelta;
                 dfMaxTry = (dfMax < 0) ? -dfVal : dfVal;
             }
             dfDeltaTry = dfRoundedDelta;
         }
-        if (fabs(dfMinTry + dfDeltaTry * nVals - dfMaxTry) <
+        if (std::fabs(dfMinTry + dfDeltaTry * nVals - dfMaxTry) <
             dfRelTol * dfDeltaTry)
         {
             dfMin = dfMinTry;
@@ -936,14 +942,14 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
     const double dfRoundedDeltaLon =
         (osDeltaLon == "0.0167" ||
          (dfDeltaLon < 1 &&
-          fabs(1. / dfDeltaLon - floor(1. / dfDeltaLon + 0.5)) < 0.06))
+          std::fabs(1. / dfDeltaLon - floor(1. / dfDeltaLon + 0.5)) < 0.06))
             ? 1. / floor(1. / dfDeltaLon + 0.5)
             : dfDeltaLon;
 
     const double dfRoundedDeltaLat =
         (osDeltaLat == "0.0167" ||
          (dfDeltaLat < 1 &&
-          fabs(1. / dfDeltaLat - floor(1. / dfDeltaLat + 0.5)) < 0.06))
+          std::fabs(1. / dfDeltaLat - floor(1. / dfDeltaLat + 0.5)) < 0.06))
             ? 1. / floor(1. / dfDeltaLat + 0.5)
             : dfDeltaLat;
 
@@ -962,9 +968,9 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
     {
         // 0.005 is what would be needed for the above GEOIDEAR16_20160419.isg
         // file without the specific fine tuning done.
-        if ((fabs((dfLonMax - dfLonMin) / nCols - dfDeltaLon) <
+        if ((std::fabs((dfLonMax - dfLonMin) / nCols - dfDeltaLon) <
                  0.005 * dfDeltaLon &&
-             fabs((dfLatMax - dfLatMin) / nRows - dfDeltaLat) <
+             std::fabs((dfLatMax - dfLatMin) / nRows - dfDeltaLat) <
                  0.005 * dfDeltaLat) ||
             CPLTestBool(
                 CPLGetConfigOption("ISG_SKIP_GEOREF_CONSISTENCY_CHECK", "NO")))
@@ -1368,7 +1374,7 @@ GDALDataset *AAIGDataset::CreateCopy(const char *pszFilename,
                     "dx           %.12f\n"
                     "dy           %.12f\n",
                     nXSize, nYSize, gt.xorig, dfYLLCorner, gt.xscale,
-                    fabs(gt.yscale));
+                    std::fabs(gt.yscale));
     }
 
     // Builds the format string used for printing float values.

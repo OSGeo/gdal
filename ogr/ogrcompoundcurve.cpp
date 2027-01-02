@@ -554,20 +554,20 @@ OGRErr OGRCompoundCurve::addCurveDirectlyInternal(OGRCurve *poCurve,
         OGRPoint start;
         oCC.papoCurves[oCC.nCurveCount - 1]->EndPoint(&oEnd);
         poCurve->StartPoint(&start);
-        if (fabs(oEnd.getX() - start.getX()) >
-                dfToleranceEps * fabs(start.getX()) ||
-            fabs(oEnd.getY() - start.getY()) >
-                dfToleranceEps * fabs(start.getY()) ||
-            fabs(oEnd.getZ() - start.getZ()) >
-                dfToleranceEps * fabs(start.getZ()))
+        if (std::fabs(oEnd.getX() - start.getX()) >
+                dfToleranceEps * std::fabs(start.getX()) ||
+            std::fabs(oEnd.getY() - start.getY()) >
+                dfToleranceEps * std::fabs(start.getY()) ||
+            std::fabs(oEnd.getZ() - start.getZ()) >
+                dfToleranceEps * std::fabs(start.getZ()))
         {
             poCurve->EndPoint(&start);
-            if (fabs(oEnd.getX() - start.getX()) >
-                    dfToleranceEps * fabs(start.getX()) ||
-                fabs(oEnd.getY() - start.getY()) >
-                    dfToleranceEps * fabs(start.getY()) ||
-                fabs(oEnd.getZ() - start.getZ()) >
-                    dfToleranceEps * fabs(start.getZ()))
+            if (std::fabs(oEnd.getX() - start.getX()) >
+                    dfToleranceEps * std::fabs(start.getX()) ||
+                std::fabs(oEnd.getY() - start.getY()) >
+                    dfToleranceEps * std::fabs(start.getY()) ||
+                std::fabs(oEnd.getZ() - start.getZ()) >
+                    dfToleranceEps * std::fabs(start.getZ()))
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "Non contiguous curves");
                 return OGRERR_FAILURE;

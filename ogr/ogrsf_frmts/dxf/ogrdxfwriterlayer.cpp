@@ -729,7 +729,7 @@ static double IsLineTypeProportional(const std::vector<double> &adfA,
 
     // Check if all elements follow this proportionality
     for (size_t iIndex = 1; iIndex < adfA.size(); iIndex++)
-        if (fabs(adfB[iIndex] - (adfA[iIndex] * dfRatio)) > 1e-6)
+        if (std::fabs(adfB[iIndex] - (adfA[iIndex] * dfRatio)) > 1e-6)
             return 0.0;
 
     return dfRatio;
@@ -913,7 +913,7 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
                         IsLineTypeProportional(adfLineType, adfDefinition);
 
                     if (dfLineTypeScale != 0.0 &&
-                        fabs(dfLineTypeScale - 1.0) > 1e-4)
+                        std::fabs(dfLineTypeScale - 1.0) > 1e-4)
                     {
                         WriteValue(48, dfLineTypeScale);
                     }
@@ -974,7 +974,8 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
 
             WriteValue(6, osLineType);
 
-            if (dfLineTypeScale != 0.0 && fabs(dfLineTypeScale - 1.0) > 1e-4)
+            if (dfLineTypeScale != 0.0 &&
+                std::fabs(dfLineTypeScale - 1.0) > 1e-4)
             {
                 WriteValue(48, dfLineTypeScale);
             }

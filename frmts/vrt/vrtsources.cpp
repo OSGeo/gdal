@@ -284,7 +284,7 @@ void VRTSimpleSource::SetSrcMaskBand(GDALRasterBand *poNewSrcBand)
 static double RoundIfCloseToInt(double dfValue)
 {
     double dfClosestInt = floor(dfValue + 0.5);
-    return (fabs(dfValue - dfClosestInt) < 1e-3) ? dfClosestInt : dfValue;
+    return (std::fabs(dfValue - dfClosestInt) < 1e-3) ? dfClosestInt : dfValue;
 }
 
 /************************************************************************/

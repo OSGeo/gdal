@@ -3278,12 +3278,15 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
                                 // Skip it.
                             }
                             else if (poLS->getNumPoints() > 0 &&
-                                     fabs(poLS->getX(poLS->getNumPoints() - 1) -
-                                          poAddLS->getX(0)) < epsilon &&
-                                     fabs(poLS->getY(poLS->getNumPoints() - 1) -
-                                          poAddLS->getY(0)) < epsilon &&
-                                     fabs(poLS->getZ(poLS->getNumPoints() - 1) -
-                                          poAddLS->getZ(0)) < epsilon)
+                                     std::fabs(
+                                         poLS->getX(poLS->getNumPoints() - 1) -
+                                         poAddLS->getX(0)) < epsilon &&
+                                     std::fabs(
+                                         poLS->getY(poLS->getNumPoints() - 1) -
+                                         poAddLS->getY(0)) < epsilon &&
+                                     std::fabs(
+                                         poLS->getZ(poLS->getNumPoints() - 1) -
+                                         poAddLS->getZ(0)) < epsilon)
                             {
                                 // Skip the first point of the new linestring to
                                 // avoid invalidate duplicate points.
@@ -3305,12 +3308,15 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
                             // Skip it.
                         }
                         else if (poLS->getNumPoints() > 0 &&
-                                 fabs(poLS->getX(poLS->getNumPoints() - 1) -
-                                      poAddLS->getX(0)) < 1e-14 &&
-                                 fabs(poLS->getY(poLS->getNumPoints() - 1) -
-                                      poAddLS->getY(0)) < 1e-14 &&
-                                 fabs(poLS->getZ(poLS->getNumPoints() - 1) -
-                                      poAddLS->getZ(0)) < 1e-14)
+                                 std::fabs(
+                                     poLS->getX(poLS->getNumPoints() - 1) -
+                                     poAddLS->getX(0)) < 1e-14 &&
+                                 std::fabs(
+                                     poLS->getY(poLS->getNumPoints() - 1) -
+                                     poAddLS->getY(0)) < 1e-14 &&
+                                 std::fabs(
+                                     poLS->getZ(poLS->getNumPoints() - 1) -
+                                     poAddLS->getZ(0)) < 1e-14)
                         {
                             // Skip the first point of the new linestring to
                             // avoid invalidate duplicate points.

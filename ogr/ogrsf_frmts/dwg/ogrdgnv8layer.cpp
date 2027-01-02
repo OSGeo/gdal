@@ -16,7 +16,9 @@
 #include "ogr_api.h"
 
 #include <math.h>
+
 #include <algorithm>
+#include <cmath>
 
 /* -------------------------------------------------------------------- */
 /*      Line Styles                                                     */
@@ -330,10 +332,10 @@ static OdDg::TextJustification GetAnchorPositionFromOGR(int value)
 
 static bool AlmostEqual(double dfA, double dfB)
 {
-    if (fabs(dfB) > 1e-7)
-        return fabs((dfA - dfB) / dfB) < 1e-6;
+    if (std::fabs(dfB) > 1e-7)
+        return std::fabs((dfA - dfB) / dfB) < 1e-6;
     else
-        return fabs(dfA) <= 1e-7;
+        return std::fabs(dfA) <= 1e-7;
 }
 
 /************************************************************************/

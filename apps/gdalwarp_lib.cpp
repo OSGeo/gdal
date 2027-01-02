@@ -1274,11 +1274,13 @@ static bool UseTEAndTSAndTRConsistently(const GDALWarpAppOptions *psOptions)
            psOptions->dfXRes != 0 && psOptions->dfYRes != 0 &&
            !(psOptions->dfMinX == 0.0 && psOptions->dfMinY == 0.0 &&
              psOptions->dfMaxX == 0.0 && psOptions->dfMaxY == 0.0) &&
-           fabs((psOptions->dfMaxX - psOptions->dfMinX) / psOptions->dfXRes -
-                psOptions->nForcePixels) <=
+           std::fabs((psOptions->dfMaxX - psOptions->dfMinX) /
+                         psOptions->dfXRes -
+                     psOptions->nForcePixels) <=
                RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP &&
-           fabs((psOptions->dfMaxY - psOptions->dfMinY) / psOptions->dfYRes -
-                psOptions->nForceLines) <=
+           std::fabs((psOptions->dfMaxY - psOptions->dfMinY) /
+                         psOptions->dfYRes -
+                     psOptions->nForceLines) <=
                RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP;
 }
 
@@ -4245,9 +4247,10 @@ static GDALDatasetH GDALWarpCreateOutput(
                                                   &x, &y, &z, &bSuccess) ||
                             !bSuccess)
                             bSuccess = FALSE;
-                        if (fabs(x - expected_x) >
+                        if (std::fabs(x - expected_x) >
                                 (MaxX - MinX) / nThisPixels ||
-                            fabs(y - expected_y) > (MaxY - MinY) / nThisLines)
+                            std::fabs(y - expected_y) >
+                                (MaxY - MinY) / nThisLines)
                             bSuccess = FALSE;
                     }
                 }
@@ -4748,7 +4751,7 @@ static GDALDatasetH GDALWarpCreateOutput(
              psOptions->dfMaxX != 0.0 || psOptions->dfMaxY != 0.0)
     {
         psOptions->dfXRes = adfDstGeoTransform[1];
-        psOptions->dfYRes = fabs(adfDstGeoTransform[5]);
+        psOptions->dfYRes = std::fabs(adfDstGeoTransform[5]);
 
         const double dfPixels = ComputePixelsFromResAndExtent();
         const double dfLines = ComputeLinesFromResAndExtent();
@@ -4870,7 +4873,7 @@ static GDALDatasetH GDALWarpCreateOutput(
     else
     {
         adfDstGeoTransform[3] += adfDstGeoTransform[5] * nLines;
-        adfDstGeoTransform[5] = fabs(adfDstGeoTransform[5]);
+        adfDstGeoTransform[5] = std::fabs(adfDstGeoTransform[5]);
     }
 
     if (hUniqueTransformArg && bUpdateTransformerWithDestGT)
@@ -5278,7 +5281,7 @@ static void RemoveZeroWidthSlivers(OGRGeometry *poGeom)
             const double square_norm2 = dx2 * dx2 + dy2 * dy2;
             const double square_norm1_mult_norm2 = square_norm1 * square_norm2;
             if (scalar_product < 0 &&
-                fabs(square_scalar_product - square_norm1_mult_norm2) <=
+                std::fabs(square_scalar_product - square_norm1_mult_norm2) <=
                     1e-15 * square_norm1_mult_norm2)
             {
                 CPLDebug("WARP",
@@ -6382,7 +6385,7 @@ GDALWarpAppOptionsNew(char **papszArgv,
         {
             CHECK_HAS_ENOUGH_ADDITIONAL_ARGS(2);
             psOptions->dfXRes = CPLAtofM(papszArgv[++i]);
-            psOptions->dfYRes = fabs(CPLAtofM(papszArgv[++i]));
+            psOptions->dfYRes = std::fabs(CPLAtofM(papszArgv[++i]));
             if (psOptions->dfXRes == 0 || psOptions->dfYRes == 0)
             {
                 CPLError(CE_Failure, CPLE_IllegalArg,

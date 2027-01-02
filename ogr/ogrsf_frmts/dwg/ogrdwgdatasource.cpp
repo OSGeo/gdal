@@ -14,6 +14,8 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                          OGRDWGDataSource()                          */
 /************************************************************************/
@@ -270,7 +272,7 @@ void OGRDWGDataSource::ReadLineTypeDefinitions()
                     osLineTypeDef += ' ';
 
                 CPLString osValue;
-                osValue.Printf("%g", fabs(poLT->dashLengthAt(i)));
+                osValue.Printf("%g", std::fabs(poLT->dashLengthAt(i)));
                 osLineTypeDef += osValue;
 
                 osLineTypeDef += 'g';

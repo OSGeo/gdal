@@ -720,14 +720,14 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteSRS_ISO32000(GDALDataset *poSrcDS,
                 GDALPDFFind4Corners(gdal::GCP::c_ptr(asNeatLineGCPs), iUL, iUR,
                                     iLR, iLL);
 
-                if (fabs(asNeatLineGCPs[iUL].Pixel() -
-                         asNeatLineGCPs[iLL].Pixel()) > .5 ||
-                    fabs(asNeatLineGCPs[iUR].Pixel() -
-                         asNeatLineGCPs[iLR].Pixel()) > .5 ||
-                    fabs(asNeatLineGCPs[iUL].Line() -
-                         asNeatLineGCPs[iUR].Line()) > .5 ||
-                    fabs(asNeatLineGCPs[iLL].Line() -
-                         asNeatLineGCPs[iLR].Line()) > .5)
+                if (std::fabs(asNeatLineGCPs[iUL].Pixel() -
+                              asNeatLineGCPs[iLL].Pixel()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iUR].Pixel() -
+                              asNeatLineGCPs[iLR].Pixel()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iUL].Line() -
+                              asNeatLineGCPs[iUR].Line()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iLL].Line() -
+                              asNeatLineGCPs[iLR].Line()) > .5)
                 {
                     CPLError(CE_Warning, CPLE_NotSupported,
                              "Neatline coordinates should form a rectangle in "
@@ -755,12 +755,14 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteSRS_ISO32000(GDALDataset *poSrcDS,
         int iLL = 0;
         GDALPDFFind4Corners(pasGCPList, iUL, iUR, iLR, iLL);
 
-        if (fabs(pasGCPList[iUL].dfGCPPixel - pasGCPList[iLL].dfGCPPixel) >
+        if (std::fabs(pasGCPList[iUL].dfGCPPixel - pasGCPList[iLL].dfGCPPixel) >
                 .5 ||
-            fabs(pasGCPList[iUR].dfGCPPixel - pasGCPList[iLR].dfGCPPixel) >
+            std::fabs(pasGCPList[iUR].dfGCPPixel - pasGCPList[iLR].dfGCPPixel) >
                 .5 ||
-            fabs(pasGCPList[iUL].dfGCPLine - pasGCPList[iUR].dfGCPLine) > .5 ||
-            fabs(pasGCPList[iLL].dfGCPLine - pasGCPList[iLR].dfGCPLine) > .5)
+            std::fabs(pasGCPList[iUL].dfGCPLine - pasGCPList[iUR].dfGCPLine) >
+                .5 ||
+            std::fabs(pasGCPList[iLL].dfGCPLine - pasGCPList[iLR].dfGCPLine) >
+                .5)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
                      "GCPs should form a rectangle in pixel space");
@@ -4106,8 +4108,9 @@ class GDALPDFClippingDataset final : public GDALDataset
         m_gt.yscale = srcGT[5];
         nRasterXSize = static_cast<int>(
             (adfClippingExtent[2] - adfClippingExtent[0]) / srcGT[1]);
-        nRasterYSize = static_cast<int>(
-            (adfClippingExtent[3] - adfClippingExtent[1]) / fabs(srcGT[5]));
+        nRasterYSize =
+            static_cast<int>((adfClippingExtent[3] - adfClippingExtent[1]) /
+                             std::fabs(srcGT[5]));
     }
 
     CPLErr GetGeoTransform(GDALGeoTransform &gt) const override

@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <sstream>
 #include <utility>
 
@@ -653,7 +654,7 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
     double dfCos2SigmaM = 0.0;
 
     int nIter = 0;
-    while (fabs(dfSigma - dfSigmaP) > 1e-12)
+    while (std::fabs(dfSigma - dfSigmaP) > 1e-12)
     {
         dfCos2SigmaM = cos(2 * dfSigma1 + dfSigma);
         dfSinSigma = sin(dfSigma);

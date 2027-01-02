@@ -16,8 +16,8 @@
 #include "cadobjects.h"
 
 #include <limits>
-#include <math.h>
 #include <algorithm>
+#include <cmath>
 
 //------------------------------------------------------------------------------
 // CADVector
@@ -74,7 +74,7 @@ CADVector& CADVector::operator=( const CADVector& second )
 
 bool CADVector::fcmp( double x, double y )
 {
-    return fabs( x - y ) < EPSILON ? true : false;
+    return std::fabs( x - y ) < EPSILON ? true : false;
 }
 
 bool CADVector::getBHasZ() const

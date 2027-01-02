@@ -934,7 +934,7 @@ bool OGRDXFWriterDS::WriteNewLineTypeRecords(VSILFILE *fpIn)
 
         double dfTotalLength = 0.0;
         for (const double &dfSegment : oPair.second)
-            dfTotalLength += fabs(dfSegment);
+            dfTotalLength += std::fabs(dfSegment);
         bRet &= WriteValue(fpIn, 40, dfTotalLength);
 
         for (const double &dfSegment : oPair.second)

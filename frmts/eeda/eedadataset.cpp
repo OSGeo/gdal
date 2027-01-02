@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cmath>
 #include <vector>
 #include <map>
 #include <set>
@@ -529,8 +530,8 @@ OGRFeature *GDALEEDALayer::GetNextRawFeature()
                 nWidth = std::max(nWidth, aoBands[i].nWidth);
                 nHeight = std::max(nHeight, aoBands[i].nHeight);
                 dfMinPixelSize = std::min(
-                    dfMinPixelSize,
-                    std::min(aoBands[i].gt.xscale, fabs(aoBands[i].gt.yscale)));
+                    dfMinPixelSize, std::min(aoBands[i].gt.xscale,
+                                             std::fabs(aoBands[i].gt.yscale)));
                 if (osSRS != aoBands[i].osWKT)
                 {
                     osSRS.clear();

@@ -228,8 +228,8 @@ static bool GDALSuggestedWarpOutput2_MustAdjustForRightBorder(
         const double expected_x = dfMaxXOut;
         const double expected_y = dfMaxYOut - dfPixelSizeY * dfRatio * nLines;
         if (!abSuccess[nSamplePoints] || !abSuccess2[nSamplePoints] ||
-            fabs(adfX[nSamplePoints] - expected_x) > dfPixelSizeX ||
-            fabs(adfY[nSamplePoints] - expected_y) > dfPixelSizeY)
+            std::fabs(adfX[nSamplePoints] - expected_x) > dfPixelSizeX ||
+            std::fabs(adfY[nSamplePoints] - expected_y) > dfPixelSizeY)
         {
             nBadCount++;
         }
@@ -281,8 +281,8 @@ static bool GDALSuggestedWarpOutput2_MustAdjustForBottomBorder(
         const double expected_x = dfMinXOut + dfPixelSizeX * dfRatio * nPixels;
         const double expected_y = dfMinYOut;
         if (!abSuccess[nSamplePoints] || !abSuccess2[nSamplePoints] ||
-            fabs(adfX[nSamplePoints] - expected_x) > dfPixelSizeX ||
-            fabs(adfY[nSamplePoints] - expected_y) > dfPixelSizeY)
+            std::fabs(adfX[nSamplePoints] - expected_x) > dfPixelSizeX ||
+            std::fabs(adfY[nSamplePoints] - expected_y) > dfPixelSizeY)
         {
             nBadCount++;
         }
@@ -552,7 +552,8 @@ retry:
             {
                 if (!((iSignDiscontinuity * padfX[i] > 0 &&
                        iSignDiscontinuity * padfX[i] <= 180.0) ||
-                      (fabs(padfX[i] - iSignDiscontinuity * -180.0) < 1e-8)))
+                      (std::fabs(padfX[i] - iSignDiscontinuity * -180.0) <
+                       1e-8)))
                 {
                     iSignDiscontinuity = SIGN_FINAL_INVALID;
                 }
@@ -562,7 +563,7 @@ retry:
                 for (const auto &iSign : iSignArray)
                 {
                     if ((iSign * padfX[i] > 0 && iSign * padfX[i] <= 180.0) ||
-                        (fabs(padfX[i] - iSign * -180.0) < 1e-8))
+                        (std::fabs(padfX[i] - iSign * -180.0) < 1e-8))
                     {
                         iSignDiscontinuity = iSign;
                         break;
@@ -586,7 +587,7 @@ retry:
         {
             if (pabSuccess[i])
             {
-                if (fabs(padfX[i] - iSignDiscontinuity * -180.0) < 1e-8)
+                if (std::fabs(padfX[i] - iSignDiscontinuity * -180.0) < 1e-8)
                 {
                     double axTemp[2] = {iSignDiscontinuity * -180.0,
                                         iSignDiscontinuity * 180.0};
@@ -596,8 +597,8 @@ retry:
                     CPLTurnFailureIntoWarningBackuper oErrorsToWarnings{};
                     if (pfnTransformer(pTransformArg, TRUE, 2, axTemp, ayTemp,
                                        azTemp, abSuccess) &&
-                        fabs(axTemp[0] - axTemp[1]) < 1e-8 &&
-                        fabs(ayTemp[0] - ayTemp[1]) < 1e-8)
+                        std::fabs(axTemp[0] - axTemp[1]) < 1e-8 &&
+                        std::fabs(ayTemp[0] - ayTemp[1]) < 1e-8)
                     {
                         padfX[i] = iSignDiscontinuity * 180.0;
                     }
@@ -658,9 +659,9 @@ retry:
                 dfExpectedY = dfRatio * nInYSize;
             }
 
-            if (fabs(padfXRevert[i] - dfExpectedX) >
+            if (std::fabs(padfXRevert[i] - dfExpectedX) >
                     nInXSize / static_cast<double>(nSteps) ||
-                fabs(padfYRevert[i] - dfExpectedY) >
+                std::fabs(padfYRevert[i] - dfExpectedY) >
                     nInYSize / static_cast<double>(nSteps))
                 nFailedCount++;
         }
@@ -948,8 +949,8 @@ retry:
             if (poTargetCRS != nullptr &&
                 psRTI->poReverseTransform != nullptr &&
                 poTargetCRS->IsGeographic() &&
-                fabs(poTargetCRS->GetAngularUnits() -
-                     CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-9 &&
+                std::fabs(poTargetCRS->GetAngularUnits() -
+                          CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-9 &&
                 (!poSourceCRS || !poSourceCRS->IsGeographic()))
             {
                 bIsGeographicCoordsDeg = true;
@@ -984,7 +985,7 @@ retry:
                         {
                             if (psRTI->poForwardTransform->Transform(1, &X,
                                                                      &Y) &&
-                                fabs(Y - Yinit) <= 1e-6)
+                                std::fabs(Y - Yinit) <= 1e-6)
                             {
                                 bool bMinXMaxXSet = false;
                                 if (poSourceCRS)
@@ -1686,8 +1687,8 @@ static void GDALGCPAntimeridianUnwrap(int nGCPCount, GDAL_GCP *pasGCPList,
                          EQUAL(pszGCPAntimeridianUnwrap, "TRUE") ||
                          EQUAL(pszGCPAntimeridianUnwrap, "1");
     if (bForced || (!oSRS.IsEmpty() && oSRS.IsGeographic() &&
-                    fabs(oSRS.GetAngularUnits(nullptr) -
-                         CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8 &&
+                    std::fabs(oSRS.GetAngularUnits(nullptr) -
+                              CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8 &&
                     EQUAL(pszGCPAntimeridianUnwrap, "AUTO")))
     {
         if (!bForced)
@@ -1696,7 +1697,7 @@ static void GDALGCPAntimeridianUnwrap(int nGCPCount, GDAL_GCP *pasGCPList,
             // [-180, -170] or [170, 180]
             for (int i = 0; i < nGCPCount; ++i)
             {
-                const double dfLongAbs = fabs(pasGCPList[i].dfGCPX);
+                const double dfLongAbs = std::fabs(pasGCPList[i].dfGCPX);
                 if (dfLongAbs > 180 || dfLongAbs < 170)
                 {
                     return;
@@ -4188,10 +4189,10 @@ static int GDALApproxTransformInternal(void *pCBData, int bDstToSrc,
         (zSMETransformed[2] - zSMETransformed[0]) / (x[nPoints - 1] - x[0]);
 
     const double dfError =
-        fabs((xSMETransformed[0] + dfDeltaX * (x[nMiddle] - x[0])) -
-             xSMETransformed[1]) +
-        fabs((ySMETransformed[0] + dfDeltaY * (x[nMiddle] - x[0])) -
-             ySMETransformed[1]);
+        std::fabs((xSMETransformed[0] + dfDeltaX * (x[nMiddle] - x[0])) -
+                  xSMETransformed[1]) +
+        std::fabs((ySMETransformed[0] + dfDeltaY * (x[nMiddle] - x[0])) -
+                  ySMETransformed[1]);
 
     const double dfMaxError =
         (bDstToSrc) ? psATInfo->dfMaxErrorReverse : psATInfo->dfMaxErrorForward;
@@ -4365,7 +4366,8 @@ static int GDALApproxTransformInternal(void *pCBData, int bDstToSrc,
         y[i] = ySMETransformed[0] + dfDeltaY * dfDist;
         z[i] = zSMETransformed[0] + dfDeltaZ * dfDist;
 #ifdef check_error
-        const double dfError2 = fabs(x[i] - xtemp) + fabs(y[i] - ytemp);
+        const double dfError2 =
+            std::fabs(x[i] - xtemp) + std::fabs(y[i] - ytemp);
         if (dfError2 > 4 /*10 * dfMaxError*/)
         {
             /*ok*/ printf("Error = %f on (%f, %f)\n", dfError2, x_ori, y_ori);
@@ -4606,10 +4608,11 @@ int CPL_STDCALL GDALInvGeoTransform(const double *gt_in, double *gt_out)
     // Compute determinate.
 
     const double det = gt_in[1] * gt_in[5] - gt_in[2] * gt_in[4];
-    const double magnitude = std::max(std::max(fabs(gt_in[1]), fabs(gt_in[2])),
-                                      std::max(fabs(gt_in[4]), fabs(gt_in[5])));
+    const double magnitude =
+        std::max(std::max(std::fabs(gt_in[1]), std::fabs(gt_in[2])),
+                 std::max(std::fabs(gt_in[4]), std::fabs(gt_in[5])));
 
-    if (fabs(det) <= 1e-10 * magnitude * magnitude)
+    if (std::fabs(det) <= 1e-10 * magnitude * magnitude)
         return 0;
 
     const double inv_det = 1.0 / det;

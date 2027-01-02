@@ -22,6 +22,7 @@
 #include "ogrsqliteutility.h"
 #include "rasterlite2_header.h"
 
+#include <cmath>
 #include <cstring>
 #include <algorithm>
 
@@ -836,12 +837,12 @@ void OGRSQLiteDataSource::ListOverviews()
 void OGRSQLiteDataSource::CreateRL2OverviewDatasetIfNeeded(double dfXRes,
                                                            double dfYRes)
 {
-    if (fabs(dfXRes - m_gt[1]) < 1e-5 * m_gt[1])
+    if (std::fabs(dfXRes - m_gt[1]) < 1e-5 * m_gt[1])
         return;
 
     for (size_t i = 0; i < m_apoOverviewDS.size(); ++i)
     {
-        if (fabs(dfXRes - m_apoOverviewDS[i]->m_gt[1]) <
+        if (std::fabs(dfXRes - m_apoOverviewDS[i]->m_gt[1]) <
             1e-5 * m_apoOverviewDS[i]->m_gt[1])
         {
             return;
@@ -1076,7 +1077,8 @@ CPLErr RL2RasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pData)
     {
         int ret = rl2_get_section_raw_raster_data(
             hDB, nMaxThreads, cov, nSectionId, nBlockXSize, nBlockYSize, dfMinX,
-            dfMinY, dfMaxX, dfMaxY, gt[1], fabs(gt[5]), &pBuffer, &nBufSize,
+            dfMinY, dfMaxX, dfMaxY, gt[1], std::fabs(gt[5]), &pBuffer,
+            &nBufSize,
             nullptr,  // palette
             nOutPixel);
         if (ret != RL2_OK)
@@ -1086,7 +1088,7 @@ CPLErr RL2RasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pData)
     {
         int ret = rl2_get_raw_raster_data(
             hDB, nMaxThreads, cov, nBlockXSize, nBlockYSize, dfMinX, dfMinY,
-            dfMaxX, dfMaxY, gt[1], fabs(gt[5]), &pBuffer, &nBufSize,
+            dfMaxX, dfMaxY, gt[1], std::fabs(gt[5]), &pBuffer, &nBufSize,
             nullptr,  // palette
             nOutPixel);
         if (ret != RL2_OK)
@@ -2044,7 +2046,7 @@ GDALDataset *OGRSQLiteDriverCreateCopy(const char *pszName,
     if (cvg == nullptr)
     {
         const double dfXRes = gt[1];
-        const double dfYRes = fabs(gt[5]);
+        const double dfYRes = std::fabs(gt[5]);
         const bool bStrictResolution = true;
         const bool bMixedResolutions = false;
         const bool bSectionPaths = false;

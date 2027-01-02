@@ -641,7 +641,7 @@ CPLErr EHdrDataset::SetGeoTransform(const GDALGeoTransform &gt)
     oValue.Printf("%.15g", m_gt.xscale);
     ResetKeyValue("XDIM", oValue);
 
-    oValue.Printf("%.15g", fabs(m_gt.yscale));
+    oValue.Printf("%.15g", std::fabs(m_gt.yscale));
     ResetKeyValue("YDIM", oValue);
 
     return CE_None;

@@ -16,6 +16,7 @@
 #include "ogr_geos.h"
 #include "ogr_ili1.h"
 
+#include <cmath>
 #include <map>
 #include <vector>
 
@@ -288,9 +289,10 @@ void OGRILI1Layer::JoinSurfaceLayer(OGRILI1Layer *poSurfaceLineLayer,
                     OGRPoint endPoint;
                     curve->StartPoint(&startPoint);
                     curve->EndPoint(&endPoint);
-                    if (bFirst ||
-                        (fabs(startPoint.getX() - endPointCC.getX()) < dfEps &&
-                         fabs(startPoint.getY() - endPointCC.getY()) < dfEps))
+                    if (bFirst || (std::fabs(startPoint.getX() -
+                                             endPointCC.getX()) < dfEps &&
+                                   std::fabs(startPoint.getY() -
+                                             endPointCC.getY()) < dfEps))
                     {
                         bFirst = false;
 
@@ -315,9 +317,10 @@ void OGRILI1Layer::JoinSurfaceLayer(OGRILI1Layer *poSurfaceLineLayer,
                         bNewCurveAdded = true;
                         break;
                     }
-                    else if (fabs(endPoint.getX() - endPointCC.getX()) <
+                    else if (std::fabs(endPoint.getX() - endPointCC.getX()) <
                                  dfEps &&
-                             fabs(endPoint.getY() - endPointCC.getY()) < dfEps)
+                             std::fabs(endPoint.getY() - endPointCC.getY()) <
+                                 dfEps)
                     {
                         curve->StartPoint(&endPointCC);
 

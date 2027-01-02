@@ -393,7 +393,7 @@ static void RPCTransformPoint(const GDALRPCTransformInfo *psRPCTransformInfo,
     if (nCountWarningsAboutAboveOneNormalizedValues < MAX_ABS_VALUE_WARNINGS)
     {
         bool bWarned = false;
-        if (fabs(dfNormalizedLong) > 1.5)
+        if (std::fabs(dfNormalizedLong) > 1.5)
         {
             bWarned = true;
             CPLDebug(
@@ -403,7 +403,7 @@ static void RPCTransformPoint(const GDALRPCTransformInfo *psRPCTransformInfo,
                 "stability problems",
                 "longitude", dfLong, dfLat, dfHeight, dfNormalizedLong);
         }
-        if (fabs(dfNormalizedLat) > 1.5)
+        if (std::fabs(dfNormalizedLat) > 1.5)
         {
             bWarned = true;
             CPLDebug(
@@ -413,7 +413,7 @@ static void RPCTransformPoint(const GDALRPCTransformInfo *psRPCTransformInfo,
                 "stability problems",
                 "latitude", dfLong, dfLat, dfHeight, dfNormalizedLat);
         }
-        if (fabs(dfNormalizedHeight) > 1.5)
+        if (std::fabs(dfNormalizedHeight) > 1.5)
         {
             bWarned = true;
             CPLDebug(
@@ -605,8 +605,8 @@ static bool GDALRPCGetHeightAtLongLat(GDALRPCTransformInfo *psTransform,
                 const double dfMaxDEMLong =
                     psTransform->adfDEMGeoTransform[0] +
                     nRasterXSize * psTransform->adfDEMGeoTransform[1];
-                if (fabs(dfMinDEMLong - -180) < 0.1 &&
-                    fabs(dfMaxDEMLong - 180) < 0.1)
+                if (std::fabs(dfMinDEMLong - -180) < 0.1 &&
+                    std::fabs(dfMaxDEMLong - 180) < 0.1)
                 {
                     if (dfXIn >= 180)
                     {
@@ -1312,12 +1312,14 @@ static bool RPCInverseTransformPoint(GDALRPCTransformInfo *psTransform,
                          "Oscillation detected. "
                          "Taking mean of 2 previous results as new guess");
             }
-            dfResultX = (fabs(dfPixelDeltaX) * dfLastResultX +
-                         fabs(dfLastPixelDeltaX) * dfResultX) /
-                        (fabs(dfPixelDeltaX) + fabs(dfLastPixelDeltaX));
-            dfResultY = (fabs(dfPixelDeltaY) * dfLastResultY +
-                         fabs(dfLastPixelDeltaY) * dfResultY) /
-                        (fabs(dfPixelDeltaY) + fabs(dfLastPixelDeltaY));
+            dfResultX =
+                (std::fabs(dfPixelDeltaX) * dfLastResultX +
+                 std::fabs(dfLastPixelDeltaX) * dfResultX) /
+                (std::fabs(dfPixelDeltaX) + std::fabs(dfLastPixelDeltaX));
+            dfResultY =
+                (std::fabs(dfPixelDeltaY) * dfLastResultY +
+                 std::fabs(dfLastPixelDeltaY) * dfResultY) /
+                (std::fabs(dfPixelDeltaY) + std::fabs(dfLastPixelDeltaY));
             bLastPixelDeltaValid = false;
             nCountConsecutiveErrorBelow2 = 0;
             continue;
@@ -1768,18 +1770,18 @@ static bool GDALRPCOpenDEM(GDALRPCTransformInfo *psTransform)
                 adfY[5] = dfRefLat;
 
                 if (psTransform->poCT->Transform(6, adfX, adfY, adfZ) &&
-                    fabs(adfX[0] - -179.0) < 1.0e-12 &&
-                    fabs(adfY[0] - 89.0) < 1.0e-12 &&
-                    fabs(adfX[1] - 179.0) < 1.0e-12 &&
-                    fabs(adfY[1] - 89.0) < 1.0e-12 &&
-                    fabs(adfX[2] - 179.0) < 1.0e-12 &&
-                    fabs(adfY[2] - -89.0) < 1.0e-12 &&
-                    fabs(adfX[3] - -179.0) < 1.0e-12 &&
-                    fabs(adfY[3] - -89.0) < 1.0e-12 &&
-                    fabs(adfX[4] - 0.0) < 1.0e-12 &&
-                    fabs(adfY[4] - 0.0) < 1.0e-12 &&
-                    fabs(adfX[5] - dfRefLong) < 1.0e-12 &&
-                    fabs(adfY[5] - dfRefLat) < 1.0e-12)
+                    std::fabs(adfX[0] - -179.0) < 1.0e-12 &&
+                    std::fabs(adfY[0] - 89.0) < 1.0e-12 &&
+                    std::fabs(adfX[1] - 179.0) < 1.0e-12 &&
+                    std::fabs(adfY[1] - 89.0) < 1.0e-12 &&
+                    std::fabs(adfX[2] - 179.0) < 1.0e-12 &&
+                    std::fabs(adfY[2] - -89.0) < 1.0e-12 &&
+                    std::fabs(adfX[3] - -179.0) < 1.0e-12 &&
+                    std::fabs(adfY[3] - -89.0) < 1.0e-12 &&
+                    std::fabs(adfX[4] - 0.0) < 1.0e-12 &&
+                    std::fabs(adfY[4] - 0.0) < 1.0e-12 &&
+                    std::fabs(adfX[5] - dfRefLong) < 1.0e-12 &&
+                    std::fabs(adfY[5] - dfRefLat) < 1.0e-12)
                 {
                     CPLDebug(GDAL_MDD_RPC,
                              "Short-circuiting coordinate transformation "

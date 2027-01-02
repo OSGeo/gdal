@@ -927,7 +927,7 @@ bool FileGDBTable::CreateSpatialIndex()
             }
 
             // Special case for vertical lines.
-            if (floor(dfX) == floor(dfXEnd) || fabs(dfX - dfXEnd) < .01)
+            if (floor(dfX) == floor(dfXEnd) || std::fabs(dfX - dfXEnd) < .01)
             {
                 if (dfYEnd < dfY)
                 {
@@ -954,7 +954,7 @@ bool FileGDBTable::CreateSpatialIndex()
             }
 
             // Special case for horizontal lines.
-            if (floor(dfY) == floor(dfYEnd) || fabs(dfY - dfYEnd) < .01)
+            if (floor(dfY) == floor(dfYEnd) || std::fabs(dfY - dfYEnd) < .01)
             {
                 if (dfXEnd < dfX)
                 {
@@ -1105,7 +1105,7 @@ bool FileGDBTable::CreateSpatialIndex()
                         dx2 = poRing->getX(i) / dfGridStep + dfShift;
                         dx1 = poRing->getX(i + 1) / dfGridStep + dfShift;
                     }
-                    else  // if( fabs(dy1-dy2) < 1.e-6 )
+                    else  // if( std::fabs(dy1-dy2) < 1.e-6 )
                     {
                         const int iX1 = static_cast<int>(floor(
                             std::min(poRing->getX(i), poRing->getX(i + 1)) /

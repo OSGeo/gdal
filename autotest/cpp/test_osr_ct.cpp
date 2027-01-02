@@ -171,8 +171,8 @@ TEST_F(test_osr_ct, GetInverse)
     double y = -100;
     ASSERT_TRUE(poCT->Transform(1, &x, &y));
     // Check that the transformed point is different but not too far
-    EXPECT_TRUE(fabs(x - 40) > 1e-10);
-    EXPECT_TRUE(fabs(y - -100) > 1e-10);
+    EXPECT_TRUE(std::fabs(x - 40) > 1e-10);
+    EXPECT_TRUE(std::fabs(y - -100) > 1e-10);
     EXPECT_NEAR(x, 40, 1e-3);
     EXPECT_NEAR(y, -100, 1e-3);
     const double xTransformed = x;

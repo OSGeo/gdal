@@ -497,7 +497,7 @@ void OGRDXFLayer::PrepareLineStyle(
     {
         // this is the format specifier %g followed by a literal 'g'
         osPattern +=
-            CPLString().Printf("%.11gg ", fabs(*oIt) * dfLineTypeScale);
+            CPLString().Printf("%.11gg ", std::fabs(*oIt) * dfLineTypeScale);
     }
 
     if (osPattern.length() > 0)
@@ -2014,7 +2014,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateELLIPSE()
     if (dfStartAngle > dfEndAngle)
         dfEndAngle += 360.0;
 
-    if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+    if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
     {
         // Only honor OGR_DXF_MAX_GAP if this geometry isn't at risk of
         // being enlarged or shrunk as part of a block insertion.
@@ -2112,7 +2112,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateARC()
     if (dfStartAngle > dfEndAngle)
         dfEndAngle += 360.0;
 
-    if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+    if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
     {
         auto poArc = std::unique_ptr<OGRGeometry>(
             OGRGeometryFactory::approximateArcAngles(

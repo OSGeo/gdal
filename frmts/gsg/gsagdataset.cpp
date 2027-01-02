@@ -15,6 +15,7 @@
 #include "cpl_conv.h"
 
 #include <assert.h>
+#include <cmath>
 #include <float.h>
 #include <limits.h>
 #include <limits>
@@ -128,8 +129,8 @@ static bool AlmostEqual(double dfVal1, double dfVal2)
 {
     const double dfTOLERANCE = 0.0000000001;
     if (dfVal1 == 0.0 || dfVal2 == 0.0)
-        return fabs(dfVal1 - dfVal2) < dfTOLERANCE;
-    return fabs((dfVal1 - dfVal2) / dfVal1) < dfTOLERANCE;
+        return std::fabs(dfVal1 - dfVal2) < dfTOLERANCE;
+    return std::fabs((dfVal1 - dfVal2) / dfVal1) < dfTOLERANCE;
 }
 
 /************************************************************************/

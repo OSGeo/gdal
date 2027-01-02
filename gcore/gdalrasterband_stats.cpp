@@ -3328,9 +3328,9 @@ CPLErr GDALRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
                 (sNoDataValues.bGotNoDataValue &&
                  sNoDataValues.dfNoDataValue >= 0 &&
                  sNoDataValues.dfNoDataValue <= nMaxValueType &&
-                 fabs(sNoDataValues.dfNoDataValue -
-                      static_cast<GUInt32>(sNoDataValues.dfNoDataValue +
-                                           1e-10)) < 1e-10)
+                 std::fabs(sNoDataValues.dfNoDataValue -
+                           static_cast<GUInt32>(sNoDataValues.dfNoDataValue +
+                                                1e-10)) < 1e-10)
                     ? static_cast<GUInt32>(sNoDataValues.dfNoDataValue + 1e-10)
                     : nMaxValueType + 1;
 

@@ -148,7 +148,7 @@ void GDALdllImageFilledPolygon(int nRasterXSize, int nRasterYSize,
                 dx2 = padfX[ind1];
                 dx1 = padfX[ind2];
             }
-            else  // if( fabs(dy1-dy2) < 1.e-6 )
+            else  // if( std::fabs(dy1-dy2) < 1.e-6 )
             {
 
                 // AE: DO NOT skip bottom horizontal segments
@@ -474,7 +474,7 @@ void GDALdllImageLineAllTouched(
 
             // Special case for vertical lines.
 
-            if (fabs(dfX - dfXEnd) < .01)
+            if (std::fabs(dfX - dfXEnd) < .01)
             {
                 if (bIntersectOnly)
                 {
@@ -554,7 +554,7 @@ void GDALdllImageLineAllTouched(
                 (dfXEnd - dfX);  // Per unit change in iX.
 
             // Special case for horizontal lines.
-            if (fabs(dfY - dfYEnd) < .01)
+            if (std::fabs(dfY - dfYEnd) < .01)
             {
                 if (bIntersectOnly)
                 {

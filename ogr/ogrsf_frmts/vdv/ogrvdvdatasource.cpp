@@ -16,6 +16,7 @@
 
 #include "memdataset.h"
 
+#include <cmath>
 #include <map>
 #include <mutex>
 #include <utility>
@@ -1489,7 +1490,7 @@ OGRErr OGRVDVWriterLayer::ICreateFeature(OGRFeature *poFeature)
         {
             OGRPoint *poPoint = poGeom->toPoint();
             const double dfDeg = poPoint->getX();
-            const double dfAbsDeg = fabs(dfDeg);
+            const double dfAbsDeg = std::fabs(dfDeg);
             const int nDeg = static_cast<int>(dfAbsDeg);
             const int nMin = static_cast<int>((dfAbsDeg - nDeg) * 60);
             const double dfSec = (dfAbsDeg - nDeg) * 3600 - nMin * 60;
@@ -1507,7 +1508,7 @@ OGRErr OGRVDVWriterLayer::ICreateFeature(OGRFeature *poFeature)
         {
             OGRPoint *poPoint = poGeom->toPoint();
             const double dfDeg = poPoint->getY();
-            const double dfAbsDeg = fabs(dfDeg);
+            const double dfAbsDeg = std::fabs(dfDeg);
             const int nDeg = static_cast<int>(dfAbsDeg);
             const int nMin = static_cast<int>((dfAbsDeg - nDeg) * 60);
             const double dfSec = (dfAbsDeg - nDeg) * 3600 - nMin * 60;

@@ -442,7 +442,7 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
     // used to help w/ proj4 compatibility The use of a Sphere, polar radius
     // or ellipse here is based on how ISIS does it internally
     if (((cpl::equals_ci(map_proj_name, "Stereographic") &&
-          (fabs(center_lat) == 90))) ||
+          (std::fabs(center_lat) == 90))) ||
         (cpl::equals_ci(map_proj_name, "PolarStereographic")))
     {
         if (bIsGeographic)

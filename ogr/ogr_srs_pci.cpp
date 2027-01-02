@@ -16,6 +16,7 @@
 #include "ogr_srs_api.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1189,8 +1190,8 @@ OGRErr OGRSpatialReference::exportToPCI(char **ppszProj, char **ppszUnits,
                     if (dfScale >= 0.999 && dfScale <= 1.001)
                         dfScale = (dfScale - 1.0) * 1000000.0;
 
-                    if (fabs(adfTOWGS84[6] - dfScale) >
-                        1e-11 * fabs(adfTOWGS84[6]))
+                    if (std::fabs(adfTOWGS84[6] - dfScale) >
+                        1e-11 * std::fabs(adfTOWGS84[6]))
                         bTOWGS84Match = false;
                 }
 

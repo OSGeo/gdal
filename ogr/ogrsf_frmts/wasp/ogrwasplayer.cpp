@@ -16,6 +16,7 @@
 #include "ogrsf_frmts.h"
 
 #include <cassert>
+#include <cmath>
 #include <map>
 #include <sstream>
 #include <utility>
@@ -276,8 +277,8 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
         const int iNumPoints = poLine->getNumPoints();
         for (int v = 1; v < iNumPoints; v++)
         {
-            if (fabs(poLine->getX(v) - pt.getX()) > dist ||
-                fabs(poLine->getY(v) - pt.getY()) > dist)
+            if (std::fabs(poLine->getX(v) - pt.getX()) > dist ||
+                std::fabs(poLine->getY(v) - pt.getY()) > dist)
             {
                 poLine->getPoint(v, &pt);
                 newLine->addPoint(&pt);

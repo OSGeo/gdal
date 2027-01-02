@@ -1581,12 +1581,13 @@ CPLErr GDALWarpOperation::CollectChunkListInternal(int nDstXOff, int nDstYOff,
              // are not excessively different. All those thresholds are a bit
              // arbitrary
              (bOptimizeSizeAuto && nSrcXSize > 0 && nDstYSize > 0 &&
-              (nDstXSize > nDstYSize ? fabs(double(nDstXSize) / nDstYSize -
-                                            double(nSrcXSize) / nSrcYSize) <
-                                           5 * double(nDstXSize) / nDstYSize
-                                     : fabs(double(nDstYSize) / nDstXSize -
-                                            double(nSrcYSize) / nSrcXSize) <
-                                           5 * double(nDstYSize) / nDstXSize) &&
+              (nDstXSize > nDstYSize
+                   ? std::fabs(double(nDstXSize) / nDstYSize -
+                               double(nSrcXSize) / nSrcYSize) <
+                         5 * double(nDstXSize) / nDstYSize
+                   : std::fabs(double(nDstYSize) / nDstXSize -
+                               double(nSrcYSize) / nSrcXSize) <
+                         5 * double(nDstYSize) / nDstXSize) &&
               nDstXSize / 2 >= nBlockXSize && nDstYSize / 2 >= nBlockYSize));
 
         // If the region width is greater than the region height,

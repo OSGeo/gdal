@@ -31,6 +31,7 @@
 #include "ogrlibjsonutils.h"
 #include "mbtiles.h"
 
+#include <cmath>
 #include <math.h>
 #include <algorithm>
 #include <memory>
@@ -1076,11 +1077,11 @@ CPLErr MBTilesDataset::SetGeoTransform(const GDALGeoTransform &gt)
 
             SphericalMercatorToLongLat(&minx, &miny);
             SphericalMercatorToLongLat(&maxx, &maxy);
-            if (fabs(minx + 180) < 1e-7)
+            if (std::fabs(minx + 180) < 1e-7)
             {
                 minx = -180.0;
             }
-            if (fabs(maxx - 180) < 1e-7)
+            if (std::fabs(maxx - 180) < 1e-7)
             {
                 maxx = 180.0;
             }
@@ -1125,9 +1126,9 @@ CPLErr MBTilesDataset::SetGeoTransform(const GDALGeoTransform &gt)
             dfPixelXSizeZoomLevel0 / (1 << m_nZoomLevel);
         double dfExpectedPixelYSize =
             dfPixelYSizeZoomLevel0 / (1 << m_nZoomLevel);
-        if (fabs(gt.xscale - dfExpectedPixelXSize) <
+        if (std::fabs(gt.xscale - dfExpectedPixelXSize) <
                 1e-8 * dfExpectedPixelXSize &&
-            fabs(fabs(gt.yscale) - dfExpectedPixelYSize) <
+            std::fabs(std::fabs(gt.yscale) - dfExpectedPixelYSize) <
                 1e-8 * dfExpectedPixelYSize)
         {
             break;
@@ -2179,10 +2180,10 @@ static bool MBTilesGetBounds(GDALDatasetH hDS, bool bUseBounds, int nMaxLevel,
                 const char *pszBounds = OGR_F_GetFieldAsString(hFeat, 0);
                 char **papszTokens = CSLTokenizeString2(pszBounds, ",", 0);
                 if (CSLCount(papszTokens) != 4 ||
-                    fabs(CPLAtof(papszTokens[0])) > 180 ||
-                    fabs(CPLAtof(papszTokens[1])) >= 89.99 ||
-                    fabs(CPLAtof(papszTokens[2])) > 180 ||
-                    fabs(CPLAtof(papszTokens[3])) >= 89.99 ||
+                    std::fabs(CPLAtof(papszTokens[0])) > 180 ||
+                    std::fabs(CPLAtof(papszTokens[1])) >= 89.99 ||
+                    std::fabs(CPLAtof(papszTokens[2])) > 180 ||
+                    std::fabs(CPLAtof(papszTokens[3])) >= 89.99 ||
                     CPLAtof(papszTokens[0]) > CPLAtof(papszTokens[2]) ||
                     CPLAtof(papszTokens[1]) > CPLAtof(papszTokens[3]))
                 {
@@ -3287,7 +3288,7 @@ GDALDataset *MBTilesDataset::CreateCopy(const char *pszFilename,
 
     const char *pszZoomLevelStrategy =
         CSLFetchNameValueDef(papszOptions, "ZOOM_LEVEL_STRATEGY", "AUTO");
-    if (fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
+    if (std::fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
     {
         if (EQUAL(pszZoomLevelStrategy, "LOWER"))
         {

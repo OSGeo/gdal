@@ -14,6 +14,7 @@
 #include "gdal_multidim.h"
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                         IsRegularlySpaced()                          */
@@ -60,8 +61,8 @@ bool GDALMDArray::IsRegularlySpaced(double &dfStart, double &dfIncrement) const
         }
         for (size_t i = 1; i < anCount[0]; i++)
         {
-            if (fabs((adfTmp[i] - adfTmp[i - 1]) - dfIncrement) >
-                1e-3 * fabs(dfIncrement))
+            if (std::fabs((adfTmp[i] - adfTmp[i - 1]) - dfIncrement) >
+                1e-3 * std::fabs(dfIncrement))
             {
                 return false;
             }

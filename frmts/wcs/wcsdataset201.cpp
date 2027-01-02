@@ -24,6 +24,7 @@
 #include "gmlcoverage.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "wcsdataset.h"
@@ -265,10 +266,10 @@ WCSDataset201::GetCoverageRequest(bool scaled, int nBufXSize, int nBufYSize,
         // scaling is expressed in grid axes
         if (CPLGetXMLBoolean(psService, "UseScaleFactor"))
         {
-            double fx = fabs((extent[2] - extent[0]) / m_gt.xscale /
-                             ((double)nBufXSize + 0.5));
-            double fy = fabs((extent[3] - extent[1]) / m_gt.yscale /
-                             ((double)nBufYSize + 0.5));
+            double fx = std::fabs((extent[2] - extent[0]) / m_gt.xscale /
+                                  ((double)nBufXSize + 0.5));
+            double fy = std::fabs((extent[3] - extent[1]) / m_gt.yscale /
+                                  ((double)nBufYSize + 0.5));
             tmp.Printf("&SCALEFACTOR=%.15g", std::min(fx, fy));
         }
         else

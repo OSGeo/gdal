@@ -19,6 +19,8 @@
 #include "gdal_cpp_functions.h"
 #include "gxfopen.h"
 
+#include <cmath>
+
 /************************************************************************/
 /* ==================================================================== */
 /*                              GXFDataset                              */
@@ -89,7 +91,7 @@ double GXFRasterBand::GetNoDataValue(int *bGotNoDataValue)
 {
     GXFDataset *poGXF_DS = cpl::down_cast<GXFDataset *>(poDS);
     if (bGotNoDataValue)
-        *bGotNoDataValue = (fabs(poGXF_DS->dfNoDataValue - -1e12) > .1);
+        *bGotNoDataValue = (std::fabs(poGXF_DS->dfNoDataValue - -1e12) > .1);
     if (eDataType == GDT_Float32)
         return (double)(float)poGXF_DS->dfNoDataValue;
 

@@ -25,6 +25,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <new>  // bad_alloc
 #include <utility>
@@ -149,7 +150,7 @@ int VizGeorefSpline2D::delete_point( const double Px, const double Py )
 {
     for( int i = 0; i < _nof_points; i++ )
     {
-        if( ( fabs(Px - x[i]) <= _tx ) && ( fabs(Py - y[i]) <= _ty ) )
+        if( ( std::fabs(Px - x[i]) <= _tx ) && ( std::fabs(Py - y[i]) <= _ty ) )
         {
             for( int j = i; j < _nof_points - 1; j++ )
             {
@@ -494,7 +495,7 @@ int VizGeorefSpline2D::solve(bool bForceBuiltinMethod)
         return 0;
     }
     if (delx < 0.001 * dely || dely < 0.001 * delx ||
-        fabs(SSxy * SSxy / (SSxx * SSyy)) > 0.99)
+        std::fabs(SSxy * SSxy / (SSxx * SSyy)) > 0.99)
     {
         type = VIZ_GEOREF_SPLINE_ONE_DIMENSIONAL;
 

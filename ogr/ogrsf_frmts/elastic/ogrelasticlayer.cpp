@@ -2173,8 +2173,8 @@ static void BuildGeoJSONGeometry(json_object *geometry,
                 for (int j = 0; j < poLS->getNumPoints(); j++)
                 {
                     if (j > 0 &&
-                        fabs(poLS->getX(j) - poLS->getX(j - 1)) < dfEps &&
-                        fabs(poLS->getY(j) - poLS->getY(j - 1)) < dfEps)
+                        std::fabs(poLS->getX(j) - poLS->getX(j - 1)) < dfEps &&
+                        std::fabs(poLS->getY(j) - poLS->getY(j - 1)) < dfEps)
                         continue;
                     json_object *point = json_object_new_array();
                     json_object_array_add(ring, point);
@@ -2248,8 +2248,10 @@ static void BuildGeoJSONGeometry(json_object *geometry,
                     for (int k = 0; k < poLS->getNumPoints(); k++)
                     {
                         if (k > 0 &&
-                            fabs(poLS->getX(k) - poLS->getX(k - 1)) < dfEps &&
-                            fabs(poLS->getY(k) - poLS->getY(k - 1)) < dfEps)
+                            std::fabs(poLS->getX(k) - poLS->getX(k - 1)) <
+                                dfEps &&
+                            std::fabs(poLS->getY(k) - poLS->getY(k - 1)) <
+                                dfEps)
                             continue;
                         json_object *point = json_object_new_array();
                         json_object_array_add(ring, point);

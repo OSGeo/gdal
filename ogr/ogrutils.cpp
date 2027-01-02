@@ -251,7 +251,7 @@ std::string OGRFormatDouble(double val, const OGRWktOptions &opts, int nDimIdx)
     oss.imbue(classic_locale);  // Make sure we output decimal points.
     bool l_round(opts.round);
     if (opts.format == OGRWktFormat::F ||
-        (opts.format == OGRWktFormat::Default && fabs(val) < 1))
+        (opts.format == OGRWktFormat::Default && std::fabs(val) < 1))
         oss << std::fixed;
     else
     {

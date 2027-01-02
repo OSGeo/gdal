@@ -33,9 +33,9 @@
 double ROUND_IF_CLOSE(double x, double eps)
 {
     if (eps == 0.0)
-        eps = fabs(x) < 1 ? 1e-10 : 1e-8;
+        eps = std::fabs(x) < 1 ? 1e-10 : 1e-8;
     const double dfRounded = std::round(x);
-    if (fabs(x - dfRounded) < eps)
+    if (std::fabs(x - dfRounded) < eps)
         return dfRounded;
     else
         return x;

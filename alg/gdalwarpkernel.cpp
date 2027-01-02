@@ -1264,7 +1264,7 @@ CPLErr GDALWarpKernel::PerformWarp()
             double dfReciprocalScale = 1.0 / dfScale;
             const int nReciprocalScale =
                 static_cast<int>(dfReciprocalScale + 0.5);
-            if (fabs(dfReciprocalScale - nReciprocalScale) < 0.05)
+            if (std::fabs(dfReciprocalScale - nReciprocalScale) < 0.05)
                 dfScale = 1.0 / nReciprocalScale;
         }
         return dfScale;
@@ -3494,7 +3494,7 @@ static CPL_INLINE bool GWKCubicResampleSrcMaskIsDensity4SampleRealT(
     // close to some_int_value + 0.5, redo the computation with the general
     // case.
     // Note: If other types than Byte or UInt16, will need changes.
-    if (fabs(*pdfReal - static_cast<int>(*pdfReal) - 0.5) > .007)
+    if (std::fabs(*pdfReal - static_cast<int>(*pdfReal) - 0.5) > .007)
         return true;
 
 #endif  // defined(USE_SSE_CUBIC_IMPL) && defined(USE_SSE2)
@@ -3714,7 +3714,7 @@ static double GWKLanczosSinc4Values(double *padfValues)
 
 static double GWKBilinear(double dfX)
 {
-    double dfAbsX = fabs(dfX);
+    double dfAbsX = std::fabs(dfX);
     if (dfAbsX <= 1.0)
         return 1 - dfAbsX;
     else
@@ -3723,10 +3723,10 @@ static double GWKBilinear(double dfX)
 
 static double GWKBilinear4Values(double *padfValues)
 {
-    double dfAbsX0 = fabs(padfValues[0]);
-    double dfAbsX1 = fabs(padfValues[1]);
-    double dfAbsX2 = fabs(padfValues[2]);
-    double dfAbsX3 = fabs(padfValues[3]);
+    double dfAbsX0 = std::fabs(padfValues[0]);
+    double dfAbsX1 = std::fabs(padfValues[1]);
+    double dfAbsX2 = std::fabs(padfValues[2]);
+    double dfAbsX3 = std::fabs(padfValues[3]);
     if (dfAbsX0 <= 1.0)
         padfValues[0] = 1 - dfAbsX0;
     else
@@ -3757,10 +3757,10 @@ static double GWKCubic(double dfX)
 
 static double GWKCubic4Values(double *padfValues)
 {
-    const double dfAbsX_0 = fabs(padfValues[0]);
-    const double dfAbsX_1 = fabs(padfValues[1]);
-    const double dfAbsX_2 = fabs(padfValues[2]);
-    const double dfAbsX_3 = fabs(padfValues[3]);
+    const double dfAbsX_0 = std::fabs(padfValues[0]);
+    const double dfAbsX_1 = std::fabs(padfValues[1]);
+    const double dfAbsX_2 = std::fabs(padfValues[2]);
+    const double dfAbsX_3 = std::fabs(padfValues[3]);
     const double dfX2_0 = padfValues[0] * padfValues[0];
     const double dfX2_1 = padfValues[1] * padfValues[1];
     const double dfX2_2 = padfValues[2] * padfValues[2];
@@ -4369,7 +4369,7 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
                     padfWeightsXShifted[i] = padfCst[(i + 3) % 3] / (dfX * dfX);
 #if DEBUG_VERBOSE
                 // TODO(schwehr): AlmostEqual.
-                // CPLAssert(fabs(padfWeightsX[i-poWK->nFiltInitX] -
+                // CPLAssert(std::fabs(padfWeightsX[i-poWK->nFiltInitX] -
                 //               GWKLanczosSinc(dfX, 3.0)) < 1e-10);
 #endif
             }
@@ -4486,7 +4486,7 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
                     padfWeightsYShifted[j] = padfCst[(j + 3) % 3] / (dfY * dfY);
 #if DEBUG_VERBOSE
                 // TODO(schwehr): AlmostEqual.
-                // CPLAssert(fabs(padfWeightsYShifted[j] -
+                // CPLAssert(std::fabs(padfWeightsYShifted[j] -
                 //               GWKLanczosSinc(dfY, 3.0)) < 1e-10);
 #endif
             }
@@ -5220,8 +5220,8 @@ static void GWKRoundSourceCoordinates(
         // transformation.
         // Due to the 80% of half-precision threshold, dfSrcCoordPrecision must
         // be at least 10 times greater than the approximation error.
-        if (fabs(dfXBefore - padfX[iDstX]) > dfExactTransformThreshold ||
-            fabs(dfYBefore - padfY[iDstX]) > dfExactTransformThreshold)
+        if (std::fabs(dfXBefore - padfX[iDstX]) > dfExactTransformThreshold ||
+            std::fabs(dfYBefore - padfY[iDstX]) > dfExactTransformThreshold)
         {
             padfX[iDstX] = iDstX + dfDstXOff;
             padfY[iDstX] = dfDstY;
@@ -9180,7 +9180,8 @@ static void GWKSumPreservingThread(void *pData)
                         }
                         GEOSGeom_destroy_r(hGEOSContext, hIntersection);
                     }
-                    if (fabs(dfWeight - dfWeightGEOS) > 1e-5 * dfWeightGEOS)
+                    if (std::fabs(dfWeight - dfWeightGEOS) >
+                        1e-5 * dfWeightGEOS)
                     {
                         /* ok */ printf("dfWeight=%f dfWeightGEOS=%f\n",
                                         dfWeight, dfWeightGEOS);

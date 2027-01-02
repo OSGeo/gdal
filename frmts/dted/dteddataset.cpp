@@ -20,6 +20,7 @@
 #include "gdal_cpp_functions.h"
 #include "ogr_spatialref.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <algorithm>
 #include <utility>
@@ -739,9 +740,9 @@ static GDALDataset *DTEDCreateCopy(const char *pszFilename,
 
     int nLLOriginLong = (int)floor(gt.xorig + 0.5);
 
-    if (fabs(nLLOriginLat - (gt.yorig + (poSrcDS->GetRasterYSize() - 0.5) *
-                                            gt.yscale)) > 1e-10 ||
-        fabs(nLLOriginLong - (gt.xorig + 0.5 * gt.xscale)) > 1e-10)
+    if (std::fabs(nLLOriginLat - (gt.yorig + (poSrcDS->GetRasterYSize() - 0.5) *
+                                                 gt.yscale)) > 1e-10 ||
+        std::fabs(nLLOriginLong - (gt.xorig + 0.5 * gt.xscale)) > 1e-10)
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "The corner coordinates of the source are not properly "

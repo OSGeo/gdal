@@ -23,6 +23,7 @@
 #include "gmlcoverage.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "wcsdataset.h"
 #include "wcsutils.h"
@@ -177,8 +178,8 @@ std::string WCSDataset110::GetCoverageRequest(bool scaled, int /* nBufXSize */,
     CPLString offsets;
     if (CPLGetXMLBoolean(psService, "OffsetsPositive"))
     {
-        offset_1 = fabs(offset_1);
-        offset_2 = fabs(offset_2);
+        offset_1 = std::fabs(offset_1);
+        offset_2 = std::fabs(offset_2);
     }
     if (EQUAL(CPLGetXMLValue(psService, "NrOffsets", "4"), "2"))
     {
@@ -491,7 +492,8 @@ bool WCSDataset110::ExtractGridInfo()
                 double c2 =
                     offsets[1].size() == 1 ? offsets[1][0] : offsets[1][1];
                 size.push_back((int)((high[0] - low[0]) / c1 + 1.01));
-                size.push_back((int)((high[1] - low[1]) / fabs(c2) + 1.01));
+                size.push_back(
+                    (int)((high[1] - low[1]) / std::fabs(c2) + 1.01));
             }
         }
     }

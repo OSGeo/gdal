@@ -15,6 +15,7 @@
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                   OGROCIArcCenterFromEdgePoints()                    */
@@ -116,9 +117,9 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
     int iPoint, iAppendLocation, nVertexCount;
     double dfEps = dfRadius / 100000.0;
 
-    nVertexCount =
-        (int)ceil(fabs(dfEndAngle - dfStartAngle) / dfMaxAngleStepSizeDegrees) +
-        1;
+    nVertexCount = (int)ceil(std::fabs(dfEndAngle - dfStartAngle) /
+                             dfMaxAngleStepSizeDegrees) +
+                   1;
     nVertexCount = std::max(2, nVertexCount);
     dfSlice = (dfEndAngle - dfStartAngle) / (nVertexCount - 1);
     iAppendLocation = poLine->getNumPoints();
@@ -135,9 +136,10 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
         if (iPoint == 0)
         {
             if (poLine->getNumPoints() > 0 &&
-                fabs(poLine->getX(poLine->getNumPoints() - 1) - dfArcX) <
+                std::fabs(poLine->getX(poLine->getNumPoints() - 1) - dfArcX) <
                     dfEps &&
-                fabs(poLine->getY(poLine->getNumPoints() - 1) - dfArcY) < dfEps)
+                std::fabs(poLine->getY(poLine->getNumPoints() - 1) - dfArcY) <
+                    dfEps)
             {
                 poLine->setNumPoints(poLine->getNumPoints() + nVertexCount - 1);
             }

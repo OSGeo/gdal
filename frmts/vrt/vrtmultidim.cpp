@@ -13,6 +13,7 @@
 /*! @cond Doxygen_Suppress */
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <mutex>
 #include <unordered_set>
@@ -2663,8 +2664,8 @@ bool VRTMDArray::CopyFrom(GDALDataset *poSrcDS, const GDALMDArray *poSrcArray,
                     (adfTmp.back() - adfTmp[0]) / (nCount - 1);
                 for (size_t i = 1; i < nCount; i++)
                 {
-                    if (fabs((adfTmp[i] - adfTmp[i - 1]) - dfSpacing) >
-                        1e-3 * fabs(dfSpacing))
+                    if (std::fabs((adfTmp[i] - adfTmp[i - 1]) - dfSpacing) >
+                        1e-3 * std::fabs(dfSpacing))
                     {
                         bRegular = false;
                         break;

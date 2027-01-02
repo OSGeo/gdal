@@ -13,6 +13,7 @@
 #include "cpl_port.h"
 #include "gmlutils.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -171,8 +172,8 @@ OGRGML_SRSCache_GetInfo(OGRGML_SRSCache *hSRSCache, const char *pszSRSName)
         if (entry->bIsGeographic)
         {
             entry->bAngularUnitIsDegree =
-                fabs(poSRS->GetAngularUnits(nullptr) -
-                     CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
+                std::fabs(poSRS->GetAngularUnits(nullptr) -
+                          CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
         }
         hSRSCache->oSRSCache.insert(pszSRSName, entry);
     }

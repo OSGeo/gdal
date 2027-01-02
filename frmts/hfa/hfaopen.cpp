@@ -1012,7 +1012,7 @@ static bool HFAInvGeoTransform(const double *gt_in, double *gt_out)
     // Compute determinate.
     const double det = gt_in[1] * gt_in[5] - gt_in[2] * gt_in[4];
 
-    if (fabs(det) < 1.0e-15)
+    if (std::fabs(det) < 1.0e-15)
         return false;
 
     const double inv_det = 1.0 / det;
@@ -4242,11 +4242,11 @@ HFAPCSStructToOSR(const Eprj_Datum *psDatum, const Eprj_ProParameters *psPro,
             }
 
             // Set state plane zone.  Set NAD83/27 on basis of spheroid.
-            poSRS->SetStatePlane(ESRIToUSGSZone(psPro->proZone),
-                                 fabs(psPro->proSpheroid.a - 6378137.0) < 1.0,
-                                 osUnitsName.empty() ? nullptr
-                                                     : osUnitsName.c_str(),
-                                 dfLinearUnits);
+            poSRS->SetStatePlane(
+                ESRIToUSGSZone(psPro->proZone),
+                std::fabs(psPro->proSpheroid.a - 6378137.0) < 1.0,
+                osUnitsName.empty() ? nullptr : osUnitsName.c_str(),
+                dfLinearUnits);
 
             // Same as the UTM, The following is needed.
             if (psMapInfo && strlen(psMapInfo->proName) > 0 &&

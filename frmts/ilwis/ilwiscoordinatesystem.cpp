@@ -12,6 +12,7 @@
 #include "cpl_conv.h"
 #include "ilwisdataset.h"
 
+#include <cmath>
 #include <string>
 
 namespace GDAL
@@ -1048,7 +1049,7 @@ CPLErr ILWISDataset::WriteProjection()
     /*  Determine to write a geo-referencing file for the dataset to create */
     /* -------------------------------------------------------------------- */
     if (m_gt.xorig != 0.0 || m_gt.xscale != 1.0 || m_gt.xrot != 0.0 ||
-        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || fabs(m_gt.yscale) != 1.0)
+        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || std::fabs(m_gt.yscale) != 1.0)
         WriteElement("GeoRef", "CoordSystem", grFileName, csy);
 
     /* -------------------------------------------------------------------- */

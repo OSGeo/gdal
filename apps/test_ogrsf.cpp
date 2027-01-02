@@ -22,6 +22,7 @@
 #include "commonutils.h"
 
 #include <cinttypes>
+#include <cmath>
 #include <algorithm>
 #include <limits>
 
@@ -3280,10 +3281,10 @@ static int TestGetExtent(OGRLayer *poLayer, int iGeomField)
     }
     else if (eErr == OGRERR_NONE && bVerbose)
     {
-        if (fabs(sExtentSlow.MinX - sExtent.MinX) < 1e-10 &&
-            fabs(sExtentSlow.MinY - sExtent.MinY) < 1e-10 &&
-            fabs(sExtentSlow.MaxX - sExtent.MaxX) < 1e-10 &&
-            fabs(sExtentSlow.MaxY - sExtent.MaxY) < 1e-10)
+        if (std::fabs(sExtentSlow.MinX - sExtent.MinX) < 1e-10 &&
+            std::fabs(sExtentSlow.MinY - sExtent.MinY) < 1e-10 &&
+            std::fabs(sExtentSlow.MaxX - sExtent.MaxX) < 1e-10 &&
+            std::fabs(sExtentSlow.MaxY - sExtent.MaxY) < 1e-10)
         {
             printf("INFO: GetExtent() test passed.\n");
         }

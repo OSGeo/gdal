@@ -1419,7 +1419,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
 
         //(if stereographic with center lat ==90) or (polar stereographic )
         if ((cpl::equals_ci(osProjName, "STEREOGRAPHIC") &&
-             fabs(dfCenterLat) == 90) ||
+             std::fabs(dfCenterLat) == 90) ||
             (cpl::equals_ci(osProjName, "POLAR STEREOGRAPHIC")))
         {
             if (bIsOgraphic)
@@ -4197,7 +4197,7 @@ void PDS4Dataset::CreateHeader(CPLXMLNode *psProduct,
         CSLFetchNameValue(m_papszCreationOptions, "VAR_TARGET") == nullptr)
     {
         const char *pszTarget = nullptr;
-        if (fabs(m_oSRS.GetSemiMajor() - 6378137) < 0.001 * 6378137)
+        if (std::fabs(m_oSRS.GetSemiMajor() - 6378137) < 0.001 * 6378137)
         {
             pszTarget = "Earth";
             m_papszCreationOptions = CSLSetNameValue(

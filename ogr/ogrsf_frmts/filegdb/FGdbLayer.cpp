@@ -248,10 +248,10 @@ void FGdbLayer::WorkAroundExtentProblem()
          (double)(int)sEnvelope.MinY == sEnvelope.MinY &&
          (double)(int)sEnvelope.MaxX == sEnvelope.MaxX &&
          (double)(int)sEnvelope.MaxY == sEnvelope.MaxY) &&
-        (fabs(sEnvelope.MinX - sLayerEnvelope.MinX) > 1e-5 ||
-         fabs(sEnvelope.MinY - sLayerEnvelope.MinY) > 1e-5 ||
-         fabs(sEnvelope.MaxX - sLayerEnvelope.MaxX) > 1e-5 ||
-         fabs(sEnvelope.MaxY - sLayerEnvelope.MaxY) > 1e-5))
+        (std::fabs(sEnvelope.MinX - sLayerEnvelope.MinX) > 1e-5 ||
+         std::fabs(sEnvelope.MinY - sLayerEnvelope.MinY) > 1e-5 ||
+         std::fabs(sEnvelope.MaxX - sLayerEnvelope.MaxX) > 1e-5 ||
+         std::fabs(sEnvelope.MaxY - sLayerEnvelope.MaxY) > 1e-5))
     {
         long hr;
         Row row;

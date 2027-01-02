@@ -3427,7 +3427,7 @@ void ECWDataset::ECW2WKTProjection()
         /* rare images with "Downward" orientation, where Y coordinates */
         /* increase "Downward" and Y-resolution is positive.            */
         if (CPLTestBool(CPLGetConfigOption("ECW_ALWAYS_UPWARD", "TRUE")))
-            m_gt.yscale = -fabs(psFileInfo->fCellIncrementY);
+            m_gt.yscale = -std::fabs(psFileInfo->fCellIncrementY);
         else
             m_gt.yscale = psFileInfo->fCellIncrementY;
     }

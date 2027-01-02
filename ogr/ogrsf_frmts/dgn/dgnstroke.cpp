@@ -158,28 +158,28 @@ int DGNStrokeCurve(CPL_UNUSED DGNHandle hFile, DGNElemMultiPoint *psCurve,
     /* -------------------------------------------------------------------- */
     for (int k = 2; k < nDGNPoints - 2; k++)
     {
-        if (fabs(padfMx[k + 1] - padfMx[k]) == 0.0 &&
-            fabs(padfMx[k - 1] - padfMx[k - 2]) == 0.0)
+        if (std::fabs(padfMx[k + 1] - padfMx[k]) == 0.0 &&
+            std::fabs(padfMx[k - 1] - padfMx[k - 2]) == 0.0)
         {
             padfTx[k] = (padfMx[k] + padfMx[k - 1]) / 2;
         }
         else
         {
-            padfTx[k] = (padfMx[k - 1] * fabs(padfMx[k + 1] - padfMx[k]) +
-                         padfMx[k] * fabs(padfMx[k - 1] - padfMx[k - 2])) /
+            padfTx[k] = (padfMx[k - 1] * std::fabs(padfMx[k + 1] - padfMx[k]) +
+                         padfMx[k] * std::fabs(padfMx[k - 1] - padfMx[k - 2])) /
                         (std::abs(padfMx[k + 1] - padfMx[k]) +
                          std::abs(padfMx[k - 1] - padfMx[k - 2]));
         }
 
-        if (fabs(padfMy[k + 1] - padfMy[k]) == 0.0 &&
-            fabs(padfMy[k - 1] - padfMy[k - 2]) == 0.0)
+        if (std::fabs(padfMy[k + 1] - padfMy[k]) == 0.0 &&
+            std::fabs(padfMy[k - 1] - padfMy[k - 2]) == 0.0)
         {
             padfTy[k] = (padfMy[k] + padfMy[k - 1]) / 2;
         }
         else
         {
-            padfTy[k] = (padfMy[k - 1] * fabs(padfMy[k + 1] - padfMy[k]) +
-                         padfMy[k] * fabs(padfMy[k - 1] - padfMy[k - 2])) /
+            padfTy[k] = (padfMy[k - 1] * std::fabs(padfMy[k + 1] - padfMy[k]) +
+                         padfMy[k] * std::fabs(padfMy[k - 1] - padfMy[k - 2])) /
                         (std::abs(padfMy[k + 1] - padfMy[k]) +
                          std::abs(padfMy[k - 1] - padfMy[k - 2]));
         }

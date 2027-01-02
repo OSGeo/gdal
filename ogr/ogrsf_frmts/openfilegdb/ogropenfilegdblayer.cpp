@@ -755,8 +755,8 @@ int OGROpenFileGDBLayer::BuildLayerDefinition()
                     }
                     else if (eType == OFTReal)
                     {
-                        if (fabs(CPLAtof(pszDefaultValue) - psDefault->Real) >
-                            1e-15)
+                        if (std::fabs(CPLAtof(pszDefaultValue) -
+                                      psDefault->Real) > 1e-15)
                         {
                             CPLDebug(
                                 "OpenFileGDB",

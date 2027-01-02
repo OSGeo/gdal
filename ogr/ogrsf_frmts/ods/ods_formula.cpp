@@ -30,12 +30,12 @@ int ods_formulalex(ods_formula_node **ppNode,
 } /* end of anonymous namespace */
 
 static const SingleOpStruct apsSingleOp[] = {
-    {"ABS", ODS_ABS, fabs},   {"SQRT", ODS_SQRT, sqrt},
-    {"COS", ODS_COS, cos},    {"SIN", ODS_SIN, sin},
-    {"TAN", ODS_TAN, tan},    {"ACOS", ODS_ACOS, acos},
-    {"ASIN", ODS_ASIN, asin}, {"ATAN", ODS_ATAN, atan},
-    {"EXP", ODS_EXP, exp},    {"LN", ODS_LN, log},
-    {"LOG", ODS_LOG, log10},  {"LOG10", ODS_LOG, log10},
+    {"ABS", ODS_ABS, std::fabs}, {"SQRT", ODS_SQRT, sqrt},
+    {"COS", ODS_COS, cos},       {"SIN", ODS_SIN, sin},
+    {"TAN", ODS_TAN, tan},       {"ACOS", ODS_ACOS, acos},
+    {"ASIN", ODS_ASIN, asin},    {"ATAN", ODS_ATAN, atan},
+    {"EXP", ODS_EXP, exp},       {"LN", ODS_LN, log},
+    {"LOG", ODS_LOG, log10},     {"LOG10", ODS_LOG, log10},
 };
 
 const SingleOpStruct *ODSGetSingleOpEntry(const char *pszName)

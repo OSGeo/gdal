@@ -59,6 +59,7 @@
 #include "cpl_string.h"
 #include "cpl_atomic_ops.h"
 
+#include <cmath>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -955,7 +956,7 @@ static int solvemat(struct MATRIX *m, double a[], double b[], double E[],
         int imark = i;
         for (int i2 = i + 1; i2 <= m->n; i2++)
         {
-            if (fabs(M(i2, j)) > fabs(pivot))
+            if (std::fabs(M(i2, j)) > std::fabs(pivot))
             {
                 pivot = M(i2, j);
                 imark = i2;
@@ -1066,7 +1067,7 @@ static int worst_outlier(struct Control_Points *cp, double x_mean,
     for (int nI = 0; nI < cp->count; nI++)
     {
         double dfCurrentDifference = padfResiduals[nI];
-        if (fabs(dfCurrentDifference) < 1.19209290E-07 /*FLT_EPSILON*/)
+        if (std::fabs(dfCurrentDifference) < 1.19209290E-07 /*FLT_EPSILON*/)
         {
             dfCurrentDifference = 0.0;
         }

@@ -15,6 +15,7 @@
 #include "ogrsf_frmts.h"
 #include "ogr_srs_cf1.h"
 
+#include <cmath>
 #include <utility>
 
 /************************************************************************/
@@ -1690,16 +1691,16 @@ OGRSpatialReference::exportToCF1(char **ppszGridMappingName,
         const char *pszUnitsToWrite = "";
 
         const double dfUnits = GetLinearUnits(&pszUnits);
-        if (fabs(dfUnits - 1.0) < 1e-15 || pszUnits == nullptr ||
+        if (std::fabs(dfUnits - 1.0) < 1e-15 || pszUnits == nullptr ||
             EQUAL(pszUnits, "m") || EQUAL(pszUnits, "metre"))
         {
             pszUnitsToWrite = "m";
         }
-        else if (fabs(dfUnits - 1000.0) < 1e-15)
+        else if (std::fabs(dfUnits - 1000.0) < 1e-15)
         {
             pszUnitsToWrite = "km";
         }
-        else if (fabs(dfUnits - CPLAtof(SRS_UL_US_FOOT_CONV)) < 1e-15 ||
+        else if (std::fabs(dfUnits - CPLAtof(SRS_UL_US_FOOT_CONV)) < 1e-15 ||
                  EQUAL(pszUnits, SRS_UL_US_FOOT) ||
                  EQUAL(pszUnits, "US survey foot"))
         {

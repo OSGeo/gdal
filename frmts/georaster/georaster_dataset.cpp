@@ -26,6 +26,7 @@
 #include "georasterdrivercore.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 //  ---------------------------------------------------------------------------
@@ -2230,7 +2231,7 @@ CPLErr GeoRasterDataset::SetSpatialRef(const OGRSpatialReference *poSRS)
 
     double dfAngularUnits = poSRS2->GetAngularUnits(nullptr);
 
-    if (fabs(dfAngularUnits - 0.0174532925199433) < 0.0000000000000010)
+    if (std::fabs(dfAngularUnits - 0.0174532925199433) < 0.0000000000000010)
     {
         /* match the precision used on Oracle for that particular value */
 

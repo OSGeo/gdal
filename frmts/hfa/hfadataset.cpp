@@ -4181,16 +4181,16 @@ CPLErr HFADataset::WriteProjection()
         const char *const *papszUnitMap = HFAGetUnitMap();
         for (int iUnit = 0; papszUnitMap[iUnit] != nullptr; iUnit += 2)
         {
-            if (fabs(CPLAtof(papszUnitMap[iUnit + 1]) - dfActualSize) <
+            if (std::fabs(CPLAtof(papszUnitMap[iUnit + 1]) - dfActualSize) <
                 dfClosestDiff)
             {
                 iClosest = iUnit;
                 dfClosestDiff =
-                    fabs(CPLAtof(papszUnitMap[iUnit + 1]) - dfActualSize);
+                    std::fabs(CPLAtof(papszUnitMap[iUnit + 1]) - dfActualSize);
             }
         }
 
-        if (iClosest == -1 || fabs(dfClosestDiff / dfActualSize) > 0.0001)
+        if (iClosest == -1 || std::fabs(dfClosestDiff / dfActualSize) > 0.0001)
         {
             CPLError(CE_Warning, CPLE_NotSupported,
                      "Unable to identify Erdas units matching %s/%gm, "

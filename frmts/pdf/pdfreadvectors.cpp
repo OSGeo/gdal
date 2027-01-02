@@ -445,9 +445,9 @@ void PDFDataset::PDFCoordsToSRSCoords(double x, double y, double &X, double &Y)
     X = m_gt.xorig + x * m_gt.xscale + y * m_gt.xrot;
     Y = m_gt.yorig + x * m_gt.yrot + y * m_gt.yscale;
 
-    if (fabs(X - std::round(X)) < 1e-8)
+    if (std::fabs(X - std::round(X)) < 1e-8)
         X = std::round(X);
-    if (fabs(Y - std::round(Y)) < 1e-8)
+    if (std::fabs(Y - std::round(Y)) < 1e-8)
         Y = std::round(Y);
 }
 
@@ -464,10 +464,12 @@ static std::unique_ptr<OGRPoint> PDFGetCircleCenter(OGRLineString *poLS)
 
     if (poLS->getY(0 * BEZIER_STEPS) == poLS->getY(2 * BEZIER_STEPS) &&
         poLS->getX(1 * BEZIER_STEPS) == poLS->getX(3 * BEZIER_STEPS) &&
-        fabs((poLS->getX(0 * BEZIER_STEPS) + poLS->getX(2 * BEZIER_STEPS)) / 2 -
-             poLS->getX(1 * BEZIER_STEPS)) < EPSILON &&
-        fabs((poLS->getY(1 * BEZIER_STEPS) + poLS->getY(3 * BEZIER_STEPS)) / 2 -
-             poLS->getY(0 * BEZIER_STEPS)) < EPSILON)
+        std::fabs(
+            (poLS->getX(0 * BEZIER_STEPS) + poLS->getX(2 * BEZIER_STEPS)) / 2 -
+            poLS->getX(1 * BEZIER_STEPS)) < EPSILON &&
+        std::fabs(
+            (poLS->getY(1 * BEZIER_STEPS) + poLS->getY(3 * BEZIER_STEPS)) / 2 -
+            poLS->getY(0 * BEZIER_STEPS)) < EPSILON)
     {
         return std::make_unique<OGRPoint>(
             (poLS->getX(0 * BEZIER_STEPS) + poLS->getX(2 * BEZIER_STEPS)) / 2,
@@ -489,8 +491,8 @@ static std::unique_ptr<OGRPoint> PDFGetSquareCenter(OGRLineString *poLS)
 
     if (poLS->getX(0) == poLS->getX(3) && poLS->getY(0) == poLS->getY(1) &&
         poLS->getX(1) == poLS->getX(2) && poLS->getY(2) == poLS->getY(3) &&
-        fabs(fabs(poLS->getX(0) - poLS->getX(1)) -
-             fabs(poLS->getY(0) - poLS->getY(3))) < EPSILON)
+        std::fabs(std::fabs(poLS->getX(0) - poLS->getX(1)) -
+                  std::fabs(poLS->getY(0) - poLS->getY(3))) < EPSILON)
     {
         return std::make_unique<OGRPoint>((poLS->getX(0) + poLS->getX(1)) / 2,
                                           (poLS->getY(0) + poLS->getY(3)) / 2);
@@ -516,7 +518,8 @@ static std::unique_ptr<OGRPoint> PDFGetTriangleCenter(OGRLineString *poLS)
                     SQUARE(poLS->getY(1) - poLS->getY(2));
     double dfSqD3 = SQUARE(poLS->getX(0) - poLS->getX(2)) +
                     SQUARE(poLS->getY(0) - poLS->getY(2));
-    if (fabs(dfSqD1 - dfSqD2) < EPSILON && fabs(dfSqD2 - dfSqD3) < EPSILON)
+    if (std::fabs(dfSqD1 - dfSqD2) < EPSILON &&
+        std::fabs(dfSqD2 - dfSqD3) < EPSILON)
     {
         return std::make_unique<OGRPoint>(
             (poLS->getX(0) + poLS->getX(1) + poLS->getX(2)) / 3,
@@ -546,22 +549,22 @@ static std::unique_ptr<OGRPoint> PDFGetStarCenter(OGRLineString *poLS)
     const double dfSin18divSin126 = 0.38196601125;
     if (dfSqD02 == 0)
         return nullptr;
-    int bOK = fabs(dfSqD13 / dfSqD02 - SQUARE(dfSin18divSin126)) < EPSILON;
+    int bOK = std::fabs(dfSqD13 / dfSqD02 - SQUARE(dfSin18divSin126)) < EPSILON;
     for (int i = 1; i < 10 && bOK; i++)
     {
         double dfSqDiip1 = SQUARE(poLS->getX(i) - poLS->getX((i + 1) % 10)) +
                            SQUARE(poLS->getY(i) - poLS->getY((i + 1) % 10));
-        if (fabs(dfSqDiip1 - dfSqD01) > EPSILON)
+        if (std::fabs(dfSqDiip1 - dfSqD01) > EPSILON)
         {
             bOK = FALSE;
         }
         double dfSqDiip2 = SQUARE(poLS->getX(i) - poLS->getX((i + 2) % 10)) +
                            SQUARE(poLS->getY(i) - poLS->getY((i + 2) % 10));
-        if ((i % 2) == 1 && fabs(dfSqDiip2 - dfSqD13) > EPSILON)
+        if ((i % 2) == 1 && std::fabs(dfSqDiip2 - dfSqD13) > EPSILON)
         {
             bOK = FALSE;
         }
-        if ((i % 2) == 0 && fabs(dfSqDiip2 - dfSqD02) > EPSILON)
+        if ((i % 2) == 0 && std::fabs(dfSqDiip2 - dfSqD02) > EPSILON)
         {
             bOK = FALSE;
         }
@@ -1694,12 +1697,13 @@ PDFDataset::BuildGeometry(std::vector<double> &oCoords, int bHasFoundFill,
                 if (poLS1->getNumPoints() == 2 && poLS2->getNumPoints() == 2 &&
                     poLS1->getY(0) == poLS1->getY(1) &&
                     poLS2->getX(0) == poLS2->getX(1) &&
-                    fabs(fabs(poLS1->getX(0) - poLS1->getX(1)) -
-                         fabs(poLS2->getY(0) - poLS2->getY(1))) < EPSILON &&
-                    fabs((poLS1->getX(0) + poLS1->getX(1)) / 2 -
-                         poLS2->getX(0)) < EPSILON &&
-                    fabs((poLS2->getY(0) + poLS2->getY(1)) / 2 -
-                         poLS1->getY(0)) < EPSILON)
+                    std::fabs(std::fabs(poLS1->getX(0) - poLS1->getX(1)) -
+                              std::fabs(poLS2->getY(0) - poLS2->getY(1))) <
+                        EPSILON &&
+                    std::fabs((poLS1->getX(0) + poLS1->getX(1)) / 2 -
+                              poLS2->getX(0)) < EPSILON &&
+                    std::fabs((poLS2->getY(0) + poLS2->getY(1)) / 2 -
+                              poLS1->getY(0)) < EPSILON)
                 {
                     poGeom = std::make_unique<OGRPoint>(poLS2->getX(0),
                                                         poLS1->getY(0));
@@ -1711,8 +1715,9 @@ PDFDataset::BuildGeometry(std::vector<double> &oCoords, int bHasFoundFill,
                          poLS1->getY(0) == poLS2->getY(1) &&
                          poLS1->getX(1) == poLS2->getX(1) &&
                          poLS1->getY(1) == poLS2->getY(0) &&
-                         fabs(fabs(poLS1->getX(0) - poLS1->getX(1)) -
-                              fabs(poLS1->getY(0) - poLS1->getY(1))) < EPSILON)
+                         std::fabs(std::fabs(poLS1->getX(0) - poLS1->getX(1)) -
+                                   std::fabs(poLS1->getY(0) - poLS1->getY(1))) <
+                             EPSILON)
                 {
                     poGeom = std::make_unique<OGRPoint>(
                         (poLS1->getX(0) + poLS1->getX(1)) / 2,

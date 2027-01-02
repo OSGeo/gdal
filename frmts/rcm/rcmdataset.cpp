@@ -25,6 +25,7 @@
 #include "rcmdrivercore.h"
 
 #include <algorithm>
+#include <cmath>
 
 constexpr int max_space_for_string = 32;
 
@@ -2187,10 +2188,10 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
 
             /* Give 1/4 pixel numerical error leeway in calculating location
             based on affine transform */
-            if ((fabs(testx - br_x) >
-                 fabs(0.25 * (poDS->m_gt.xscale + poDS->m_gt.xrot))) ||
-                (fabs(testy - br_y) >
-                 fabs(0.25 * (poDS->m_gt.yrot + poDS->m_gt.yscale))))
+            if ((std::fabs(testx - br_x) >
+                 std::fabs(0.25 * (poDS->m_gt.xscale + poDS->m_gt.xrot))) ||
+                (std::fabs(testy - br_y) >
+                 std::fabs(0.25 * (poDS->m_gt.yrot + poDS->m_gt.yscale))))
             {
                 CPLError(CE_Warning, CPLE_AppDefined,
                          "WARNING: Unexpected error in calculating affine "

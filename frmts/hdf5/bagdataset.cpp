@@ -1571,7 +1571,7 @@ static bool BarycentricInterpolation(double dfX, double dfY,
     /* See https://en.wikipedia.org/wiki/Barycentric_coordinate_system */
     const double dfDenom = (adfY[1] - adfY[2]) * (adfX[0] - adfX[2]) +
                            (adfX[2] - adfX[1]) * (adfY[0] - adfY[2]);
-    if (fabs(dfDenom) < 1e-5)
+    if (std::fabs(dfDenom) < 1e-5)
     {
         // Degenerate triangle
         return false;
@@ -4668,9 +4668,9 @@ void BAGDataset::LoadMetadata()
             double dfResHeight = CPLAtof(osResHeight);
             if (dfResWidth > 0 && dfResHeight > 0)
             {
-                if (fabs((dfURX - dfLLX) / dfResWidth - m_nLowResWidth) <
+                if (std::fabs((dfURX - dfLLX) / dfResWidth - m_nLowResWidth) <
                         1e-2 &&
-                    fabs((dfURY - dfLLY) / dfResHeight - m_nLowResHeight) <
+                    std::fabs((dfURY - dfLLY) / dfResHeight - m_nLowResHeight) <
                         1e-2)
                 {
                     // Found with
@@ -4681,10 +4681,10 @@ void BAGDataset::LoadMetadata()
                              "cornerPoints not consistent with resolution "
                              "given in metadata");
                 }
-                else if (fabs((dfURX - dfLLX) / dfResWidth -
-                              (m_nLowResWidth - 1)) < 1e-2 &&
-                         fabs((dfURY - dfLLY) / dfResHeight -
-                              (m_nLowResHeight - 1)) < 1e-2)
+                else if (std::fabs((dfURX - dfLLX) / dfResWidth -
+                                   (m_nLowResWidth - 1)) < 1e-2 &&
+                         std::fabs((dfURY - dfLLY) / dfResHeight -
+                                   (m_nLowResHeight - 1)) < 1e-2)
                 {
                     // pixel center convention. OK
                 }
@@ -5289,9 +5289,11 @@ CPLString BAGCreator::GenerateMetadata(int nXSize, int nYSize,
     }
 
     osOptions.SetNameValue("VAR_RESX", CPLSPrintf("%.17g", gt.xscale));
-    osOptions.SetNameValue("VAR_RESY", CPLSPrintf("%.17g", fabs(gt.yscale)));
+    osOptions.SetNameValue("VAR_RESY",
+                           CPLSPrintf("%.17g", std::fabs(gt.yscale)));
     osOptions.SetNameValue(
-        "VAR_RES", CPLSPrintf("%.17g", std::max(gt.xscale, fabs(gt.yscale))));
+        "VAR_RES",
+        CPLSPrintf("%.17g", std::max(gt.xscale, std::fabs(gt.yscale))));
 
     char *pszProjection = nullptr;
     if (poSRS)

@@ -1537,7 +1537,7 @@ int TABArc::ReadGeometryFromMIFFile(MIDDATAFile *fp)
 
     aosTokens.Clear();
 
-    if (fabs(m_dEndAngle - m_dStartAngle) >= 721)
+    if (std::fabs(m_dEndAngle - m_dStartAngle) >= 721)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Wrong start and end angles: %f %f", m_dStartAngle,

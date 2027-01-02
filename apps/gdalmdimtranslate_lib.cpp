@@ -18,6 +18,7 @@
 #include "gdalargumentparser.h"
 #include "vrtdataset.h"
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <set>
 #include <utility>
@@ -589,8 +590,9 @@ GetDimensionDesc(DimensionRemapper &oDimRemapper,
             double *pdfTmp = reinterpret_cast<double *>(&abyTmp[0]);
             const char **ppszTmp = reinterpret_cast<const char **>(&abyTmp[0]);
             GUInt64 nStartIdx = 0;
-            const double EPS = std::max(std::max(1e-10, fabs(dfMin) / 1e10),
-                                        fabs(dfMax) / 1e10);
+            const double EPS =
+                std::max(std::max(1e-10, std::fabs(dfMin) / 1e10),
+                         std::fabs(dfMax) / 1e10);
             bool bFoundMinIdx = false;
             bool bFoundMaxIdx = false;
             GUInt64 nMinIdx = 0;

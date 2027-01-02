@@ -898,7 +898,8 @@ GDALDataset *HF2Dataset::CreateCopy(const char *pszFilename,
     WriteInt(fp, nYSize);
     WriteShort(fp, (GInt16)nTileSize);
     WriteFloat(fp, fVertPres);
-    const float fHorizScale = (float)((fabs(gt.xscale) + fabs(gt.yscale)) / 2);
+    const float fHorizScale =
+        (float)((std::fabs(gt.xscale) + std::fabs(gt.yscale)) / 2);
     WriteFloat(fp, fHorizScale);
     WriteInt(fp, nExtendedHeaderLen);
 

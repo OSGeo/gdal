@@ -20,6 +20,7 @@
 #include "rawdataset.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <utility>
 
@@ -1500,7 +1501,7 @@ GDALDataset *LCPDataset::CreateCopy(const char *pszFilename,
     CPL_LSBPTR64(&dfTemp);
     CPL_IGNORE_RET_VAL(VSIFWriteL(&dfTemp, 8, 1, fp));
     // Y resolution.
-    dfTemp = fabs(srcGT[5]);
+    dfTemp = std::fabs(srcGT[5]);
     CPL_LSBPTR64(&dfTemp);
     CPL_IGNORE_RET_VAL(VSIFWriteL(&dfTemp, 8, 1, fp));
 

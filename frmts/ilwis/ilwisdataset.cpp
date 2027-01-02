@@ -550,7 +550,7 @@ void ILWISDataset::WriteGeoReference()
     // Check whether we should write out a georeference file.
     // Dataset must be north up.
     if (m_gt.xorig != 0.0 || m_gt.xscale != 1.0 || m_gt.xrot != 0.0 ||
-        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || fabs(m_gt.yscale) != 1.0)
+        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || std::fabs(m_gt.yscale) != 1.0)
     {
         SetGeoTransform(m_gt);  // is this needed?
         if (m_gt.xrot == 0.0 && m_gt.yrot == 0.0)
@@ -1101,7 +1101,7 @@ GDALDataset *ILWISDataset::CreateCopy(const char *pszFilename,
     // Source dataset must be north up.
     if (poSrcDS->GetGeoTransform(gt) == CE_None &&
         (gt.xorig != 0.0 || gt.xscale != 1.0 || gt.xrot != 0.0 ||
-         gt.yorig != 0.0 || gt.yrot != 0.0 || fabs(gt.yscale) != 1.0))
+         gt.yorig != 0.0 || gt.yrot != 0.0 || std::fabs(gt.yscale) != 1.0))
     {
         poDS->SetGeoTransform(gt);
         if (gt.xrot == 0.0 && gt.yrot == 0.0)
@@ -1437,7 +1437,7 @@ void ILWISRasterBand::ReadValueDomainProperties(const std::string &pszFileName)
         {
             if ((rMin >= std::numeric_limits<float>::lowest()) &&
                 (rMax <= std::numeric_limits<float>::max()) &&
-                (fabs(rStep) >= FLT_EPSILON))  // is "float" good enough?
+                (std::fabs(rStep) >= FLT_EPSILON))  // is "float" good enough?
                 eDataType = GDT_Float32;
             else
                 eDataType = GDT_Float64;
@@ -2071,7 +2071,7 @@ void ValueRange::init(double rRaw0)
         }
 
     short iBeforeDec = 1;
-    double rMax = std::max(fabs(get_rLo()), fabs(get_rHi()));
+    double rMax = std::max(std::fabs(get_rLo()), std::fabs(get_rHi()));
     if (rMax != 0)
         iBeforeDec = (short)floor(log10(rMax)) + 1;
     if (get_rLo() < 0)
@@ -2123,7 +2123,7 @@ void ValueRange::init(double rRaw0)
 std::string ValueRange::ToString() const
 {
     char buffer[200];
-    if (fabs(get_rLo()) > 1.0e20 || fabs(get_rHi()) > 1.0e20)
+    if (std::fabs(get_rLo()) > 1.0e20 || std::fabs(get_rHi()) > 1.0e20)
         CPLsnprintf(buffer, sizeof(buffer), "%g:%g:%f:offset=%g", get_rLo(),
                     get_rHi(), get_rStep(), get_rRaw0());
     else if (get_iDec() >= 0)

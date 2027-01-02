@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cmath>
 #include <memory>
 #include <set>
 #include <utility>
@@ -1351,8 +1352,8 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
                 }
 
                 if (m_oOriginalExtent.MinX > m_oOriginalExtent.MaxX &&
-                    fabs(m_oOriginalExtent.MinX) <= 180.0 &&
-                    fabs(m_oOriginalExtent.MaxX) <= 180.0)
+                    std::fabs(m_oOriginalExtent.MinX) <= 180.0 &&
+                    std::fabs(m_oOriginalExtent.MaxX) <= 180.0)
                 {
                     m_oOriginalExtent.MinX = -180.0;
                     m_oOriginalExtent.MaxX = 180.0;

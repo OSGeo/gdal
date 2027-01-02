@@ -2690,7 +2690,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
 
             if (dfXRes != 0.0 && dfYRes != 0.0)
             {
-                if (fabs(dfXRes / dfYRes - 1.0) > 0.00001)
+                if (std::fabs(dfXRes / dfYRes - 1.0) > 0.00001)
                     res.init(static_cast<float>(dfYRes / dfXRes));
                 else
                     res.init(1.0);

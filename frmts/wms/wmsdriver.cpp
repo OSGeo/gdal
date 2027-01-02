@@ -32,6 +32,7 @@
 
 #include "cpl_json.h"
 
+#include <cmath>
 #include <limits>
 #include <utility>
 #include <algorithm>
@@ -634,8 +635,8 @@ static CPLXMLNode *GDALWMSDatasetGetConfigFromArcGISJSON(const char *pszURL,
     double dfMinY = dfMaxY - dfBaseResolution * nTileHeight;
 
     int nTileCountX = 1;
-    if (fabs(dfMinX - -180) < 1e-4 && fabs(dfMaxY - 90) < 1e-4 &&
-        fabs(dfMinY - -90) < 1e-4)
+    if (std::fabs(dfMinX - -180) < 1e-4 && std::fabs(dfMaxY - 90) < 1e-4 &&
+        std::fabs(dfMinY - -90) < 1e-4)
     {
         nTileCountX = 2;
         dfMaxX = 180;

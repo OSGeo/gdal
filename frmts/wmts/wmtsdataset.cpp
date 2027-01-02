@@ -1637,7 +1637,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                     if (poCT->Transform(1, &dfX1, &dfY1) &&
                         poCT->Transform(1, &dfX2, &dfY2))
                     {
-                        if (fabs(dfX1 + 180) < 1e-8 && fabs(dfX2 - 180) < 1e-8)
+                        if (std::fabs(dfX1 + 180) < 1e-8 &&
+                            std::fabs(dfX2 - 180) < 1e-8)
                         {
                             bExtendBeyondDateLine = TRUE;
                             bRecomputeAOI = TRUE;
@@ -1856,18 +1857,22 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                                 oIter->first.c_str(), dfXMin, dfYMin, dfXMax,
                                 dfYMax);
 #endif
-                            if (fabs(oIter->second.MinX - dfXMin) <
-                                    1e-5 * std::max(fabs(oIter->second.MinX),
-                                                    fabs(dfXMin)) &&
-                                fabs(oIter->second.MinY - dfYMin) <
-                                    1e-5 * std::max(fabs(oIter->second.MinY),
-                                                    fabs(dfYMin)) &&
-                                fabs(oIter->second.MaxX - dfXMax) <
-                                    1e-5 * std::max(fabs(oIter->second.MaxX),
-                                                    fabs(dfXMax)) &&
-                                fabs(oIter->second.MaxY - dfYMax) <
-                                    1e-5 * std::max(fabs(oIter->second.MaxY),
-                                                    fabs(dfYMax)))
+                            if (std::fabs(oIter->second.MinX - dfXMin) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MinX),
+                                                 std::fabs(dfXMin)) &&
+                                std::fabs(oIter->second.MinY - dfYMin) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MinY),
+                                                 std::fabs(dfYMin)) &&
+                                std::fabs(oIter->second.MaxX - dfXMax) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MaxX),
+                                                 std::fabs(dfXMax)) &&
+                                std::fabs(oIter->second.MaxY - dfYMax) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MaxY),
+                                                 std::fabs(dfYMax)))
                             {
                                 bMatchFound = true;
 #ifdef DEBUG_VERBOSE
@@ -1892,8 +1897,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                     // where this would result in non-sense. (this could be
                     // improved !)
                     if (!(bIsTMerc && oSRS.IsGeographic() &&
-                          fabs(oIter->second.MinX - -180) < 1e-8 &&
-                          fabs(oIter->second.MaxX - 180) < 1e-8))
+                          std::fabs(oIter->second.MinX - -180) < 1e-8 &&
+                          std::fabs(oIter->second.MaxX - 180) < 1e-8))
                     {
                         OGRCoordinateTransformation *poCT =
                             OGRCreateCoordinateTransformation(&oSRS,

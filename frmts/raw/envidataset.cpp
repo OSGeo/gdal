@@ -589,14 +589,14 @@ void ENVIDataset::WriteProjectionInfo()
             -atan2(-m_gt.yrot, -m_gt.yscale) * kdfRadToDeg;
         const double dfRotation = (dfRotation1 + dfRotation2) / 2.0;
 
-        if (fabs(dfRotation1 - dfRotation2) > 1e-5)
+        if (std::fabs(dfRotation1 - dfRotation2) > 1e-5)
         {
             CPLDebug("ENVI", "rot1 = %.15g, rot2 = %.15g", dfRotation1,
                      dfRotation2);
             CPLError(CE_Warning, CPLE_AppDefined,
                      "Geotransform matrix has non rotational terms");
         }
-        if (fabs(dfRotation) > 1e-5)
+        if (std::fabs(dfRotation) > 1e-5)
         {
             osRotation.Printf(", rotation=%.15g", dfRotation);
         }
@@ -652,8 +652,9 @@ void ENVIDataset::WriteProjectionInfo()
     // Do we have unusual linear units?
     const double dfFeetPerMeter = 0.3048;
     const CPLString osOptionalUnits =
-        fabs(oSRS.GetLinearUnits() - dfFeetPerMeter) < 0.0001 ? ", units=Feet"
-                                                              : "";
+        std::fabs(oSRS.GetLinearUnits() - dfFeetPerMeter) < 0.0001
+            ? ", units=Feet"
+            : "";
 
     // Handle UTM case.
     const char *pszProjName = oSRS.GetAttrValue("PROJECTION");
@@ -1223,7 +1224,7 @@ void ENVIDataset::SetENVIEllipse(OGRSpatialReference *poSRS,
     const double dfB = CPLAtofM(papszPI_EI[1]);
 
     double dfInvF = 0.0;
-    if (fabs(dfA - dfB) >= 0.1)
+    if (std::fabs(dfA - dfB) >= 0.1)
         dfInvF = dfA / (dfA - dfB);
 
     poSRS->SetGeogCS("Ellipse Based", "Ellipse Based", "Unnamed", dfA, dfInvF);
@@ -1260,7 +1261,7 @@ bool ENVIDataset::ProcessMapinfo(const char *pszMapinfo)
         else if (STARTS_WITH(aosFields[i], "rotation="))
         {
             dfRotation = CPLAtof(aosFields[i] + strlen("rotation="));
-            bUpsideDown = fabs(dfRotation) == 180.0;
+            bUpsideDown = std::fabs(dfRotation) == 180.0;
             dfRotation *= kdfDegToRad * -1.0;
         }
     }

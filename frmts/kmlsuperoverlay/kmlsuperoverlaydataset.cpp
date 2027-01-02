@@ -730,7 +730,8 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         zoomxpixels.push_back(gt.xscale * pow(2.0, (maxzoom - zoom)));
         // zoomypixels.push_back(abs(gt.yscale) * pow(2.0, (maxzoom -
         // zoom)));
-        zoomypixels.push_back(fabs(gt.yscale) * pow(2.0, (maxzoom - zoom)));
+        zoomypixels.push_back(std::fabs(gt.yscale) *
+                              pow(2.0, (maxzoom - zoom)));
     }
 
     std::vector<std::string> fileVector;

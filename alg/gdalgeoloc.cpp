@@ -814,7 +814,7 @@ int GDALGeoLoc<Accessors>::Transform(void *pTransformArg, int bDstToSrc,
             // https://github.com/OSGeo/gdal/issues/5823
             const int nSearchRadius =
                 psTransform->bGeographicSRSWithMinus180Plus180LongRange &&
-                        fabs(dfGeoY) >= 85
+                        std::fabs(dfGeoY) >= 85
                     ? 5
                     : 3;
             const int nGeoLocPixel =
@@ -975,8 +975,8 @@ void GDALInverseBilinearInterpolation(const double x, const double y,
     const double C = (x1 - x) * (y1 - y3) - (y1 - y) * (x1 - x3);
     const double denom = A - 2 * B + C;
     double s;
-    const double magnitudeOfValues = fabs(A) + fabs(B) + fabs(C);
-    if (fabs(denom) <= 1e-12 * magnitudeOfValues)
+    const double magnitudeOfValues = std::fabs(A) + std::fabs(B) + std::fabs(C);
+    if (std::fabs(denom) <= 1e-12 * magnitudeOfValues)
     {
         // Happens typically when the x_i,y_i points form a rectangle
         // Can also happen when they form a triangle.
@@ -994,14 +994,14 @@ void GDALInverseBilinearInterpolation(const double x, const double y,
     }
 
     const double t_denom_x = (1 - s) * (x0 - x2) + s * (x1 - x3);
-    if (fabs(t_denom_x) > 1e-12 * magnitudeOfValues)
+    if (std::fabs(t_denom_x) > 1e-12 * magnitudeOfValues)
     {
         i += ((1 - s) * (x0 - x) + s * (x1 - x)) / t_denom_x;
     }
     else
     {
         const double t_denom_y = (1 - s) * (y0 - y2) + s * (y1 - y3);
-        if (fabs(t_denom_y) > 1e-12 * magnitudeOfValues)
+        if (std::fabs(t_denom_y) > 1e-12 * magnitudeOfValues)
         {
             i += ((1 - s) * (y0 - y) + s * (y1 - y)) / t_denom_y;
         }
@@ -1144,9 +1144,9 @@ bool GDALGeoLoc<Accessors>::GenerateBackMap(
             if (!(psTransform->bHasNoData && dfGLX == psTransform->dfNoDataX) &&
                 ((iX >= static_cast<unsigned>(nXSize - 1) ||
                   iY >= static_cast<unsigned>(nYSize - 1)) ||
-                 (fabs(dfGLX - pAccessors->geolocXAccessor.Get(iX, iY)) <=
+                 (std::fabs(dfGLX - pAccessors->geolocXAccessor.Get(iX, iY)) <=
                       2 * dfPixelXSize &&
-                  fabs(dfGLY - pAccessors->geolocYAccessor.Get(iX, iY)) <=
+                  std::fabs(dfGLY - pAccessors->geolocYAccessor.Get(iX, iY)) <=
                       2 * dfPixelYSize)))
             {
                 pAccessors->backMapXAccessor.Set(iBMX, iBMY, fUpdatedBMX);
@@ -1268,7 +1268,7 @@ bool GDALGeoLoc<Accessors>::GenerateBackMap(
 
                         const int nOuterIters =
                             psTransform->bGeographicSRSWithMinus180Plus180LongRange &&
-                                    fabs(dfGeoX) >= 180
+                                    std::fabs(dfGeoX) >= 180
                                 ? 2
                                 : 1;
 
@@ -1538,13 +1538,13 @@ bool GDALGeoLoc<Accessors>::GenerateBackMap(
                 if (bmX == INVALID_BMXY)
                     continue;
                 if (iLastValidIX != -1 && iBMX > iLastValidIX + 1 &&
-                    fabs(bmX - bmXLastValid) <= 2)
+                    std::fabs(bmX - bmXLastValid) <= 2)
                 {
                     const float bmY =
                         pAccessors->backMapYAccessor.Get(iBMX, iBMY);
                     const float bmYLastValid =
                         pAccessors->backMapYAccessor.Get(iLastValidIX, iBMY);
-                    if (fabs(bmY - bmYLastValid) <= 2)
+                    if (std::fabs(bmY - bmYLastValid) <= 2)
                     {
                         for (int iBMXInner = iLastValidIX + 1; iBMXInner < iBMX;
                              ++iBMXInner)

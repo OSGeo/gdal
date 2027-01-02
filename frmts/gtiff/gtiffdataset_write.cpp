@@ -3879,9 +3879,9 @@ void GTiffDataset::WriteGeoTIFFInfo()
                     dfScale = 1.0;
                 if (!bApplyScaleOffset || !bHasOffset)
                     dfOffset = 0.0;
-                const double adfPixelScale[3] = {m_gt.xscale, fabs(m_gt.yscale),
-                                                 bApplyScaleOffset ? dfScale
-                                                                   : 0.0};
+                const double adfPixelScale[3] = {
+                    m_gt.xscale, std::fabs(m_gt.yscale),
+                    bApplyScaleOffset ? dfScale : 0.0};
                 TIFFSetField(m_hTIFF, TIFFTAG_GEOPIXELSCALE, 3, adfPixelScale);
             }
 
@@ -7986,7 +7986,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
                     if (!bApplyScaleOffset || !bHasOffset)
                         dfOffset = 0.0;
                     const double adfPixelScale[3] = {
-                        l_gt.xscale, fabs(l_gt.yscale),
+                        l_gt.xscale, std::fabs(l_gt.yscale),
                         bApplyScaleOffset ? dfScale : 0.0};
 
                     TIFFSetField(l_hTIFF, TIFFTAG_GEOPIXELSCALE, 3,

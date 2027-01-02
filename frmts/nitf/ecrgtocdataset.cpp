@@ -446,10 +446,10 @@ bool ECRGTOCSource::ValidateOpenedBand(GDALRasterBand *poBand) const
 
     GDALGeoTransform l_gt;
     poSourceDS->GetGeoTransform(l_gt);
-    WARN_CHECK_DS(fabs(l_gt.xorig - m_dfMinX) < 1e-10);
-    WARN_CHECK_DS(fabs(l_gt.yorig - m_dfMaxY) < 1e-10);
-    WARN_CHECK_DS(fabs(l_gt.xscale - m_dfPixelXSize) < 1e-10);
-    WARN_CHECK_DS(fabs(l_gt.yscale - (-m_dfPixelYSize)) < 1e-10);
+    WARN_CHECK_DS(std::fabs(l_gt.xorig - m_dfMinX) < 1e-10);
+    WARN_CHECK_DS(std::fabs(l_gt.yorig - m_dfMaxY) < 1e-10);
+    WARN_CHECK_DS(std::fabs(l_gt.xscale - m_dfPixelXSize) < 1e-10);
+    WARN_CHECK_DS(std::fabs(l_gt.yscale - (-m_dfPixelYSize)) < 1e-10);
     WARN_CHECK_DS(l_gt.xrot == 0 && l_gt.yrot == 0);  // No rotation.
     WARN_CHECK_DS(poSourceDS->GetRasterCount() == 3);
     WARN_CHECK_DS(poSourceDS->GetRasterXSize() == m_nRasterXSize);

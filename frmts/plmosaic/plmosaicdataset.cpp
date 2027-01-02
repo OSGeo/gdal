@@ -21,6 +21,7 @@
 #include "ogrlibjsonutils.h"
 
 #include <algorithm>
+#include <cmath>
 
 #define SPHERICAL_RADIUS 6378137.0
 #define GM_ORIGIN -20037508.340
@@ -850,7 +851,7 @@ int PLMosaicDataset::OpenMosaic()
     {
         double dfZoomLevel = log(GM_ZOOM_0 / dfResolution) / log(2.0);
         nZoomLevelMax = static_cast<int>(dfZoomLevel + 0.1);
-        if (fabs(dfZoomLevel - nZoomLevelMax) > 1e-5)
+        if (std::fabs(dfZoomLevel - nZoomLevelMax) > 1e-5)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
                      "Unsupported resolution = %.12g", dfResolution);

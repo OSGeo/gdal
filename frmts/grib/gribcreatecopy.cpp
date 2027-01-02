@@ -300,7 +300,7 @@ bool GRIB2Section3Writer::WriteGeographic()
 
         if (dfLLX > dfURX)
         {
-            if (fabs(360 - poSrcDS->GetRasterXSize() * m_gt.xscale) <
+            if (std::fabs(360 - poSrcDS->GetRasterXSize() * m_gt.xscale) <
                 m_gt.xscale / 4)
             {
                 // Find the first row number east of the prime meridian
@@ -332,7 +332,7 @@ bool GRIB2Section3Writer::WriteGeographic()
     bRet &= WriteScaled(dfURY, dfAngUnit);
     bRet &= WriteScaled(dfURX, dfAngUnit);
     bRet &= WriteScaled(m_gt.xscale, dfAngUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfAngUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfAngUnit);
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
 
     return bRet;
@@ -360,7 +360,7 @@ bool GRIB2Section3Writer::WriteRotatedLatLon(double dfLatSouthernPole,
 
         if (dfLLX > dfURX)
         {
-            if (fabs(360 - poSrcDS->GetRasterXSize() * m_gt.xscale) <
+            if (std::fabs(360 - poSrcDS->GetRasterXSize() * m_gt.xscale) <
                 m_gt.xscale / 4)
             {
                 // Find the first row number east of the prime meridian
@@ -392,7 +392,7 @@ bool GRIB2Section3Writer::WriteRotatedLatLon(double dfLatSouthernPole,
     bRet &= WriteScaled(dfURY, dfAngUnit);
     bRet &= WriteScaled(dfURX, dfAngUnit);
     bRet &= WriteScaled(m_gt.xscale, dfAngUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfAngUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfAngUnit);
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
     bRet &= WriteScaled(dfLatSouthernPole, dfAngUnit);
     bRet &= WriteScaled(Lon180to360(dfLonSouthernPole), dfAngUnit);
@@ -499,7 +499,7 @@ bool GRIB2Section3Writer::WriteMercator2SP(OGRSpatialReference *poSRS)
     bRet &= WriteInt32(fp, 0);          // angle of the grid
     const double dfLinearUnit = 1e-3;
     bRet &= WriteScaled(m_gt.xscale, dfLinearUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfLinearUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfLinearUnit);
 
     return bRet;
 }
@@ -532,7 +532,7 @@ bool GRIB2Section3Writer::WriteTransverseMercator()
                         dfLinearUnit);
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
     bRet &= WriteScaled(m_gt.xscale, dfLinearUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfLinearUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfLinearUnit);
     bRet &= WriteScaled(dfLLX, dfLinearUnit);
     bRet &= WriteScaled(dfLLY, dfLinearUnit);
     bRet &= WriteScaled(dfURX, dfLinearUnit);
@@ -566,7 +566,7 @@ bool GRIB2Section3Writer::WritePolarStereographic()
         dfAngUnit);
     const double dfLinearUnit = 1e-3;
     bRet &= WriteScaled(m_gt.xscale, dfLinearUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfLinearUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfLinearUnit);
     // Projection center flag: BIT1=0 North Pole, BIT1=1 South Pole
     bRet &= WriteByte(fp, (dfLatOrigin < 0) ? GRIB2BIT_1 : 0);
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
@@ -625,7 +625,7 @@ bool GRIB2Section3Writer::WriteLCC2SPOrAEA(OGRSpatialReference *poSRS)
         dfAngUnit);
     const double dfLinearUnit = 1e-3;
     bRet &= WriteScaled(m_gt.xscale, dfLinearUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfLinearUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfLinearUnit);
     bRet &= WriteByte(fp, 0);           // Projection centre flag
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
     bRet &= WriteScaled(poSRS->GetNormProjParm(SRS_PP_STANDARD_PARALLEL_1, 0.0),
@@ -671,7 +671,7 @@ bool GRIB2Section3Writer::WriteLAEA()
     bRet &= WriteByte(fp, GRIB2BIT_3 | GRIB2BIT_4);
     const double dfLinearUnit = 1e-3;
     bRet &= WriteScaled(m_gt.xscale, dfLinearUnit);
-    bRet &= WriteScaled(fabs(m_gt.yscale), dfLinearUnit);
+    bRet &= WriteScaled(std::fabs(m_gt.yscale), dfLinearUnit);
     bRet &= WriteByte(fp, GRIB2BIT_2);  // Scanning mode: bottom-to-top
     return bRet;
 }

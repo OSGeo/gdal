@@ -504,7 +504,7 @@ CPLErr XYZRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff, int nBlockYOff,
                 }
                 else
                 {
-                    if (fabs((dfY - dfExpectedY) / poGDS->m_gt.yscale) >
+                    if (std::fabs((dfY - dfExpectedY) / poGDS->m_gt.yscale) >
                         RELATIVE_ERROR)
                     {
                         if (idx < 0)
@@ -512,11 +512,12 @@ CPLErr XYZRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff, int nBlockYOff,
                             const double dfYDeltaOrigin =
                                 dfY + 0.5 * poGDS->m_gt.yscale -
                                 poGDS->m_gt.yorig;
-                            if (!(fabs(dfYDeltaOrigin) >
-                                      fabs(poGDS->m_gt.yscale) &&
-                                  fabs(std::round(dfYDeltaOrigin /
-                                                  poGDS->m_gt.yscale) -
-                                       (dfYDeltaOrigin / poGDS->m_gt.yscale)) <=
+                            if (!(std::fabs(dfYDeltaOrigin) >
+                                      std::fabs(poGDS->m_gt.yscale) &&
+                                  std::fabs(
+                                      std::round(dfYDeltaOrigin /
+                                                 poGDS->m_gt.yscale) -
+                                      (dfYDeltaOrigin / poGDS->m_gt.yscale)) <=
                                       RELATIVE_ERROR))
                             {
                                 CPLError(CE_Failure, CPLE_AppDefined,
@@ -1193,7 +1194,7 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
 
             bColOrganization = true;
             const double dfStepY = dfY - dfLastY;
-            adfStepY.push_back(fabs(dfStepY));
+            adfStepY.push_back(std::fabs(dfStepY));
             nStepYSign = dfStepY > 0 ? 1 : -1;
         }
         else if (bColOrganization)
@@ -1203,7 +1204,7 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
             {
                 const double dfStepY = dfY - dfLastY;
                 const double dfExpectedStepY = adfStepY.back() * nStepYSign;
-                if (fabs((dfStepY - dfExpectedStepY) / dfExpectedStepY) >
+                if (std::fabs((dfStepY - dfExpectedStepY) / dfExpectedStepY) >
                     RELATIVE_ERROR)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
@@ -1220,8 +1221,8 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                 {
                     adfStepX.push_back(dfStepX);
                 }
-                else if (fabs((dfStepX - adfStepX.back()) / adfStepX.back()) >
-                         RELATIVE_ERROR)
+                else if (std::fabs((dfStepX - adfStepX.back()) /
+                                   adfStepX.back()) > RELATIVE_ERROR)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
                              "Ungridded dataset: At line " CPL_FRMT_GIB
@@ -1236,16 +1237,17 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                 const double dfStepY = dfY - dfLastY;
                 const double dfLastSignedStepY = nStepYSign * adfStepY.back();
                 if (dfStepY * dfLastSignedStepY > 0 &&
-                    (fabs(dfStepY - dfLastSignedStepY) <=
-                         RELATIVE_ERROR * fabs(dfLastSignedStepY)
+                    (std::fabs(dfStepY - dfLastSignedStepY) <=
+                         RELATIVE_ERROR * std::fabs(dfLastSignedStepY)
 #ifdef multiple_of_step_y_not_yet_supported
-                     ||
-                     (fabs(dfStepY) > fabs(dfLastSignedStepY) &&
-                      fabs(std::round(dfStepY / dfLastSignedStepY) -
-                           (dfStepY / dfLastSignedStepY)) <= RELATIVE_ERROR) ||
-                     (fabs(dfLastSignedStepY) > fabs(dfStepY) &&
-                      fabs(std::round(dfLastSignedStepY / dfStepY) -
-                           (dfLastSignedStepY / dfStepY)) <= RELATIVE_ERROR)
+                     || (std::fabs(dfStepY) > std::fabs(dfLastSignedStepY) &&
+                         std::fabs(std::round(dfStepY / dfLastSignedStepY) -
+                                   (dfStepY / dfLastSignedStepY)) <=
+                             RELATIVE_ERROR) ||
+                     (std::fabs(dfLastSignedStepY) > std::fabs(dfStepY) &&
+                      std::fabs(std::round(dfLastSignedStepY / dfStepY) -
+                                (dfLastSignedStepY / dfStepY)) <=
+                          RELATIVE_ERROR)
 #endif
                          ))
                 {
@@ -1268,14 +1270,14 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                 }
             }
             else if (!adfStepX.empty() &&
-                     fabs(std::round(-dfStepX / adfStepX[0]) -
-                          (-dfStepX / adfStepX[0])) <= RELATIVE_ERROR)
+                     std::fabs(std::round(-dfStepX / adfStepX[0]) -
+                               (-dfStepX / adfStepX[0])) <= RELATIVE_ERROR)
             {
                 bColOrganization = false;
             }
             else if (adfStepX.empty())
             {
-                adfStepX.push_back(fabs(dfStepX));
+                adfStepX.push_back(std::fabs(dfStepX));
                 bColOrganization = false;
             }
             else
@@ -1311,7 +1313,8 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                     std::vector<double> adfStepXNew;
                     while (oIter != adfStepX.end())
                     {
-                        if (fabs((dfStepX - *oIter) / dfStepX) < RELATIVE_ERROR)
+                        if (std::fabs((dfStepX - *oIter) / dfStepX) <
+                            RELATIVE_ERROR)
                         {
                             double dfNewVal = *oIter;
                             if (nCountStepX > 0)
@@ -1329,9 +1332,10 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                             break;
                         }
                         else if (dfStepX < *oIter &&
-                                 fabs(*oIter -
-                                      static_cast<int>(*oIter / dfStepX + 0.5) *
-                                          dfStepX) /
+                                 std::fabs(
+                                     *oIter -
+                                     static_cast<int>(*oIter / dfStepX + 0.5) *
+                                         dfStepX) /
                                          dfStepX <
                                      RELATIVE_ERROR)
                         {
@@ -1339,9 +1343,10 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                             ++oIter;
                         }
                         else if (dfStepX > *oIter &&
-                                 fabs(dfStepX -
-                                      static_cast<int>(dfStepX / *oIter + 0.5) *
-                                          (*oIter)) /
+                                 std::fabs(
+                                     dfStepX -
+                                     static_cast<int>(dfStepX / *oIter + 0.5) *
+                                         (*oIter)) /
                                          dfStepX <
                                      RELATIVE_ERROR)
                         {
@@ -1401,12 +1406,12 @@ GDALDataset *XYZDataset::Open(GDALOpenInfo *poOpenInfo)
                 {
                     adfStepY.push_back(dfStepY);
                 }
-                else if (fabs((adfStepY[0] - dfStepY) / dfStepY) >
+                else if (std::fabs((adfStepY[0] - dfStepY) / dfStepY) >
                          RELATIVE_ERROR)
                 {
                     if (dfStepY > adfStepY[0] &&
-                        fabs(std::round(dfStepY / adfStepY[0]) -
-                             (dfStepY / adfStepY[0])) <= RELATIVE_ERROR)
+                        std::fabs(std::round(dfStepY / adfStepY[0]) -
+                                  (dfStepY / adfStepY[0])) <= RELATIVE_ERROR)
                     {
                         // The new step is a multiple of the previous one,
                         // which means we have a missing line: OK

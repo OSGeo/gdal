@@ -1305,9 +1305,9 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
         }
         const double dfOXSize =
             psOptions->srcWin.dfXSize / psOptions->dfXRes * srcGT[1] + 0.5;
-        const double dfOYSize =
-            psOptions->srcWin.dfYSize / psOptions->dfYRes * fabs(srcGT[5]) +
-            0.5;
+        const double dfOYSize = psOptions->srcWin.dfYSize / psOptions->dfYRes *
+                                    std::fabs(srcGT[5]) +
+                                0.5;
         if (dfOXSize < 1 || !GDALIsValueInRange<int>(dfOXSize) ||
             dfOYSize < 1 || !GDALIsValueInRange<int>(dfOYSize))
         {
@@ -1658,7 +1658,8 @@ GDALDatasetH GDALTranslate(const char *pszDest, GDALDatasetH hSrcDataset,
         !EQUALN(psOptions->osResampling.c_str(), "NEAR", 4))
     {
         dstWin.dfXSize = psOptions->srcWin.dfXSize * srcGT[1] / dstGT[1];
-        dstWin.dfYSize = psOptions->srcWin.dfYSize * fabs(srcGT[5] / dstGT[5]);
+        dstWin.dfYSize =
+            psOptions->srcWin.dfYSize * std::fabs(srcGT[5] / dstGT[5]);
     }
 
     GDALTranslateOptions::PixelLineWindow srcWinOri(psOptions->srcWin);
@@ -3519,7 +3520,7 @@ GDALTranslateOptionsNew(char **papszArgv,
         if (auto adfTargetRes = argParser->present<std::vector<double>>("-tr"))
         {
             psOptions->dfXRes = (*adfTargetRes)[0];
-            psOptions->dfYRes = fabs((*adfTargetRes)[1]);
+            psOptions->dfYRes = std::fabs((*adfTargetRes)[1]);
             if (psOptions->dfXRes == 0 || psOptions->dfYRes == 0)
             {
                 CPLError(CE_Failure, CPLE_IllegalArg,

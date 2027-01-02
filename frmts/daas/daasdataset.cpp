@@ -22,6 +22,7 @@
 #include "cpl_json.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 constexpr int knMIN_BLOCKSIZE = 64;
@@ -2118,7 +2119,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
     if (poGDS->m_bRequestInGeoreferencedCoordinates)
     {
         oStepTargetModel.Add("x", poGDS->m_gt.xscale);
-        oStepTargetModel.Add("y", fabs(poGDS->m_gt.yscale));
+        oStepTargetModel.Add("y", std::fabs(poGDS->m_gt.yscale));
     }
     else
     {

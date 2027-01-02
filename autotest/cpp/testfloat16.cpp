@@ -88,11 +88,12 @@ TEST(TestFloat16, arithmetic)
             EXPECT_EQ(GFloat16(x) + GFloat16(y), x + y);
             EXPECT_EQ(GFloat16(x) - GFloat16(y), x - y);
             using std::fabs;
-            EXPECT_NEAR(GFloat16(x) * GFloat16(y), x * y, fabs(x * y / 1024));
+            EXPECT_NEAR(GFloat16(x) * GFloat16(y), x * y,
+                        std::fabs(x * y / 1024));
             if (j != 0)
             {
                 EXPECT_NEAR(GFloat16(x) / GFloat16(y), x / y,
-                            fabs(x / y / 1024));
+                            std::fabs(x / y / 1024));
             }
         }
     }
@@ -133,11 +134,11 @@ TEST(TestFloat16, math)
         EXPECT_EQ(abs(GFloat16(x)), abs(x));
         using std::cbrt;
         using std::fabs;
-        EXPECT_NEAR(cbrt(GFloat16(x)), cbrt(x), fabs(cbrt(x) / 1024));
+        EXPECT_NEAR(cbrt(GFloat16(x)), cbrt(x), std::fabs(cbrt(x) / 1024));
         using std::ceil;
         EXPECT_EQ(ceil(GFloat16(x)), ceil(x));
         using std::fabs;
-        EXPECT_EQ(fabs(GFloat16(x)), fabs(x));
+        EXPECT_EQ(fabs(GFloat16(x)), std::fabs(x));
         using std::floor;
         EXPECT_EQ(floor(GFloat16(x)), floor(x));
         using std::round;
@@ -147,7 +148,7 @@ TEST(TestFloat16, math)
     {
         const double x = i;
         using std::sqrt;
-        EXPECT_NEAR(sqrt(GFloat16(x)), sqrt(x), fabs(sqrt(x) / 1024));
+        EXPECT_NEAR(sqrt(GFloat16(x)), sqrt(x), std::fabs(sqrt(x) / 1024));
     }
 
     // To avoid Coverity Scan false positive about first value not positive...
