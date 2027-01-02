@@ -2544,7 +2544,8 @@ int OGRProjCT::TransformWithErrorCodes(size_t nCount, double *x, double *y,
                 else
                 {
                     y[i] = M_PI / 2.0 -
-                           2.0 * atan(std::exp(-y[i] * REVERSE_SPHERE_RADIUS));
+                           2.0 * std::atan(
+                                     std::exp(-y[i] * REVERSE_SPHERE_RADIUS));
                     y[i] *= RAD_TO_DEG;
                 }
             }

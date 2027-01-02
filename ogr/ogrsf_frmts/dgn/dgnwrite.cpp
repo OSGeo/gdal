@@ -1447,8 +1447,8 @@ DGNElemCore *DGNCreateTextElem(DGNHandle hDGN, const char *pszText, int nFontId,
        0.0
     };
     const DGNPoint sUpRight = {
-        sMin.x+cos((psText->rotation*M_PI/180.0)+atan(height/length))*diagonal,
-        sMin.y+sin((psText->rotation*M_PI/180.0)+atan(height/length))*diagonal,
+        sMin.x+cos((psText->rotation*M_PI/180.0)+std::atan(height/length))*diagonal,
+        sMin.y+sin((psText->rotation*M_PI/180.0)+std::atan(height/length))*diagonal,
         0.0
     };
     const DGNPoint sUpLeft = {

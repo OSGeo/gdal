@@ -860,7 +860,7 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
         (afWin[0] + afWin[1] + afWin[1] + afWin[2])) /
         (8.0 * psData->nsres * psData->yscale);
 
-    slope = atan(std::sqrt(x*x + y*y));
+    slope = std::atan(std::sqrt(x*x + y*y));
 
     aspect = atan2(y,x);
 
@@ -870,10 +870,10 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
 
 We can avoid a lot of trigonometric computations:
 
-    since cos(atan(x)) = 1 / std::sqrt(1+x^2)
+    since cos(std::atan(x)) = 1 / std::sqrt(1+x^2)
       ==> cos(slope) = 1 / std::sqrt(1+ x*x+y*y)
 
-      and sin(atan(x)) = x / std::sqrt(1+x^2)
+      and sin(std::atan(x)) = x / std::sqrt(1+x^2)
       ==> sin(slope) = std::sqrt(x*x + y*y) / std::sqrt(1+ x*x+y*y)
 
       and cos(az - M_PI/2 - aspect)

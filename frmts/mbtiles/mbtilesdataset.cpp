@@ -1023,8 +1023,8 @@ CPLErr MBTilesDataset::GetGeoTransform(GDALGeoTransform &gt) const
 static void SphericalMercatorToLongLat(double *x, double *y)
 {
     double lng = *x / SPHERICAL_RADIUS / M_PI * 180;
-    double lat =
-        2 * (atan(std::exp(*y / SPHERICAL_RADIUS)) - M_PI / 4) / M_PI * 180;
+    double lat = 2 * (std::atan(std::exp(*y / SPHERICAL_RADIUS)) - M_PI / 4) /
+                 M_PI * 180;
     *x = lng;
     *y = lat;
 }

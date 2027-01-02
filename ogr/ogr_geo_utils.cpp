@@ -95,7 +95,7 @@ double OGR_GreatCircle_InitialHeading(double LatA_deg, double LonA_deg,
             return 0.0;
         }
 
-        double track = atan(sin_diffG / denom) * RAD2DEG;
+        double track = std::atan(sin_diffG / denom) * RAD2DEG;
 
         if (denom > 0.0)
         {

@@ -404,8 +404,8 @@ OGRDXFFeature *OGRDXFLayer::TranslateDIMENSION()
     const double dfTextAngle =
         (dfArrowX1 == dfArrowX2)
             ? -90.0
-            : atan((dfArrowY1 - dfArrowY2) / (dfArrowX1 - dfArrowX2)) * 180.0 /
-                  M_PI;
+            : std::atan((dfArrowY1 - dfArrowY2) / (dfArrowX1 - dfArrowX2)) *
+                  180.0 / M_PI;
 
     if (dfTextAngle != 0.0)
     {

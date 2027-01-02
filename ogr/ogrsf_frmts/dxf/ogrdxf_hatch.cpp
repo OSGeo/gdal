@@ -429,14 +429,15 @@ OGRErr OGRDXFLayer::CollectBoundaryPath(OGRGeometryCollection *poGC,
                 (std::fabs(fmod(dfStartAngle, 180)) == 90
                      ? (std::signbit(dfStartAngle) ? 180 : -180)
                      : 0) +
-                atan((1.0 / dfRatio) * tan(dfStartAngle * M_PI / 180)) * 180 /
-                    M_PI;
-            dfEndAngle = 180.0 * std::round(dfEndAngle / 180) +
-                         (std::fabs(fmod(dfEndAngle, 180)) == 90
-                              ? (std::signbit(dfEndAngle) ? 180 : -180)
-                              : 0) +
-                         atan((1.0 / dfRatio) * tan(dfEndAngle * M_PI / 180)) *
-                             180 / M_PI;
+                std::atan((1.0 / dfRatio) * tan(dfStartAngle * M_PI / 180)) *
+                    180 / M_PI;
+            dfEndAngle =
+                180.0 * std::round(dfEndAngle / 180) +
+                (std::fabs(fmod(dfEndAngle, 180)) == 90
+                     ? (std::signbit(dfEndAngle) ? 180 : -180)
+                     : 0) +
+                std::atan((1.0 / dfRatio) * tan(dfEndAngle * M_PI / 180)) *
+                    180 / M_PI;
 
             if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
             {

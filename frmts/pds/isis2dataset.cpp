@@ -547,7 +547,7 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
         {
             // Calculate localRadius using ISIS3 simple elliptical method
             //   not the more standard Radius of Curvature method
-            // PI = 4 * atan(1);
+            // PI = 4 * std::atan(1);
             if (center_lon == 0)
             {  // No need to calculate local radius
                 oSRS.SetGeogCS(geog_name, datum_name, sphere_name, semi_major,

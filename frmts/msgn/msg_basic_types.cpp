@@ -230,8 +230,8 @@ void Conversions::convert_pixel_to_geo(double line, double column,
     double s3 = -sn * sin(y);
     double sxy = std::sqrt(s1 * s1 + s2 * s2);
 
-    longitude = atan(s2 / s1);
-    latitude = atan((s3 / sxy) / ratio2);
+    longitude = std::atan(s2 / s1);
+    latitude = std::atan((s3 / sxy) / ratio2);
 
     longitude = longitude * rad_to_deg;
     latitude = latitude * rad_to_deg;
@@ -298,14 +298,14 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     latitude = latitude * deg_to_rad;
     longitude = longitude * deg_to_rad;
 
-    double c_lat = atan(ratio2 * tan(latitude));
+    double c_lat = std::atan(ratio2 * tan(latitude));
     double r_l = rpol / std::sqrt(1 - eccentricity2 * cos(c_lat) * cos(c_lat));
     double r1 = altitude - r_l * cos(c_lat) * cos(longitude);
     double r2 = -r_l * cos(c_lat) * sin(longitude);
     double r3 = r_l * sin(c_lat);
     double rn = std::sqrt(r1 * r1 + r2 * r2 + r3 * r3);
 
-    double x = atan(-r2 / r1) * CFAC_scaled + COFF;
+    double x = std::atan(-r2 / r1) * CFAC_scaled + COFF;
     double y = asin(-r3 / rn) * LFAC_scaled + LOFF;
 
     line = (unsigned int)std::floor(x + 0.5);
