@@ -1,4 +1,3 @@
-import os
 import re
 import sys
 
@@ -141,9 +140,7 @@ for symbol, include in symbols.items():
             map_include_to_symbols[include] = set()
         map_include_to_symbols[include].add(symbol)
 
-ERROR_ON_EXTRA_INCLUDE = (
-    True if os.environ.get("ERROR_ON_EXTRA_INCLUDE", None) else False
-)
+ERROR_ON_EXTRA_INCLUDE = True
 
 
 def test_header_in_includes(header, includes):
@@ -226,7 +223,7 @@ def main():
                     if not found:
                         errors = True
                         sys.stderr.write(
-                            f"{path}: include {include} found but it does not seem required\n"
+                            f"{path}: include {include} found but it does not seem required. Edit scripts/detect_missing_includes.py if needed\n"
                         )
 
     return 1 if errors else 0
