@@ -308,7 +308,7 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     double rn = std::sqrt(r1 * r1 + r2 * r2 + r3 * r3);
 
     double x = std::atan(-r2 / r1) * CFAC_scaled + COFF;
-    double y = asin(-r3 / rn) * LFAC_scaled + LOFF;
+    double y = std::asin(-r3 / rn) * LFAC_scaled + LOFF;
 
     line = (unsigned int)std::floor(x + 0.5);
     column = (unsigned int)std::floor(y + 0.5);
