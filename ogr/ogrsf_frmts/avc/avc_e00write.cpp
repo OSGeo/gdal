@@ -85,6 +85,7 @@
 #include "cpl_vsi.h"
 #include "avc.h"
 #include <ctype.h> /* tolower() */
+#include <cctype>
 
 static GBool _IsStringAlnum(const char *pszFname);
 
@@ -424,7 +425,7 @@ void AVCE00WriteClose(AVCE00WritePtr psInfo)
  * Scan a string, and return TRUE if it contains only valid characters,
  * Return FALSE otherwise.
  *
- * We used to accept only isalnum() chars, but since extended chars with
+ * We used to accept only std::isalnum() chars, but since extended chars with
  * accents seem to be accepted, we will only check for chars that
  * could confuse the lib.
  **********************************************************************/

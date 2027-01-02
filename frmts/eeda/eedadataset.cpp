@@ -20,6 +20,7 @@
 #include "eeda.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cinttypes>
 #include <cmath>
 #include <vector>
@@ -165,7 +166,7 @@ GDALEEDALayer::GDALEEDALayer(GDALEEDADataset *poDS,
     CPLString osLaundered(osCollection);
     for (size_t i = 0; i < osLaundered.size(); i++)
     {
-        if (!isalnum(static_cast<unsigned char>(osLaundered[i])))
+        if (!std::isalnum(static_cast<unsigned char>(osLaundered[i])))
         {
             osLaundered[i] = '_';
         }

@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 
 PDS4TableLayerInterface::~PDS4TableLayerInterface() = default;
 
@@ -448,7 +449,7 @@ CPLXMLNode *PDS4TableBaseLayer::RefreshFileAreaObservationalBeginningCommon(
         }
         for (char &ch : osLocalIdentifier)
         {
-            if (!isalnum(static_cast<unsigned char>(ch)) &&
+            if (!std::isalnum(static_cast<unsigned char>(ch)) &&
                 static_cast<unsigned>(ch) <= 127)
                 ch = '_';
         }

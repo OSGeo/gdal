@@ -18,8 +18,8 @@
 #include "memmultidim.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
-#include <ctype.h>  // isalnum
 #include <limits>
 
 #if defined(__clang__) || defined(_MSC_VER)
@@ -896,7 +896,7 @@ bool GDALMDArray::IAdviseRead(const GUInt64 *, const size_t *,
     std::string ret;
     for (const char ch : inputName)
     {
-        if (!isalnum(static_cast<unsigned char>(ch)))
+        if (!std::isalnum(static_cast<unsigned char>(ch)))
             ret += '_';
         else
             ret += ch;

@@ -26,6 +26,7 @@
 #include "embedded_resources.h"
 #endif
 
+#include <cctype>
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -4803,7 +4804,7 @@ OGRLayer *PDS4Dataset::ICreateLayer(const char *pszName,
     std::string osBasename(pszName);
     for (char &ch : osBasename)
     {
-        if (!isalnum(static_cast<unsigned char>(ch)) &&
+        if (!std::isalnum(static_cast<unsigned char>(ch)) &&
             static_cast<unsigned>(ch) <= 127)
             ch = '_';
     }

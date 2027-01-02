@@ -17,6 +17,7 @@
 #include "cpl_minixml.h"
 
 #include <algorithm>
+#include <cctype>
 #include <utility>
 
 #ifdef EMBED_RESOURCE_FILES
@@ -88,13 +89,13 @@ static bool IsValidXPath(const CPLString &osXPath)
             // OK
         }
         else if (isdigit(static_cast<unsigned char>(chCur)) && i > 0 &&
-                 (isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
+                 (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_'))
         {
             // OK
         }
         else if (chCur == ':' && i > 0 &&
-                 (isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
+                 (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_') &&
                  i < osXPath.size() - 1 &&
                  isalpha(static_cast<unsigned char>(osXPath[i + 1])))

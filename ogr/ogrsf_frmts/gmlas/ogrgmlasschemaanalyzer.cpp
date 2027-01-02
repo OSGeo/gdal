@@ -26,6 +26,7 @@ static XSModel *getGrammarPool(XMLGrammarPool *pool)
 #include "ogr_pgdump.h"
 
 #include <algorithm>
+#include <cctype>
 #include <list>
 #include <set>
 
@@ -293,7 +294,7 @@ CPLString GMLASSchemaAnalyzer::GetPrefix(const CPLString &osNamespaceURI)
             osPrefix = osNamespaceURI;
         for (size_t i = 0; i < osPrefix.size(); i++)
         {
-            if (!isalnum(static_cast<unsigned char>(osPrefix[i])))
+            if (!std::isalnum(static_cast<unsigned char>(osPrefix[i])))
                 osPrefix[i] = '_';
         }
         m_oMapURIToPrefix[osNamespaceURI] = osPrefix;

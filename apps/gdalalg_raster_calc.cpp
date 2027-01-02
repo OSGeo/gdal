@@ -118,8 +118,8 @@ static bool PosIsAggregateFunctionArgument(const std::string &expression,
             pos--;
             break;
         }
-        if (!(isspace(c) || isalnum(c) || c == ',' || c == '.' || c == '[' ||
-              c == ']' || c == '_'))
+        if (!(isspace(c) || std::isalnum(c) || c == ',' || c == '.' ||
+              c == '[' || c == ']' || c == '_'))
         {
             return false;
         }
