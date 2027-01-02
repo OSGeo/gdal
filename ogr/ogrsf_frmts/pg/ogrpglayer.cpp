@@ -1381,8 +1381,35 @@ OGRFeature *OGRPGLayer::RecordToFeature(PGresult *hResult,
                 }
                 else
                 {
-                    poFeature->SetField(iOGRField,
-                                        PQgetvalue(hResult, iRecord, iField));
+                    // If this field is a coded domain, we need to use the code value as the field value, not the description.
+                    const auto domainName =
+                        poFeatureDefn->GetFieldDefn(iOGRField)->GetDomainName();
+                    if (!domainName.empty() &&
+                        (eOGRType == OFTInteger || eOGRType == OFTInteger64))
+                    {
+                        const auto poDomain = poDS->GetFieldDomain(domainName);
+                        if (poDomain && poDomain->GetDomainType() == OFDT_CODED)
+                        {
+                            const OGRCodedFieldDomain *poCodedDomain =
+                                cpl::down_cast<const OGRCodedFieldDomain *>(
+                                    poDomain);
+                            CPLAssert(poCodedDomain);
+                            const auto value =
+                                PQgetvalue(hResult, iRecord, iField);
+                            const auto code =
+                                poCodedDomain->GetCodeForValue(value);
+                            if (code != nullptr)
+                            {
+                                poFeature->SetField(iOGRField, code);
+                                continue;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        poFeature->SetField(
+                            iOGRField, PQgetvalue(hResult, iRecord, iField));
+                    }
                 }
             }
         }

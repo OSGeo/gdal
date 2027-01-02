@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <set>
 
 #include "ogr_api.h"
 #include "ogr_core.h"
@@ -2535,6 +2536,71 @@ OGRCodedFieldDomain *OGRCodedFieldDomain::Clone() const
     poDomain->SetMergePolicy(m_eMergePolicy);
     poDomain->SetSplitPolicy(m_eSplitPolicy);
     return poDomain;
+}
+
+/************************************************************************/
+/*                OGRCodedFieldDomain::HasUniqueValues()                */
+/************************************************************************/
+bool OGRCodedFieldDomain::HasUniqueValues() const
+{
+    std::set<std::string> oSet;
+    for (size_t i = 0; m_asValues[i].pszCode != nullptr; ++i)
+    {
+        if (m_asValues[i].pszValue != nullptr &&
+            !oSet.insert(m_asValues[i].pszValue).second)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/************************************************************************/
+/*                 OGRCodedFieldDomain::HasNullValues()                 */
+/************************************************************************/
+
+bool OGRCodedFieldDomain::HasNullValues() const
+{
+    for (size_t i = 0; m_asValues[i].pszCode != nullptr; ++i)
+    {
+        if (m_asValues[i].pszValue == nullptr)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/************************************************************************/
+/*                OGRCodedFieldDomain::GetValueForCode()                */
+/************************************************************************/
+
+const char *OGRCodedFieldDomain::GetValueForCode(const char *pszCode) const
+{
+    for (size_t i = 0; m_asValues[i].pszCode != nullptr; ++i)
+    {
+        if (strcmp(m_asValues[i].pszCode, pszCode) == 0)
+        {
+            return m_asValues[i].pszValue;
+        }
+    }
+    return nullptr;
+}
+
+/************************************************************************/
+/*                OGRCodedFieldDomain::GetCodeForValue()                */
+/************************************************************************/
+const char *OGRCodedFieldDomain::GetCodeForValue(const char *pszValue) const
+{
+    for (size_t i = 0; m_asValues[i].pszCode != nullptr; ++i)
+    {
+        if (m_asValues[i].pszValue != nullptr &&
+            strcmp(m_asValues[i].pszValue, pszValue) == 0)
+        {
+            return m_asValues[i].pszCode;
+        }
+    }
+    return nullptr;
 }
 
 /************************************************************************/

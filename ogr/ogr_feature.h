@@ -1794,6 +1794,7 @@ class CPL_DLL OGRFieldDomain
     OGRFieldDomain(const std::string &osName, const std::string &osDescription,
                    OGRFieldDomainType eDomainType, OGRFieldType eFieldType,
                    OGRFieldSubType eFieldSubType);
+
     /*! @endcond */
 
   public:
@@ -1816,6 +1817,15 @@ class CPL_DLL OGRFieldDomain
     const std::string &GetName() const
     {
         return m_osName;
+    }
+
+    /** Set the name of the field domain.
+     *
+     * This is the same as the C function OGR_FldDomain_SetName().
+     */
+    void SetName(const std::string &osName)
+    {
+        m_osName = osName;
     }
 
     /** Get the description of the field domain.
@@ -1952,6 +1962,25 @@ class CPL_DLL OGRCodedFieldDomain final : public OGRFieldDomain
     {
         return m_asValues.data();
     }
+
+    /** Returns TRUE if the enumeration has only unique values, FALSE otherwise.
+     */
+    bool HasUniqueValues() const;
+
+    /** Returns TRUE if the enumeration contains NULL values, FALSE otherwise.
+     */
+    bool HasNullValues() const;
+
+    /**
+     * Returns the value associated with a code, or nullptr if not found.
+     * The returned pointer is owned by the OGRCodedFieldDomain object and should not be freed.
+     */
+    const char *GetValueForCode(const char *pszCode) const;
+
+    /**
+     * Returns the code associated with a value (the first occourrence if repeated), or nullptr if not found.
+     */
+    const char *GetCodeForValue(const char *pszValue) const;
 };
 
 /** Definition of a numeric field domain with a range of validity for values.

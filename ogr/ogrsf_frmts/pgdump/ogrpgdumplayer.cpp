@@ -15,6 +15,7 @@
 #include "cpl_md5.h"
 #include "cpl_string.h"
 #include "ogr_p.h"
+#include "ogr_feature.h"
 
 #include <cmath>
 #include <limits>
@@ -126,7 +127,7 @@ void OGRPGDumpLayer::LogDeferredFieldCreationIfNeeded()
 }
 
 /************************************************************************/
-/*                           GetNextFeature()                           */
+/*                           ICreateFeature()                           */
 /************************************************************************/
 
 OGRErr OGRPGDumpLayer::ICreateFeature(OGRFeature *poFeature)
@@ -428,7 +429,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
         else
             bNeedComma = true;
 
-        OGRPGCommonAppendFieldValue(osCommand, poFeature, i,
+        OGRPGCommonAppendFieldValue(osCommand, m_poDS, poFeature, i,
                                     OGRPGDumpEscapeStringWithUserData, nullptr);
     }
 
@@ -522,7 +523,7 @@ OGRErr OGRPGDumpLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
     }
 
     OGRPGCommonAppendCopyRegularFields(
-        osCommand, poFeature, m_pszFIDColumn,
+        osCommand, poFeature, m_poDS, m_pszFIDColumn,
         std::vector<bool>(m_poFeatureDefn->GetFieldCount(), true),
         OGRPGDumpEscapeStringWithUserData, nullptr);
 
@@ -568,8 +569,8 @@ void OGRPGCommonAppendCopyFID(CPLString &osCommand, OGRFeature *poFeature)
 /************************************************************************/
 
 void OGRPGCommonAppendCopyRegularFields(
-    CPLString &osCommand, OGRFeature *poFeature, const char *pszFIDColumn,
-    const std::vector<bool> &abFieldsToInclude,
+    CPLString &osCommand, OGRFeature *poFeature, GDALDataset *poDS,
+    const char *pszFIDColumn, const std::vector<bool> &abFieldsToInclude,
     OGRPGCommonEscapeStringCbk pfnEscapeString, void *userdata)
 {
     const OGRFeatureDefn *poFeatureDefn = poFeature->GetDefnRef();
@@ -590,6 +591,10 @@ void OGRPGCommonAppendCopyRegularFields(
 
         const char *pszStrValue = poFeature->GetFieldAsString(i);
         char *pszNeedToFree = nullptr;
+        const auto domainName = poFeatureDefn->GetFieldDefn(i)->GetDomainName();
+        const OGRFieldDomain *domain =
+            domainName.empty() ? nullptr
+                               : poDS->GetFieldDomain(domainName.c_str());
 
         if (bAddTab)
             osCommand += '\t';
@@ -681,7 +686,6 @@ void OGRPGCommonAppendCopyRegularFields(
         // We need special formatting for string list values.
         else if (nOGRFieldType == OFTStringList)
         {
-            CPLString osStr;
             char **papszItems = poFeature->GetFieldAsStringList(i);
 
             pszStrValue = pszNeedToFree = CPLStrdup(OGRPGDumpEscapeStringList(
@@ -741,6 +745,37 @@ void OGRPGCommonAppendCopyRegularFields(
                 }
 
                 osCommand += pszStrValue[iChar];
+            }
+        }
+        else if ((nOGRFieldType == OFTInteger ||
+                  nOGRFieldType == OFTInteger64) &&
+                 domain && domain->GetDomainType() == OFDT_CODED)
+        {
+            // Get the actual value from the coded domain
+            const auto poCodedDomain =
+                cpl::down_cast<const OGRCodedFieldDomain *>(domain);
+            CPLAssert(poCodedDomain);
+            const auto value = poCodedDomain->GetValueForCode(pszStrValue);
+            if (value == nullptr)
+            {
+                CPLError(CE_Warning, CPLE_AppDefined,
+                         "Value '%s' not found in coded domain '%s'",
+                         pszStrValue, poCodedDomain->GetName().c_str());
+                osCommand += "NULL";
+            }
+            else
+            {
+                /* Escape embedded \, \t, \n, \r since they will cause COPY
+                   to misinterpret a line of text and thus abort */
+                for (int iChar = 0; value[iChar] != '\0'; iChar++)
+                {
+                    if (value[iChar] == '\\' || value[iChar] == '\t' ||
+                        value[iChar] == '\r' || value[iChar] == '\n')
+                    {
+                        osCommand += '\\';
+                    }
+                    osCommand += value[iChar];
+                }
             }
         }
         else
@@ -1013,8 +1048,8 @@ OGRPGDumpEscapeStringList(char **papszItems, bool bForInsertOrUpdate,
 /* non-empty field value                                                */
 /************************************************************************/
 
-void OGRPGCommonAppendFieldValue(CPLString &osCommand, OGRFeature *poFeature,
-                                 int i,
+void OGRPGCommonAppendFieldValue(CPLString &osCommand, GDALDataset *poDS,
+                                 OGRFeature *poFeature, int i,
                                  OGRPGCommonEscapeStringCbk pfnEscapeString,
                                  void *userdata)
 {
@@ -1027,6 +1062,10 @@ void OGRPGCommonAppendFieldValue(CPLString &osCommand, OGRFeature *poFeature,
     const OGRFeatureDefn *poFeatureDefn = poFeature->GetDefnRef();
     OGRFieldType nOGRFieldType = poFeatureDefn->GetFieldDefn(i)->GetType();
     OGRFieldSubType eSubType = poFeatureDefn->GetFieldDefn(i)->GetSubType();
+
+    const auto domainName = poFeatureDefn->GetFieldDefn(i)->GetDomainName();
+    const OGRFieldDomain *domain =
+        domainName.empty() ? nullptr : poDS->GetFieldDomain(domainName.c_str());
 
     // We need special formatting for integer list values.
     if (nOGRFieldType == OFTIntegerList)
@@ -1178,8 +1217,29 @@ void OGRPGCommonAppendFieldValue(CPLString &osCommand, OGRFeature *poFeature,
             poFeatureDefn->GetName(),
             poFeatureDefn->GetFieldDefn(i)->GetNameRef());
     }
+    else if ((nOGRFieldType == OFTInteger || nOGRFieldType == OFTInteger64) &&
+             domain && domain->GetDomainType() == OFDT_CODED)
+    {
+        // Get the actual value from the coded domain
+        const auto poCodedDomain =
+            cpl::down_cast<const OGRCodedFieldDomain *>(domain);
+        CPLAssert(poCodedDomain);
+        const auto value = poCodedDomain->GetValueForCode(pszStrValue);
+        if (value == nullptr)
+        {
+            CPLError(CE_Warning, CPLE_AppDefined,
+                     "Value '%s' not found in coded domain '%s'", pszStrValue,
+                     poCodedDomain->GetName().c_str());
+            osCommand += "NULL";
+        }
+        else
+        {
+            osCommand += poCodedDomain->GetValueForCode(pszStrValue);
+        }
+    }
     else
     {
+
         osCommand += pszStrValue;
     }
 }
@@ -1227,6 +1287,12 @@ CPLString OGRPGCommonLayerGetType(const OGRFieldDefn &oField,
                                   bool bPreservePrecision, bool bApproxOK)
 {
     const char *pszFieldType = "";
+
+    /* check the domain */
+    if (const auto domainName = oField.GetDomainName(); !domainName.empty())
+    {
+        return domainName;
+    }
 
     /* -------------------------------------------------------------------- */
     /*      Work out the PostgreSQL type.                                   */

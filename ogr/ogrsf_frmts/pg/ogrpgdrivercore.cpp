@@ -51,6 +51,10 @@ void OGRPGDriverSetCommonMetadata(GDALDriver *poDriver)
     poDriver->SetMetadataItem(GDAL_DMD_CONNECTION_PREFIX, "PG:");
     poDriver->SetMetadataItem(GDAL_DMD_SUPPORTED_SQL_DIALECTS,
                               "NATIVE OGRSQL SQLITE");
+    poDriver->SetMetadataItem(GDAL_DCAP_FIELD_DOMAINS, "YES");
+    poDriver->SetMetadataItem(GDAL_DMD_CREATION_FIELD_DOMAIN_TYPES, "Coded");
+    poDriver->SetMetadataItem(GDAL_DMD_UNIQUE_DOMAIN_VALUES, "YES");
+    poDriver->SetMetadataItem(GDAL_DMD_NOT_NULL_DOMAIN_VALUES, "YES");
 
     poDriver->SetMetadataItem(
         GDAL_DMD_OPENOPTIONLIST,

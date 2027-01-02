@@ -1616,7 +1616,7 @@ OGRErr OGRPGTableLayer::IUpdateFeature(OGRFeature *poFeature,
         }
         else
         {
-            OGRPGCommonAppendFieldValue(osCommand, poFeature, iField,
+            OGRPGCommonAppendFieldValue(osCommand, poDS, poFeature, iField,
                                         OGRPGEscapeString, hPGConn);
         }
     }
@@ -2090,8 +2090,8 @@ OGRErr OGRPGTableLayer::CreateFeatureViaInsert(OGRFeature *poFeature)
         else
             bNeedComma = TRUE;
 
-        OGRPGCommonAppendFieldValue(osCommand, poFeature, i, OGRPGEscapeString,
-                                    hPGConn);
+        OGRPGCommonAppendFieldValue(osCommand, poDS, poFeature, i,
+                                    OGRPGEscapeString, hPGConn);
     }
 
     osCommand += ')';
@@ -2169,9 +2169,6 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
     PGconn *hPGConn = poDS->GetPGConn();
     CPLString osCommand;
 
-    /* Tell the datasource we are now planning to copy data */
-    poDS->StartCopy(this);
-
     /* First process geometry */
     for (int i = 0; i < poFeatureDefn->GetGeomFieldCount(); i++)
     {
@@ -2238,7 +2235,7 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
     {
         OGRPGCommonAppendCopyFID(osCommand, poFeature);
     }
-    OGRPGCommonAppendCopyRegularFields(osCommand, poFeature, pszFIDColumn,
+    OGRPGCommonAppendCopyRegularFields(osCommand, poFeature, poDS, pszFIDColumn,
                                        abFieldsToInclude, OGRPGEscapeString,
                                        hPGConn);
 
@@ -2263,6 +2260,9 @@ OGRErr OGRPGTableLayer::CreateFeatureViaCopy(OGRFeature *poFeature)
     /* ------------------------------------------------------------ */
 
     OGRErr result = OGRERR_NONE;
+
+    /* Tell the datasource we are now planning to copy data */
+    poDS->StartCopy(this);
 
     int copyResult = PQputCopyData(hPGConn, osCommand.c_str(),
                                    static_cast<int>(osCommand.size()));
