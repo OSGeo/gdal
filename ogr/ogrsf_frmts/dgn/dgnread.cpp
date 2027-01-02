@@ -319,7 +319,7 @@ static DGNElemCore *DGNProcessElement(DGNInfo *psDGN, int nType, int nLevel)
                     if ((a2 + c2) <= 0.0)
                         psCell->rotation = 0.0;
                     else
-                        psCell->rotation = acos(a / std::sqrt(a2 + c2));
+                        psCell->rotation = std::acos(a / std::sqrt(a2 + c2));
 
                     if (b <= 0)
                         psCell->rotation = psCell->rotation * 180 / M_PI;

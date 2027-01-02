@@ -25,7 +25,7 @@ static double OGR_Safe_acos(double x)
         x = 1;
     else if (x < -1)
         x = -1;
-    return acos(x);
+    return std::acos(x);
 }
 
 /************************************************************************/

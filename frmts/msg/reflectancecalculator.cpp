@@ -67,7 +67,7 @@ double ReflectanceCalculator::rZenithAngle(double phi, double rDeclin,
     double rCosZen =
         (std::sin(phi) * std::sin(rDeclin) +
          std::cos(phi) * std::cos(rDeclin) * std::cos(l_rHourAngle));
-    double zenithAngle = acos(rCosZen) * 180 / M_PI;
+    double zenithAngle = std::acos(rCosZen) * 180 / M_PI;
     return zenithAngle;
 }
 
