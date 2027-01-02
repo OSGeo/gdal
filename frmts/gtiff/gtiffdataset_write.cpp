@@ -20,6 +20,7 @@
 #include <cerrno>
 
 #include <algorithm>
+#include <cinttypes>
 #include <cmath>
 #include <limits>
 #include <memory>
