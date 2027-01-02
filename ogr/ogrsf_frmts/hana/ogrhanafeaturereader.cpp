@@ -299,8 +299,8 @@ odbc::Time OGRHanaFeatureReader::GetFieldAsTime(int fieldIndex) const
         float second = 0.0f;
         feature_.GetFieldAsDateTime(fieldIndex, &year, &month, &day, &hour,
                                     &minute, &second, &timeZoneFlag);
-        return odbc::makeNullable<odbc::time>(hour, minute,
-                                              static_cast<int>(round(second)));
+        return odbc::makeNullable<odbc::time>(
+            hour, minute, static_cast<int>(std::round(second)));
     }
 
     const char *defaultValue = GetDefaultValue(fieldIndex);

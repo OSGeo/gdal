@@ -142,7 +142,7 @@ TEST(TestFloat16, math)
         using std::floor;
         EXPECT_EQ(floor(GFloat16(x)), std::floor(x));
         using std::round;
-        EXPECT_EQ(round(GFloat16(x)), round(x));
+        EXPECT_EQ(round(GFloat16(x)), std::round(x));
     }
     for (int i = 0; i <= 100; ++i)
     {

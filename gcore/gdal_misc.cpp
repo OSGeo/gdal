@@ -199,7 +199,7 @@ GDALDataType CPL_STDCALL GDALDataTypeUnionWithValue(GDALDataType eDT,
 /************************************************************************/
 static int GetMinBitsForValue(double dValue)
 {
-    if (round(dValue) == dValue)
+    if (std::round(dValue) == dValue)
     {
         if (dValue <= cpl::NumericLimits<GByte>::max() &&
             dValue >= cpl::NumericLimits<GByte>::lowest())
@@ -348,7 +348,7 @@ GDALDataType CPL_STDCALL GDALFindDataType(int nBits, int bSigned, int bFloating,
 GDALDataType CPL_STDCALL GDALFindDataTypeForValue(double dValue, int bComplex)
 {
     const bool bFloating =
-        round(dValue) != dValue ||
+        std::round(dValue) != dValue ||
         dValue >
             static_cast<double>(cpl::NumericLimits<std::uint64_t>::max()) ||
         dValue <
