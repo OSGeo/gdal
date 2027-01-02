@@ -5211,7 +5211,7 @@ OGRErr OGRSpatialReference::importFromWMSAUTO(const char *pszDefinition)
     switch (nProjId)
     {
         case 42001:  // Auto UTM
-            SetUTM(static_cast<int>(floor((dfRefLong + 180.0) / 6.0)) + 1,
+            SetUTM(static_cast<int>(std::floor((dfRefLong + 180.0) / 6.0)) + 1,
                    dfRefLat >= 0.0);
             break;
 

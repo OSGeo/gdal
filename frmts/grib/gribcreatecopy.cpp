@@ -277,7 +277,8 @@ bool GRIB2Section3Writer::WriteEllipsoidAndRasterSize()
 
 bool GRIB2Section3Writer::WriteScaled(double dfVal, double dfUnit)
 {
-    return WriteInt32(fp, static_cast<GInt32>(floor(dfVal / dfUnit + 0.5)));
+    return WriteInt32(fp,
+                      static_cast<GInt32>(std::floor(dfVal / dfUnit + 0.5)));
 }
 
 /************************************************************************/
@@ -1001,8 +1002,9 @@ float *GRIB2Section567Writer::GetFloatData()
         return nullptr;
     }
 
-    m_dfMinScaled =
-        m_dfDecimalScale == 1.0 ? m_fMin : floor(m_fMin * m_dfDecimalScale);
+    m_dfMinScaled = m_dfDecimalScale == 1.0
+                        ? m_fMin
+                        : std::floor(m_fMin * m_dfDecimalScale);
     if (!(m_dfMinScaled >= -std::numeric_limits<float>::max() &&
           m_dfMinScaled < std::numeric_limits<float>::max()))
     {

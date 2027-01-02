@@ -22,6 +22,7 @@
 #include "packedrtree.h"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <limits>
 #include <map>
@@ -140,10 +141,10 @@ uint32_t hilbert(const NodeItem &r, uint32_t hilbertMax, const double minX,
     uint32_t v;
     if (width != 0.0)
         x = static_cast<uint32_t>(
-            floor(hilbertMax * ((r.minX + r.maxX) / 2 - minX) / width));
+            std::floor(hilbertMax * ((r.minX + r.maxX) / 2 - minX) / width));
     if (height != 0.0)
         y = static_cast<uint32_t>(
-            floor(hilbertMax * ((r.minY + r.maxY) / 2 - minY) / height));
+            std::floor(hilbertMax * ((r.minY + r.maxY) / 2 - minY) / height));
     v = hilbert(x, y);
     return v;
 }

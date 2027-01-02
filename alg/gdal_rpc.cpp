@@ -1890,10 +1890,10 @@ int GDALRPCTransform(void *pTransformArg, int bDstToSrc, int nPointCount,
                     dfX2 -= 0.5;
                     // dfY2 -= 0.5;
                 }
-                int nXLeft = static_cast<int>(floor(dfX1));
-                int nXRight = static_cast<int>(floor(dfX2));
+                int nXLeft = static_cast<int>(std::floor(dfX1));
+                int nXRight = static_cast<int>(std::floor(dfX2));
                 int nXWidth = nXRight - nXLeft + 1;
-                int nYTop = static_cast<int>(floor(dfY1));
+                int nYTop = static_cast<int>(std::floor(dfY1));
                 int nYHeight;
                 if (psTransform->eResampleAlg == DRA_CubicSpline)
                 {

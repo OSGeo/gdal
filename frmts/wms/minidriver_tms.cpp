@@ -14,6 +14,8 @@
 #include "wmsdriver.h"
 #include "minidriver_tms.h"
 
+#include <cmath>
+
 WMSMiniDriver_TMS::WMSMiniDriver_TMS()
 {
 }
@@ -75,7 +77,7 @@ WMSMiniDriver_TMS::TiledImageRequest(WMSHTTPRequest &request,
     {
         if (iri.m_y0 == iri.m_y1)
             return CE_Failure;
-        const double dfTmp = floor(
+        const double dfTmp = std::floor(
             ((data_window->m_y1 - data_window->m_y0) / (iri.m_y1 - iri.m_y0)) +
             0.5);
         if (!(dfTmp >= 0 && dfTmp < INT_MAX))

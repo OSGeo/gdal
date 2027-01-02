@@ -26,6 +26,7 @@
 #include <fitsio.h>
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <cstring>
 #include <set>
@@ -1284,7 +1285,7 @@ OGRErr FITSLayer::CreateField(const OGRFieldDefn *poField, int /* bApproxOK */)
 
 template <class T> static T Round(double dfValue)
 {
-    return static_cast<T>(floor(dfValue + 0.5));
+    return static_cast<T>(std::floor(dfValue + 0.5));
 }
 
 template <> double Round<double>(double dfValue)

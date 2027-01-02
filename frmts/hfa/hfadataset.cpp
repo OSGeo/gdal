@@ -1520,7 +1520,7 @@ int HFARasterAttributeTable::GetRowOfValue(double dfValue) const
     if (bLinearBinning)
     {
         const int iBin =
-            static_cast<int>(floor((dfValue - dfRow0Min) / dfBinSize));
+            static_cast<int>(std::floor((dfValue - dfRow0Min) / dfBinSize));
         if (iBin < 0 || iBin >= nRows)
             return -1;
         return iBin;
@@ -2303,7 +2303,7 @@ void HFARasterBand::ReadHistogramMetadata()
         {
             const double dfCurrent = padfBinValues[i];
 
-            if (dfCurrent != floor(dfCurrent) || /* not an integer value */
+            if (dfCurrent != std::floor(dfCurrent) || /* not an integer value */
                 dfCurrent < 0.0 || dfCurrent > 1000.0)
             {
                 CPLFree(padfBinValues);

@@ -373,7 +373,7 @@ bool VRTSourcedRasterBand::CanMultiThreadRasterIO(
             poSimpleSource->GetDstWindow(dfSourceXOff, dfSourceYOff,
                                          dfSourceXSize, dfSourceYSize);
             constexpr double EPSILON = 1e-1;
-            // We floor/ceil to detect potential overlaps of sources whose
+            // We std::floor/ceil to detect potential overlaps of sources whose
             // destination offset is not integer. Otherwise, in case of
             // multithreading, this could cause one line to be written
             // concurrently by multiple threads.
@@ -2929,9 +2929,9 @@ const char *VRTSourcedRasterBand::GetMetadataItem(const char *pszName,
             }
 
             iPixel = static_cast<int>(
-                floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
+                std::floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
             iLine = static_cast<int>(
-                floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
+                std::floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
         }
         else
         {

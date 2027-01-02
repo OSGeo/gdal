@@ -14,6 +14,8 @@
 #include "wmsdriver.h"
 #include "minidriver_worldwind.h"
 
+#include <cmath>
+
 WMSMiniDriver_WorldWind::WMSMiniDriver_WorldWind()
 {
 }
@@ -55,7 +57,7 @@ CPLErr WMSMiniDriver_WorldWind::TiledImageRequest(
     CPLString &url = request.URL;
     const GDALWMSDataWindow *data_window = m_parent_dataset->WMSGetDataWindow();
     int worldwind_y =
-        static_cast<int>(floor(
+        static_cast<int>(std::floor(
             ((data_window->m_y1 - data_window->m_y0) / (iri.m_y1 - iri.m_y0)) +
             0.5)) -
         tiri.m_y - 1;

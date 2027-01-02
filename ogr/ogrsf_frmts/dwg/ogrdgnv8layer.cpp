@@ -410,8 +410,8 @@ static void ProcessText(OGRFeature *poFeature, const CPLString &osColor,
     // Add the angle, if not horizontal
     const double dfRotation = ProcessTextTraits<TextPtr>::getRotation(text);
     if (dfRotation != 0.0)
-        osStyle += CPLSPrintf(
-            ",a:%d", static_cast<int>(floor(dfRotation * RAD_TO_DEG + 0.5)));
+        osStyle += CPLSPrintf(",a:%d", static_cast<int>(std::floor(
+                                           dfRotation * RAD_TO_DEG + 0.5)));
 
     osStyle += ')';
     poFeature->SetStyleString(osStyle);

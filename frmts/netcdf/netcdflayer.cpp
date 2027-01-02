@@ -17,6 +17,7 @@
 #include "netcdflayersg.h"
 #include "cpl_time.h"
 
+#include <cmath>
 #include <utility>
 
 /************************************************************************/
@@ -1194,7 +1195,7 @@ bool netCDFLayer::FillFeatureFromVar(OGRFeature *poFeature, int nMainDimId,
                     if (m_aoFieldDesc[i].bIsDays)
                         dfVal *= 86400.0;
                     struct tm brokendowntime;
-                    GIntBig nVal = static_cast<GIntBig>(floor(dfVal));
+                    GIntBig nVal = static_cast<GIntBig>(std::floor(dfVal));
                     CPLUnixTimeToYMDHMS(nVal, &brokendowntime);
                     poFeature->SetField(
                         i, brokendowntime.tm_year + 1900,

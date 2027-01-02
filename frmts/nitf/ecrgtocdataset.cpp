@@ -295,7 +295,7 @@ static int CEIL_ROUND(double a, double b)
 
 static int NEAR_ROUND(double a, double b)
 {
-    return static_cast<int>(floor((a / b) + 0.5) * b);
+    return static_cast<int>(std::floor((a / b) + 0.5) * b);
 }
 
 constexpr int ECRG_PIXELS = 2304;
@@ -348,7 +348,7 @@ static void GetExtent(const char *pszFrameName, int nScale, int nZone,
     int nUpperZoneFrames =
         static_cast<int>(ceil(anZoneUpperLat[nAbsZone] / dfFrameLatHeight));
     int nBottomZoneFrames = static_cast<int>(
-        floor(anZoneUpperLat[nAbsZone - 1] / dfFrameLatHeight));
+        std::floor(anZoneUpperLat[nAbsZone - 1] / dfFrameLatHeight));
     const int nRows = nUpperZoneFrames - nBottomZoneFrames;
 
     /* Not sure to really understand D.2.1.5.a. Testing needed */

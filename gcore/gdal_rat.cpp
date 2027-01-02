@@ -3101,7 +3101,7 @@ int GDALDefaultRasterAttributeTable::GetRowOfValue(double dfValue) const
     if (bLinearBinning)
     {
         const int iBin =
-            static_cast<int>(floor((dfValue - dfRow0Min) / dfBinSize));
+            static_cast<int>(std::floor((dfValue - dfRow0Min) / dfBinSize));
         if (iBin < 0 || iBin >= nRowCount)
             return -1;
 

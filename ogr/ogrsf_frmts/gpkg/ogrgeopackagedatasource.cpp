@@ -2414,7 +2414,7 @@ bool GDALGeoPackageDataset::ComputeTileAndPixelShifts()
         return false;
     }
     const int64_t nShiftXPixels =
-        static_cast<int64_t>(floor(0.5 + dfShiftXPixels));
+        static_cast<int64_t>(std::floor(0.5 + dfShiftXPixels));
     m_nShiftXTiles = static_cast<int>(nShiftXPixels / nTileWidth);
     if (nShiftXPixels < 0 && (nShiftXPixels % nTileWidth) != 0)
         m_nShiftXTiles--;
@@ -2429,7 +2429,7 @@ bool GDALGeoPackageDataset::ComputeTileAndPixelShifts()
         return false;
     }
     const int64_t nShiftYPixels =
-        static_cast<int64_t>(floor(0.5 + dfShiftYPixels));
+        static_cast<int64_t>(std::floor(0.5 + dfShiftYPixels));
     m_nShiftYTiles = static_cast<int>(nShiftYPixels / nTileHeight);
     if (nShiftYPixels < 0 && (nShiftYPixels % nTileHeight) != 0)
         m_nShiftYTiles--;

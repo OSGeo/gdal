@@ -487,7 +487,7 @@ static int
         const auto sumSquaresPlusOneDiv4Hi =
             srli_epi32(add_epi32(sumSquaresHi, one32), 2);
 
-        // Take square root and truncate/floor to int32
+        // Take square root and truncate/std::floor to int32
         const auto rmsLo =
             cvttps_epi32(sqrt_ps(cvtepi32_ps(sumSquaresPlusOneDiv4Lo)));
         const auto rmsHi =
@@ -716,7 +716,7 @@ QuadraticMeanUInt16SSE2(int nDstXWidth, int nChunkXSize,
             const auto one32 = _mm_set1_epi32(1);
             const auto sumSquaresPlusOneDiv4 =
                 _mm_srli_epi32(_mm_add_epi32(sumSquares, one32), 2);
-            // Take square root and truncate/floor to int32
+            // Take square root and truncate/std::floor to int32
             auto rms = _mm_cvttps_epi32(
                 _mm_sqrt_ps(_mm_cvtepi32_ps(sumSquaresPlusOneDiv4)));
 
@@ -770,7 +770,7 @@ QuadraticMeanUInt16SSE2(int nDstXWidth, int nChunkXSize,
 
         const auto sumDivWeight = _mm256_mul_pd(sumSquares, zeroDot25);
 
-        // Take square root and truncate/floor to int32
+        // Take square root and truncate/std::floor to int32
         auto rms = _mm256_cvttpd_epi32(_mm256_sqrt_pd(sumDivWeight));
         const auto rmsDouble = _mm256_cvtepi32_pd(rms);
         const auto right = _mm256_sub_pd(
@@ -817,7 +817,7 @@ QuadraticMeanUInt16SSE2(int nDstXWidth, int nChunkXSize,
 
         const auto sumDivWeightLo = _mm_mul_pd(sumSquaresLo, zeroDot25);
         const auto sumDivWeightHi = _mm_mul_pd(sumSquaresHi, zeroDot25);
-        // Take square root and truncate/floor to int32
+        // Take square root and truncate/std::floor to int32
         const auto rmsLo = _mm_cvttpd_epi32(_mm_sqrt_pd(sumDivWeightLo));
         const auto rmsHi = _mm_cvttpd_epi32(_mm_sqrt_pd(sumDivWeightHi));
 
@@ -3603,7 +3603,7 @@ static CPLErr GDALResampleChunk_ConvolutionT(
         const double dfSrcPixel =
             (iDstPixel + 0.5) * dfXRatioDstToSrc + dfSrcXDelta;
         const int nSrcPixelStart = std::max(
-            static_cast<int>(floor(dfSrcPixel - dfXScaledRadius + 0.5)),
+            static_cast<int>(std::floor(dfSrcPixel - dfXScaledRadius + 0.5)),
             nChunkXOff);
         const int nSrcPixelStop =
             std::min(static_cast<int>(dfSrcPixel + dfXScaledRadius + 0.5),
@@ -3994,9 +3994,9 @@ static CPLErr GDALResampleChunk_ConvolutionT(
 
         const double dfSrcLine =
             (iDstLine + 0.5) * dfYRatioDstToSrc + dfSrcYDelta;
-        const int nSrcLineStart =
-            std::max(static_cast<int>(floor(dfSrcLine - dfYScaledRadius + 0.5)),
-                     nChunkYOff);
+        const int nSrcLineStart = std::max(
+            static_cast<int>(std::floor(dfSrcLine - dfYScaledRadius + 0.5)),
+            nChunkYOff);
         const int nSrcLineStop =
             std::min(static_cast<int>(dfSrcLine + dfYScaledRadius + 0.5),
                      nChunkBottomYOff);

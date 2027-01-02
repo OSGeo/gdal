@@ -119,11 +119,11 @@ static CPLErr BlendMaskGenerator(int nXOff, int nYOff, int nXSize, int nYSize,
     //     return CE_None;
 
     const int iXMin = std::max(
-        0, static_cast<int>(floor(sEnvelope.MinX - dfBlendDist - nXOff)));
+        0, static_cast<int>(std::floor(sEnvelope.MinX - dfBlendDist - nXOff)));
     const int iXMax = std::min(
         nXSize, static_cast<int>(ceil(sEnvelope.MaxX + dfBlendDist - nXOff)));
     const int iYMin = std::max(
-        0, static_cast<int>(floor(sEnvelope.MinY - dfBlendDist - nYOff)));
+        0, static_cast<int>(std::floor(sEnvelope.MinY - dfBlendDist - nYOff)));
     const int iYMax = std::min(
         nYSize, static_cast<int>(ceil(sEnvelope.MaxY + dfBlendDist - nYOff)));
 

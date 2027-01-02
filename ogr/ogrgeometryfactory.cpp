@@ -6290,7 +6290,7 @@ static double OGRGF_FixAngle(double dfAngleStart, double dfAngleStop,
 
 static inline bool IS_ALMOST_INTEGER(double x)
 {
-    const double val = std::fabs(x - floor(x + 0.5));
+    const double val = std::fabs(x - std::floor(x + 0.5));
     return val < 1.0e-8;
 }
 
@@ -6669,7 +6669,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
             if (k == j + 2)
                 dfZMid = dfLastZ;
             if (IS_ALMOST_INTEGER(dfZMid))
-                dfZMid = static_cast<int>(floor(dfZMid + 0.5));
+                dfZMid = static_cast<int>(std::floor(dfZMid + 0.5));
         }
 
         // A few rounding strategies in case the mid point was at "exact"
@@ -6681,11 +6681,11 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                 IS_ALMOST_INTEGER(poFinalPoint->getX()) &&
                 IS_ALMOST_INTEGER(poFinalPoint->getY());
             if (bStartEndInteger &&
-                std::fabs(dfXMid - floor(dfXMid + 0.5)) / dfScale < 1e-4 &&
-                std::fabs(dfYMid - floor(dfYMid + 0.5)) / dfScale < 1e-4)
+                std::fabs(dfXMid - std::floor(dfXMid + 0.5)) / dfScale < 1e-4 &&
+                std::fabs(dfYMid - std::floor(dfYMid + 0.5)) / dfScale < 1e-4)
             {
-                dfXMid = static_cast<int>(floor(dfXMid + 0.5));
-                dfYMid = static_cast<int>(floor(dfYMid + 0.5));
+                dfXMid = static_cast<int>(std::floor(dfXMid + 0.5));
+                dfYMid = static_cast<int>(std::floor(dfYMid + 0.5));
                 // Sometimes rounding to closest is not best approach
                 // Try neighbouring integers to look for the one that
                 // minimize the error w.r.t to the arc center
@@ -6754,15 +6754,15 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
                 // representation.
                 if (std::fabs(dfXMid) < 100000000.0)
                 {
-                    dfXMid =
-                        static_cast<GIntBig>(floor(dfXMid * 100000000 + 0.5)) /
-                        100000000.0;
+                    dfXMid = static_cast<GIntBig>(
+                                 std::floor(dfXMid * 100000000 + 0.5)) /
+                             100000000.0;
                 }
                 if (std::fabs(dfYMid) < 100000000.0)
                 {
-                    dfYMid =
-                        static_cast<GIntBig>(floor(dfYMid * 100000000 + 0.5)) /
-                        100000000.0;
+                    dfYMid = static_cast<GIntBig>(
+                                 std::floor(dfYMid * 100000000 + 0.5)) /
+                             100000000.0;
                 }
             }
         }

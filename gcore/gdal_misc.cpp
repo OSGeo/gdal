@@ -834,7 +834,8 @@ static inline void ClampAndRound(double &dfValue, bool &bClamped,
     else if (dfValue != static_cast<double>(static_cast<T>(dfValue)))
     {
         bRounded = true;
-        dfValue = static_cast<double>(static_cast<T>(floor(dfValue + 0.5)));
+        dfValue =
+            static_cast<double>(static_cast<T>(std::floor(dfValue + 0.5)));
     }
 }
 

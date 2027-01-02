@@ -20,6 +20,7 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "mrsiddrivercore.h"
@@ -1003,12 +1004,12 @@ CPLErr MrSIDDataset::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
         for (iBufLine = 0; iBufLine < nBufYSize; iBufLine++)
         {
             int iTmpLine =
-                (int)floor(((iBufLine + 0.5) / nBufYSize) * sceneHeight);
+                (int)std::floor(((iBufLine + 0.5) / nBufYSize) * sceneHeight);
 
             for (iBufPixel = 0; iBufPixel < nBufXSize; iBufPixel++)
             {
-                int iTmpPixel =
-                    (int)floor(((iBufPixel + 0.5) / nBufXSize) * sceneWidth);
+                int iTmpPixel = (int)std::floor(
+                    ((iBufPixel + 0.5) / nBufXSize) * sceneWidth);
 
                 for (int iBand = 0; iBand < nBandCount; iBand++)
                 {

@@ -2429,10 +2429,10 @@ char *MITABSpatialRef2CoordSys(const OGRSpatialReference *poSR)
     // Append user bounds.
     if (bHasBounds)
     {
-        if (std::fabs(dXMin - floor(dXMin + 0.5)) < 1e-8 &&
-            std::fabs(dYMin - floor(dYMin + 0.5)) < 1e-8 &&
-            std::fabs(dXMax - floor(dXMax + 0.5)) < 1e-8 &&
-            std::fabs(dYMax - floor(dYMax + 0.5)) < 1e-8)
+        if (std::fabs(dXMin - std::floor(dXMin + 0.5)) < 1e-8 &&
+            std::fabs(dYMin - std::floor(dYMin + 0.5)) < 1e-8 &&
+            std::fabs(dXMax - std::floor(dXMax + 0.5)) < 1e-8 &&
+            std::fabs(dYMax - std::floor(dYMax + 0.5)) < 1e-8)
         {
             osCoordSys +=
                 CPLSPrintf(" Bounds (%d, %d) (%d, %d)", static_cast<int>(dXMin),

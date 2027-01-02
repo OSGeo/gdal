@@ -23,6 +23,7 @@
 #include "rawdataset.h"
 
 #include <algorithm>
+#include <cmath>
 
 // Format documentation: https://github.com/Esri/ntv2-file-routines
 // Original archived specification:
@@ -441,8 +442,8 @@ bool NTv2Dataset::OpenGrid(const char *pachHeader, vsi_l_offset nGridOffsetIn)
 
     if (long_inc == 0.0 || lat_inc == 0.0)
         return false;
-    const double dfXSize = floor((e_long - w_long) / long_inc + 1.5);
-    const double dfYSize = floor((n_lat - s_lat) / lat_inc + 1.5);
+    const double dfXSize = std::floor((e_long - w_long) / long_inc + 1.5);
+    const double dfYSize = std::floor((n_lat - s_lat) / lat_inc + 1.5);
     if (!(dfXSize >= 0 && dfXSize < INT_MAX) ||
         !(dfYSize >= 0 && dfYSize < INT_MAX))
         return false;

@@ -298,7 +298,7 @@ static OGRErr CreateSubline(OGRLayer *const poPkLayer, double dfPosBeg,
     const double dfStep = dfEnd - dfBeg;
 
     // Round input to step
-    const double dfPosBegLow = floor(dfPosBeg / dfStep) * dfStep;
+    const double dfPosBegLow = std::floor(dfPosBeg / dfStep) * dfStep;
     const double dfPosEndHigh = ceil(dfPosEnd / dfStep) * dfStep;
 
     CPLString szAttributeFilter;

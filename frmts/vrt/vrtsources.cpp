@@ -283,7 +283,7 @@ void VRTSimpleSource::SetSrcMaskBand(GDALRasterBand *poNewSrcBand)
 
 static double RoundIfCloseToInt(double dfValue)
 {
-    double dfClosestInt = floor(dfValue + 0.5);
+    double dfClosestInt = std::floor(dfValue + 0.5);
     return (std::fabs(dfValue - dfClosestInt) < 1e-3) ? dfClosestInt : dfValue;
 }
 
@@ -1175,12 +1175,12 @@ int VRTSimpleSource::GetSrcDstWindow(
     if (*pdfReqXSize > INT_MAX)
         *pnReqXSize = INT_MAX;
     else
-        *pnReqXSize = static_cast<int>(floor(*pdfReqXSize + 0.5));
+        *pnReqXSize = static_cast<int>(std::floor(*pdfReqXSize + 0.5));
 
     if (*pdfReqYSize > INT_MAX)
         *pnReqYSize = INT_MAX;
     else
-        *pnReqYSize = static_cast<int>(floor(*pdfReqYSize + 0.5));
+        *pnReqYSize = static_cast<int>(std::floor(*pdfReqYSize + 0.5));
 
     /* -------------------------------------------------------------------- */
     /*      Clamp within the bounds of the available source data.           */
@@ -2355,25 +2355,25 @@ CPLErr VRTAveragedSource::RasterIO(GDALDataType /*eVRTBandDataType*/, int nXOff,
             // pixel must be in our rect to get included.
             if (dfXSrcEnd >= dfXSrcStart + 1)
             {
-                iXSrcStart = static_cast<int>(floor(dfXSrcStart + 0.5));
-                iXSrcEnd = static_cast<int>(floor(dfXSrcEnd + 0.5));
+                iXSrcStart = static_cast<int>(std::floor(dfXSrcStart + 0.5));
+                iXSrcEnd = static_cast<int>(std::floor(dfXSrcEnd + 0.5));
             }
             else
             {
                 /* If the resampling factor is less than 100%, the distance */
                 /* between the source pixel is < 1, so we stick to nearest */
                 /* neighbour */
-                iXSrcStart = static_cast<int>(floor(dfXSrcStart));
+                iXSrcStart = static_cast<int>(std::floor(dfXSrcStart));
                 iXSrcEnd = iXSrcStart + 1;
             }
             if (dfYSrcEnd >= dfYSrcStart + 1)
             {
-                iYSrcStart = static_cast<int>(floor(dfYSrcStart + 0.5));
-                iYSrcEnd = static_cast<int>(floor(dfYSrcEnd + 0.5));
+                iYSrcStart = static_cast<int>(std::floor(dfYSrcStart + 0.5));
+                iYSrcEnd = static_cast<int>(std::floor(dfYSrcEnd + 0.5));
             }
             else
             {
-                iYSrcStart = static_cast<int>(floor(dfYSrcStart));
+                iYSrcStart = static_cast<int>(std::floor(dfYSrcStart));
                 iYSrcEnd = iYSrcStart + 1;
             }
 

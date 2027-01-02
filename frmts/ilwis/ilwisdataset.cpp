@@ -262,7 +262,7 @@ static int intConv(double x)
     if ((x == rUNDEF) || (x > INT_MAX) || (x < INT_MIN))
         return iUNDEF;
 
-    return (int)floor(x + 0.5);
+    return (int)std::floor(x + 0.5);
 }
 
 std::string ReadElement(const std::string &section, const std::string &entry,
@@ -2062,7 +2062,7 @@ void ValueRange::init(double rRaw0)
     if (r <= 1e-20)
         _iDec = 3;
     else
-        while (r - floor(r) > 1e-20)
+        while (r - std::floor(r) > 1e-20)
         {
             r *= 10;
             _iDec++;
@@ -2073,7 +2073,7 @@ void ValueRange::init(double rRaw0)
     short iBeforeDec = 1;
     double rMax = std::max(std::fabs(get_rLo()), std::fabs(get_rHi()));
     if (rMax != 0)
-        iBeforeDec = (short)floor(log10(rMax)) + 1;
+        iBeforeDec = (short)std::floor(log10(rMax)) + 1;
     if (get_rLo() < 0)
         iBeforeDec++;
     _iWidth = (short)(iBeforeDec + _iDec);
@@ -2099,7 +2099,7 @@ void ValueRange::init(double rRaw0)
             st = stReal;
         else
         {
-            st = stNeeded((unsigned int)floor(r + 0.5));
+            st = stNeeded((unsigned int)std::floor(r + 0.5));
             if (st < stByte)
                 st = stByte;
         }
@@ -2167,7 +2167,7 @@ int ValueRange::iRaw(double rValueIn) const
              rEpsilon)  // take a little rounding tolerance
         return iUNDEF;
     rValueIn /= _rStep;
-    double rVal = floor(rValueIn + 0.5);
+    double rVal = std::floor(rValueIn + 0.5);
     rVal -= _r0;
     return intConv(rVal);
 }

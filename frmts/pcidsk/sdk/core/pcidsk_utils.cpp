@@ -517,7 +517,7 @@ std::string PCIDSK::ProjParamsToText( std::vector<double> dparms )
         else
             dvalue = 0.0;
 
-        if( dvalue == floor(dvalue) )
+        if( dvalue == std::floor(dvalue) )
             CPLsnprintf( value, sizeof(value), "%d", (int) dvalue );
         else
             CPLsnprintf( value, sizeof(value), "%.15g", dvalue );

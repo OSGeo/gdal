@@ -479,9 +479,9 @@ char *MBTilesDataset::FindKey(int iPixel, int iLine)
     // Caution this is in GeoPackage / WMTS convention ! That is upper-left
     // corner
     const int nShiftXPixels =
-        (int)floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
+        (int)std::floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
     const int nShiftYPixelsFromGPKGOrigin =
-        (int)floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
+        (int)std::floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
 
     const int iLineFromGPKGOrigin = iLine + nShiftYPixelsFromGPKGOrigin;
     const int iLineFromMBTilesOrigin =
@@ -734,10 +734,10 @@ const char *MBTilesBand::GetMetadataItem(const char *pszName,
             if (!GDALInvGeoTransform(gt.data(), invGT.data()))
                 return nullptr;
 
-            iPixel =
-                (int)floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY);
-            iLine =
-                (int)floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY);
+            iPixel = (int)std::floor(invGT[0] + invGT[1] * dfGeoX +
+                                     invGT[2] * dfGeoY);
+            iLine = (int)std::floor(invGT[3] + invGT[4] * dfGeoX +
+                                    invGT[5] * dfGeoY);
         }
         else
             return nullptr;
@@ -1162,13 +1162,13 @@ void MBTilesDataset::ComputeTileAndPixelShifts()
     // Caution this is in GeoPackage / WMTS convention ! That is upper-left
     // corner
     int nShiftXPixels =
-        (int)floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
-    m_nShiftXTiles = (int)floor(1.0 * nShiftXPixels / nTileWidth);
+        (int)std::floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
+    m_nShiftXTiles = (int)std::floor(1.0 * nShiftXPixels / nTileWidth);
     m_nShiftXPixelsMod =
         ((nShiftXPixels % nTileWidth) + nTileWidth) % nTileWidth;
     int nShiftYPixels =
-        (int)floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
-    m_nShiftYTiles = (int)floor(1.0 * nShiftYPixels / nTileHeight);
+        (int)std::floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
+    m_nShiftYTiles = (int)std::floor(1.0 * nShiftYPixels / nTileHeight);
     m_nShiftYPixelsMod =
         ((nShiftYPixels % nTileHeight) + nTileHeight) % nTileHeight;
 }
@@ -1590,11 +1590,11 @@ OGRErr MBTilesVectorLayer::ISetSpatialFilter(int iGeomField,
             }
             const double dfTileDim = 2 * MAX_GM / (1 << m_nZoomLevel);
             m_nFilterMinX = std::max(
-                0, static_cast<int>(
-                       floor((m_sFilterEnvelope.MinX + MAX_GM) / dfTileDim)));
+                0, static_cast<int>(std::floor(
+                       (m_sFilterEnvelope.MinX + MAX_GM) / dfTileDim)));
             m_nFilterMinY = std::max(
-                0, static_cast<int>(
-                       floor((m_sFilterEnvelope.MinY + MAX_GM) / dfTileDim)));
+                0, static_cast<int>(std::floor(
+                       (m_sFilterEnvelope.MinY + MAX_GM) / dfTileDim)));
             m_nFilterMaxX =
                 std::min(static_cast<int>(ceil(
                              (m_sFilterEnvelope.MaxX + MAX_GM) / dfTileDim)),

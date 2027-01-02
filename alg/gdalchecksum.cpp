@@ -82,7 +82,7 @@ int CPL_STDCALL GDALChecksumImage(GDALRasterBandH hBand, int nXOff, int nYOff,
             else if (dfVal > 2147483647)
                 nVal = 2147483647;
             else
-                nVal = static_cast<GInt32>(floor(dfVal));
+                nVal = static_cast<GInt32>(std::floor(dfVal));
         }
         return nVal;
     };

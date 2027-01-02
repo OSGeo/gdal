@@ -15,6 +15,7 @@
 #include "mvtutils.h"
 
 #include <algorithm>
+#include <cmath>
 #include <time.h>
 
 /************************************************************************/
@@ -513,17 +514,17 @@ void OGRPMTilesVectorLayer::ExtentToTileExtent(const OGREnvelope &sEnvelope,
 {
     const double dfTileDim = 2 * MAX_GM / (1 << m_nZoomLevel);
     constexpr double EPS = 1e-5;
-    nTileMinX = std::max(0, static_cast<int>(floor(
+    nTileMinX = std::max(0, static_cast<int>(std::floor(
                                 (sEnvelope.MinX + MAX_GM) / dfTileDim + EPS)));
     // PMTiles and MVT uses a Y=MAX_GM as the y=0 tile
-    nTileMinY = std::max(0, static_cast<int>(floor(
+    nTileMinY = std::max(0, static_cast<int>(std::floor(
                                 (MAX_GM - sEnvelope.MaxY) / dfTileDim + EPS)));
-    nTileMaxX = std::min(
-        static_cast<int>(floor((sEnvelope.MaxX + MAX_GM) / dfTileDim + EPS)),
-        (1 << m_nZoomLevel) - 1);
-    nTileMaxY = std::min(
-        static_cast<int>(floor((MAX_GM - sEnvelope.MinY) / dfTileDim + EPS)),
-        (1 << m_nZoomLevel) - 1);
+    nTileMaxX = std::min(static_cast<int>(std::floor(
+                             (sEnvelope.MaxX + MAX_GM) / dfTileDim + EPS)),
+                         (1 << m_nZoomLevel) - 1);
+    nTileMaxY = std::min(static_cast<int>(std::floor(
+                             (MAX_GM - sEnvelope.MinY) / dfTileDim + EPS)),
+                         (1 << m_nZoomLevel) - 1);
 }
 
 /************************************************************************/

@@ -155,8 +155,8 @@ void GDALdllImageFilledPolygon(int nRasterXSize, int nRasterYSize,
                 // -Fill them separately-
                 if (padfX[ind1] > padfX[ind2])
                 {
-                    const double dhorizontal_x1 = floor(padfX[ind2] + 0.5);
-                    const double dhorizontal_x2 = floor(padfX[ind1] + 0.5);
+                    const double dhorizontal_x1 = std::floor(padfX[ind2] + 0.5);
+                    const double dhorizontal_x2 = std::floor(padfX[ind1] + 0.5);
 
                     if ((dhorizontal_x1 > static_cast<double>(maxx)) ||
                         (dhorizontal_x2 <= 0))
@@ -190,7 +190,8 @@ void GDALdllImageFilledPolygon(int nRasterXSize, int nRasterYSize,
                     (dy - dy1) * (dx2 - dx1) / (dy2 - dy1) + dx1, INT_MIN,
                     INT_MAX);
 
-                polyInts[ints++] = static_cast<int>(floor(intersect + 0.5));
+                polyInts[ints++] =
+                    static_cast<int>(std::floor(intersect + 0.5));
             }
         }
 
@@ -288,11 +289,11 @@ void GDALdllImageLine(int nRasterXSize, int nRasterYSize, int nPartCount,
                 continue;
             }
 
-            int iX = static_cast<int>(floor(dfX));
-            int iY = static_cast<int>(floor(dfY));
+            int iX = static_cast<int>(std::floor(dfX));
+            int iY = static_cast<int>(std::floor(dfY));
 
-            const int iX1 = static_cast<int>(floor(dfXEnd));
-            const int iY1 = static_cast<int>(floor(dfYEnd));
+            const int iX1 = static_cast<int>(std::floor(dfXEnd));
+            const int iY1 = static_cast<int>(std::floor(dfYEnd));
 
             double dfVariant = 0.0;
             double dfVariant1 = 0.0;
@@ -491,10 +492,10 @@ void GDALdllImageLineAllTouched(
                     std::swap(dfVariant, dfVariantEnd);
                 }
 
-                const int iX = static_cast<int>(floor(dfXEnd));
-                int iY = static_cast<int>(floor(dfY));
-                int iYEnd =
-                    static_cast<int>(floor(dfYEnd - EPSILON_INTERSECT_ONLY));
+                const int iX = static_cast<int>(std::floor(dfXEnd));
+                int iY = static_cast<int>(std::floor(dfY));
+                int iYEnd = static_cast<int>(
+                    std::floor(dfYEnd - EPSILON_INTERSECT_ONLY));
 
                 if (iX < 0 || iX >= nRasterXSize)
                     continue;
@@ -571,10 +572,10 @@ void GDALdllImageLineAllTouched(
                     std::swap(dfVariant, dfVariantEnd);
                 }
 
-                int iX = static_cast<int>(floor(dfX));
-                const int iY = static_cast<int>(floor(dfY));
-                int iXEnd =
-                    static_cast<int>(floor(dfXEnd - EPSILON_INTERSECT_ONLY));
+                int iX = static_cast<int>(std::floor(dfX));
+                const int iY = static_cast<int>(std::floor(dfY));
+                int iXEnd = static_cast<int>(
+                    std::floor(dfXEnd - EPSILON_INTERSECT_ONLY));
 
                 if (iY < 0 || iY >= nRasterYSize)
                     continue;
@@ -685,8 +686,8 @@ void GDALdllImageLineAllTouched(
             // Step from pixel to pixel.
             while (dfX >= 0.0 && dfX < dfXEnd)
             {
-                const int iX = static_cast<int>(floor(dfX));
-                const int iY = static_cast<int>(floor(dfY));
+                const int iX = static_cast<int>(std::floor(dfX));
+                const int iY = static_cast<int>(std::floor(dfY));
 
                 // Burn in the current point.
                 // We should be able to drop the Y check because we clipped
@@ -709,11 +710,11 @@ void GDALdllImageLineAllTouched(
                     }
                 }
 
-                double dfStepX = floor(dfX + 1.0) - dfX;
+                double dfStepX = std::floor(dfX + 1.0) - dfX;
                 double dfStepY = dfStepX * dfSlope;
 
                 // Step to right pixel without changing scanline?
-                if (static_cast<int>(floor(dfY + dfStepY)) == iY)
+                if (static_cast<int>(std::floor(dfY + dfStepY)) == iY)
                 {
                     dfX += dfStepX;
                     dfY += dfStepY;

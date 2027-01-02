@@ -5284,8 +5284,8 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
     poDS->m_dfPageHeight = dfY2 - dfY1;
     // CPLDebug("PDF", "left=%f right=%f bottom=%f top=%f", dfX1, dfX2, dfY1,
     // dfY2);
-    const double dfXSize = floor((dfX2 - dfX1) * dfUserUnit + 0.5);
-    const double dfYSize = floor((dfY2 - dfY1) * dfUserUnit + 0.5);
+    const double dfXSize = std::floor((dfX2 - dfX1) * dfUserUnit + 0.5);
+    const double dfYSize = std::floor((dfY2 - dfY1) * dfUserUnit + 0.5);
     if (!(dfXSize >= 0 && dfXSize <= INT_MAX && dfYSize >= 0 &&
           dfYSize <= INT_MAX))
     {
@@ -6760,7 +6760,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
             (dfFalseNorthing == 0.0 || dfFalseNorthing == 10000000.0))
         {
             const int nZone =
-                static_cast<int>(floor((dfCenterLong + 180.0) / 6.0) + 1);
+                static_cast<int>(std::floor((dfCenterLong + 180.0) / 6.0) + 1);
             int bNorth = dfFalseNorthing == 0;
             if (bIsWGS84)
                 oSRS.importFromEPSG(((bNorth) ? 32600 : 32700) + nZone);

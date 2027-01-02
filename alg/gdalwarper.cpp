@@ -321,7 +321,7 @@ static CPLErr GDALWarpNoDataMaskerT(const double *padfNoData, size_t nPixels,
         return CE_None;
     }
 
-    const int nNoData = static_cast<int>(floor(padfNoData[0] + 0.000001));
+    const int nNoData = static_cast<int>(std::floor(padfNoData[0] + 0.000001));
     int bAllValid = TRUE;
     for (size_t iOffset = 0; iOffset < nPixels; ++iOffset)
     {

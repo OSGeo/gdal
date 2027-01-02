@@ -52,7 +52,7 @@ static double _suggest_flip_point(const int cnt, GDAL_GCP *gcp)
     for (int i = 0; i < cnt; i++)
     {
         double x = (gcp[i].dfGCPX - XMIN) / XDIF;
-        int idx = (int)(NBIN * (x - floor(x)));
+        int idx = (int)(NBIN * (x - std::floor(x)));
 
         // The latitudes should lay in the +/-180 bounds
         // although it should never happen we check the outliers
@@ -100,7 +100,7 @@ static double _suggest_flip_point(const int cnt, GDAL_GCP *gcp)
 
     double tmp = ((i1 - i0) * 0.5 + i0) / ((float)NBIN);
 
-    return (tmp - floor(tmp)) * XDIF + XMIN;
+    return (tmp - std::floor(tmp)) * XDIF + XMIN;
 }
 
 void EnvisatUnwrapGCPs(int cnt, GDAL_GCP *gcp)

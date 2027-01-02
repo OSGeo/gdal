@@ -896,9 +896,9 @@ static std::unique_ptr<GDALDataset> CreateOutputDataset(
     }
     else if (bTargetAlignedPixels && dfXRes != 0 && dfYRes != 0)
     {
-        sEnvelop.MinX = floor(sEnvelop.MinX / dfXRes) * dfXRes;
+        sEnvelop.MinX = std::floor(sEnvelop.MinX / dfXRes) * dfXRes;
         sEnvelop.MaxX = ceil(sEnvelop.MaxX / dfXRes) * dfXRes;
-        sEnvelop.MinY = floor(sEnvelop.MinY / dfYRes) * dfYRes;
+        sEnvelop.MinY = std::floor(sEnvelop.MinY / dfYRes) * dfYRes;
         sEnvelop.MaxY = ceil(sEnvelop.MaxY / dfYRes) * dfYRes;
     }
 

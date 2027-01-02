@@ -804,7 +804,7 @@ int USGSDEMDataset::LoadFromFile(VSILFILE *InDem)
         || nCoordSystem == -9999)  // unknown
     {
         // expand extents modulus the pixel size.
-        extent_min.y = floor(extent_min.y / dydelta) * dydelta;
+        extent_min.y = std::floor(extent_min.y / dydelta) * dydelta;
         extent_max.y = ceil(extent_max.y / dydelta) * dydelta;
 
         // Forcibly compute X extents based on first profile and pixelsize.

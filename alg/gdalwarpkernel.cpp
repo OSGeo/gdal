@@ -1543,7 +1543,7 @@ template <class T, class U> struct sGWKRoundValueT<T, U, true> /* signed */
 {
     static T eval(U value)
     {
-        return static_cast<T>(floor(value + U(0.5)));
+        return static_cast<T>(std::floor(value + U(0.5)));
     }
 };
 
@@ -1860,7 +1860,7 @@ inline void ClampRoundAndAvoidNoData(const GDALWarpKernel *poWK, int iBand,
         else if (dfReal > static_cast<double>(cpl::NumericLimits<T>::max()))
             pDst[iDstOffset] = static_cast<T>(cpl::NumericLimits<T>::max());
         else if constexpr (cpl::NumericLimits<T>::is_signed)
-            pDst[iDstOffset] = static_cast<T>(floor(dfReal + 0.5));
+            pDst[iDstOffset] = static_cast<T>(std::floor(dfReal + 0.5));
         else
             pDst[iDstOffset] = static_cast<T>(dfReal + 0.5);
     }
@@ -2095,7 +2095,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2] =
-                    static_cast<T>(floor(dfReal + 0.5));
+                    static_cast<T>(std::floor(dfReal + 0.5));
             if (dfImag < static_cast<double>(cpl::NumericLimits<T>::min()))
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
                     cpl::NumericLimits<T>::min();
@@ -2104,7 +2104,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
-                    static_cast<T>(floor(dfImag + 0.5));
+                    static_cast<T>(std::floor(dfImag + 0.5));
             break;
         }
 
@@ -2119,7 +2119,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2] =
-                    static_cast<T>(floor(dfReal + 0.5));
+                    static_cast<T>(std::floor(dfReal + 0.5));
             if (dfImag < static_cast<double>(cpl::NumericLimits<T>::min()))
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
                     cpl::NumericLimits<T>::min();
@@ -2128,7 +2128,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
-                    static_cast<T>(floor(dfImag + 0.5));
+                    static_cast<T>(std::floor(dfImag + 0.5));
             break;
         }
 
@@ -2951,8 +2951,8 @@ static bool GWKBilinearResample4Sample(const GDALWarpKernel *poWK, int iBand,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     double dfRatioX = 1.5 - (dfSrcX - iSrcX);
     double dfRatioY = 1.5 - (dfSrcY - iSrcY);
     bool bShifted = false;
@@ -3101,8 +3101,8 @@ static bool GWKBilinearResampleNoMasks4SampleT(const GDALWarpKernel *poWK,
 
 {
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * poWK->nSrcXSize;
     const double dfRatioX = 1.5 - (dfSrcX - iSrcX);
@@ -4029,8 +4029,8 @@ static bool GWKResample(const GDALWarpKernel *poWK, int iBand, double dfSrcX,
     double dfAccumulatorImag = 0.0;
     double dfAccumulatorDensity = 0.0;
     double dfAccumulatorWeight = 0.0;
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const double dfDeltaX = dfSrcX - 0.5 - iSrcX;
@@ -4192,8 +4192,8 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
     double dfAccumulatorImag = 0.0;
     double dfAccumulatorDensity = 0.0;
     double dfAccumulatorWeight = 0.0;
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const double dfDeltaX = dfSrcX - 0.5 - iSrcX;
@@ -4825,8 +4825,8 @@ GWKResampleNoMasksT(const GDALWarpKernel *poWK, int iBand, double dfSrcX,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
 
@@ -4935,8 +4935,8 @@ static bool GWKResampleNoMasks_SSE2_T(const GDALWarpKernel *poWK, int iBand,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const int nXRadius = poWK->nXRadius;
@@ -5211,9 +5211,9 @@ static void GWKRoundSourceCoordinates(
     {
         const double dfXBefore = padfX[iDstX];
         const double dfYBefore = padfY[iDstX];
-        padfX[iDstX] = floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
+        padfX[iDstX] = std::floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
                        dfSrcCoordPrecision;
-        padfY[iDstX] = floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
+        padfY[iDstX] = std::floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
                        dfSrcCoordPrecision;
 
         // If we are in an uncertainty zone, go to non-approximated
@@ -5228,10 +5228,12 @@ static void GWKRoundSourceCoordinates(
             padfZ[iDstX] = 0.0;
             pfnTransformer(pTransformerArg, TRUE, 1, padfX + iDstX,
                            padfY + iDstX, padfZ + iDstX, pabSuccess + iDstX);
-            padfX[iDstX] = floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
-                           dfSrcCoordPrecision;
-            padfY[iDstX] = floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
-                           dfSrcCoordPrecision;
+            padfX[iDstX] =
+                std::floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
+                dfSrcCoordPrecision;
+            padfY[iDstX] =
+                std::floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
+                dfSrcCoordPrecision;
         }
     }
 }
@@ -6987,7 +6989,7 @@ static bool GWKAverageOrModeComputeSourceCoords(
     // Check that [dfXMin, dfXMax] intersect with [0,nSrcXSize] with a tolerance
     if (!(dfXMax > -EPSILON && dfXMin < nSrcXSize + EPSILON))
         return false;
-    iSrcXMin = static_cast<int>(std::max(floor(dfXMin + EPSILON), 0.0));
+    iSrcXMin = static_cast<int>(std::max(std::floor(dfXMin + EPSILON), 0.0));
     iSrcXMax = static_cast<int>(
         std::min(ceil(dfXMax - EPSILON), static_cast<double>(INT_MAX)));
     if (!bWrapOverX)
@@ -7002,7 +7004,7 @@ static bool GWKAverageOrModeComputeSourceCoords(
     // Check that [dfYMin, dfYMax] intersect with [0,nSrcYSize] with a tolerance
     if (!(dfYMax > -EPSILON && dfYMin < nSrcYSize + EPSILON))
         return false;
-    iSrcYMin = static_cast<int>(std::max(floor(dfYMin + EPSILON), 0.0));
+    iSrcYMin = static_cast<int>(std::max(std::floor(dfYMin + EPSILON), 0.0));
     iSrcYMax = std::min(static_cast<int>(ceil(dfYMax - EPSILON)), nSrcYSize);
     if (iSrcYMin == iSrcYMax && iSrcYMax < nSrcYSize)
         iSrcYMax++;

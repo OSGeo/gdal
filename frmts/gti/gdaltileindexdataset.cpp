@@ -3596,12 +3596,12 @@ const char *GDALTileIndexBand::GetMetadataItem(const char *pszName,
             if (!GDALInvGeoTransform(m_poDS->m_gt.data(), adfInvGeoTransform))
                 return nullptr;
 
-            iPixel = static_cast<int>(floor(adfInvGeoTransform[0] +
-                                            adfInvGeoTransform[1] * dfGeoX +
-                                            adfInvGeoTransform[2] * dfGeoY));
-            iLine = static_cast<int>(floor(adfInvGeoTransform[3] +
-                                           adfInvGeoTransform[4] * dfGeoX +
-                                           adfInvGeoTransform[5] * dfGeoY));
+            iPixel = static_cast<int>(std::floor(
+                adfInvGeoTransform[0] + adfInvGeoTransform[1] * dfGeoX +
+                adfInvGeoTransform[2] * dfGeoY));
+            iLine = static_cast<int>(std::floor(
+                adfInvGeoTransform[3] + adfInvGeoTransform[4] * dfGeoX +
+                adfInvGeoTransform[5] * dfGeoY));
         }
         else
         {

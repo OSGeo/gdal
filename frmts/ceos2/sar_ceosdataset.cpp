@@ -612,8 +612,8 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
 
         for (int i = 0; i < nBlockXSize * 2; i++)
         {
-            panLine[i] =
-                (GInt16)CastToGInt16((float)floor(panLine[i] * sqrt_2 + 0.5));
+            panLine[i] = (GInt16)CastToGInt16(
+                (float)std::floor(panLine[i] * sqrt_2 + 0.5));
         }
     }
     else if (nBand == 6)
@@ -624,15 +624,15 @@ CPLErr PALSARRasterBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
         // real portion - just multiple by sqrt(2)
         for (int i = 0; i < nBlockXSize * 2; i += 2)
         {
-            panLine[i] =
-                (GInt16)CastToGInt16((float)floor(panLine[i] * sqrt_2 + 0.5));
+            panLine[i] = (GInt16)CastToGInt16(
+                (float)std::floor(panLine[i] * sqrt_2 + 0.5));
         }
 
         // imaginary portion - conjugate and multiply
         for (int i = 1; i < nBlockXSize * 2; i += 2)
         {
-            panLine[i] =
-                (GInt16)CastToGInt16((float)floor(-panLine[i] * sqrt_2 + 0.5));
+            panLine[i] = (GInt16)CastToGInt16(
+                (float)std::floor(-panLine[i] * sqrt_2 + 0.5));
         }
     }
 

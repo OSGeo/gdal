@@ -294,7 +294,7 @@ bool GDALRasterClipAlgorithm::RunStep(GDALPipelineStepRunContext &)
         constexpr double REL_EPS_PIXEL = 1e-3;
         const double dfMinX =
             gt.xorig +
-            floor((env.MinX - gt.xorig) / gt.xscale + REL_EPS_PIXEL) *
+            std::floor((env.MinX - gt.xorig) / gt.xscale + REL_EPS_PIXEL) *
                 gt.xscale;
         const double dfMinY =
             gt.yorig +
@@ -304,7 +304,7 @@ bool GDALRasterClipAlgorithm::RunStep(GDALPipelineStepRunContext &)
             ceil((env.MaxX - gt.xorig) / gt.xscale - REL_EPS_PIXEL) * gt.xscale;
         const double dfMaxY =
             gt.yorig +
-            floor((env.MaxY - gt.yorig) / gt.yscale + REL_EPS_PIXEL) *
+            std::floor((env.MaxY - gt.yorig) / gt.yscale + REL_EPS_PIXEL) *
                 gt.yscale;
 
         aosOptions.AddString("-te");

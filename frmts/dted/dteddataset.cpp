@@ -736,9 +736,9 @@ static GDALDataset *DTEDCreateCopy(const char *pszFilename,
     poSrcDS->GetGeoTransform(gt);
 
     int nLLOriginLat =
-        (int)floor(gt.yorig + poSrcDS->GetRasterYSize() * gt.yscale + 0.5);
+        (int)std::floor(gt.yorig + poSrcDS->GetRasterYSize() * gt.yscale + 0.5);
 
-    int nLLOriginLong = (int)floor(gt.xorig + 0.5);
+    int nLLOriginLong = (int)std::floor(gt.xorig + 0.5);
 
     if (std::fabs(nLLOriginLat - (gt.yorig + (poSrcDS->GetRasterYSize() - 0.5) *
                                                  gt.yscale)) > 1e-10 ||
@@ -875,9 +875,9 @@ static GDALDataset *DTEDCreateCopy(const char *pszFilename,
         iPartialCell = 0;
     else
     {
-        iPartialCell =
-            (GByte) int(floor(100.0 - (dfNodataCount * 100.0 /
-                                       (psDTED->nXSize * psDTED->nYSize))));
+        iPartialCell = (GByte) int(std::floor(
+            100.0 -
+            (dfNodataCount * 100.0 / (psDTED->nXSize * psDTED->nYSize))));
         if (iPartialCell < 1)
             iPartialCell = 1;
     }

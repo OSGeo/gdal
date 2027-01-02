@@ -1760,7 +1760,7 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
         const double dfY = dfBlockMaxY + (y + 0.5) * poGDS->m_gt.yscale;
         // Y index of the corresponding refinement grid
         const int iYRefinedGrid =
-            static_cast<int>(floor((dfY - dfLowResMinY) / dfLowResResY));
+            static_cast<int>(std::floor((dfY - dfLowResMinY) / dfLowResResY));
         if (iYRefinedGrid < nLowResMinIdxY || iYRefinedGrid > nLowResMaxIdxY)
             continue;
         for (int x = 0; x < nReqCountX; ++x)
@@ -1802,10 +1802,10 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
             // (iXInRefinedGrid, iYInRefinedGrid) is the index of the cell
             // within the refinement grid into which (dfX, dfY) falls into.
-            const int iXInRefinedGrid =
-                static_cast<int>(floor((dfX - dfMinRefinedX) / rgrid.fResX));
-            const int iYInRefinedGrid =
-                static_cast<int>(floor((dfY - dfMinRefinedY) / rgrid.fResY));
+            const int iXInRefinedGrid = static_cast<int>(
+                std::floor((dfX - dfMinRefinedX) / rgrid.fResX));
+            const int iYInRefinedGrid = static_cast<int>(
+                std::floor((dfY - dfMinRefinedY) / rgrid.fResY));
 
             if (iXInRefinedGrid >= 0 &&
                 iXInRefinedGrid < static_cast<int>(rgrid.nWidth) - 1 &&
@@ -2133,9 +2133,9 @@ void BAGInterpolatedBand::LoadClosestRefinedNodes(
     const double dfMinRefinedY =
         dfLowResMinY + iYRefinedGrid * dfLowResResY + rgrid.fSWY;
     const int iXInRefinedGrid =
-        static_cast<int>(floor((dfX - dfMinRefinedX) / rgrid.fResX));
+        static_cast<int>(std::floor((dfX - dfMinRefinedX) / rgrid.fResX));
     const int iYInRefinedGrid =
-        static_cast<int>(floor((dfY - dfMinRefinedY) / rgrid.fResY));
+        static_cast<int>(std::floor((dfY - dfMinRefinedY) / rgrid.fResY));
 
     const auto LoadValues = [poGDS, dfMinRefinedX, dfMinRefinedY, &rgrid, &adfX,
                              &adfY, &afDepth,

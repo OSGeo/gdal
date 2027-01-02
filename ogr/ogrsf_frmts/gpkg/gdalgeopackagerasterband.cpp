@@ -499,9 +499,9 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::ReadTile(
                 GUInt16 usVal;
                 memcpy(&usVal, pabyTileData + i * sizeof(GUInt16),
                        sizeof(usVal));
-                double dfVal =
-                    floor((usVal * dfTileScale + dfTileOffset) * m_dfScale +
-                          m_dfOffset + 0.5);
+                double dfVal = std::floor((usVal * dfTileScale + dfTileOffset) *
+                                              m_dfScale +
+                                          m_dfOffset + 0.5);
                 if (bHasNoData && usVal == m_usGPKGNull)
                     dfVal = dfNoDataValue;
                 if (dfVal > 32767)
@@ -523,8 +523,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::ReadTile(
             {
                 const GUInt16 nVal = psVal[i];
                 double dfVal =
-                    floor((nVal * dfTileScale + dfTileOffset) * m_dfScale +
-                          m_dfOffset + 0.5);
+                    std::floor((nVal * dfTileScale + dfTileOffset) * m_dfScale +
+                               m_dfOffset + 0.5);
                 if (bHasNoData && nVal == m_usGPKGNull)
                     dfVal = dfNoDataValue;
                 if (dfVal > 65535)
@@ -552,7 +552,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::ReadTile(
                     (usVal * dfTileScale + dfTileOffset) * m_dfScale +
                     m_dfOffset;
                 if (m_dfPrecision == 1.0)
-                    dfVal = floor(dfVal + 0.5);
+                    dfVal = std::floor(dfVal + 0.5);
                 if (bHasNoData && usVal == m_usGPKGNull)
                     dfVal = dfNoDataValue;
                 const float fVal = static_cast<float>(dfVal);

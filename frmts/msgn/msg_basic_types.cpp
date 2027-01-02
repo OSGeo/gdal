@@ -307,8 +307,8 @@ void Conversions::convert_geo_to_pixel(double longitude, double latitude,
     double x = atan(-r2 / r1) * CFAC_scaled + COFF;
     double y = asin(-r3 / rn) * LFAC_scaled + LOFF;
 
-    line = (unsigned int)floor(x + 0.5);
-    column = (unsigned int)floor(y + 0.5);
+    line = (unsigned int)std::floor(x + 0.5);
+    column = (unsigned int)std::floor(y + 0.5);
 }
 
 }  // namespace msg_native_format

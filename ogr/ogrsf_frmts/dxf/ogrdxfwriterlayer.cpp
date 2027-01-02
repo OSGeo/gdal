@@ -876,7 +876,7 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
         const double dfWidth = poPen->Width(bDefault);
 
         if (!bDefault)
-            WriteValue(370, (int)floor(dfWidth * 100 + 0.5));
+            WriteValue(370, (int)std::floor(dfWidth * 100 + 0.5));
     }
 
     /* -------------------------------------------------------------------- */
@@ -1255,7 +1255,7 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         double dfWidthInMM = poPen->Width(bDefault);
 
         if (!bDefault)
-            WriteValue(370, (int)floor(dfWidthInMM * 100 + 0.5));
+            WriteValue(370, (int)std::floor(dfWidthInMM * 100 + 0.5));
     }
 
     /* -------------------------------------------------------------------- */

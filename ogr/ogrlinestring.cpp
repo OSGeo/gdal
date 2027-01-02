@@ -2689,7 +2689,7 @@ bool OGRSimpleCurve::segmentize(double dfMaxLength)
         if (dfSquareDist - dfSquareMaxLength >
             REL_EPSILON_LENGTH_SQUARE * dfSquareMaxLength)
         {
-            const double dfIntermediatePoints = floor(
+            const double dfIntermediatePoints = std::floor(
                 sqrt(dfSquareDist / dfSquareMaxLength) - REL_EPSILON_ROUND);
             const int nIntermediatePoints =
                 DoubleToIntClamp(dfIntermediatePoints);
@@ -2773,7 +2773,7 @@ bool OGRSimpleCurve::segmentize(double dfMaxLength)
         if (dfSquareDist - dfSquareMaxLength >
             REL_EPSILON_LENGTH_SQUARE * dfSquareMaxLength)
         {
-            const double dfIntermediatePoints = floor(
+            const double dfIntermediatePoints = std::floor(
                 sqrt(dfSquareDist / dfSquareMaxLength) - REL_EPSILON_ROUND);
             const int nIntermediatePoints =
                 DoubleToIntClamp(dfIntermediatePoints);

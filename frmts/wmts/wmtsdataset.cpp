@@ -2201,7 +2201,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 // of this tile matrix
                 poDS->m_gt.xorig =
                     oTM.dfTLX +
-                    floor((sAOI.MinX - oTM.dfTLX) / oTM.dfPixelSize + 1e-10) *
+                    std::floor((sAOI.MinX - oTM.dfTLX) / oTM.dfPixelSize +
+                               1e-10) *
                         oTM.dfPixelSize;
                 poDS->m_gt.xscale = oTM.dfPixelSize;
                 poDS->m_gt.xrot = 0.0;
@@ -2244,12 +2245,12 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
 
             // Compute the shift in terms of tiles between AOI and TM origin
             const int nTileX = static_cast<int>(
-                floor(std::max(sTMExtent.MinX, poDS->m_gt.xorig) - oTM.dfTLX +
-                      1e-10) /
+                std::floor(std::max(sTMExtent.MinX, poDS->m_gt.xorig) -
+                           oTM.dfTLX + 1e-10) /
                 dfTileWidthUnits);
             const int nTileY = static_cast<int>(
-                floor(oTM.dfTLY - std::min(poDS->m_gt.yorig, sTMExtent.MaxY) +
-                      1e-10) /
+                std::floor(oTM.dfTLY -
+                           std::min(poDS->m_gt.yorig, sTMExtent.MaxY) + 1e-10) /
                 dfTileHeightUnits);
 
             // Compute extent of this zoom level slightly larger than the AOI
@@ -2262,8 +2263,9 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_gt.yorig + poDS->nRasterYSize * poDS->m_gt.yscale;
             dfLRX = dfULX + ceil((dfLRX - dfULX) / dfTileWidthUnits - 1e-10) *
                                 dfTileWidthUnits;
-            dfLRY = dfULY + floor((dfLRY - dfULY) / dfTileHeightUnits + 1e-10) *
-                                dfTileHeightUnits;
+            dfLRY = dfULY +
+                    std::floor((dfLRY - dfULY) / dfTileHeightUnits + 1e-10) *
+                        dfTileHeightUnits;
 
             // Clip TMS extent to the one of this TM
             if (!bExtendBeyondDateLine)

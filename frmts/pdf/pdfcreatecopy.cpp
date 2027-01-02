@@ -2183,10 +2183,10 @@ void GDALPDFBaseWriter::ComputeIntBBox(
             (os.nImageWidth >= os.nImageHeight)
                 ? dfRadius * os.nImageHeight / os.nImageWidth
                 : dfRadius;
-        bboxXMin = static_cast<int>(
-            floor(sEnvelope.MinX * adfMatrix[1] + adfMatrix[0] - dfSemiWidth));
-        bboxYMin = static_cast<int>(
-            floor(sEnvelope.MinY * adfMatrix[3] + adfMatrix[2] - dfSemiHeight));
+        bboxXMin = static_cast<int>(std::floor(sEnvelope.MinX * adfMatrix[1] +
+                                               adfMatrix[0] - dfSemiWidth));
+        bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
+                                               adfMatrix[2] - dfSemiHeight));
         bboxXMax = static_cast<int>(
             ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfSemiWidth));
         bboxYMax = static_cast<int>(
@@ -2205,10 +2205,10 @@ void GDALPDFBaseWriter::ComputeIntBBox(
             else
                 dfMargin += dfRadius;
         }
-        bboxXMin = static_cast<int>(
-            floor(sEnvelope.MinX * adfMatrix[1] + adfMatrix[0] - dfMargin));
-        bboxYMin = static_cast<int>(
-            floor(sEnvelope.MinY * adfMatrix[3] + adfMatrix[2] - dfMargin));
+        bboxXMin = static_cast<int>(std::floor(sEnvelope.MinX * adfMatrix[1] +
+                                               adfMatrix[0] - dfMargin));
+        bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
+                                               adfMatrix[2] - dfMargin));
         bboxXMax = static_cast<int>(
             ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfMargin));
         bboxYMax = static_cast<int>(

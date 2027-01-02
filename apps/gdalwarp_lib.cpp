@@ -611,18 +611,18 @@ static CPLErr CropToCutline(const OGRGeometry *poCutline, CSLConstList papszTO,
             {
                 // All touched ? Then make the extent a bit larger than the
                 // cutline envelope
-                dfMinX = adfGT[0] +
-                         floor((dfMinX - adfGT[0]) / adfGT[1] + REL_EPS_PIXEL) *
-                             adfGT[1];
+                dfMinX = adfGT[0] + std::floor((dfMinX - adfGT[0]) / adfGT[1] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[1];
                 dfMinY = adfGT[3] +
                          ceil((dfMinY - adfGT[3]) / adfGT[5] - REL_EPS_PIXEL) *
                              adfGT[5];
                 dfMaxX = adfGT[0] +
                          ceil((dfMaxX - adfGT[0]) / adfGT[1] - REL_EPS_PIXEL) *
                              adfGT[1];
-                dfMaxY = adfGT[3] +
-                         floor((dfMaxY - adfGT[3]) / adfGT[5] + REL_EPS_PIXEL) *
-                             adfGT[5];
+                dfMaxY = adfGT[3] + std::floor((dfMaxY - adfGT[3]) / adfGT[5] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[5];
             }
             else
             {
@@ -630,12 +630,12 @@ static CPLErr CropToCutline(const OGRGeometry *poCutline, CSLConstList papszTO,
                 dfMinX = adfGT[0] +
                          ceil((dfMinX - adfGT[0]) / adfGT[1] - REL_EPS_PIXEL) *
                              adfGT[1];
-                dfMinY = adfGT[3] +
-                         floor((dfMinY - adfGT[3]) / adfGT[5] + REL_EPS_PIXEL) *
-                             adfGT[5];
-                dfMaxX = adfGT[0] +
-                         floor((dfMaxX - adfGT[0]) / adfGT[1] + REL_EPS_PIXEL) *
-                             adfGT[1];
+                dfMinY = adfGT[3] + std::floor((dfMinY - adfGT[3]) / adfGT[5] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[5];
+                dfMaxX = adfGT[0] + std::floor((dfMaxX - adfGT[0]) / adfGT[1] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[1];
                 dfMaxY = adfGT[3] +
                          ceil((dfMaxY - adfGT[3]) / adfGT[5] - REL_EPS_PIXEL) *
                              adfGT[5];
@@ -4485,13 +4485,13 @@ static GDALDatasetH GDALWarpCreateOutput(
             }
             constexpr double EPS = 1e-8;
             psOptions->dfMinX =
-                floor(psOptions->dfMinX / psOptions->dfXRes + EPS) *
+                std::floor(psOptions->dfMinX / psOptions->dfXRes + EPS) *
                 psOptions->dfXRes;
             psOptions->dfMaxX =
                 ceil(psOptions->dfMaxX / psOptions->dfXRes - EPS) *
                 psOptions->dfXRes;
             psOptions->dfMinY =
-                floor(psOptions->dfMinY / psOptions->dfYRes + EPS) *
+                std::floor(psOptions->dfMinY / psOptions->dfYRes + EPS) *
                 psOptions->dfYRes;
             psOptions->dfMaxY =
                 ceil(psOptions->dfMaxY / psOptions->dfYRes - EPS) *

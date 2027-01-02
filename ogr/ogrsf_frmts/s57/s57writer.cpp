@@ -16,6 +16,8 @@
 #include "ogr_api.h"
 #include "s57.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                             S57Writer()                              */
 /************************************************************************/
@@ -577,10 +579,10 @@ bool S57Writer::WriteGeometry(DDFRecord *poRec, int nVertCount,
 
     for (int i = 0; i < nVertCount; i++)
     {
-        const GInt32 nXCOO =
-            CPL_LSBWORD32(static_cast<GInt32>(floor(padfX[i] * m_nCOMF + 0.5)));
-        const GInt32 nYCOO =
-            CPL_LSBWORD32(static_cast<GInt32>(floor(padfY[i] * m_nCOMF + 0.5)));
+        const GInt32 nXCOO = CPL_LSBWORD32(
+            static_cast<GInt32>(std::floor(padfX[i] * m_nCOMF + 0.5)));
+        const GInt32 nYCOO = CPL_LSBWORD32(
+            static_cast<GInt32>(std::floor(padfY[i] * m_nCOMF + 0.5)));
 
         if (padfZ == nullptr)
         {
@@ -590,7 +592,7 @@ bool S57Writer::WriteGeometry(DDFRecord *poRec, int nVertCount,
         else
         {
             const GInt32 nVE3D = CPL_LSBWORD32(
-                static_cast<GInt32>(floor(padfZ[i] * m_nSOMF + 0.5)));
+                static_cast<GInt32>(std::floor(padfZ[i] * m_nSOMF + 0.5)));
             memcpy(pabyRawData + i * 12, &nYCOO, 4);
             memcpy(pabyRawData + i * 12 + 4, &nXCOO, 4);
             memcpy(pabyRawData + i * 12 + 8, &nVE3D, 4);

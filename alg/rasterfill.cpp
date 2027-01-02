@@ -410,7 +410,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
     if (dfMaxSearchDist == 0.0)
         dfMaxSearchDist = std::max(nXSize, nYSize) + 1;
 
-    const int nMaxSearchDist = static_cast<int>(floor(dfMaxSearchDist));
+    const int nMaxSearchDist = static_cast<int>(std::floor(dfMaxSearchDist));
 
     const char *pszInterpolation =
         CSLFetchNameValueDef(papszOptions, "INTERPOLATION", "INV_DIST");
@@ -861,7 +861,7 @@ CPLErr CPL_STDCALL GDALFillNodata(GDALRasterBandH hTargetBand,
 
                 // Every four steps, recompute maximum distance.
                 if ((iStep & 0x3) == 0)
-                    nThisMaxSearchDist = static_cast<int>(floor(
+                    nThisMaxSearchDist = static_cast<int>(std::floor(
                         std::max(std::max(adfQuadDist[0], adfQuadDist[1]),
                                  std::max(adfQuadDist[2], adfQuadDist[3]))));
             }

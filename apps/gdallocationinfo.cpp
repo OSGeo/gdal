@@ -388,8 +388,8 @@ MAIN_START(argc, argv)
             dfPixel = dfGeoX;
             dfLine = dfGeoY;
         }
-        iPixel = static_cast<int>(floor(dfPixel));
-        iLine = static_cast<int>(floor(dfLine));
+        iPixel = static_cast<int>(std::floor(dfPixel));
+        iLine = static_cast<int>(std::floor(dfLine));
 
         /* --------------------------------------------------------------------
          */

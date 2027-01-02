@@ -524,7 +524,7 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
 
                 // Given that dfValue and dfMin are not NaN, and dfScale > 0 and
                 // finite, the result of the multiplication cannot be NaN
-                const double dfIndex = floor((dfValue - dfMin) * dfScale);
+                const double dfIndex = std::floor((dfValue - dfMin) * dfScale);
 
                 if (dfIndex < 0)
                 {
@@ -797,7 +797,8 @@ CPLErr GDALRasterBand::GetHistogram(double dfMin, double dfMax, int nBuckets,
                     // Given that dfValue and dfMin are not NaN, and dfScale > 0
                     // and finite, the result of the multiplication cannot be
                     // NaN
-                    const double dfIndex = floor((dfValue - dfMin) * dfScale);
+                    const double dfIndex =
+                        std::floor((dfValue - dfMin) * dfScale);
 
                     if (dfIndex < 0)
                     {

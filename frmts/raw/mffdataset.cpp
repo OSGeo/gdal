@@ -486,7 +486,8 @@ void MFFDataset::ScanForProjectionInfo()
             nZone = 31;
         }
         else
-            nZone = 31 + static_cast<int>(floor(CPLAtof(pszOriginLong) / 6.0));
+            nZone =
+                31 + static_cast<int>(std::floor(CPLAtof(pszOriginLong) / 6.0));
 
         if (nGCPCount >= 5 && pasGCPList[4].dfGCPY < 0)
             oProj.SetUTM(nZone, 0);

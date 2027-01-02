@@ -886,43 +886,45 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
         double dfDeltaTry = dfDelta;
         if (dfRoundedDelta != dfDelta &&
             std::fabs(std::fabs(dfMin / dfRoundedDelta) -
-                      (floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5)) <
+                      (std::floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5)) <
                 dfRelTol &&
             std::fabs(std::fabs(dfMax / dfRoundedDelta) -
-                      (floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5)) <
+                      (std::floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5)) <
                 dfRelTol)
         {
             {
                 double dfVal =
-                    (floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5) *
+                    (std::floor(std::fabs(dfMin / dfRoundedDelta)) + 0.5) *
                     dfRoundedDelta;
                 dfMinTry = (dfMin < 0) ? -dfVal : dfVal;
             }
             {
                 double dfVal =
-                    (floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5) *
+                    (std::floor(std::fabs(dfMax / dfRoundedDelta)) + 0.5) *
                     dfRoundedDelta;
                 dfMaxTry = (dfMax < 0) ? -dfVal : dfVal;
             }
             dfDeltaTry = dfRoundedDelta;
         }
         else if (dfRoundedDelta != dfDelta &&
-                 std::fabs(std::fabs(dfMin / dfRoundedDelta) -
-                           (floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) +
-                            0.)) < dfRelTol &&
-                 std::fabs(std::fabs(dfMax / dfRoundedDelta) -
-                           (floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) +
-                            0.)) < dfRelTol)
+                 std::fabs(
+                     std::fabs(dfMin / dfRoundedDelta) -
+                     (std::floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) +
+                      0.)) < dfRelTol &&
+                 std::fabs(
+                     std::fabs(dfMax / dfRoundedDelta) -
+                     (std::floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) +
+                      0.)) < dfRelTol)
         {
             {
                 double dfVal =
-                    (floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) + 0.) *
+                    (std::floor(std::fabs(dfMin / dfRoundedDelta) + 0.5) + 0.) *
                     dfRoundedDelta;
                 dfMinTry = (dfMin < 0) ? -dfVal : dfVal;
             }
             {
                 double dfVal =
-                    (floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) + 0.) *
+                    (std::floor(std::fabs(dfMax / dfRoundedDelta) + 0.5) + 0.) *
                     dfRoundedDelta;
                 dfMaxTry = (dfMax < 0) ? -dfVal : dfVal;
             }
@@ -942,15 +944,17 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
     const double dfRoundedDeltaLon =
         (osDeltaLon == "0.0167" ||
          (dfDeltaLon < 1 &&
-          std::fabs(1. / dfDeltaLon - floor(1. / dfDeltaLon + 0.5)) < 0.06))
-            ? 1. / floor(1. / dfDeltaLon + 0.5)
+          std::fabs(1. / dfDeltaLon - std::floor(1. / dfDeltaLon + 0.5)) <
+              0.06))
+            ? 1. / std::floor(1. / dfDeltaLon + 0.5)
             : dfDeltaLon;
 
     const double dfRoundedDeltaLat =
         (osDeltaLat == "0.0167" ||
          (dfDeltaLat < 1 &&
-          std::fabs(1. / dfDeltaLat - floor(1. / dfDeltaLat + 0.5)) < 0.06))
-            ? 1. / floor(1. / dfDeltaLat + 0.5)
+          std::fabs(1. / dfDeltaLat - std::floor(1. / dfDeltaLat + 0.5)) <
+              0.06))
+            ? 1. / std::floor(1. / dfDeltaLat + 0.5)
             : dfDeltaLat;
 
     bool bOK = TryRoundTo(dfDeltaLon, dfRoundedDeltaLon, dfLonMin, dfLonMax,

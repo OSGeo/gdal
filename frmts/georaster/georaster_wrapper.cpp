@@ -12,6 +12,7 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <cmath>
 #include <string.h>
 
 #include "georaster_priv.h"
@@ -1819,10 +1820,10 @@ bool GeoRasterWrapper::InitializeIO(void)
 
         double dfScale = pow((double)2.0, (double)iLevel);
 
-        int nXSize = (int)floor((double)nRasterColumns / dfScale);
-        int nYSize = (int)floor((double)nRasterRows / dfScale);
-        int nXBlock = (int)floor((double)nCBS / 2.0);
-        int nYBlock = (int)floor((double)nRBS / 2.0);
+        int nXSize = (int)std::floor((double)nRasterColumns / dfScale);
+        int nYSize = (int)std::floor((double)nRasterRows / dfScale);
+        int nXBlock = (int)std::floor((double)nCBS / 2.0);
+        int nYBlock = (int)std::floor((double)nRBS / 2.0);
 
         if (nXSize <= nXBlock && nYSize <= nYBlock)
         {
@@ -4201,7 +4202,8 @@ static void JPEG_LoadTables(JQUANT_TBL *hquant_tbl_ptr, JHUFF_TBL *huff_ac_ptr,
 
     for (i = 0; i < 64; i++)
     {
-        UINT16 temp = (UINT16)floor(K2Chrominance[i] * fscale_factor + 0.5);
+        UINT16 temp =
+            (UINT16)std::floor(K2Chrominance[i] * fscale_factor + 0.5);
         if (temp <= 0)
             temp = 1;
         if (temp > 255)
