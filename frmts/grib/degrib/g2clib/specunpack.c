@@ -12,7 +12,7 @@ static float DoubleToFloatClamp(double val) {
    return (float)val;
 }
 
-g2int specunpack(unsigned char *cpack,g2int *idrstmpl,g2int ndpts,g2int JJ,
+g2int specunpack(unsigned char *cpack,g2int cpack_length,g2int *idrstmpl,g2int ndpts,g2int JJ,
                g2int KK, g2int MM, g2float *fld)
 //$$$  SUBPROGRAM DOCUMENTATION BLOCK
 //                .      .    .                                       .
@@ -69,7 +69,15 @@ g2int specunpack(unsigned char *cpack,g2int *idrstmpl,g2int ndpts,g2int JJ,
 
       if (idrstmpl[9] == 1) {           // unpacked floats are 32-bit IEEE
 
-         if (Ts > ndpts)
+         if (ndpts <= 0 || JJ < 0 || KK < 0 || MM < 0 ||
+             Js < 0 || Ks < 0 || Ms < 0 || nbits < 0 || nbits > 32)
+         {
+             fprintf(stderr, "specunpack: invalid parameters.\n");
+             for (j=0;j<ndpts;j++) fld[j]=0.0;
+             return -1;
+         }
+
+         if (Ts < 0 || Ts > ndpts)
          {
              fprintf(stderr, "specunpack: invalid Ts=%d vs ndpts=%d.\n", Ts, ndpts);
              for (j=0;j<ndpts;j++) fld[j]=0.0;
@@ -89,17 +97,43 @@ g2int specunpack(unsigned char *cpack,g2int *idrstmpl,g2int ndpts,g2int JJ,
              return -1;
          }
 
-         unpk=(g2float *)malloc(ndpts*sizeof(g2float));
-         ifld=(g2int *)malloc(ndpts*sizeof(g2int));
+         unpk=(g2float *)calloc((size_t)ndpts,sizeof(g2float));
+         ifld=(g2int *)calloc((size_t)ndpts,sizeof(g2int));
+         if (unpk == NULL || ifld == NULL)
+         {
+             free(unpk);
+             free(ifld);
+             for (j=0;j<ndpts;j++) fld[j]=0.0;
+             return -1;
+         }
 
-         gbits(cpack,G2_UNKNOWN_SIZE,ifld,0,32,0,Ts);
+         if (gbits(cpack,cpack_length,ifld,0,32,0,Ts) != 0)
+         {
+             free(unpk);
+             free(ifld);
+             for (j=0;j<ndpts;j++) fld[j]=0.0;
+             return -1;
+         }
          iofst=32*Ts;
          rdieee(ifld,unpk,Ts);          // read IEEE unpacked floats
-         gbits(cpack,G2_UNKNOWN_SIZE,ifld,iofst,nbits,0,ndpts-Ts);  // unpack scaled data
+         if (gbits(cpack,cpack_length,ifld,iofst,nbits,0,ndpts-Ts) != 0)  // unpack scaled data
+         {
+             free(unpk);
+             free(ifld);
+             for (j=0;j<ndpts;j++) fld[j]=0.0;
+             return -1;
+         }
 //
 //   Calculate Laplacian scaling factors for each possible wave number.
 //
-         pscale=(g2float *)calloc((JJ+MM+1),sizeof(g2float));
+         pscale=(g2float *)calloc((size_t)(JJ)+(size_t)(MM)+1,sizeof(g2float));
+         if (pscale == NULL)
+         {
+             free(unpk);
+             free(ifld);
+             for (j=0;j<ndpts;j++) fld[j]=0.0;
+             return -1;
+         }
          tscale=(g2float)(idrstmpl[4]*1E-6);
          for (n=Js;n<=JJ+MM;n++)
               pscale[n]=(float)pow((g2float)(n*(n+1)),-tscale);
