@@ -78,7 +78,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <ctype.h> /* toupper() */
 
 /**********************************************************************
  *                          AVCE00GenInfoAlloc()

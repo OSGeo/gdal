@@ -11,7 +11,6 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <ctype.h>
 #include "nasreaderp.h"
 #include "cpl_conv.h"
 #include "cpl_string.h"

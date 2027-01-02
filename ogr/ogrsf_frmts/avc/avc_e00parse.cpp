@@ -80,7 +80,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ctype.h> /* toupper() */
 
 /**********************************************************************
  *                          AVCE00Str2Int()

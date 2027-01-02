@@ -117,8 +117,6 @@
 #include <unistd.h> /* getcwd() */
 #endif
 
-#include <ctype.h> /* toupper() */
-
 // Should be 80 but let's be laxer
 constexpr int knMAX_CHARS_PER_LINE = 1024;
 
