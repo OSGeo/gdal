@@ -1374,7 +1374,8 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                 static_cast<GSpacing>(nNativeDTSize) * nComponentsPerPixel &&
             ((nActualLineCount == 1 && !m_image->isTiled()) ||
              nLineSpace == nPixelSpace * nBlockXSize) &&
-            (!m_image->isTiled() || nBlockYOff + nBlockYSize <= nRasterYSize) &&
+            (!m_image->isTiled() || (nBlockActualYSize == nBlockYSize &&
+                                     nBlockActualXSize == nBlockXSize)) &&
             ((bSeparate && nBandCount == 1) ||
              (!bSeparate && nBandCount == nBands &&
               (nBands == 1 ||

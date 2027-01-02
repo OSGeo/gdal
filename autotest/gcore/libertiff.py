@@ -1055,3 +1055,20 @@ def test_libertiff_read_second_page_zlib():
 
     ds = libertiff_open("GTIFF_DIR:2:data/gtiff/second_page_zlib.tif")
     assert ds.GetRasterBand(1).Checksum() == 36380
+
+
+###############################################################################
+# Test scenario of https://github.com/OSGeo/gdal/issues/15850
+
+
+def test_libertiff_read_image_not_multiple_tile_size_downscale(tmp_vsimem):
+
+    filename = tmp_vsimem / "test.tif"
+    with gdal.GetDriverByName("GTiff").Create(
+        filename, 256, 257, options=["TILED=YES", "BLOCKXSIZE=256", "BLOCKYSIZE=256"]
+    ) as ds:
+        ds.GetRasterBand(1).Fill(255)
+
+    assert gdal.Translate(
+        "", libertiff_open(filename), format="MEM", width=128, height=128
+    ).ReadRaster() == b"\xff" * (128 * 128)
