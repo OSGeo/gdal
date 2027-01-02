@@ -50,16 +50,16 @@
     !defined(GDAL_4_0_COMPAT)
 #include <stdarg.h>
 
-#include <algorithm>
-#include <cmath>
+#include <algorithm>  // std::min
+#include <cmath>      // std::fabs
 #include <cstdint>
-#include <iterator>
-#include <limits>
+#include <iterator>  // std::begin
+#include <limits>    // std::numeric_limits
 #include <map>
 #include <memory>
 #include <set>          // std::set
 #include <type_traits>  // std::is_same_v
-#include <utility>
+#include <utility>      // std::pair
 #include <vector>
 #endif
 

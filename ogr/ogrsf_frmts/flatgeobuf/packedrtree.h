@@ -17,7 +17,6 @@
 #define FLATGEOBUF_PACKEDRTREE_H_
 
 #include <algorithm>
-#include <cmath>
 #include <deque>
 #include <functional>
 #include <numeric>

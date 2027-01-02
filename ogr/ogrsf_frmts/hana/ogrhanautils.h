@@ -18,7 +18,6 @@
 
 #include "cpl_string.h"
 
-#include <limits>
 #include <vector>
 
 namespace OGRHANA

@@ -13,8 +13,6 @@
 
 #include "polygonize_polygonizer.h"
 
-#include <algorithm>
-
 namespace gdal
 {
 namespace polygonizer

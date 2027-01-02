@@ -17,7 +17,6 @@
 #include "ogr_gpsbabel.h"
 
 #include <cstring>
-#include <algorithm>
 
 /************************************************************************/
 /*                       OGRGPSBabelDataSource()                        */

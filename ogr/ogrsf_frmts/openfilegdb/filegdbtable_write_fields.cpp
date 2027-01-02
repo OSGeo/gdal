@@ -16,7 +16,6 @@
 #include "filegdbtable_priv.h"
 
 #include <algorithm>
-#include <limits>
 
 #include "cpl_string.h"
 #include "cpl_time.h"

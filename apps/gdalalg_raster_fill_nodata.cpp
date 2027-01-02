@@ -17,8 +17,6 @@
 #include "gdal_alg.h"
 #include "commonutils.h"
 
-#include <algorithm>
-
 //! @cond Doxygen_Suppress
 
 #ifndef _

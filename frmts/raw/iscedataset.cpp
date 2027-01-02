@@ -15,7 +15,6 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
-#include <algorithm>
 #include <climits>
 #include <utility>
 

@@ -20,7 +20,7 @@
 #include "cpl_multiproc.h"
 #include "cpl_http.h"
 #include "cpl_sha1.h"
-#include <algorithm>
+
 #include <mutex>
 
 // #define DEBUG_VERBOSE 1

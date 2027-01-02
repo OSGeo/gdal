@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <map>
 #include <new>
-#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

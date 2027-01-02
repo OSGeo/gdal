@@ -12,8 +12,6 @@
  ****************************************************************************/
 
 #include <cstring>
-#include <algorithm>
-#include <cmath>
 
 #include "cpl_multiproc.h"
 #include "cpl_port.h"

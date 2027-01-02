@@ -14,11 +14,6 @@
 #include "cpl_port.h"
 #include "gdalwarper.h"
 
-<<<<<<< HEAD
-#include <cctype>
-#include <climits>
-=======
->>>>>>> 9414cb5114 (remove_climits)
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>

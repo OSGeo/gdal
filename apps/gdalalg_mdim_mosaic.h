@@ -18,7 +18,6 @@
 #include "gdal_multidim.h"
 
 #include <optional>
-#include <utility>
 
 //! @cond Doxygen_Suppress
 

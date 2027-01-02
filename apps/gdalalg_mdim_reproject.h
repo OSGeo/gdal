@@ -15,8 +15,6 @@
 
 #include "gdalmdimpipelinestepalgorithm.h"
 
-#include <limits>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

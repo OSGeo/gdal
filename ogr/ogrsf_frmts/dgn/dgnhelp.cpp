@@ -12,7 +12,6 @@
 
 #include "dgnlibp.h"
 
-#include <algorithm>
 #include <cmath>
 
 static const unsigned char abyDefaultPCT[256][3] = {

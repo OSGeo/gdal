@@ -18,8 +18,6 @@
 #include <cstdio>
 #include <cstring>
 
-#include <algorithm>
-
 #include "cpl_conv.h"
 #include "cpl_error.h"
 #include "cpl_string.h"

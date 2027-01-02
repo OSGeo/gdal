@@ -16,8 +16,6 @@
 #include "gdal_utils.h"
 #include "ogrsf_frmts.h"
 
-#include <algorithm>
-
 //! @cond Doxygen_Suppress
 
 #ifndef _

@@ -18,12 +18,9 @@
 #include "cpl_port.h"
 #include "rawdataset.h"
 
-#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-#include <algorithm>
-#include <limits>
 #include <string>
 
 #include "cpl_conv.h"

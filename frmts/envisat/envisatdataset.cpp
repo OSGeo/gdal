@@ -27,7 +27,6 @@ CPL_C_START
 #include "records.h"
 CPL_C_END
 
-#include <algorithm>
 #include <utility>
 
 /************************************************************************/

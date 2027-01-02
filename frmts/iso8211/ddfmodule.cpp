@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 #include "iso8211.h"
 
-#include <algorithm>
 #include <array>
 #include <climits>
 #include <cstdio>

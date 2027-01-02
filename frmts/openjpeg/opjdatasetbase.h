@@ -11,7 +11,6 @@
  ****************************************************************************/
 #pragma once
 
-#include <limits>
 #include <algorithm>
 #include <climits>
 

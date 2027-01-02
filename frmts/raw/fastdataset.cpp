@@ -17,7 +17,6 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
-#include <algorithm>
 #include <utility>
 
 // constexpr int ADM_STD_HEADER_SIZE = 4608;  // Format specification says it

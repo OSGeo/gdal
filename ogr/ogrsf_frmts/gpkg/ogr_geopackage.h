@@ -29,7 +29,6 @@
 #include <vector>
 #include <set>
 #include <thread>
-#include <cctype>
 #include <utility>
 
 #define UNKNOWN_SRID -2

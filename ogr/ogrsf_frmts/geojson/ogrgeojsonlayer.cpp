@@ -11,7 +11,6 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <algorithm>
 #include <cctype>
 
 #if !DEBUG_JSON

@@ -14,7 +14,6 @@
  ****************************************************************************/
 
 #include "FGdbUtils.h"
-#include <algorithm>
 
 #include "ogr_api.h"
 #include "ogrpgeogeometry.h"

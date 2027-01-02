@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 #include "ogr_geometry.h"
 
-#include <cmath>
 #include <cstring>
 #include <limits>
 

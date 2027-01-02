@@ -15,8 +15,6 @@
 
 #include "gdalvectorpipelinestepalgorithm.h"
 
-#include <limits>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

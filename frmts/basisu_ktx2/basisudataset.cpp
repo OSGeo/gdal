@@ -16,7 +16,6 @@
 #include "include_basisu_sdk.h"
 #include "basisudrivercore.h"
 
-#include <algorithm>
 #include <cstdlib>
 #include <limits>
 

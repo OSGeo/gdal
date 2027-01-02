@@ -18,7 +18,6 @@
 #include "vicarkeywordhandler.h"
 #include "vicardataset.h"
 
-#include <algorithm>
 #include <cctype>
 #include <limits>
 

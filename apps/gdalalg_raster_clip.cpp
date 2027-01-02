@@ -15,7 +15,6 @@
 #include "gdal_priv.h"
 #include "gdal_utils.h"
 
-#include <algorithm>
 #include <cmath>
 
 //! @cond Doxygen_Suppress

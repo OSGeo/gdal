@@ -12,8 +12,6 @@
 
 #include "gdal_priv.h"
 
-#include <algorithm>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

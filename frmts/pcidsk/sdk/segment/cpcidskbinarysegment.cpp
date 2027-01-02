@@ -15,7 +15,6 @@
 #include "pcidsk_exception.h"
 #include "core/pcidsk_utils.h"
 
-#include <limits>
 #include <vector>
 #include <string>
 #include <cassert>

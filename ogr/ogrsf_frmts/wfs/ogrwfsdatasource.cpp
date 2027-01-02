@@ -22,7 +22,6 @@
 #include "ogrwfsfilter.h"
 #include "memdataset.h"
 
-#include <algorithm>
 #include <cctype>
 #include <set>
 

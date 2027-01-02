@@ -25,7 +25,6 @@
 #include "proj_constants.h"
 #include "ogr_proj_p.h"
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>

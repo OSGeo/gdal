@@ -17,7 +17,6 @@
 #include "ogr_srs_api.h"
 #include "rawdataset.h"
 
-#include <algorithm>
 #include <climits>
 #include <limits>
 #include <utility>

@@ -15,7 +15,6 @@
 #include "ogr_tiger.h"
 
 #include <cctype>
-#include <algorithm>
 
 #define DIGIT_ZERO '0'
 

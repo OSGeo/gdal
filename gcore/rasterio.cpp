@@ -25,7 +25,6 @@
 #include <cstring>
 
 #include <algorithm>
-#include <limits>
 #include <stdexcept>
 #include <type_traits>
 

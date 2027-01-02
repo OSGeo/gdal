@@ -16,7 +16,6 @@
 #include "cpl_port.h"
 #include "ogr_swq.h"
 
-#include <cctype>
 #include <cinttypes>
 #include <climits>
 #include <cstdlib>

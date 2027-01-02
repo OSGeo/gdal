@@ -22,7 +22,6 @@
 #include "ogr_spatialref.h"
 #include "gmlcoverage.h"
 
-#include <algorithm>
 #include <cmath>
 
 #include "wcsdataset.h"

@@ -21,7 +21,6 @@
 #include "ogr_spatialref.h"
 #include "ogr_srs_api.h"
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <unordered_map>

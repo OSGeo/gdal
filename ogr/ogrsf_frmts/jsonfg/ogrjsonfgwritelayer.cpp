@@ -14,7 +14,6 @@
 #include "cpl_time.h"
 #include "ogrlibjsonutils.h"  // OGRJSonParse()
 
-#include <algorithm>
 #include <cmath>
 
 /************************************************************************/

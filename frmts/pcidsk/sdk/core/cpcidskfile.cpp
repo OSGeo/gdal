@@ -71,7 +71,6 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
-#include <algorithm>
 #include <functional>
 
 using namespace PCIDSK;

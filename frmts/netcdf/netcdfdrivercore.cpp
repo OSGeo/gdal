@@ -19,7 +19,6 @@
 
 #include "netcdfdrivercore.h"
 
-#include <algorithm>
 #include <cctype>
 
 #ifdef HAS_NETCDF_H

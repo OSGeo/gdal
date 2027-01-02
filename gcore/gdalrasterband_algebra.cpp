@@ -14,7 +14,6 @@
 #include "cpl_error.h"
 #include "gdal_rasterband.h"
 
-#include <cmath>
 #include <stdexcept>
 
 /************************************************************************/

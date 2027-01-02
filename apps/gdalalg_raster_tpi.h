@@ -15,8 +15,6 @@
 
 #include "gdalrasterpipelinestepalgorithm.h"
 
-#include <limits>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

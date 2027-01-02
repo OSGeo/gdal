@@ -16,8 +16,6 @@
 #ifndef GDALRESAMPLINGKERNELS_H_INCLUDED
 #define GDALRESAMPLINGKERNELS_H_INCLUDED
 
-#include <cmath>
-
 /*! @cond Doxygen_Suppress */
 
 static inline double CubicKernel(double dfX)

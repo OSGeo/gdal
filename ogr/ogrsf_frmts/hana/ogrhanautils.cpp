@@ -13,8 +13,6 @@
 #include "ogrhanautils.h"
 #include "cpl_string.h"
 
-#include <algorithm>
-
 namespace OGRHANA
 {
 

@@ -21,7 +21,6 @@
 #include <cinttypes>
 #include <limits>
 #include <map>
-#include <utility>
 
 namespace
 {

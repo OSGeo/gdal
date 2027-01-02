@@ -25,7 +25,6 @@
 #include <cstring>
 #include <setjmp.h>
 
-#include <algorithm>
 #include <mutex>
 #include <string>
 

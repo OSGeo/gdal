@@ -24,7 +24,6 @@
 #include "gtest_include.h"
 
 #include <algorithm>
-#include <limits>
 
 #if defined(__clang__)
 #pragma clang diagnostic push

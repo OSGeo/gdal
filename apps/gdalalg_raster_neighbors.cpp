@@ -16,7 +16,6 @@
 #include "gdal_priv_templates.hpp"
 #include "vrtdataset.h"
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <map>

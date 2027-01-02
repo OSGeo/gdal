@@ -21,7 +21,6 @@
 #include <cstring>
 #include <algorithm>
 #include <map>
-#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_csv.h"

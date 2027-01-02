@@ -12,11 +12,9 @@
 
 #include "ogrsf_frmts.h"
 
-#include <algorithm>
 #include <cassert>
 #include <map>
 #include <set>
-#include <utility>
 
 #include "cpl_time.h"
 #include "ogr_api.h"

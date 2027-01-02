@@ -17,12 +17,9 @@
 #ifndef WMSDRIVER_H_INCLUDED
 #define WMSDRIVER_H_INCLUDED
 
-#include <algorithm>
-#include <cmath>
 #include <map>
 #include <set>
 #include <vector>
-#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_curl_priv.h"

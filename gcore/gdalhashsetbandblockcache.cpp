@@ -15,7 +15,6 @@
 #include "gdal_priv.h"
 
 #include <cstddef>
-#include <algorithm>
 #include <set>
 #include <vector>
 

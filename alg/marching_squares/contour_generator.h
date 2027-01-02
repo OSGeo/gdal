@@ -15,7 +15,6 @@
 
 #include <algorithm>
 #include <vector>
-#include <algorithm>
 
 #include "gdal.h"
 

@@ -20,7 +20,6 @@
 #include <climits>
 #include <limits>
 #include <map>
-#include <utility>
 
 #include "cpl_vsi_virtual.h"
 #include "fetchbufferdirectio.h"

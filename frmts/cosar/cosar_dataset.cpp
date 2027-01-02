@@ -12,7 +12,6 @@
 #include "gdal_frmts.h"
 #include "gdal_priv.h"
 
-#include <algorithm>
 #include <string.h>
 #include <utility>
 

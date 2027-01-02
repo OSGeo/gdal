@@ -42,8 +42,6 @@
 
 #include <csetjmp>
 
-#include <algorithm>
-
 #ifdef _MSC_VER
 #pragma warning(disable : 4611)
 #endif

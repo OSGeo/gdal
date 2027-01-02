@@ -27,7 +27,6 @@
 #include <cmath>
 #include <limits>
 #include <new>  // bad_alloc
-#include <utility>
 
 #include "cpl_error.h"
 #include "cpl_vsi.h"

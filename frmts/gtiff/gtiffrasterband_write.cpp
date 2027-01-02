@@ -16,7 +16,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <variant>  // std::visit()
 
 #include "cpl_vsi_virtual.h"

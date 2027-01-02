@@ -17,8 +17,6 @@
 #include "cpl_vsi.h"
 #include "cpl_vsi_error.h"
 
-#include <algorithm>
-
 //! @cond Doxygen_Suppress
 
 #ifndef _

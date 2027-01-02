@@ -15,7 +15,6 @@
 #include "ogrsf_frmts.h"
 
 #include <algorithm>
-#include <cmath>
 
 /************************************************************************/
 /*                           GDALLoadVATDBF()                           */

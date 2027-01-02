@@ -24,7 +24,6 @@
 #include <cmath>
 #include <ctime>
 
-#include <algorithm>
 #include <limits>
 #include <map>
 #include <new>

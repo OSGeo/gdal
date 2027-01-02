@@ -13,9 +13,7 @@
 #ifndef GDAL_FRMTS_SIGDEMDATASET_H_INCLUDED
 #define GDAL_FRMTS_SIGDEMDATASET_H_INCLUDED
 
-#include <cctype>
 #include <cerrno>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>

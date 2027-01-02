@@ -21,7 +21,6 @@
 #include <cctype>
 #include <climits>
 #include <cmath>
-#include <algorithm>
 
 enum
 {

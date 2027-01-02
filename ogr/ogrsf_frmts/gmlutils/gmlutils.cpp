@@ -19,7 +19,6 @@
 #include <cstring>
 #include <map>
 #include <string>
-#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_mem_cache.h"

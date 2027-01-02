@@ -20,7 +20,6 @@
 #include "gdalplugindriverproxy.h"
 #include "gdalsubdatasetinfo.h"
 
-#include <algorithm>
 #include <cctype>
 
 /************************************************************************/

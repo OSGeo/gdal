@@ -19,7 +19,6 @@
 #include "ogrsf_frmts.h"
 #include "gdalpython.h"
 
-#include <algorithm>
 #include <memory>
 #include <mutex>
 #include <utility>

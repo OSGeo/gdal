@@ -24,7 +24,7 @@
 #include "cpl_nasa_earthdata.h"
 #include "cpl_spawn.h"
 #include "cpl_http.h"
-#include <algorithm>
+
 #include <mutex>
 
 // #define DEBUG_VERBOSE 1

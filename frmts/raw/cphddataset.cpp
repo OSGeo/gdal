@@ -9,7 +9,6 @@
  *
  ****************************************************************************/
 
-#include <cmath>
 #include <functional>
 #include <iostream>
 #include <limits>

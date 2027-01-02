@@ -10,7 +10,6 @@
 
 #include "cpl_port.h"
 
-#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstddef>

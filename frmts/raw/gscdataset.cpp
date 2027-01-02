@@ -16,7 +16,6 @@
 #include "gdal_priv.h"
 #include "rawdataset.h"
 
-#include <algorithm>
 #include <utility>
 
 /************************************************************************/

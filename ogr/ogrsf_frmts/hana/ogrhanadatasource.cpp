@@ -25,7 +25,6 @@
 #include "odbc/StringConverter.h"
 
 #include <algorithm>
-#include <iterator>
 #include <memory>
 #include <sstream>
 #include <utility>

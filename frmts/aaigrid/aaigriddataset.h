@@ -20,16 +20,11 @@
 #include "cpl_port.h"
 #include "gdal_frmts.h"
 
-#include <cctype>
-#include <climits>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#include <algorithm>
-#include <limits>
 #include <string>
 
 #include "cpl_conv.h"

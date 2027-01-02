@@ -18,7 +18,6 @@
 #include "core/pcidsk_utils.h"
 #include <cstdlib>
 #include <cstring>
-#include <cctype>
 #include <cstdio>
 #include <cmath>
 #include <cstdarg>

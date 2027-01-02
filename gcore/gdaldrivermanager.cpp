@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 #include "gdal_priv.h"
 
-#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <map>

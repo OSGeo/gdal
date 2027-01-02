@@ -10,7 +10,6 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <algorithm>
 #include <cstring>
 #include "ogr_pgdump.h"
 #include "cpl_conv.h"
