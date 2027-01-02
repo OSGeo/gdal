@@ -16,6 +16,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <ostream>
 #include <unordered_map>
 
 //! @cond Doxygen_Suppress
