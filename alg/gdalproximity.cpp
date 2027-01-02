@@ -475,16 +475,20 @@ static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
         }
         else
         {
-            for (int i = 0; i < nTargetValues; i++)
+            if (pdfSrcNoDataValue == nullptr ||
+                panSrcScanline[iPixel] != *pdfSrcNoDataValue)
             {
-                if (panSrcScanline[iPixel] == panTargetValues[i])
-                    bIsTarget = TRUE;
+                for (int i = 0; i < nTargetValues; i++)
+                {
+                    if (panSrcScanline[iPixel] == panTargetValues[i])
+                        bIsTarget = true;
+                }
             }
         }
 
         if (bIsTarget)
         {
-            pafProximity[iPixel] = 0.0;
+            pafProximity[iPixel] = 0.0f;
             panNearX[iPixel] = iPixel;
             panNearY[iPixel] = iLine;
             continue;
@@ -567,11 +571,11 @@ static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
             (pdfSrcNoDataValue == nullptr ||
              panSrcScanline[iPixel] != *pdfSrcNoDataValue) &&
             dfNearDistSq <= dfMaxDist * dfMaxDist &&
-            (pafProximity[iPixel] < 0 ||
-             dfNearDistSq < static_cast<double>(pafProximity[iPixel]) *
-                                static_cast<double>(pafProximity[iPixel])))
+            (pafProximity[iPixel] < 0.0f ||
+             std::sqrt(dfNearDistSq) <
+                 static_cast<double>(pafProximity[iPixel])))
         {
-            pafProximity[iPixel] = static_cast<float>(sqrt(dfNearDistSq));
+            pafProximity[iPixel] = static_cast<float>(std::sqrt(dfNearDistSq));
         }
     }
 
