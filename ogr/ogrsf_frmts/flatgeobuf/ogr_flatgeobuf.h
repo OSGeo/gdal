@@ -102,13 +102,12 @@ class OGRFlatGeobufLayer final : public OGRLayer,
     std::deque<FeatureItem> m_featureItems;  // feature item description used to
                                              // create spatial index
     bool m_bCreateSpatialIndexAtClose = true;
+    bool m_bSpatialIndexAuto = false;
     bool m_bVerifyBuffers = true;
     VSILFILE *m_poFpWrite = nullptr;
     CPLStringList m_aosCreationOption{};  // layer creation options
     uint64_t m_writeOffset = 0;           // current write offset
-    uint64_t m_offsetAfterHeader =
-        0;  // offset after dummy header writing (when creating a file without
-            // spatial index)
+    uint64_t m_offsetAfterHeader = 0;     // offset after dummy header writing
     uint16_t m_indexNodeSize = 0;
     std::string
         m_osTempFile;  // holds generated temp file name for two pass writing
@@ -131,6 +130,7 @@ class OGRFlatGeobufLayer final : public OGRLayer,
 
     // serialize
     bool CreateFinalFile();
+    bool CopyTempFeaturesToFinalFile(uint64_t nTempFileSize);
     void writeHeader(VSILFILE *poFp, uint64_t featuresCount,
                      std::vector<double> *extentVector);
 
@@ -143,7 +143,8 @@ class OGRFlatGeobufLayer final : public OGRLayer,
                        const OGRSpatialReference *poSpatialRef,
                        OGRwkbGeometryType eGType,
                        bool bCreateSpatialIndexAtClose, VSILFILE *poFpWrite,
-                       std::string &osTempFile, CSLConstList papszOptions);
+                       std::string &osTempFile, CSLConstList papszOptions,
+                       bool bSpatialIndexAuto);
 
   protected:
     virtual int GetNextArrowArray(struct ArrowArrayStream *,
@@ -162,7 +163,8 @@ class OGRFlatGeobufLayer final : public OGRLayer,
     static OGRFlatGeobufLayer *
     Create(GDALDataset *poDS, const char *pszLayerName, const char *pszFilename,
            const OGRSpatialReference *poSpatialRef, OGRwkbGeometryType eGType,
-           bool bCreateSpatialIndexAtClose, CSLConstList papszOptions);
+           bool bCreateSpatialIndexAtClose, CSLConstList papszOptions,
+           bool bSpatialIndexAuto = false);
 
     OGRFeature *GetFeature(GIntBig nFeatureId) override;
     OGRFeature *GetNextFeature() override;

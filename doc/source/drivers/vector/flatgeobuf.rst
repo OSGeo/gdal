@@ -69,16 +69,18 @@ Layer Creation Options
 The following layer creation options are supported:
 
 -  .. lco:: SPATIAL_INDEX
-      :choices: YES, NO
+      :choices: AUTO, YES, NO
       :default: YES
 
-      Set to YES to create a spatial index.
+      `YES` creates a spatial index, but errors if any geometry is null or empty.
+      `AUTO` creates a spatial index, unless any geometry is null or empty, in which case
+      the spatial index is not created but the operation still proceeds.
 
 -  .. lco:: TEMPORARY_DIR
       :choices: <path>
 
       Path to an existing directory where temporary
-      files should be created. Only used if :lco:`SPATIAL_INDEX=YES`. If not specified,
+      files should be created. Only used if :lco:`SPATIAL_INDEX=YES|AUTO`. If not specified,
       the directory of the output file will be used for regular filenames. For
       other VSI file systems, the temporary directory will be the one decided by
       the :cpp:func:`CPLGenerateTempFilename` function.
@@ -111,7 +113,7 @@ Examples
 
 .. example::
    :title: Simple translation of a shapefile into a FlatGeobuf file
-   
+
    The file
    'filename.fgb' will be created with the features from abc.shp and attributes
    from abc.dbf. The file ``filename.fgb`` must **not** already exist,

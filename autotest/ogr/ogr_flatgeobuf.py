@@ -55,7 +55,6 @@ def verify_flatgeobuf_copy(temp_dir, name, fids, names):
     # Test geometries
     lyr.ResetReading()
     for i in range(len(gdaltest.features)):
-
         orig_feat = gdaltest.features[i]
         feat = lyr.GetNextFeature()
 
@@ -452,7 +451,6 @@ class WFSHTTPHandler(BaseHTTPRequestHandler):
                 f.close()
 
             if self.path.find("/fakewfs") != -1:
-
                 if (
                     self.path == "/fakewfs?SERVICE=WFS&REQUEST=GetCapabilities"
                     or self.path
@@ -1211,6 +1209,50 @@ def test_ogr_flatgeobuf_issue_7401():
 
     ogr.GetDriverByName("FlatGeobuf").DeleteDataSource("/vsimem/test.fgb")
     assert not gdal.VSIStatL("/vsimem/test.fgb")
+
+
+@pytest.mark.parametrize(
+    "wkts,expect_index,extent",
+    [
+        (["POINT (0 0)", "POINT (1 2)"], True, (0, 1, 0, 2)),
+        (["POINT (0 0)", None, "POINT (1 2)"], False, (0, 1, 0, 2)),
+        (["POINT (0 0)", "POINT EMPTY", "POINT (1 2)"], False, (0, 1, 0, 2)),
+        (["POINT EMPTY", "POINT (1 2)"], False, (1, 1, 2, 2)),
+        ([None, "POINT (1 2)"], False, (1, 1, 2, 2)),
+        ([None], False, None),
+    ],
+)
+def test_ogr_flatgeobuf_spatial_index_auto(tmp_vsimem, wkts, expect_index, extent):
+
+    filename = str(tmp_vsimem / "test.fgb")
+    ds = ogr.GetDriverByName("FlatGeobuf").CreateDataSource(filename)
+    lyr = ds.CreateLayer("test", geom_type=ogr.wkbPoint, options=["SPATIAL_INDEX=AUTO"])
+    lyr.CreateField(ogr.FieldDefn("n", ogr.OFTInteger))
+    for n, wkt in enumerate(wkts):
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["n"] = n
+        if wkt:
+            f.SetGeometry(ogr.CreateGeometryFromWkt(wkt))
+        lyr.CreateFeature(f)
+    ds = None
+
+    ds = gdal.OpenEx(filename)
+    lyr = ds.GetLayer(0)
+    assert lyr.TestCapability(ogr.OLCFastSpatialFilter) == expect_index
+    assert lyr.GetFeatureCount() == len(wkts)
+
+    got = [None] * len(wkts)
+    for f in lyr:
+        g = f.GetGeometryRef()
+        got[f["n"]] = g.ExportToWkt() if g else None
+
+    for n, (got_wkt, expected_wkt) in enumerate(zip(got, wkts)):
+        if expected_wkt in (None, "POINT EMPTY"):
+            assert got_wkt is None, n
+        else:
+            assert got_wkt == expected_wkt, n
+
+    assert lyr.GetExtent(can_return_null=True) == extent
 
 
 ###############################################################################
