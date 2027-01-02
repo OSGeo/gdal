@@ -57,6 +57,13 @@ From GDAL 3.13 to GDAL 3.14
       ``gdal.DontUseExceptions()`` mode now also sets ``gdal.OF_VERBOSE_ERROR``
       automatically, unless the new ``gdal.OF_SILENT_ERROR`` flag is set.
 
+  * The ``[]`` operator of :py:class:`osgeo.gdal.Dataset` is now 0-based for
+    raster bands, as it is for vector layers: ``ds[0]`` returns the first band.
+    In GDAL 3.10 to 3.13, ``ds[1]`` returned the first band, so code relying on
+    that now silently gets the next band, or an ``IndexError`` for the last one.
+    :py:meth:`osgeo.gdal.Dataset.GetRasterBand` remains 1-based.
+    Slicing, such as ``ds[0:2]``, now also returns raster bands.
+
 From GDAL 3.12 to GDAL 3.13
 ---------------------------
 

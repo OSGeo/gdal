@@ -724,6 +724,12 @@ def test_ogr_basic_dataset_slice():
     lyrs = [lyr.GetName() for lyr in ds[0:3:2]]
     assert lyrs == ["lyr1", "lyr3"]
 
+    lyrs = [lyr.GetName() for lyr in ds[:2]]
+    assert lyrs == ["lyr1", "lyr2"]
+
+    lyrs = [lyr.GetName() for lyr in ds[1:]]
+    assert lyrs == ["lyr2", "lyr3"]
+
 
 def test_ogr_basic_dataset_iter():
 
@@ -750,6 +756,7 @@ def test_ogr_basic_dataset_getitem():
     ds.CreateLayer("lyr3")
 
     assert ds[2].this == ds.GetLayer(2).this
+    assert ds["lyr2"].GetName() == "lyr2"
 
     with pytest.raises(IndexError):
         ds[3]
