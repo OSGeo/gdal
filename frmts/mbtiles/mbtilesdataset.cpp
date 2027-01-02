@@ -1036,7 +1036,8 @@ static void SphericalMercatorToLongLat(double *x, double *y)
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y = SPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y =
+        SPHERICAL_RADIUS * std::log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -1584,9 +1585,10 @@ OGRErr MBTilesVectorLayer::ISetSpatialFilter(int iGeomField,
                              m_sFilterEnvelope.MaxY - m_sFilterEnvelope.MinY);
                 m_nZoomLevel = std::max(
                     m_poDS->m_nMinZoomLevel,
-                    std::min(static_cast<int>(0.5 + log(2 * MAX_GM / dfExtent) /
-                                                        log(2.0)),
-                             m_poDS->m_nZoomLevel));
+                    std::min(
+                        static_cast<int>(0.5 + std::log(2 * MAX_GM / dfExtent) /
+                                                   std::log(2.0)),
+                        m_poDS->m_nZoomLevel));
                 CPLDebug("MBTILES", "Zoom level = %d", m_nZoomLevel);
             }
             const double dfTileDim = 2 * MAX_GM / (1 << m_nZoomLevel);

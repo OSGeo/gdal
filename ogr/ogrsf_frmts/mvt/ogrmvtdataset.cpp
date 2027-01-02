@@ -2477,7 +2477,7 @@ static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = kmSPHERICAL_RADIUS * (*x) / 180 * M_PI;
     double Y =
-        kmSPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+        kmSPHERICAL_RADIUS * std::log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }

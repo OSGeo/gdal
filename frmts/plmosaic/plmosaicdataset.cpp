@@ -722,7 +722,8 @@ void PLMosaicDataset::CreateMosaicCachePathIfNecessary()
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y = SPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y =
+        SPHERICAL_RADIUS * std::log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -849,7 +850,7 @@ int PLMosaicDataset::OpenMosaic()
     const double dfResolution = json_object_get_double(poResolution);
     if (EQUAL(pszSRS, "EPSG:3857"))
     {
-        double dfZoomLevel = log(GM_ZOOM_0 / dfResolution) / log(2.0);
+        double dfZoomLevel = std::log(GM_ZOOM_0 / dfResolution) / std::log(2.0);
         nZoomLevelMax = static_cast<int>(dfZoomLevel + 0.1);
         if (std::fabs(dfZoomLevel - nZoomLevelMax) > 1e-5)
         {

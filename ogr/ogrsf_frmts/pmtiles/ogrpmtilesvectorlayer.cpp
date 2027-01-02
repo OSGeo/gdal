@@ -560,11 +560,12 @@ OGRErr OGRPMTilesVectorLayer::ISetSpatialFilter(int iGeomField,
             double dfExtent =
                 std::min(m_sFilterEnvelope.MaxX - m_sFilterEnvelope.MinX,
                          m_sFilterEnvelope.MaxY - m_sFilterEnvelope.MinY);
-            m_nZoomLevel = std::max(
-                m_poDS->GetMinZoomLevel(),
-                std::min(static_cast<int>(0.5 + log(2 * MAX_GM / dfExtent) /
-                                                    log(2.0)),
-                         m_poDS->GetMaxZoomLevel()));
+            m_nZoomLevel =
+                std::max(m_poDS->GetMinZoomLevel(),
+                         std::min(static_cast<int>(
+                                      0.5 + std::log(2 * MAX_GM / dfExtent) /
+                                                std::log(2.0)),
+                                  m_poDS->GetMaxZoomLevel()));
             CPLDebug("PMTiles", "Zoom level = %d", m_nZoomLevel);
         }
         ExtentToTileExtent(m_sFilterEnvelope, m_nFilterMinX, m_nFilterMinY,

@@ -558,11 +558,11 @@ CPLErr GDALWMSDataset::Initialize(CPLXMLNode *config, char **l_papszOpenOptions)
                         const int min_overview_size = std::max(
                             32, std::min(m_block_size_x, m_block_size_y));
                         double a =
-                            log(static_cast<double>(std::min(
+                            std::log(static_cast<double>(std::min(
                                 m_data_window.m_sx, m_data_window.m_sy))) /
-                                log(2.0) -
-                            log(static_cast<double>(min_overview_size)) /
-                                log(2.0);
+                                std::log(2.0) -
+                            std::log(static_cast<double>(min_overview_size)) /
+                                std::log(2.0);
                         nOverviews = std::max(
                             0, std::min(static_cast<int>(std::ceil(a)), 32));
                     }

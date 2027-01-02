@@ -67,9 +67,9 @@ GDALRasterBandUnaryOp(GDALRasterBandH hBand,
             break;
         case GRAUO_LOG:
 #ifndef HAVE_MUPARSER
-            CPLError(
-                CE_Failure, CPLE_NotSupported,
-                "log(band) not available on a GDAL build without muparser");
+            CPLError(CE_Failure, CPLE_NotSupported,
+                     "log(band) not available on a GDAL build without "
+                     "muparser");
             return nullptr;
 #else
             cppOp = GDALComputedRasterBand::Operation::OP_LOG;
