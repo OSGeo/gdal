@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <ostream>
 #include <string>
 
 #include "gdal_priv.h"

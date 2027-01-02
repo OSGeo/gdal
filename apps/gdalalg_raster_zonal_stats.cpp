@@ -12,6 +12,8 @@
 
 #include "gdalalg_raster_zonal_stats.h"
 
+#include <sstream>
+
 #include "gdal_alg.h"
 #include "gdal_priv.h"
 #include "gdal_utils.h"
