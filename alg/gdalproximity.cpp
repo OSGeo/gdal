@@ -18,6 +18,8 @@
 #include <cstdlib>
 
 #include <algorithm>
+#include <limits>
+#include <vector>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -25,13 +27,6 @@
 #include "cpl_string.h"
 #include "cpl_vsi.h"
 #include "gdal.h"
-
-static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
-                                   int *panNearY, int bForward, int iLine,
-                                   int nXSize, double nMaxDist,
-                                   float *pafProximity,
-                                   double *pdfSrcNoDataValue, int nTargetValues,
-                                   int *panTargetValues);
 
 /************************************************************************/
 /*                        GDALComputeProximity()                        */
@@ -317,15 +312,42 @@ CPLErr CPL_STDCALL GDALComputeProximity(GDALRasterBandH hSrcBand,
         for (int i = 0; i < nXSize; i++)
             pafProximity[i] = -1.0;
 
-        // Left to right.
-        ProcessProximityLine(panSrcScanline, panNearX, panNearY, TRUE, iLine,
-                             nXSize, dfMaxDist, pafProximity, pdfSrcNoData,
-                             nTargetValues, panTargetValues);
+        // Top-to-bottom vertical pass: record vertical distance to nearest
+        // target pixel at or above iLine in each column.
+        for (int iPixel = 0; iPixel < nXSize; iPixel++)
+        {
+            bool bIsTarget = false;
+            if (nTargetValues == 0)
+            {
+                bIsTarget = panSrcScanline[iPixel] != 0;
+            }
+            else
+            {
+                for (int i = 0; i < nTargetValues; i++)
+                {
+                    if (panSrcScanline[iPixel] == panTargetValues[i])
+                    {
+                        bIsTarget = true;
+                        break;
+                    }
+                }
+            }
 
-        // Right to Left.
-        ProcessProximityLine(panSrcScanline, panNearX, panNearY, FALSE, iLine,
-                             nXSize, dfMaxDist, pafProximity, pdfSrcNoData,
-                             nTargetValues, panTargetValues);
+            if (bIsTarget)
+            {
+                panNearY[iPixel] = iLine;
+                pafProximity[iPixel] = 0.0f;
+            }
+            else if (panNearY[iPixel] != -1)
+            {
+                pafProximity[iPixel] =
+                    static_cast<float>(iLine - panNearY[iPixel]);
+            }
+            else
+            {
+                pafProximity[iPixel] = -1.0f;
+            }
+        }
 
         // Write out results.
         eErr = GDALRasterIO(hWorkProximityBand, GF_Write, 0, iLine, nXSize, 1,
@@ -351,9 +373,13 @@ CPLErr CPL_STDCALL GDALComputeProximity(GDALRasterBandH hSrcBand,
         panNearY[i] = -1;
     }
 
-    for (int iLine = nYSize - 1; eErr == CE_None && iLine >= 0; iLine--)
     {
-        // Read first pass proximity.
+        std::vector<double> adfVerticalDist(nXSize);
+        std::vector<double> adfEnvelopeZ(static_cast<size_t>(nXSize) + 1);
+
+        for (int iLine = nYSize - 1; eErr == CE_None && iLine >= 0; iLine--)
+    {
+        // Read first pass vertical distance.
         eErr = GDALRasterIO(hWorkProximityBand, GF_Read, 0, iLine, nXSize, 1,
                             pafProximity, nXSize, 1, GDT_Float32, 0, 0);
 
@@ -367,15 +393,115 @@ CPLErr CPL_STDCALL GDALComputeProximity(GDALRasterBandH hSrcBand,
         if (eErr != CE_None)
             break;
 
-        // Right to left.
-        ProcessProximityLine(panSrcScanline, panNearX, panNearY, FALSE, iLine,
-                             nXSize, dfMaxDist, pafProximity, pdfSrcNoData,
-                             nTargetValues, panTargetValues);
+        // Bottom-to-top vertical pass: combine with top-to-bottom pass to get
+        // exact minimum vertical distance in each column.
+        for (int iPixel = 0; iPixel < nXSize; iPixel++)
+        {
+            if (pafProximity[iPixel] == 0.0f)
+            {
+                panNearY[iPixel] = iLine;
+                adfVerticalDist[iPixel] = 0.0;
+            }
+            else if (panNearY[iPixel] != -1)
+            {
+                const double dfDown =
+                    static_cast<double>(panNearY[iPixel] - iLine);
+                if (pafProximity[iPixel] < 0.0f ||
+                    dfDown < static_cast<double>(pafProximity[iPixel]))
+                {
+                    adfVerticalDist[iPixel] = dfDown;
+                }
+                else
+                {
+                    adfVerticalDist[iPixel] =
+                        static_cast<double>(pafProximity[iPixel]);
+                }
+            }
+            else if (pafProximity[iPixel] >= 0.0f)
+            {
+                adfVerticalDist[iPixel] =
+                    static_cast<double>(pafProximity[iPixel]);
+            }
+            else
+            {
+                adfVerticalDist[iPixel] = -1.0;
+            }
+        }
 
-        // Left to right.
-        ProcessProximityLine(panSrcScanline, panNearX, panNearY, TRUE, iLine,
-                             nXSize, dfMaxDist, pafProximity, pdfSrcNoData,
-                             nTargetValues, panTargetValues);
+        // Exact 1D horizontal parabolic lower envelope (Felzenszwalb &
+        // Huttenlocher / Meijster) over adfVerticalDist.
+        int k = -1;
+        for (int q = 0; q < nXSize; q++)
+        {
+            if (adfVerticalDist[q] < 0.0)
+                continue;
+            const double dfGq = adfVerticalDist[q] * adfVerticalDist[q];
+            while (k >= 0)
+            {
+                const int r = panNearX[k];
+                const double dfGr = adfVerticalDist[r] * adfVerticalDist[r];
+                const double dfS = ((dfGq + static_cast<double>(q) * q) -
+                                    (dfGr + static_cast<double>(r) * r)) /
+                                   (2.0 * (q - r));
+                if (dfS <= adfEnvelopeZ[k])
+                {
+                    --k;
+                }
+                else
+                {
+                    ++k;
+                    panNearX[k] = q;
+                    adfEnvelopeZ[k] = dfS;
+                    adfEnvelopeZ[k + 1] =
+                        std::numeric_limits<double>::infinity();
+                    break;
+                }
+            }
+            if (k < 0)
+            {
+                k = 0;
+                panNearX[0] = q;
+                adfEnvelopeZ[0] = -std::numeric_limits<double>::infinity();
+                adfEnvelopeZ[1] = std::numeric_limits<double>::infinity();
+            }
+        }
+
+        if (k >= 0)
+        {
+            int idx = 0;
+            const double dfMaxDistSq = dfMaxDist * dfMaxDist;
+            for (int q = 0; q < nXSize; q++)
+            {
+                while (adfEnvelopeZ[idx + 1] < static_cast<double>(q))
+                    ++idx;
+                if (adfVerticalDist[q] == 0.0)
+                {
+                    pafProximity[q] = 0.0f;
+                    continue;
+                }
+                const int r = panNearX[idx];
+                const double dfDistSq =
+                    static_cast<double>(q - r) * (q - r) +
+                    adfVerticalDist[r] * adfVerticalDist[r];
+                if ((pdfSrcNoData == nullptr ||
+                     panSrcScanline[q] != *pdfSrcNoData) &&
+                    dfDistSq <= dfMaxDistSq)
+                {
+                    pafProximity[q] = static_cast<float>(sqrt(dfDistSq));
+                }
+                else
+                {
+                    pafProximity[q] = -1.0f;
+                }
+            }
+        }
+        else
+        {
+            for (int q = 0; q < nXSize; q++)
+            {
+                pafProximity[q] = -1.0f;
+            }
+        }
 
         // Final post processing of distances.
         for (int i = 0; i < nXSize; i++)
@@ -399,12 +525,13 @@ CPLErr CPL_STDCALL GDALComputeProximity(GDALRasterBandH hSrcBand,
         if (eErr != CE_None)
             break;
 
-        if (!pfnProgress(0.5 + 0.5 * (nYSize - iLine) /
-                                   static_cast<double>(nYSize),
-                         "", pProgressArg))
-        {
-            CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
-            eErr = CE_Failure;
+            if (!pfnProgress(0.5 + 0.5 * (nYSize - iLine) /
+                                       static_cast<double>(nYSize),
+                             "", pProgressArg))
+            {
+                CPLError(CE_Failure, CPLE_UserInterrupt, "User terminated");
+                eErr = CE_Failure;
+            }
         }
     }
 
@@ -429,151 +556,4 @@ end:
     }
 
     return eErr;
-}
-
-/************************************************************************/
-/*                           SquareDistance()                           */
-/************************************************************************/
-
-static double SquareDistance(double dfX1, double dfX2, double dfY1, double dfY2)
-{
-    const double dfDX = dfX1 - dfX2;
-    const double dfDY = dfY1 - dfY2;
-    return dfDX * dfDX + dfDY * dfDY;
-}
-
-/************************************************************************/
-/*                        ProcessProximityLine()                        */
-/************************************************************************/
-
-static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
-                                   int *panNearY, int bForward, int iLine,
-                                   int nXSize, double dfMaxDist,
-                                   float *pafProximity,
-                                   double *pdfSrcNoDataValue, int nTargetValues,
-                                   int *panTargetValues)
-
-{
-    const int iStart = bForward ? 0 : nXSize - 1;
-    const int iEnd = bForward ? nXSize : -1;
-    const int iStep = bForward ? 1 : -1;
-
-    for (int iPixel = iStart; iPixel != iEnd; iPixel += iStep)
-    {
-        bool bIsTarget = false;
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Is the current pixel a target pixel? */
-        /* --------------------------------------------------------------------
-         */
-        if (nTargetValues == 0)
-        {
-            bIsTarget = panSrcScanline[iPixel] != 0 &&
-                        (pdfSrcNoDataValue == nullptr ||
-                         panSrcScanline[iPixel] != *pdfSrcNoDataValue);
-        }
-        else
-        {
-            for (int i = 0; i < nTargetValues; i++)
-            {
-                if (panSrcScanline[iPixel] == panTargetValues[i])
-                    bIsTarget = TRUE;
-            }
-        }
-
-        if (bIsTarget)
-        {
-            pafProximity[iPixel] = 0.0;
-            panNearX[iPixel] = iPixel;
-            panNearY[iPixel] = iLine;
-            continue;
-        }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Are we near(er) to the closest target to the above (below) */
-        /*      pixel? */
-        /* --------------------------------------------------------------------
-         */
-        double dfNearDistSq = std::max(dfMaxDist, static_cast<double>(nXSize)) *
-                              std::max(dfMaxDist, static_cast<double>(nXSize)) *
-                              2.0;
-
-        if (panNearX[iPixel] != -1)
-        {
-            const double dfDistSq = SquareDistance(panNearX[iPixel], iPixel,
-                                                   panNearY[iPixel], iLine);
-
-            if (dfDistSq < dfNearDistSq)
-            {
-                dfNearDistSq = dfDistSq;
-            }
-            else
-            {
-                panNearX[iPixel] = -1;
-                panNearY[iPixel] = -1;
-            }
-        }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Are we near(er) to the closest target to the left (right) */
-        /*      pixel? */
-        /* --------------------------------------------------------------------
-         */
-        const int iLast = iPixel - iStep;
-
-        if (iPixel != iStart && panNearX[iLast] != -1)
-        {
-            const double dfDistSq =
-                SquareDistance(panNearX[iLast], iPixel, panNearY[iLast], iLine);
-
-            if (dfDistSq < dfNearDistSq)
-            {
-                dfNearDistSq = dfDistSq;
-                panNearX[iPixel] = panNearX[iLast];
-                panNearY[iPixel] = panNearY[iLast];
-            }
-        }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Are we near(er) to the closest target to the topright */
-        /*      (bottom left) pixel? */
-        /* --------------------------------------------------------------------
-         */
-        const int iTR = iPixel + iStep;
-
-        if (iTR != iEnd && panNearX[iTR] != -1)
-        {
-            const double dfDistSq =
-                SquareDistance(panNearX[iTR], iPixel, panNearY[iTR], iLine);
-
-            if (dfDistSq < dfNearDistSq)
-            {
-                dfNearDistSq = dfDistSq;
-                panNearX[iPixel] = panNearX[iTR];
-                panNearY[iPixel] = panNearY[iTR];
-            }
-        }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Update our proximity value. */
-        /* --------------------------------------------------------------------
-         */
-        if (panNearX[iPixel] != -1 &&
-            (pdfSrcNoDataValue == nullptr ||
-             panSrcScanline[iPixel] != *pdfSrcNoDataValue) &&
-            dfNearDistSq <= dfMaxDist * dfMaxDist &&
-            (pafProximity[iPixel] < 0 ||
-             dfNearDistSq < static_cast<double>(pafProximity[iPixel]) *
-                                static_cast<double>(pafProximity[iPixel])))
-        {
-            pafProximity[iPixel] = static_cast<float>(sqrt(dfNearDistSq));
-        }
-    }
-
-    return CE_None;
 }
