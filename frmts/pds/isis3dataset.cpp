@@ -2760,7 +2760,7 @@ void ISIS3Dataset::BuildLabel()
                 const double localRadius =
                     semi_major * semi_minor /
                     std::sqrt(pow(semi_minor * std::cos(radLat), 2) +
-                              pow(semi_major * sin(radLat), 2));
+                              pow(semi_major * std::sin(radLat), 2));
                 oMapping.Add("CenterLatitudeRadius", localRadius);
             }
 

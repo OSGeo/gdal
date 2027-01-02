@@ -40,9 +40,9 @@ double OGR_GreatCircle_Distance(double LatA_deg, double LonA_deg,
     const double LatA_rad = LatA_deg * DEG2RAD;
     const double LatB_rad = LatB_deg * DEG2RAD;
     const double cosa = std::cos(LatA_rad);
-    const double sina = sin(LatA_rad);
+    const double sina = std::sin(LatA_rad);
     const double cosb = std::cos(LatB_rad);
-    const double sinb = sin(LatB_rad);
+    const double sinb = std::sin(LatB_rad);
     const double cos_angle = sina * sinb + cosa * cosb * cosP;
     return OGR_Safe_acos(cos_angle) * dfRadius;
 }
@@ -82,11 +82,11 @@ double OGR_GreatCircle_InitialHeading(double LatA_deg, double LonA_deg,
         const double LatB_rad = LatB_deg * DEG2RAD;
 
         const double cos_LatA = std::cos(LatA_rad);
-        const double sin_LatA = sin(LatA_rad);
+        const double sin_LatA = std::sin(LatA_rad);
 
         const double diffG = (LonA_deg - LonB_deg) * DEG2RAD;
         const double cos_diffG = std::cos(diffG);
-        const double sin_diffG = sin(diffG);
+        const double sin_diffG = std::sin(diffG);
 
         const double denom = sin_LatA * cos_diffG - cos_LatA * tan(LatB_rad);
         if (denom == 0.0)
@@ -121,14 +121,14 @@ int OGR_GreatCircle_ExtendPosition(double dfLatA_deg, double dfLonA_deg,
 {
     const double dfHeadingRad = dfHeadingInA * DEG2RAD;
     const double cos_Heading = std::cos(dfHeadingRad);
-    const double sin_Heading = sin(dfHeadingRad);
+    const double sin_Heading = std::sin(dfHeadingRad);
 
     const double dfDistanceRad = dfDistance / dfRadius;
     const double cos_Distance = std::cos(dfDistanceRad);
-    const double sin_Distance = sin(dfDistanceRad);
+    const double sin_Distance = std::sin(dfDistanceRad);
 
     const double dfLatA_rad = dfLatA_deg * DEG2RAD;
-    const double cos_complement_LatA = sin(dfLatA_rad);
+    const double cos_complement_LatA = std::sin(dfLatA_rad);
     const double sin_complement_LatA = std::cos(dfLatA_rad);
 
     if (dfDistance == 0.0)
@@ -179,7 +179,7 @@ int OGR_GreatCircle_ExtendPosition(double dfLatA_deg, double dfLonA_deg,
 
     const double complement_latB = OGR_Safe_acos(cos_complement_latB);
 
-    const double dfDenomin = sin(complement_latB) * sin_complement_LatA;
+    const double dfDenomin = std::sin(complement_latB) * sin_complement_LatA;
     if (dfDenomin == 0.0)
         CPLDebug("OGR", "OGR_GreatCircle_Distance: dfDenomin == 0.0");
     const double Cos_dG =

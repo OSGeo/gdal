@@ -1497,7 +1497,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                 const double sin_rot =
                     dfMapProjectionRotation == 90
                         ? 1.0
-                        : sin(dfMapProjectionRotation / 180 * M_PI);
+                        : std::sin(dfMapProjectionRotation / 180 * M_PI);
                 const double cos_rot =
                     dfMapProjectionRotation == 90
                         ? 0.0

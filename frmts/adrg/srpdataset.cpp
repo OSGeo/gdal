@@ -391,7 +391,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
         {
             // North Polar Case
             gt.xorig = 111319.4907933 * (90.0 - PSO / 3600.0) *
-                       sin(LSO * M_PI / 648000.0);
+                       std::sin(LSO * M_PI / 648000.0);
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = -111319.4907933 * (90.0 - PSO / 3600.0) *
@@ -403,7 +403,7 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
         {
             // South Polar Case
             gt.xorig = 111319.4907933 * (90.0 + PSO / 3600.0) *
-                       sin(LSO * M_PI / 648000.0);
+                       std::sin(LSO * M_PI / 648000.0);
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = 111319.4907933 * (90.0 + PSO / 3600.0) *

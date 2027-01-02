@@ -826,7 +826,7 @@ void OGRSOSIDataSource::buildOGRLineStringFromArc(long iSerial)
     for (int i = 0; i < npt; i++)
     {
         const double dfEast = cE + r * std::cos(th1 + dth * i);
-        const double dfNorth = cN + r * sin(th1 + dth * i);
+        const double dfNorth = cN + r * std::sin(th1 + dth * i);
         if (dfEast != dfEast)
         { /* which is a wonderful property of nans */
             CPLError(CE_Warning, CPLE_AppDefined,

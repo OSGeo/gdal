@@ -69,6 +69,7 @@ symbols = {
     "std::pow": "cmath",
     "std::rint": "cmath",
     "std::round": "cmath",
+    "std::sin": "cmath",
     "std::sqrt": "cmath",
     "PRId64": "cinttypes",
     "PRIu64": "cinttypes",

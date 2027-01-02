@@ -763,7 +763,7 @@ ADRGDataset *ADRGDataset::OpenDataset(const char *pszGENFileName,
     {
         // North Polar Case
         poDS->m_gt.xorig =
-            111319.4907933 * (90.0 - PSO) * sin(LSO * M_PI / 180.0);
+            111319.4907933 * (90.0 - PSO) * std::sin(LSO * M_PI / 180.0);
         poDS->m_gt.xscale = 40075016.68558 / ARV;
         poDS->m_gt.xrot = 0.0;
         poDS->m_gt.yorig =
@@ -785,7 +785,7 @@ ADRGDataset *ADRGDataset::OpenDataset(const char *pszGENFileName,
     {
         // South Polar Case
         poDS->m_gt.xorig =
-            111319.4907933 * (90.0 + PSO) * sin(LSO * M_PI / 180.0);
+            111319.4907933 * (90.0 + PSO) * std::sin(LSO * M_PI / 180.0);
         poDS->m_gt.xscale = 40075016.68558 / ARV;
         poDS->m_gt.xrot = 0.0;
         poDS->m_gt.yorig =

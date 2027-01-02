@@ -864,8 +864,8 @@ GDALHillshadeAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
 
     aspect = std::atan2(y,x);
 
-    cang = sin(alt) * std::cos(slope) +
-           std::cos(alt) * sin(slope) *
+    cang = std::sin(alt) * std::cos(slope) +
+           std::cos(alt) * std::sin(slope) *
            std::cos(az - M_PI/2 - aspect);
 
 We can avoid a lot of trigonometric computations:
@@ -873,25 +873,25 @@ We can avoid a lot of trigonometric computations:
     since std::cos(std::atan(x)) = 1 / std::sqrt(1+x^2)
       ==> std::cos(slope) = 1 / std::sqrt(1+ x*x+y*y)
 
-      and sin(std::atan(x)) = x / std::sqrt(1+x^2)
-      ==> sin(slope) = std::sqrt(x*x + y*y) / std::sqrt(1+ x*x+y*y)
+      and std::sin(std::atan(x)) = x / std::sqrt(1+x^2)
+      ==> std::sin(slope) = std::sqrt(x*x + y*y) / std::sqrt(1+ x*x+y*y)
 
       and std::cos(az - M_PI/2 - aspect)
         = std::cos(-az + M_PI/2 + aspect)
         = std::cos(M_PI/2 - (az - aspect))
-        = sin(az - aspect)
-        = -sin(aspect-az)
+        = std::sin(az - aspect)
+        = -std::sin(aspect-az)
 
-==> cang = (sin(alt) - std::cos(alt) * std::sqrt(x*x + y*y)  * sin(aspect-az)) /
+==> cang = (std::sin(alt) - std::cos(alt) * std::sqrt(x*x + y*y)  * std::sin(aspect-az)) /
            std::sqrt(1+ x*x+y*y)
 
     But:
-    sin(aspect - az) = sin(aspect)*std::cos(az) - std::cos(aspect)*sin(az))
+    std::sin(aspect - az) = std::sin(aspect)*std::cos(az) - std::cos(aspect)*std::sin(az))
 
-and as sin(aspect)=sin(std::atan2(y,x)) = y / std::sqrt(xx_plus_yy)
+and as std::sin(aspect)=std::sin(std::atan2(y,x)) = y / std::sqrt(xx_plus_yy)
    and std::cos(aspect)=std::cos(std::atan2(y,x)) = x / std::sqrt(xx_plus_yy)
 
-    sin(aspect - az) = (y * std::cos(az) - x * sin(az)) / std::sqrt(xx_plus_yy)
+    std::sin(aspect - az) = (y * std::cos(az) - x * std::sin(az)) / std::sqrt(xx_plus_yy)
 
 so we get a final formula with just one transcendental function
 (reciprocal of square root):
@@ -1268,9 +1268,9 @@ static float GDALHillshadeMultiDirectionalAlg(const T *afWin,
                            psData->inv_nsres_yscale, x, y);
 
     // See http://pubs.usgs.gov/of/1992/of92-422/of92-422.pdf
-    // W225 = sin^2(aspect - 225) = 0.5 * (1 - 2 * sin(aspect) * std::cos(aspect))
+    // W225 = sin^2(aspect - 225) = 0.5 * (1 - 2 * std::sin(aspect) * std::cos(aspect))
     // W270 = sin^2(aspect - 270) = cos^2(aspect)
-    // W315 = sin^2(aspect - 315) = 0.5 * (1 + 2 * sin(aspect) * std::cos(aspect))
+    // W315 = sin^2(aspect - 315) = 0.5 * (1 + 2 * std::sin(aspect) * std::cos(aspect))
     // W360 = sin^2(aspect - 360) = sin^2(aspect)
     // hillshade=  0.5 * (W225 * hillshade(az=225) +
     //                    W270 * hillshade(az=270) +

@@ -479,7 +479,7 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
         const double radLat = center_lat * M_PI / 180;  // in radians
         const double meanRadius =
             std::sqrt(pow(semi_minor * std::cos(radLat), 2) +
-                      pow(semi_major * sin(radLat), 2));
+                      pow(semi_major * std::sin(radLat), 2));
         const double localRadius =
             (meanRadius == 0.0) ? 0.0 : semi_major * semi_minor / meanRadius;
         osSphereName += "_localRadius";

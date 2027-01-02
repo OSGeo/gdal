@@ -843,7 +843,7 @@ double OGRDWGLayer::AngleCorrect(double dfTrueAngle, double dfRatio)
     dfTrueAngle *= (M_PI / 180);  // convert to radians.
 
     dfDeltaX = std::cos(dfTrueAngle);
-    dfDeltaY = sin(dfTrueAngle);
+    dfDeltaY = std::sin(dfTrueAngle);
 
     dfRotAngle = std::atan2(dfDeltaY, dfDeltaX * dfRatio);
 
@@ -1106,8 +1106,8 @@ class GeometryInsertTransformer : public OGRCoordinateTransformation
             if (z)
                 z[i] *= dfZScale;
 
-            dfXNew = x[i] * std::cos(dfAngle) - y[i] * sin(dfAngle);
-            dfYNew = x[i] * sin(dfAngle) + y[i] * std::cos(dfAngle);
+            dfXNew = x[i] * std::cos(dfAngle) - y[i] * std::sin(dfAngle);
+            dfYNew = x[i] * std::sin(dfAngle) + y[i] * std::cos(dfAngle);
 
             x[i] = dfXNew;
             y[i] = dfYNew;

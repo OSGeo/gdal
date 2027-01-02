@@ -393,7 +393,7 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 {
                     double alpha = alpha0 + dfStep * j;
                     const double x = cx + R * std::cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double y = cy + R * std::sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
                     {
@@ -434,7 +434,7 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 {
                     const double alpha = alpha1 + dfStep * j;
                     const double x = cx + R * std::cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double y = cy + R * std::sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
                     {
@@ -611,7 +611,7 @@ void OGRCircularString::Value(double dfDistance, OGRPoint *poPoint) const
                     const double alpha =
                         alpha0 * (1 - dfRatio) + alpha2 * dfRatio;
                     const double x = cx + R * std::cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double y = cy + R * std::sin(alpha);
 
                     poPoint->setX(x);
                     poPoint->setY(y);
@@ -859,8 +859,8 @@ double OGRCircularString::get_AreaOfCurveSegments() const
             const double delta_alpha12 = alpha2 - alpha1;  // Same.
             // http://en.wikipedia.org/wiki/Circular_segment
             dfArea += 0.5 * R * R *
-                      std::fabs(delta_alpha01 - sin(delta_alpha01) +
-                                delta_alpha12 - sin(delta_alpha12));
+                      std::fabs(delta_alpha01 - std::sin(delta_alpha01) +
+                                delta_alpha12 - std::sin(delta_alpha12));
         }
     }
     return dfArea;

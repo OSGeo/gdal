@@ -681,11 +681,11 @@ void ACAdjustText(const double dfAngle, const double dfScaleX,
 
             CPLsnprintf(szBuffer, sizeof(szBuffer), "%.6gg",
                         dfScaleX * dfOldDx * std::cos(dfAngleRadians) +
-                            dfScaleY * dfOldDy * -sin(dfAngleRadians));
+                            dfScaleY * dfOldDy * -std::sin(dfAngleRadians));
             papszTokens = CSLSetNameValue(papszTokens, "dx", szBuffer);
 
             CPLsnprintf(szBuffer, sizeof(szBuffer), "%.6gg",
-                        dfScaleX * dfOldDx * sin(dfAngleRadians) +
+                        dfScaleX * dfOldDx * std::sin(dfAngleRadians) +
                             dfScaleY * dfOldDy * std::cos(dfAngleRadians));
             papszTokens = CSLSetNameValue(papszTokens, "dy", szBuffer);
         }

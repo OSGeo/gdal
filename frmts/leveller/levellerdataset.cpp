@@ -681,10 +681,10 @@ bool LevellerDataset::compute_elev_scaling(const OGRSpatialReference &sr)
         raw_to_proj(xr, yr, xg[0], yg[0]);
         raw_to_proj(xr + 1, yr + 1, xg[1], yg[1]);
 
-        // The earths' circumference shrinks using a sin()
+        // The earths' circumference shrinks using a std::sin()
         // curve as we go up in latitude.
         const double dLatCircum =
-            kdEarthCircumEquat * sin(degrees_to_radians(90.0 - yg[0]));
+            kdEarthCircumEquat * std::sin(degrees_to_radians(90.0 - yg[0]));
 
         // Derive meter distance between geolongitudes
         // in xg[0] and xg[1].

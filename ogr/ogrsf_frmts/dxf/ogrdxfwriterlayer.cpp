@@ -1360,10 +1360,10 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
                                (angle + 90.0) / 180 *
                                M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
     }
     else if (EQUAL(pszPatternName, "ANSI37"))
     {
@@ -1384,10 +1384,10 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
                                (angle1 + 90.0) / 180 *
                                M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle1 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle1 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
 
         const double angle2 = dfPatternRotation + 135;
         WriteValue(53, angle2);  // Pattern line angle
@@ -1398,10 +1398,10 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
                                (angle2 + 90.0) / 180 *
                                M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle2 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle2 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
     }
 
     WriteValue(98, 0);  // 0 seed points

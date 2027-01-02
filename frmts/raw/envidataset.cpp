@@ -1294,9 +1294,9 @@ bool ENVIDataset::ProcessMapinfo(const char *pszMapinfo)
 
     m_gt.xorig = pixelEasting - (xReference - 1) * xPixelSize;
     m_gt.xscale = std::cos(dfRotation) * xPixelSize;
-    m_gt.xrot = -sin(dfRotation) * xPixelSize;
+    m_gt.xrot = -std::sin(dfRotation) * xPixelSize;
     m_gt.yorig = pixelNorthing + (yReference - 1) * yPixelSize;
-    m_gt.yrot = -sin(dfRotation) * yPixelSize;
+    m_gt.yrot = -std::sin(dfRotation) * yPixelSize;
     m_gt.yscale = -std::cos(dfRotation) * yPixelSize;
     if (bUpsideDown)  // to avoid numeric approximations
     {

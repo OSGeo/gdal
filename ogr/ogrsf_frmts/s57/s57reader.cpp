@@ -1602,7 +1602,7 @@ S57StrokeArcToOGRGeometry_Angles(double dfCenterX, double dfCenterY,
         const double dfAngle = (dfStartAngle + iPoint * dfSlice) * M_PI / 180.0;
 
         const double dfArcX = dfCenterX + std::cos(dfAngle) * dfRadius;
-        const double dfArcY = dfCenterY + sin(dfAngle) * dfRadius;
+        const double dfArcY = dfCenterY + std::sin(dfAngle) * dfRadius;
 
         poLine->setPoint(iPoint, dfArcX, dfArcY);
     }

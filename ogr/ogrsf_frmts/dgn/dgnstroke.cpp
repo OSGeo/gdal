@@ -26,9 +26,9 @@ static void ComputePointOnArc2D(double dfPrimary, double dfSecondary,
 {
     // dfAxisRotation and dfAngle are supposed to be in Radians
     const double dfCosRotation = std::cos(dfAxisRotation);
-    const double dfSinRotation = sin(dfAxisRotation);
+    const double dfSinRotation = std::sin(dfAxisRotation);
     const double dfEllipseX = dfPrimary * std::cos(dfAngle);
-    const double dfEllipseY = dfSecondary * sin(dfAngle);
+    const double dfEllipseY = dfSecondary * std::sin(dfAngle);
 
     *pdfX = dfEllipseX * dfCosRotation - dfEllipseY * dfSinRotation;
     *pdfY = dfEllipseX * dfSinRotation + dfEllipseY * dfCosRotation;

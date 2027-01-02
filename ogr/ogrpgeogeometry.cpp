@@ -1657,7 +1657,7 @@ static double GetAngleOnEllipse(double dfPointOnArcX, double dfPointOnArcY,
         return 0.0;
     const double dfRotationRadians = dfRotationDeg * M_PI / 180.0;
     const double dfCosRot = std::cos(dfRotationRadians);
-    const double dfSinRot = sin(dfRotationRadians);
+    const double dfSinRot = std::sin(dfRotationRadians);
     const double dfDeltaX = dfPointOnArcX - dfCenterX;
     const double dfDeltaY = dfPointOnArcY - dfCenterY;
     const double dfCosA =
@@ -1809,7 +1809,7 @@ static OGRCurve *OGRShapeCreateCompoundCurve(int nPartStartIdx, int nPartPoints,
                         padfZ != nullptr ? padfZ[nStartPointIdx] : 0.0,
                         padfM != nullptr ? padfM[nStartPointIdx] : 0.0);
             OGRPoint p2(dfCenterX + dfRadius * std::cos(dfMidAngle),
-                        dfCenterY + dfRadius * sin(dfMidAngle),
+                        dfCenterY + dfRadius * std::sin(dfMidAngle),
                         padfZ != nullptr ? padfZ[nStartPointIdx] : 0.0);
             OGRPoint p3(padfX[nStartPointIdx + 1], padfY[nStartPointIdx + 1],
                         padfZ != nullptr ? padfZ[nStartPointIdx + 1] : 0.0,

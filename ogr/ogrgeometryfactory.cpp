@@ -4864,7 +4864,8 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
 
         // Compute position on the unrotated ellipse.
         const double dfEllipseX = std::cos(dfAngleOnEllipse) * dfPrimaryRadius;
-        const double dfEllipseY = sin(dfAngleOnEllipse) * dfSecondaryRadius;
+        const double dfEllipseY =
+            std::sin(dfAngleOnEllipse) * dfSecondaryRadius;
 
         // Is this point too far from the previous point?
         if (iPoint && dfMaxInterpolationGap != 0.0)
@@ -4889,7 +4890,7 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
                     poLine->setPoint(
                         iPoint + nTotalAddPoints + iAddPoint,
                         std::cos(dfAddAngleOnEllipse) * dfPrimaryRadius,
-                        sin(dfAddAngleOnEllipse) * dfSecondaryRadius, dfZ);
+                        std::sin(dfAddAngleOnEllipse) * dfSecondaryRadius, dfZ);
                 }
 
                 nTotalAddPoints += nAddPoints;
@@ -4913,8 +4914,9 @@ OGRGeometry *OGRGeometryFactory::approximateArcAngles(
         // Rotate this position around the center of the ellipse.
         const double dfArcX = dfCenterX +
                               dfEllipseX * std::cos(dfRotationRadians) +
-                              dfEllipseY * sin(dfRotationRadians);
-        const double dfArcY = dfCenterY - dfEllipseX * sin(dfRotationRadians) +
+                              dfEllipseY * std::sin(dfRotationRadians);
+        const double dfArcY = dfCenterY -
+                              dfEllipseX * std::sin(dfRotationRadians) +
                               dfEllipseY * std::cos(dfRotationRadians);
 
         poLine->setPoint(iPoint, dfArcX, dfArcY, dfZ);
@@ -5959,7 +5961,7 @@ static void OGRGeometryFactoryStrokeArc(OGRLineString *poLine, double cx,
     for (; (alpha - alpha1) * nSign < -1e-8; alpha += dfStep)
     {
         const double dfX = cx + R * std::cos(alpha);
-        const double dfY = cy + R * sin(alpha);
+        const double dfY = cy + R * std::sin(alpha);
         if (bHasZ)
         {
             const double z =
@@ -6642,7 +6644,7 @@ static int OGRGF_DetectArc(const OGRLineString *poLS, int i,
         }
 
         dfXMid = cx_1 + R_1 * std::cos(dfAlphaMid);
-        dfYMid = cy_1 + R_1 * sin(dfAlphaMid);
+        dfYMid = cy_1 + R_1 * std::sin(dfAlphaMid);
 
         if (poLS->getCoordinateDimension() == 3)
         {

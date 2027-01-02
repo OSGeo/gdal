@@ -1443,17 +1443,17 @@ DGNElemCore *DGNCreateTextElem(DGNHandle hDGN, const char *pszText, int nFontId,
     const DGNPoint sLowLeft = { sMin.x, sMin.y, 0.0 };
     const DGNPoint sLowRight = {
        sMin.x+std::cos(psText->rotation*M_PI/180.0)*length,
-       sMin.y+sin(psText->rotation*M_PI/180.0)*length,
+       sMin.y+std::sin(psText->rotation*M_PI/180.0)*length,
        0.0
     };
     const DGNPoint sUpRight = {
         sMin.x+std::cos((psText->rotation*M_PI/180.0)+std::atan(height/length))*diagonal,
-        sMin.y+sin((psText->rotation*M_PI/180.0)+std::atan(height/length))*diagonal,
+        sMin.y+std::sin((psText->rotation*M_PI/180.0)+std::atan(height/length))*diagonal,
         0.0
     };
     const DGNPoint sUpLeft = {
         sMin.x+std::cos((psText->rotation+90.0)*M_PI/180.0)*height,
-        sMin.y+sin((psText->rotation+90.0)*M_PI/180.0)*height,
+        sMin.y+std::sin((psText->rotation+90.0)*M_PI/180.0)*height,
         0.0
     };
 
@@ -2003,7 +2003,7 @@ DGNCreateCellHeaderElem(DGNHandle hDGN, int nTotLength, const char *pszName,
     {
         long anTrans[4];
         double cos_a = std::cos(-dfRotation * M_PI / 180.0);
-        double sin_a = sin(-dfRotation * M_PI / 180.0);
+        double sin_a = std::sin(-dfRotation * M_PI / 180.0);
 
         anTrans[0] = (long)(cos_a * dfXScale * 214748);
         anTrans[1] = (long)(sin_a * dfYScale * 214748);
@@ -2021,7 +2021,7 @@ DGNCreateCellHeaderElem(DGNHandle hDGN, int nTotLength, const char *pszName,
 
         // NOTE: This is still just rotation in the plane
         double cos_a = std::cos(-dfRotation * M_PI / 180.0);
-        double sin_a = sin(-dfRotation * M_PI / 180.0);
+        double sin_a = std::sin(-dfRotation * M_PI / 180.0);
         double dfZScale = 1.0;  // Should we get this from somewhere?
 
         anTrans[0] = (long)(cos_a * dfXScale * 214748);

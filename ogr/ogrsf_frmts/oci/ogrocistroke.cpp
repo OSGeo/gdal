@@ -131,7 +131,7 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
         dfAngle = (dfStartAngle + iPoint * dfSlice) * M_PI / 180.0;
 
         dfArcX = dfCenterX + std::cos(dfAngle) * dfRadius;
-        dfArcY = dfCenterY + sin(dfAngle) * dfRadius;
+        dfArcY = dfCenterY + std::sin(dfAngle) * dfRadius;
 
         if (iPoint == 0)
         {
