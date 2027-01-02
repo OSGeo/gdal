@@ -52,7 +52,8 @@ check_cxx_source_compiles(
         Explicitly disable _Float16 support
       #endif
       int main() {
-        _Float16 h = 1;
+        volatile double input = 1;
+        volatile _Float16 h = static_cast<_Float16>(input);
         float f = h;
         double d = h;
         return f != 0 && d != 0 ? 0 : 1;
