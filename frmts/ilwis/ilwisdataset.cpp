@@ -657,7 +657,7 @@ static bool CheckASCII(unsigned char *buf, int size)
 {
     for (int i = 0; i < size; ++i)
     {
-        if (!isascii(buf[i]))
+        if (buf[i] > 127)
             return false;
     }
 
