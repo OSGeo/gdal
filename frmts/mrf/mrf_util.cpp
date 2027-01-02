@@ -49,7 +49,9 @@
 
 #include "marfa.h"
 #include <zlib.h>
-#include <algorithm>
+
+#include <climits>
+#include <cmath>
 #include <limits>
 #include "mrfdrivercore.h"
 #include "gdal_frmts.h"
@@ -420,7 +422,7 @@ newMRFRasterBand(MRFDataset *pDS, const ILImage &image, int b, int level)
  */
 double logbase(double val, double base)
 {
-    return log(val) / log(base);
+    return std::log(val) / std::log(base);
 }
 
 /**

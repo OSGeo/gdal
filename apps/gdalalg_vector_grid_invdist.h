@@ -15,8 +15,6 @@
 
 #include "gdalalg_vector_grid.h"
 
-#include <limits>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

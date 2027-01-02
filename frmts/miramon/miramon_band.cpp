@@ -13,7 +13,10 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 #include <algorithm>
+#include <climits>
 #include <limits>
+#include <set>
+
 #include "gdal_rat.h"
 
 #include "miramon_rel.h"

@@ -35,7 +35,9 @@
 #include "ogrgeojsonutils.h"
 #include "ogresrijsongeometry.h"
 
+#include <climits>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 

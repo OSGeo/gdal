@@ -21,7 +21,6 @@
 #include "gdal_priv.h"
 #include "ogrsf_frmts.h"
 
-#include <algorithm>
 #include <cinttypes>
 #include <functional>
 #include <limits>

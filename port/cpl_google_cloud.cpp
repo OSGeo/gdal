@@ -20,7 +20,6 @@
 #include "cpl_json.h"
 
 #include <mutex>
-#include <utility>
 
 #ifdef HAVE_CURL
 

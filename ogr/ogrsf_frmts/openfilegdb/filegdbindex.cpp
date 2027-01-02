@@ -13,6 +13,7 @@
 #include "cpl_port.h"
 #include "filegdbtable_priv.h"
 
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

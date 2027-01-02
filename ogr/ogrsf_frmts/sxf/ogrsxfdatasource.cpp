@@ -20,6 +20,7 @@
 #include "cpl_string.h"
 #include "cpl_multiproc.h"
 
+#include <cmath>
 #include <math.h>
 #include <map>
 #include <string>
@@ -854,8 +855,8 @@ OGRErr OGRSXFDataSource::ReadSXFMapDescription(VSILFILE *fpSXFIn,
     {
         double dfCenterLongEnv =
             passport.stMapDescription.stGeoCoords[1] +
-            fabs(passport.stMapDescription.stGeoCoords[5] -
-                 passport.stMapDescription.stGeoCoords[1]) /
+            std::fabs(passport.stMapDescription.stGeoCoords[5] -
+                      passport.stMapDescription.stGeoCoords[1]) /
                 2;
 
         int nZoneEnv = (int)((dfCenterLongEnv + 3.0) / 6.0 + 0.5);
@@ -897,8 +898,8 @@ OGRErr OGRSXFDataSource::ReadSXFMapDescription(VSILFILE *fpSXFIn,
     {
         double dfCenterLongEnv =
             passport.stMapDescription.stGeoCoords[1] +
-            fabs(passport.stMapDescription.stGeoCoords[5] -
-                 passport.stMapDescription.stGeoCoords[1]) /
+            std::fabs(passport.stMapDescription.stGeoCoords[5] -
+                      passport.stMapDescription.stGeoCoords[1]) /
                 2;
         int nZoneEnv = (int)(30 + (dfCenterLongEnv + 3.0) / 6.0 + 0.5);
         bool bNorth = passport.stMapDescription.stGeoCoords[6] +

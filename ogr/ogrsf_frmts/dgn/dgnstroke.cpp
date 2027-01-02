@@ -25,10 +25,10 @@ static void ComputePointOnArc2D(double dfPrimary, double dfSecondary,
 
 {
     // dfAxisRotation and dfAngle are supposed to be in Radians
-    const double dfCosRotation = cos(dfAxisRotation);
-    const double dfSinRotation = sin(dfAxisRotation);
-    const double dfEllipseX = dfPrimary * cos(dfAngle);
-    const double dfEllipseY = dfSecondary * sin(dfAngle);
+    const double dfCosRotation = std::cos(dfAxisRotation);
+    const double dfSinRotation = std::sin(dfAxisRotation);
+    const double dfEllipseX = dfPrimary * std::cos(dfAngle);
+    const double dfEllipseY = dfSecondary * std::sin(dfAngle);
 
     *pdfX = dfEllipseX * dfCosRotation - dfEllipseY * dfSinRotation;
     *pdfY = dfEllipseX * dfSinRotation + dfEllipseY * dfCosRotation;
@@ -133,10 +133,10 @@ int DGNStrokeCurve(CPL_UNUSED DGNHandle hFile, DGNElemMultiPoint *psCurve,
     for (int k = 0; k < nDGNPoints - 1; k++)
     {
         /* coverity[overrun-local] */
-        padfD[k] = sqrt((pasDGNPoints[k + 1].x - pasDGNPoints[k].x) *
-                            (pasDGNPoints[k + 1].x - pasDGNPoints[k].x) +
-                        (pasDGNPoints[k + 1].y - pasDGNPoints[k].y) *
-                            (pasDGNPoints[k + 1].y - pasDGNPoints[k].y));
+        padfD[k] = std::sqrt((pasDGNPoints[k + 1].x - pasDGNPoints[k].x) *
+                                 (pasDGNPoints[k + 1].x - pasDGNPoints[k].x) +
+                             (pasDGNPoints[k + 1].y - pasDGNPoints[k].y) *
+                                 (pasDGNPoints[k + 1].y - pasDGNPoints[k].y));
         if (padfD[k] == 0.0)
         {
             padfD[k] = 0.0001;
@@ -158,28 +158,28 @@ int DGNStrokeCurve(CPL_UNUSED DGNHandle hFile, DGNElemMultiPoint *psCurve,
     /* -------------------------------------------------------------------- */
     for (int k = 2; k < nDGNPoints - 2; k++)
     {
-        if (fabs(padfMx[k + 1] - padfMx[k]) == 0.0 &&
-            fabs(padfMx[k - 1] - padfMx[k - 2]) == 0.0)
+        if (std::fabs(padfMx[k + 1] - padfMx[k]) == 0.0 &&
+            std::fabs(padfMx[k - 1] - padfMx[k - 2]) == 0.0)
         {
             padfTx[k] = (padfMx[k] + padfMx[k - 1]) / 2;
         }
         else
         {
-            padfTx[k] = (padfMx[k - 1] * fabs(padfMx[k + 1] - padfMx[k]) +
-                         padfMx[k] * fabs(padfMx[k - 1] - padfMx[k - 2])) /
+            padfTx[k] = (padfMx[k - 1] * std::fabs(padfMx[k + 1] - padfMx[k]) +
+                         padfMx[k] * std::fabs(padfMx[k - 1] - padfMx[k - 2])) /
                         (std::abs(padfMx[k + 1] - padfMx[k]) +
                          std::abs(padfMx[k - 1] - padfMx[k - 2]));
         }
 
-        if (fabs(padfMy[k + 1] - padfMy[k]) == 0.0 &&
-            fabs(padfMy[k - 1] - padfMy[k - 2]) == 0.0)
+        if (std::fabs(padfMy[k + 1] - padfMy[k]) == 0.0 &&
+            std::fabs(padfMy[k - 1] - padfMy[k - 2]) == 0.0)
         {
             padfTy[k] = (padfMy[k] + padfMy[k - 1]) / 2;
         }
         else
         {
-            padfTy[k] = (padfMy[k - 1] * fabs(padfMy[k + 1] - padfMy[k]) +
-                         padfMy[k] * fabs(padfMy[k - 1] - padfMy[k - 2])) /
+            padfTy[k] = (padfMy[k - 1] * std::fabs(padfMy[k + 1] - padfMy[k]) +
+                         padfMy[k] * std::fabs(padfMy[k - 1] - padfMy[k - 2])) /
                         (std::abs(padfMy[k + 1] - padfMy[k]) +
                          std::abs(padfMy[k - 1] - padfMy[k - 2]));
         }

@@ -18,6 +18,7 @@
 
 #include <array>
 #include <limits>
+#include <set>
 
 class NGWWrapperRasterBand : public GDALProxyRasterBand
 {

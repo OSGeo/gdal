@@ -20,6 +20,7 @@
 #include "cpl_time.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cwchar>
 #include <vector>
 #include <limits>

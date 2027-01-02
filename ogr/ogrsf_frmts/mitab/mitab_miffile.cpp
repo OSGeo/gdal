@@ -19,7 +19,6 @@
 #include "cpl_port.h"
 #include "mitab.h"
 
-#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

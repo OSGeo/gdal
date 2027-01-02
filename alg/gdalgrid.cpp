@@ -15,16 +15,14 @@
 #include "gdalgrid.h"
 #include "gdalgrid_priv.h"
 
-#include <cfloat>
-#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
 #include <limits>
 #include <map>
-#include <utility>
 #include <algorithm>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_cpu_features.h"
@@ -128,8 +126,8 @@ CPLErr GDALGridInverseDistanceToAPower(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     const double dfPowerDiv2 = poOptions->dfPower / 2;
     const double dfSmoothing = poOptions->dfSmoothing;
@@ -166,7 +164,7 @@ CPLErr GDALGridInverseDistanceToAPower(const void *poOptionsIn, GUInt32 nPoints,
                 return CE_None;
             }
 
-            const double dfW = pow(dfR2, dfPowerDiv2);
+            const double dfW = std::pow(dfR2, dfPowerDiv2);
             const double dfInvW = 1.0 / dfW;
             dfNominator += dfInvW * padfZ[i];
             dfDenominator += dfInvW;
@@ -317,7 +315,7 @@ CPLErr GDALGridInverseDistanceToAPowerNearestNeighbor(
         const double dfR2 = oMapDistanceToZValuesIter->first;
         const double dfZ = oMapDistanceToZValuesIter->second;
 
-        const double dfW = pow(dfR2, dfPowerDiv2);
+        const double dfW = std::pow(dfR2, dfPowerDiv2);
         const double dfInvW = 1.0 / dfW;
         dfNominator += dfInvW * dfZ;
         dfDenominator += dfInvW;
@@ -448,7 +446,7 @@ static CPLErr GDALGridInverseDistanceToAPowerNearestNeighborPerQuadrant(
         const double dfZ = aoIter[iQuadrant]->second;
         ++aoIter[iQuadrant];
 
-        const double dfW = pow(dfR2, dfPowerDiv2);
+        const double dfW = std::pow(dfR2, dfPowerDiv2);
         const double dfInvW = 1.0 / dfW;
         dfNominator += dfInvW * dfZ;
         dfDenominator += dfInvW;
@@ -562,7 +560,7 @@ CPLErr GDALGridInverseDistanceToAPowerNoSearch(
                 break;
             }
 
-            const double dfW = pow(dfR2, dfPowerDiv2);
+            const double dfW = std::pow(dfR2, dfPowerDiv2);
             const double dfInvW = 1.0 / dfW;
             dfNominator += dfInvW * padfZ[i];
             dfDenominator += dfInvW;
@@ -653,8 +651,8 @@ CPLErr GDALGridMovingAverage(const void *poOptionsIn, GUInt32 nPoints,
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
 
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfAccumulator = 0.0;
 
@@ -761,8 +759,8 @@ static CPLErr GDALGridMovingAveragePerQuadrant(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GDALGridExtraParameters *psExtraParams =
         static_cast<GDALGridExtraParameters *>(hExtraParamsIn);
@@ -924,8 +922,8 @@ CPLErr GDALGridNearestNeighbor(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     // If the nearest point will not be found, its value remains as NODATA.
     double dfNearestValue = poOptions->dfNoDataValue;
@@ -1082,8 +1080,8 @@ CPLErr GDALGridDataMetricMinimum(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfMinimumValue = std::numeric_limits<double>::max();
     GUInt32 n = 0;
@@ -1200,8 +1198,8 @@ static CPLErr GDALGridDataMetricMinimumOrMaximumPerQuadrant(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GDALGridExtraParameters *psExtraParams =
         static_cast<GDALGridExtraParameters *>(hExtraParamsIn);
@@ -1401,8 +1399,8 @@ CPLErr GDALGridDataMetricMaximum(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfMaximumValue = -std::numeric_limits<double>::max();
     GUInt32 n = 0;
@@ -1567,8 +1565,8 @@ CPLErr GDALGridDataMetricRange(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfMaximumValue = -std::numeric_limits<double>::max();
     double dfMinimumValue = std::numeric_limits<double>::max();
@@ -1688,8 +1686,8 @@ static CPLErr GDALGridDataMetricRangePerQuadrant(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GDALGridExtraParameters *psExtraParams =
         static_cast<GDALGridExtraParameters *>(hExtraParamsIn);
@@ -1864,8 +1862,8 @@ CPLErr GDALGridDataMetricCount(const void *poOptionsIn, GUInt32 nPoints,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GUInt32 n = 0;
     if (phQuadTree != nullptr)
@@ -1975,8 +1973,8 @@ static CPLErr GDALGridDataMetricCountPerQuadrant(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GDALGridExtraParameters *psExtraParams =
         static_cast<GDALGridExtraParameters *>(hExtraParamsIn);
@@ -2149,8 +2147,8 @@ CPLErr GDALGridDataMetricAverageDistance(const void *poOptionsIn,
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfAccumulator = 0.0;
     GUInt32 n = 0;
@@ -2186,7 +2184,7 @@ CPLErr GDALGridDataMetricAverageDistance(const void *poOptionsIn,
                         dfRadius1Square * dfRY * dfRY <=
                     dfR12Square)
                 {
-                    dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                    dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                     n++;
                 }
             }
@@ -2215,7 +2213,7 @@ CPLErr GDALGridDataMetricAverageDistance(const void *poOptionsIn,
             if (dfRadius2Square * dfRX * dfRX + dfRadius1Square * dfRY * dfRY <=
                 dfR12Square)
             {
-                dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                 n++;
             }
 
@@ -2264,8 +2262,8 @@ static CPLErr GDALGridDataMetricAverageDistancePerQuadrant(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     GDALGridExtraParameters *psExtraParams =
         static_cast<GDALGridExtraParameters *>(hExtraParamsIn);
@@ -2344,7 +2342,7 @@ static CPLErr GDALGridDataMetricAverageDistancePerQuadrant(
             continue;
         }
 
-        dfAccumulator += sqrt(aoIter[iQuadrant]->first);
+        dfAccumulator += std::sqrt(aoIter[iQuadrant]->first);
         ++aoIter[iQuadrant];
 
         n++;
@@ -2440,8 +2438,8 @@ CPLErr GDALGridDataMetricAverageDistancePts(
     // Compute coefficients for coordinate system rotation.
     const double dfAngle = TO_RADIANS * poOptions->dfAngle;
     const bool bRotated = dfAngle != 0.0;
-    const double dfCoeff1 = bRotated ? cos(dfAngle) : 0.0;
-    const double dfCoeff2 = bRotated ? sin(dfAngle) : 0.0;
+    const double dfCoeff1 = bRotated ? std::cos(dfAngle) : 0.0;
+    const double dfCoeff2 = bRotated ? std::sin(dfAngle) : 0.0;
 
     double dfAccumulator = 0.0;
     GUInt32 n = 0;
@@ -2482,7 +2480,8 @@ CPLErr GDALGridDataMetricAverageDistancePts(
                             const double dfRX = padfX[ji] - padfX[i];
                             const double dfRY = padfY[ji] - padfY[i];
 
-                            dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                            dfAccumulator +=
+                                std::sqrt(dfRX * dfRX + dfRY * dfRY);
                             n++;
                         }
                     }
@@ -2538,7 +2537,7 @@ CPLErr GDALGridDataMetricAverageDistancePts(
                         const double dfRX = padfX[j] - padfX[i];
                         const double dfRY = padfY[j] - padfY[i];
 
-                        dfAccumulator += sqrt(dfRX * dfRX + dfRY * dfRY);
+                        dfAccumulator += std::sqrt(dfRX * dfRX + dfRY * dfRY);
                         n++;
                     }
                 }
@@ -3377,7 +3376,8 @@ GDALGridContext *GDALGridContextCreate(GDALGridAlgorithm eAlgorithm,
                 const GDALGridInverseDistanceToAPowerNearestNeighborOptions *>(
                 poOptions)
                 ->dfRadius;
-        psContext->sExtraParameters.dfRadiusPower2PreComp = pow(dfRadius, 2);
+        psContext->sExtraParameters.dfRadiusPower2PreComp =
+            std::pow(dfRadius, 2);
     }
 
     if (eAlgorithm == GGA_Linear)
@@ -3451,7 +3451,7 @@ void GDALGridContextCreateQuadTree(GDALGridContext *psContext)
 
         // Initial value for search radius is the typical dimension of a
         // "pixel" of the point array (assuming rather uniform distribution).
-        psContext->sExtraParameters.dfInitialSearchRadius = sqrt(
+        psContext->sExtraParameters.dfInitialSearchRadius = std::sqrt(
             (sRect.maxx - sRect.minx) * (sRect.maxy - sRect.miny) / nPoints);
 
         psContext->sExtraParameters.hQuadTree =

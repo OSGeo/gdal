@@ -13,6 +13,7 @@
 
 #include <array>
 #include <charconv>
+#include <climits>
 #include <cmath>
 #include "gdal.h"
 #include "vrtdataset.h"
@@ -45,7 +46,10 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <limits>
+#include <optional>
+#include <type_traits>
 
 namespace gdal
 {
@@ -159,7 +163,7 @@ static CPLErr FetchIntegerArg(CSLConstList papszArgs, const char *pszName,
 
     char *pszEnd = nullptr;
     const auto ret = std::strtol(pszVal, &pszEnd, 10);
-    while (std::isspace(*pszEnd))
+    while (std::isspace(static_cast<unsigned char>(*pszEnd)))
     {
         pszEnd++;
     }
@@ -359,7 +363,7 @@ static CPLErr PolarPixelFunc(void **papoSources, int nSources, void *pData,
                 case GAT_dB:
                     dfAmp = dfAmp <= 0
                                 ? -std::numeric_limits<double>::infinity()
-                                : pow(10, dfAmp / 20.);
+                                : std::pow(10, dfAmp / 20.);
                     break;
                 case GAT_amplitude:
                     break;
@@ -412,7 +416,8 @@ static CPLErr ModulePixelFunc(void **papoSources, int nSources, void *pData,
                 const double dfReal = GetSrcVal(pReal, eSrcType, ii);
                 const double dfImag = GetSrcVal(pImag, eSrcType, ii);
 
-                const double dfPixVal = sqrt(dfReal * dfReal + dfImag * dfImag);
+                const double dfPixVal =
+                    std::sqrt(dfReal * dfReal + dfImag * dfImag);
 
                 GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                               static_cast<GByte *>(pData) +
@@ -481,7 +486,7 @@ static CPLErr PhasePixelFunc(void **papoSources, int nSources, void *pData,
                 const double dfReal = GetSrcVal(pReal, eSrcType, ii);
                 const double dfImag = GetSrcVal(pImag, eSrcType, ii);
 
-                const double dfPixVal = atan2(dfImag, dfReal);
+                const double dfPixVal = std::atan2(dfImag, dfReal);
 
                 GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                               static_cast<GByte *>(pData) +
@@ -1943,10 +1948,10 @@ static CPLErr Log10PixelFuncHelper(void **papoSources, int nSources,
         const void *const pImag =
             static_cast<GByte *>(papoSources[0]) + nOffset;
 
-        /* We should compute fact * log10( sqrt( dfReal * dfReal + dfImag *
+        /* We should compute fact * std::log10( std::sqrt( dfReal * dfReal + dfImag *
          * dfImag ) ) */
-        /* Given that log10(sqrt(x)) = 0.5 * log10(x) */
-        /* we can remove the sqrt() by multiplying fact by 0.5 */
+        /* Given that std::log10(std::sqrt(x)) = 0.5 * std::log10(x) */
+        /* we can remove the std::sqrt() by multiplying fact by 0.5 */
         fact *= 0.5;
 
         /* ---- Set pixels ---- */
@@ -1960,7 +1965,7 @@ static CPLErr Log10PixelFuncHelper(void **papoSources, int nSources,
                 const double dfImag = GetSrcVal(pImag, eSrcType, ii);
 
                 const double dfPixVal =
-                    fact * log10(dfReal * dfReal + dfImag * dfImag);
+                    fact * std::log10(dfReal * dfReal + dfImag * dfImag);
 
                 GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                               static_cast<GByte *>(pData) +
@@ -2061,7 +2066,7 @@ static CPLErr ExpPixelFuncHelper(void **papoSources, int nSources, void *pData,
             const double dfVal = GetSrcVal(papoSources[0], eSrcType, ii);
             const double dfPixVal = bHasNoData && IsNoData(dfVal, dfNoData)
                                         ? dfNoData
-                                        : pow(base, dfVal * fact);
+                                        : std::pow(base, dfVal * fact);
 
             GDALCopyWords(&dfPixVal, GDT_Float64, 0,
                           static_cast<GByte *>(pData) +
@@ -3634,7 +3639,7 @@ struct QuantileKernel
         {
             char *end;
             const double dq = CPLStrtod(pszQ, &end);
-            while (isspace(*end))
+            while (std::isspace(static_cast<unsigned char>(*end)))
             {
                 end++;
             }
@@ -4380,7 +4385,7 @@ static CPLErr BasicPixelFunc(void **papoSources, int nSources, void *pData,
  * - "complex": make a complex band merging two bands used as real and
  *              imag values
  * - "polar": make a complex band using input bands for amplitude and
- *            phase values (b1 * exp( j * b2 ))
+ *            phase values (b1 * std::exp( j * b2 ))
  * - "mod": extract module from a single raster band (real or complex)
  * - "phase": extract phase from a single raster band [-PI,PI] (0 or PI for
               non-complex)

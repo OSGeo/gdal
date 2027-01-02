@@ -16,7 +16,7 @@
 #include "cpl_port.h"
 #include "gdalwarper.h"
 
-#include <cfloat>
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -26,6 +26,7 @@
 #include <limits>
 #include <mutex>
 #include <new>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -1183,8 +1184,8 @@ CPLErr GDALWarpKernel::PerformWarp()
                         LENGTH_RELATIVE_TOLERANCE * std::fabs(len02_sq))
                 {
                     // Using a geometric average here of lenAB_sq and lenCD_sq,
-                    // hence a sqrt(), and as this is still a squared value,
-                    // we need another sqrt() to get a distance.
+                    // hence a std::sqrt(), and as this is still a squared value,
+                    // we need another std::sqrt() to get a distance.
                     const double dfXLength =
                         std::sqrt(std::sqrt(len01_sq * len23_sq));
                     const double dfYLength =
@@ -1263,7 +1264,7 @@ CPLErr GDALWarpKernel::PerformWarp()
             double dfReciprocalScale = 1.0 / dfScale;
             const int nReciprocalScale =
                 static_cast<int>(dfReciprocalScale + 0.5);
-            if (fabs(dfReciprocalScale - nReciprocalScale) < 0.05)
+            if (std::fabs(dfReciprocalScale - nReciprocalScale) < 0.05)
                 dfScale = 1.0 / nReciprocalScale;
         }
         return dfScale;
@@ -1307,10 +1308,12 @@ CPLErr GDALWarpKernel::PerformWarp()
     dfXFilter = anGWKFilterRadius[eResample];
     dfYFilter = anGWKFilterRadius[eResample];
 
-    nXRadius = dfXScale < 1.0 ? static_cast<int>(ceil(dfXFilter / dfXScale))
-                              : static_cast<int>(dfXFilter);
-    nYRadius = dfYScale < 1.0 ? static_cast<int>(ceil(dfYFilter / dfYScale))
-                              : static_cast<int>(dfYFilter);
+    nXRadius = dfXScale < 1.0
+                   ? static_cast<int>(std::ceil(dfXFilter / dfXScale))
+                   : static_cast<int>(dfXFilter);
+    nYRadius = dfYScale < 1.0
+                   ? static_cast<int>(std::ceil(dfYFilter / dfYScale))
+                   : static_cast<int>(dfYFilter);
 
     // Filter window offset depends on the parity of the kernel radius.
     nFiltInitX = ((anGWKFilterRadius[eResample] + 1) % 2) - nXRadius;
@@ -1542,7 +1545,7 @@ template <class T, class U> struct sGWKRoundValueT<T, U, true> /* signed */
 {
     static T eval(U value)
     {
-        return static_cast<T>(floor(value + U(0.5)));
+        return static_cast<T>(std::floor(value + U(0.5)));
     }
 };
 
@@ -1859,7 +1862,7 @@ inline void ClampRoundAndAvoidNoData(const GDALWarpKernel *poWK, int iBand,
         else if (dfReal > static_cast<double>(cpl::NumericLimits<T>::max()))
             pDst[iDstOffset] = static_cast<T>(cpl::NumericLimits<T>::max());
         else if constexpr (cpl::NumericLimits<T>::is_signed)
-            pDst[iDstOffset] = static_cast<T>(floor(dfReal + 0.5));
+            pDst[iDstOffset] = static_cast<T>(std::floor(dfReal + 0.5));
         else
             pDst[iDstOffset] = static_cast<T>(dfReal + 0.5);
     }
@@ -2094,7 +2097,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2] =
-                    static_cast<T>(floor(dfReal + 0.5));
+                    static_cast<T>(std::floor(dfReal + 0.5));
             if (dfImag < static_cast<double>(cpl::NumericLimits<T>::min()))
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
                     cpl::NumericLimits<T>::min();
@@ -2103,7 +2106,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
-                    static_cast<T>(floor(dfImag + 0.5));
+                    static_cast<T>(std::floor(dfImag + 0.5));
             break;
         }
 
@@ -2118,7 +2121,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2] =
-                    static_cast<T>(floor(dfReal + 0.5));
+                    static_cast<T>(std::floor(dfReal + 0.5));
             if (dfImag < static_cast<double>(cpl::NumericLimits<T>::min()))
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
                     cpl::NumericLimits<T>::min();
@@ -2127,7 +2130,7 @@ static bool GWKSetPixelValue(const GDALWarpKernel *poWK, int iBand,
                     cpl::NumericLimits<T>::max();
             else
                 reinterpret_cast<T *>(pabyDst)[iDstOffset * 2 + 1] =
-                    static_cast<T>(floor(dfImag + 0.5));
+                    static_cast<T>(std::floor(dfImag + 0.5));
             break;
         }
 
@@ -2950,8 +2953,8 @@ static bool GWKBilinearResample4Sample(const GDALWarpKernel *poWK, int iBand,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     double dfRatioX = 1.5 - (dfSrcX - iSrcX);
     double dfRatioY = 1.5 - (dfSrcY - iSrcY);
     bool bShifted = false;
@@ -3100,8 +3103,8 @@ static bool GWKBilinearResampleNoMasks4SampleT(const GDALWarpKernel *poWK,
 
 {
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * poWK->nSrcXSize;
     const double dfRatioX = 1.5 - (dfSrcX - iSrcX);
@@ -3493,7 +3496,7 @@ static CPL_INLINE bool GWKCubicResampleSrcMaskIsDensity4SampleRealT(
     // close to some_int_value + 0.5, redo the computation with the general
     // case.
     // Note: If other types than Byte or UInt16, will need changes.
-    if (fabs(*pdfReal - static_cast<int>(*pdfReal) - 0.5) > .007)
+    if (std::fabs(*pdfReal - static_cast<int>(*pdfReal) - 0.5) > .007)
         return true;
 
 #endif  // defined(USE_SSE_CUBIC_IMPL) && defined(USE_SSE2)
@@ -3662,7 +3665,7 @@ static bool GWKCubicResampleNoMasks4SampleT(const GDALWarpKernel *poWK,
  *        | 0, otherwise
  *        \
  *
- * where sinc(x) = sin(PI * x) / (PI * x).
+ * where sinc(x) = std::sin(PI * x) / (PI * x).
  */
 
 static double GWKLanczosSinc(double dfX)
@@ -3673,9 +3676,9 @@ static double GWKLanczosSinc(double dfX)
     const double dfPIX = M_PI * dfX;
     const double dfPIXoverR = dfPIX / 3;
     const double dfPIX2overR = dfPIX * dfPIXoverR;
-    // Given that sin(3x) = 3 sin(x) - 4 sin^3 (x)
-    // we can compute sin(dfSinPIX) from sin(dfPIXoverR)
-    const double dfSinPIXoverR = sin(dfPIXoverR);
+    // Given that std::sin(3x) = 3 std::sin(x) - 4 sin^3 (x)
+    // we can compute std::sin(dfSinPIX) from std::sin(dfPIXoverR)
+    const double dfSinPIXoverR = std::sin(dfPIXoverR);
     const double dfSinPIXoverRSquared = dfSinPIXoverR * dfSinPIXoverR;
     const double dfSinPIXMulSinPIXoverR =
         (3 - 4 * dfSinPIXoverRSquared) * dfSinPIXoverRSquared;
@@ -3695,9 +3698,9 @@ static double GWKLanczosSinc4Values(double *padfValues)
             const double dfPIX = M_PI * padfValues[i];
             const double dfPIXoverR = dfPIX / 3;
             const double dfPIX2overR = dfPIX * dfPIXoverR;
-            // Given that sin(3x) = 3 sin(x) - 4 sin^3 (x)
-            // we can compute sin(dfSinPIX) from sin(dfPIXoverR)
-            const double dfSinPIXoverR = sin(dfPIXoverR);
+            // Given that std::sin(3x) = 3 std::sin(x) - 4 sin^3 (x)
+            // we can compute std::sin(dfSinPIX) from std::sin(dfPIXoverR)
+            const double dfSinPIXoverR = std::sin(dfPIXoverR);
             const double dfSinPIXoverRSquared = dfSinPIXoverR * dfSinPIXoverR;
             const double dfSinPIXMulSinPIXoverR =
                 (3 - 4 * dfSinPIXoverRSquared) * dfSinPIXoverRSquared;
@@ -3713,7 +3716,7 @@ static double GWKLanczosSinc4Values(double *padfValues)
 
 static double GWKBilinear(double dfX)
 {
-    double dfAbsX = fabs(dfX);
+    double dfAbsX = std::fabs(dfX);
     if (dfAbsX <= 1.0)
         return 1 - dfAbsX;
     else
@@ -3722,10 +3725,10 @@ static double GWKBilinear(double dfX)
 
 static double GWKBilinear4Values(double *padfValues)
 {
-    double dfAbsX0 = fabs(padfValues[0]);
-    double dfAbsX1 = fabs(padfValues[1]);
-    double dfAbsX2 = fabs(padfValues[2]);
-    double dfAbsX3 = fabs(padfValues[3]);
+    double dfAbsX0 = std::fabs(padfValues[0]);
+    double dfAbsX1 = std::fabs(padfValues[1]);
+    double dfAbsX2 = std::fabs(padfValues[2]);
+    double dfAbsX3 = std::fabs(padfValues[3]);
     if (dfAbsX0 <= 1.0)
         padfValues[0] = 1 - dfAbsX0;
     else
@@ -3756,10 +3759,10 @@ static double GWKCubic(double dfX)
 
 static double GWKCubic4Values(double *padfValues)
 {
-    const double dfAbsX_0 = fabs(padfValues[0]);
-    const double dfAbsX_1 = fabs(padfValues[1]);
-    const double dfAbsX_2 = fabs(padfValues[2]);
-    const double dfAbsX_3 = fabs(padfValues[3]);
+    const double dfAbsX_0 = std::fabs(padfValues[0]);
+    const double dfAbsX_1 = std::fabs(padfValues[1]);
+    const double dfAbsX_2 = std::fabs(padfValues[2]);
+    const double dfAbsX_3 = std::fabs(padfValues[3]);
     const double dfX2_0 = padfValues[0] * padfValues[0];
     const double dfX2_1 = padfValues[1] * padfValues[1];
     const double dfX2_2 = padfValues[2] * padfValues[2];
@@ -3956,37 +3959,39 @@ static GWKResampleWrkStruct *GWKResampleCreateWrkStruct(GDALWarpKernel *poWK)
 
         if (poWK->dfXScale < 1)
         {
-            psWrkStruct->dfCosPiXScaleOver3 = cos(M_PI / 3 * poWK->dfXScale);
+            psWrkStruct->dfCosPiXScaleOver3 =
+                std::cos(M_PI / 3 * poWK->dfXScale);
             psWrkStruct->dfSinPiXScaleOver3 =
-                sqrt(1 - psWrkStruct->dfCosPiXScaleOver3 *
-                             psWrkStruct->dfCosPiXScaleOver3);
+                std::sqrt(1 - psWrkStruct->dfCosPiXScaleOver3 *
+                                  psWrkStruct->dfCosPiXScaleOver3);
             // "Naive":
-            // const double dfCosPiXScale = cos(  M_PI * dfXScale );
-            // const double dfSinPiXScale = sin(  M_PI * dfXScale );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and x between 0 and M_PI
+            // const double dfCosPiXScale = std::cos(  M_PI * dfXScale );
+            // const double dfSinPiXScale = std::sin(  M_PI * dfXScale );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and x between 0 and M_PI
             psWrkStruct->dfCosPiXScale = (4 * psWrkStruct->dfCosPiXScaleOver3 *
                                               psWrkStruct->dfCosPiXScaleOver3 -
                                           3) *
                                          psWrkStruct->dfCosPiXScaleOver3;
-            psWrkStruct->dfSinPiXScale = sqrt(
+            psWrkStruct->dfSinPiXScale = std::sqrt(
                 1 - psWrkStruct->dfCosPiXScale * psWrkStruct->dfCosPiXScale);
         }
 
         if (poWK->dfYScale < 1)
         {
-            psWrkStruct->dfCosPiYScaleOver3 = cos(M_PI / 3 * poWK->dfYScale);
+            psWrkStruct->dfCosPiYScaleOver3 =
+                std::cos(M_PI / 3 * poWK->dfYScale);
             psWrkStruct->dfSinPiYScaleOver3 =
-                sqrt(1 - psWrkStruct->dfCosPiYScaleOver3 *
-                             psWrkStruct->dfCosPiYScaleOver3);
+                std::sqrt(1 - psWrkStruct->dfCosPiYScaleOver3 *
+                                  psWrkStruct->dfCosPiYScaleOver3);
             // "Naive":
-            // const double dfCosPiYScale = cos(  M_PI * dfYScale );
-            // const double dfSinPiYScale = sin(  M_PI * dfYScale );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and x between 0 and M_PI
+            // const double dfCosPiYScale = std::cos(  M_PI * dfYScale );
+            // const double dfSinPiYScale = std::sin(  M_PI * dfYScale );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and x between 0 and M_PI
             psWrkStruct->dfCosPiYScale = (4 * psWrkStruct->dfCosPiYScaleOver3 *
                                               psWrkStruct->dfCosPiYScaleOver3 -
                                           3) *
                                          psWrkStruct->dfCosPiYScaleOver3;
-            psWrkStruct->dfSinPiYScale = sqrt(
+            psWrkStruct->dfSinPiYScale = std::sqrt(
                 1 - psWrkStruct->dfCosPiYScale * psWrkStruct->dfCosPiYScale);
         }
     }
@@ -4028,8 +4033,8 @@ static bool GWKResample(const GDALWarpKernel *poWK, int iBand, double dfSrcX,
     double dfAccumulatorImag = 0.0;
     double dfAccumulatorDensity = 0.0;
     double dfAccumulatorWeight = 0.0;
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const double dfDeltaX = dfSrcX - 0.5 - iSrcX;
@@ -4191,8 +4196,8 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
     double dfAccumulatorImag = 0.0;
     double dfAccumulatorDensity = 0.0;
     double dfAccumulatorWeight = 0.0;
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const double dfDeltaX = dfSrcX - 0.5 - iSrcX;
@@ -4252,13 +4257,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             const double dfPIX = M_PI * dfX;
             const double dfPIXoverR = dfPIX / 3;
             const double dfPIX2overR = dfPIX * dfPIXoverR;
-            return sin(dfPIX) * sin(dfPIXoverR) / dfPIX2overR;
+            return std::sin(dfPIX) * std::sin(dfPIXoverR) / dfPIX2overR;
 
         and
             sin (a + b) = sin a cos b + cos a sin b.
             cos (a + b) = cos a cos b - sin a sin b.
 
-        we can skip any sin() computation within the loop
+        we can skip any std::sin() computation within the loop
         */
         // clang-format on
 
@@ -4268,13 +4273,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             double dfX = (iMin - dfDeltaX) * dfXScale;
 
             double dfPIXover3 = M_PI / 3 * dfX;
-            double dfCosOver3 = cos(dfPIXover3);
-            double dfSinOver3 = sin(dfPIXover3);
+            double dfCosOver3 = std::cos(dfPIXover3);
+            double dfSinOver3 = std::sin(dfPIXover3);
 
             // "Naive":
-            // double dfSin = sin( M_PI * dfX );
-            // double dfCos = cos( M_PI * dfX );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
+            // double dfSin = std::sin( M_PI * dfX );
+            // double dfCos = std::cos( M_PI * dfX );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and std::sin(3x) = 3 std::sin(x) - 4 sin^3 (x).
             double dfSin = (3 - 4 * dfSinOver3 * dfSinOver3) * dfSinOver3;
             double dfCos = (4 * dfCosOver3 * dfCosOver3 - 3) * dfCosOver3;
 
@@ -4326,22 +4331,24 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             // TODO(schwehr): Move this somewhere where it can be rendered at
             // LaTeX.
             // clang-format off
-            // sin(M_PI * (dfBase + k)) = sin(M_PI * dfBase) * cos(M_PI * k) +
-            //                            cos(M_PI * dfBase) * sin(M_PI * k)
-            // sin(M_PI * (dfBase + k)) = dfSinPIBase * cos(M_PI * k) + dfCosPIBase * sin(M_PI * k)
-            // sin(M_PI * (dfBase + k)) = dfSinPIBase * cos(M_PI * k)
-            // sin(M_PI * (dfBase + k)) = dfSinPIBase * (((k % 2) == 0) ? 1 : -1)
+            // std::sin(M_PI * (dfBase + k)) = std::sin(M_PI * dfBase) * std::cos(M_PI * k) +
+            //                            std::cos(M_PI * dfBase) * std::sin(M_PI * k)
+            // std::sin(M_PI * (dfBase + k)) = dfSinPIBase * std::cos(M_PI * k) + dfCosPIBase * std::sin(M_PI * k)
+            // std::sin(M_PI * (dfBase + k)) = dfSinPIBase * std::cos(M_PI * k)
+            // std::sin(M_PI * (dfBase + k)) = dfSinPIBase * (((k % 2) == 0) ? 1 : -1)
 
-            // sin(M_PI / dfR * (dfBase + k)) = sin(M_PI / dfR * dfBase) * cos(M_PI / dfR * k) +
-            //                                  cos(M_PI / dfR * dfBase) * sin(M_PI / dfR * k)
-            // sin(M_PI / dfR * (dfBase + k)) = dfSinPIBaseOverR * cos(M_PI / dfR * k) + dfCosPIBaseOverR * sin(M_PI / dfR * k)
+            // std::sin(M_PI / dfR * (dfBase + k)) = std::sin(M_PI / dfR * dfBase) * std::cos(M_PI / dfR * k) +
+            //                                  std::cos(M_PI / dfR * dfBase) * std::sin(M_PI / dfR * k)
+            // std::sin(M_PI / dfR * (dfBase + k)) = dfSinPIBaseOverR * std::cos(M_PI / dfR * k) + dfCosPIBaseOverR * std::sin(M_PI / dfR * k)
             // clang-format on
 
-            const double dfSinPIDeltaXOver3 = sin((-M_PI / 3.0) * dfDeltaX);
+            const double dfSinPIDeltaXOver3 =
+                std::sin((-M_PI / 3.0) * dfDeltaX);
             const double dfSin2PIDeltaXOver3 =
                 dfSinPIDeltaXOver3 * dfSinPIDeltaXOver3;
-            // Ok to use sqrt(1-sin^2) since M_PI / 3 * dfDeltaX < PI/2.
-            const double dfCosPIDeltaXOver3 = sqrt(1.0 - dfSin2PIDeltaXOver3);
+            // Ok to use std::sqrt(1-sin^2) since M_PI / 3 * dfDeltaX < PI/2.
+            const double dfCosPIDeltaXOver3 =
+                std::sqrt(1.0 - dfSin2PIDeltaXOver3);
             const double dfSinPIDeltaX =
                 (3.0 - 4 * dfSin2PIDeltaXOver3) * dfSinPIDeltaXOver3;
             const double dfInvPI2Over3 = 3.0 / (M_PI * M_PI);
@@ -4368,7 +4375,7 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
                     padfWeightsXShifted[i] = padfCst[(i + 3) % 3] / (dfX * dfX);
 #if DEBUG_VERBOSE
                 // TODO(schwehr): AlmostEqual.
-                // CPLAssert(fabs(padfWeightsX[i-poWK->nFiltInitX] -
+                // CPLAssert(std::fabs(padfWeightsX[i-poWK->nFiltInitX] -
                 //               GWKLanczosSinc(dfX, 3.0)) < 1e-10);
 #endif
             }
@@ -4402,13 +4409,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
             double dfY = (jMin - dfDeltaY) * dfYScale;
 
             double dfPIYover3 = M_PI / 3 * dfY;
-            double dfCosOver3 = cos(dfPIYover3);
-            double dfSinOver3 = sin(dfPIYover3);
+            double dfCosOver3 = std::cos(dfPIYover3);
+            double dfSinOver3 = std::sin(dfPIYover3);
 
             // "Naive":
-            // double dfSin = sin( M_PI * dfY );
-            // double dfCos = cos( M_PI * dfY );
-            // but given that cos(3x) = 4 cos^3(x) - 3 cos(x) and sin(3x) = 3 sin(x) - 4 sin^3 (x).
+            // double dfSin = std::sin( M_PI * dfY );
+            // double dfCos = std::cos( M_PI * dfY );
+            // but given that std::cos(3x) = 4 cos^3(x) - 3 std::cos(x) and std::sin(3x) = 3 std::sin(x) - 4 sin^3 (x).
             double dfSin = (3 - 4 * dfSinOver3 * dfSinOver3) * dfSinOver3;
             double dfCos = (4 * dfCosOver3 * dfCosOver3 - 3) * dfCosOver3;
 
@@ -4454,11 +4461,13 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
         if (iSrcY != psWrkStruct->iLastSrcY ||
             dfDeltaY != psWrkStruct->dfLastDeltaY)
         {
-            const double dfSinPIDeltaYOver3 = sin((-M_PI / 3.0) * dfDeltaY);
+            const double dfSinPIDeltaYOver3 =
+                std::sin((-M_PI / 3.0) * dfDeltaY);
             const double dfSin2PIDeltaYOver3 =
                 dfSinPIDeltaYOver3 * dfSinPIDeltaYOver3;
-            // Ok to use sqrt(1-sin^2) since M_PI / 3 * dfDeltaY < PI/2.
-            const double dfCosPIDeltaYOver3 = sqrt(1.0 - dfSin2PIDeltaYOver3);
+            // Ok to use std::sqrt(1-sin^2) since M_PI / 3 * dfDeltaY < PI/2.
+            const double dfCosPIDeltaYOver3 =
+                std::sqrt(1.0 - dfSin2PIDeltaYOver3);
             const double dfSinPIDeltaY =
                 (3.0 - 4.0 * dfSin2PIDeltaYOver3) * dfSinPIDeltaYOver3;
             const double dfInvPI2Over3 = 3.0 / (M_PI * M_PI);
@@ -4485,7 +4494,7 @@ static bool GWKResampleOptimizedLanczos(const GDALWarpKernel *poWK, int iBand,
                     padfWeightsYShifted[j] = padfCst[(j + 3) % 3] / (dfY * dfY);
 #if DEBUG_VERBOSE
                 // TODO(schwehr): AlmostEqual.
-                // CPLAssert(fabs(padfWeightsYShifted[j] -
+                // CPLAssert(std::fabs(padfWeightsYShifted[j] -
                 //               GWKLanczosSinc(dfY, 3.0)) < 1e-10);
 #endif
             }
@@ -4824,8 +4833,8 @@ GWKResampleNoMasksT(const GDALWarpKernel *poWK, int iBand, double dfSrcX,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
 
@@ -4934,8 +4943,8 @@ static bool GWKResampleNoMasks_SSE2_T(const GDALWarpKernel *poWK, int iBand,
     const int nSrcXSize = poWK->nSrcXSize;
     const int nSrcYSize = poWK->nSrcYSize;
 
-    const int iSrcX = static_cast<int>(floor(dfSrcX - 0.5));
-    const int iSrcY = static_cast<int>(floor(dfSrcY - 0.5));
+    const int iSrcX = static_cast<int>(std::floor(dfSrcX - 0.5));
+    const int iSrcY = static_cast<int>(std::floor(dfSrcY - 0.5));
     const GPtrDiff_t iSrcOffset =
         iSrcX + static_cast<GPtrDiff_t>(iSrcY) * nSrcXSize;
     const int nXRadius = poWK->nXRadius;
@@ -5210,27 +5219,29 @@ static void GWKRoundSourceCoordinates(
     {
         const double dfXBefore = padfX[iDstX];
         const double dfYBefore = padfY[iDstX];
-        padfX[iDstX] = floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
+        padfX[iDstX] = std::floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
                        dfSrcCoordPrecision;
-        padfY[iDstX] = floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
+        padfY[iDstX] = std::floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
                        dfSrcCoordPrecision;
 
         // If we are in an uncertainty zone, go to non-approximated
         // transformation.
         // Due to the 80% of half-precision threshold, dfSrcCoordPrecision must
         // be at least 10 times greater than the approximation error.
-        if (fabs(dfXBefore - padfX[iDstX]) > dfExactTransformThreshold ||
-            fabs(dfYBefore - padfY[iDstX]) > dfExactTransformThreshold)
+        if (std::fabs(dfXBefore - padfX[iDstX]) > dfExactTransformThreshold ||
+            std::fabs(dfYBefore - padfY[iDstX]) > dfExactTransformThreshold)
         {
             padfX[iDstX] = iDstX + dfDstXOff;
             padfY[iDstX] = dfDstY;
             padfZ[iDstX] = 0.0;
             pfnTransformer(pTransformerArg, TRUE, 1, padfX + iDstX,
                            padfY + iDstX, padfZ + iDstX, pabSuccess + iDstX);
-            padfX[iDstX] = floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
-                           dfSrcCoordPrecision;
-            padfY[iDstX] = floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
-                           dfSrcCoordPrecision;
+            padfX[iDstX] =
+                std::floor(padfX[iDstX] / dfSrcCoordPrecision + 0.5) *
+                dfSrcCoordPrecision;
+            padfY[iDstX] =
+                std::floor(padfY[iDstX] / dfSrcCoordPrecision + 0.5) *
+                dfSrcCoordPrecision;
         }
     }
 }
@@ -6986,9 +6997,9 @@ static bool GWKAverageOrModeComputeSourceCoords(
     // Check that [dfXMin, dfXMax] intersect with [0,nSrcXSize] with a tolerance
     if (!(dfXMax > -EPSILON && dfXMin < nSrcXSize + EPSILON))
         return false;
-    iSrcXMin = static_cast<int>(std::max(floor(dfXMin + EPSILON), 0.0));
+    iSrcXMin = static_cast<int>(std::max(std::floor(dfXMin + EPSILON), 0.0));
     iSrcXMax = static_cast<int>(
-        std::min(ceil(dfXMax - EPSILON), static_cast<double>(INT_MAX)));
+        std::min(std::ceil(dfXMax - EPSILON), static_cast<double>(INT_MAX)));
     if (!bWrapOverX)
         iSrcXMax = std::min(iSrcXMax, nSrcXSize);
     if (iSrcXMin == iSrcXMax && iSrcXMax < nSrcXSize)
@@ -7001,8 +7012,9 @@ static bool GWKAverageOrModeComputeSourceCoords(
     // Check that [dfYMin, dfYMax] intersect with [0,nSrcYSize] with a tolerance
     if (!(dfYMax > -EPSILON && dfYMin < nSrcYSize + EPSILON))
         return false;
-    iSrcYMin = static_cast<int>(std::max(floor(dfYMin + EPSILON), 0.0));
-    iSrcYMax = std::min(static_cast<int>(ceil(dfYMax - EPSILON)), nSrcYSize);
+    iSrcYMin = static_cast<int>(std::max(std::floor(dfYMin + EPSILON), 0.0));
+    iSrcYMax =
+        std::min(static_cast<int>(std::ceil(dfYMax - EPSILON)), nSrcYSize);
     if (iSrcYMin == iSrcYMax && iSrcYMax < nSrcYSize)
         iSrcYMax++;
 
@@ -8066,7 +8078,7 @@ static void GWKAverageOrModeThread(void *pData)
 
                     if (dfTotalWeight > 0)
                     {
-                        dfValueReal = sqrt(dfTotalReal / dfTotalWeight);
+                        dfValueReal = std::sqrt(dfTotalReal / dfTotalWeight);
 
                         if (poWK->bApplyVerticalShift)
                         {
@@ -8081,7 +8093,8 @@ static void GWKAverageOrModeThread(void *pData)
                         }
 
                         if (bIsComplex)
-                            dfValueImag = sqrt(dfTotalImag / dfTotalWeight);
+                            dfValueImag =
+                                std::sqrt(dfTotalImag / dfTotalWeight);
 
                         dfBandDensity = 1;
                         bHasFoundDensity = true;
@@ -8644,7 +8657,7 @@ static void getConvexPolyIntersection(const XYPoly &poly1, const XYPoly &poly2,
         }
     };
 
-    // Sort points by increasing atan2(y-lowest_y, x-lowest_x) to form a convex
+    // Sort points by increasing std::atan2(y-lowest_y, x-lowest_x) to form a convex
     // hull
     std::sort(intersection.begin(), intersection.end(), sortFunc);
 
@@ -9179,7 +9192,8 @@ static void GWKSumPreservingThread(void *pData)
                         }
                         GEOSGeom_destroy_r(hGEOSContext, hIntersection);
                     }
-                    if (fabs(dfWeight - dfWeightGEOS) > 1e-5 * dfWeightGEOS)
+                    if (std::fabs(dfWeight - dfWeightGEOS) >
+                        1e-5 * dfWeightGEOS)
                     {
                         /* ok */ printf("dfWeight=%f dfWeightGEOS=%f\n",
                                         dfWeight, dfWeightGEOS);

@@ -15,6 +15,7 @@
 
 #include <cctype>
 #include <cerrno>
+#include <climits>
 #include <clocale>
 #include <cmath>
 #include <cstddef>
@@ -27,6 +28,7 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -198,7 +200,7 @@ GDALDataType CPL_STDCALL GDALDataTypeUnionWithValue(GDALDataType eDT,
 /************************************************************************/
 static int GetMinBitsForValue(double dValue)
 {
-    if (round(dValue) == dValue)
+    if (std::round(dValue) == dValue)
     {
         if (dValue <= cpl::NumericLimits<GByte>::max() &&
             dValue >= cpl::NumericLimits<GByte>::lowest())
@@ -347,7 +349,7 @@ GDALDataType CPL_STDCALL GDALFindDataType(int nBits, int bSigned, int bFloating,
 GDALDataType CPL_STDCALL GDALFindDataTypeForValue(double dValue, int bComplex)
 {
     const bool bFloating =
-        round(dValue) != dValue ||
+        std::round(dValue) != dValue ||
         dValue >
             static_cast<double>(cpl::NumericLimits<std::uint64_t>::max()) ||
         dValue <
@@ -833,7 +835,8 @@ static inline void ClampAndRound(double &dfValue, bool &bClamped,
     else if (dfValue != static_cast<double>(static_cast<T>(dfValue)))
     {
         bRounded = true;
-        dfValue = static_cast<double>(static_cast<T>(floor(dfValue + 0.5)));
+        dfValue =
+            static_cast<double>(static_cast<T>(std::floor(dfValue + 0.5)));
     }
 }
 
@@ -1692,7 +1695,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
     }
 
     int nSampleRate = static_cast<int>(
-        std::max(1.0, sqrt(static_cast<double>(nBlockCount)) - 2.0));
+        std::max(1.0, std::sqrt(static_cast<double>(nBlockCount)) - 2.0));
 
     if (nSampleRate == nBlocksPerRow && nSampleRate > 1)
         nSampleRate--;
@@ -1796,7 +1799,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
                             pDataRef)[iOffset * 2];
                         const double dfImag = reinterpret_cast<const GInt16 *>(
                             pDataRef)[iOffset * 2 + 1];
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CInt32:
@@ -1805,7 +1808,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
                             pDataRef)[iOffset * 2];
                         const double dfImag = reinterpret_cast<const GInt32 *>(
                             pDataRef)[iOffset * 2 + 1];
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CFloat16:
@@ -1816,7 +1819,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
                         const double dfImag =
                             reinterpret_cast<const GFloat16 *>(
                                 pDataRef)[iOffset * 2 + 1];
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CFloat32:
@@ -1825,7 +1828,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
                             pDataRef)[iOffset * 2];
                         const double dfImag = reinterpret_cast<const float *>(
                             pDataRef)[iOffset * 2 + 1];
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_CFloat64:
@@ -1834,7 +1837,7 @@ int CPL_STDCALL GDALGetRandomRasterSample(GDALRasterBandH hBand, int nSamples,
                             pDataRef)[iOffset * 2];
                         const double dfImag = reinterpret_cast<const double *>(
                             pDataRef)[iOffset * 2 + 1];
-                        dfValue = sqrt(dfReal * dfReal + dfImag * dfImag);
+                        dfValue = std::sqrt(dfReal * dfReal + dfImag * dfImag);
                         break;
                     }
                     case GDT_Unknown:
@@ -2114,7 +2117,7 @@ CPLString GDALFindAssociatedFile(const char *pszBaseFilename,
         {
             CPLString osAltExt = pszExt;
 
-            if (islower(static_cast<unsigned char>(pszExt[0])))
+            if (std::islower(static_cast<unsigned char>(pszExt[0])))
                 osAltExt = osAltExt.toupper();
             else
                 osAltExt = osAltExt.tolower();

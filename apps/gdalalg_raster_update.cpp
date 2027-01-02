@@ -21,9 +21,7 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <tuple>
 
 //! @cond Doxygen_Suppress
 

@@ -36,7 +36,9 @@
 #include <cstdint>
 #include <limits>
 #include <sstream>
+#include <string_view>
 #include <thread>
+#include <utility>
 
 namespace gdal
 {

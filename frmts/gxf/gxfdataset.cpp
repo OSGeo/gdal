@@ -19,6 +19,8 @@
 #include "gdal_cpp_functions.h"
 #include "gxfopen.h"
 
+#include <cmath>
+
 /************************************************************************/
 /* ==================================================================== */
 /*                              GXFDataset                              */
@@ -89,7 +91,7 @@ double GXFRasterBand::GetNoDataValue(int *bGotNoDataValue)
 {
     GXFDataset *poGXF_DS = cpl::down_cast<GXFDataset *>(poDS);
     if (bGotNoDataValue)
-        *bGotNoDataValue = (fabs(poGXF_DS->dfNoDataValue - -1e12) > .1);
+        *bGotNoDataValue = (std::fabs(poGXF_DS->dfNoDataValue - -1e12) > .1);
     if (eDataType == GDT_Float32)
         return (double)(float)poGXF_DS->dfNoDataValue;
 
@@ -180,10 +182,10 @@ CPLErr GXFDataset::GetGeoTransform(GDALGeoTransform &gt) const
     // Transform to radians.
     dfRotation = (dfRotation / 360.0) * 2.0 * M_PI;
 
-    gt.xscale = dfXSize * cos(dfRotation);
-    gt.xrot = dfYSize * sin(dfRotation);
-    gt.yrot = dfXSize * sin(dfRotation);
-    gt.yscale = -1 * dfYSize * cos(dfRotation);
+    gt.xscale = dfXSize * std::cos(dfRotation);
+    gt.xrot = dfYSize * std::sin(dfRotation);
+    gt.yrot = dfXSize * std::sin(dfRotation);
+    gt.yscale = -1 * dfYSize * std::cos(dfRotation);
 
     // take into account that GXF is point or center of pixel oriented.
     gt.xorig = dfXOrigin - 0.5 * gt.xscale - 0.5 * gt.xrot;

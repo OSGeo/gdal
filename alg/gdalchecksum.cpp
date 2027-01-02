@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "gdal_alg.h"
 
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <algorithm>
@@ -82,7 +83,7 @@ int CPL_STDCALL GDALChecksumImage(GDALRasterBandH hBand, int nXOff, int nYOff,
             else if (dfVal > 2147483647)
                 nVal = 2147483647;
             else
-                nVal = static_cast<GInt32>(floor(dfVal));
+                nVal = static_cast<GInt32>(std::floor(dfVal));
         }
         return nVal;
     };

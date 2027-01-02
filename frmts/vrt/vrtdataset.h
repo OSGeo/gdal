@@ -24,12 +24,11 @@
 #include "gdal_vrt.h"
 #include "gdal_rat.h"
 
-#include <atomic>
-#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 CPLErr GDALRegisterDefaultPixelFunc();

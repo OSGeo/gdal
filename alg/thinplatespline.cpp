@@ -20,14 +20,13 @@
 #include "thinplatespline.h"
 #include "gdallinearsystem.h"
 
-#include <climits>
 #include <cstdio>
 #include <cstring>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <new>  // bad_alloc
-#include <utility>
 
 #include "cpl_error.h"
 #include "cpl_vsi.h"
@@ -149,7 +148,7 @@ int VizGeorefSpline2D::delete_point( const double Px, const double Py )
 {
     for( int i = 0; i < _nof_points; i++ )
     {
-        if( ( fabs(Px - x[i]) <= _tx ) && ( fabs(Py - y[i]) <= _ty ) )
+        if( ( std::fabs(Px - x[i]) <= _tx ) && ( std::fabs(Py - y[i]) <= _ty ) )
         {
             for( int j = i; j < _nof_points - 1; j++ )
             {
@@ -178,7 +177,7 @@ static inline double VizGeorefSpline2DBase_func(const double x1,
                                                 const double y2)
 {
     const double dist = SQ(x2 - x1) + SQ(y2 - y1);
-    return dist != 0.0 ? dist * log(dist) : 0.0;
+    return dist != 0.0 ? dist * std::log(dist) : 0.0;
 }
 
 #if defined(__GNUC__) && defined(__x86_64__)
@@ -220,10 +219,10 @@ static inline double VizGeorefSpline2DBase_func(const double x1,
  * Method:
  *   1. Argument Reduction: find k and f such that
  *                      x = 2^k * (1+f),
- *         where  sqrt(2)/2 < 1+f < sqrt(2) .
+ *         where  std::sqrt(2)/2 < 1+f < std::sqrt(2) .
  *
- *   2. Approximation of log(1+f).
- *      Let s = f/(2+f) ; based on log(1+f) = log(1+s) - log(1-s)
+ *   2. Approximation of std::log(1+f).
+ *      Let s = f/(2+f) ; based on std::log(1+f) = std::log(1+s) - std::log(1-s)
  *               = 2s + 2/3 s**3 + 2/5 s**5 + .....,
  *               = 2s + s*R
  *      We use a special Reme algorithm on [0,0.1716] to generate
@@ -240,19 +239,19 @@ static inline double VizGeorefSpline2DBase_func(const double x1,
  *      Note that 2s = f - s*f = f - hfsq + s*hfsq, where hfsq = f*f/2.
  *      In order to guarantee error in log below 1ulp, we compute log
  *      by
- *              log(1+f) = f - s*(f - R)        (if f is not too large)
- *              log(1+f) = f - (hfsq - s*(hfsq+R)).     (better accuracy)
+ *              std::log(1+f) = f - s*(f - R)        (if f is not too large)
+ *              std::log(1+f) = f - (hfsq - s*(hfsq+R)).     (better accuracy)
  *
- *      3. Finally,  log(x) = k*ln2 + log(1+f).
+ *      3. Finally,  std::log(x) = k*ln2 + std::log(1+f).
  *                          = k*ln2_hi+(f-(hfsq-(s*(hfsq+R)+k*ln2_lo)))
  *         Here ln2 is split into two floating point number:
  *                      ln2_hi + ln2_lo,
  *         where n*ln2_hi is always exact for |n| < 2000.
  *
  * Special cases:
- *      log(x) is NaN with signal if x < 0 (including -INF) ;
- *      log(+INF) is +INF; log(0) is -INF with signal;
- *      log(NaN) is that NaN with no signal.
+ *      std::log(x) is NaN with signal if x < 0 (including -INF) ;
+ *      std::log(+INF) is +INF; std::log(0) is -INF with signal;
+ *      std::log(NaN) is that NaN with no signal.
  *
  * Accuracy:
  *      according to an error analysis, the error is always less than
@@ -301,8 +300,8 @@ constexpr long long cst_0x95f64 = MAKE_WIDE_CST(0x00095f64);
 constexpr long long cst_0x100000 = MAKE_WIDE_CST(0x00100000);
 constexpr long long cst_0x3ff00000 = MAKE_WIDE_CST(0x3ff00000);
 
-// Modified version of __ieee754_log(), less precise than log() but a bit
-// faster, and computing 4 log() at a time. Assumes that the values are > 0.
+// Modified version of __ieee754_log(), less precise than std::log() but a bit
+// faster, and computing 4 std::log() at a time. Assumes that the values are > 0.
 static void FastApproxLog4Val(v2dfunion *x)
 {
     i64union hx[2] = {};
@@ -411,13 +410,13 @@ static void VizGeorefSpline2DBase_func4(double *res, const double *pxy,
                                         const double *xr, const double *yr)
 {
     double dist0 = SQ(xr[0] - pxy[0]) + SQ(yr[0] - pxy[1]);
-    res[0] = dist0 != 0.0 ? dist0 * log(dist0) : 0.0;
+    res[0] = dist0 != 0.0 ? dist0 * std::log(dist0) : 0.0;
     double dist1 = SQ(xr[1] - pxy[0]) + SQ(yr[1] - pxy[1]);
-    res[1] = dist1 != 0.0 ? dist1 * log(dist1) : 0.0;
+    res[1] = dist1 != 0.0 ? dist1 * std::log(dist1) : 0.0;
     double dist2 = SQ(xr[2] - pxy[0]) + SQ(yr[2] - pxy[1]);
-    res[2] = dist2 != 0.0 ? dist2 * log(dist2) : 0.0;
+    res[2] = dist2 != 0.0 ? dist2 * std::log(dist2) : 0.0;
     double dist3 = SQ(xr[3] - pxy[0]) + SQ(yr[3] - pxy[1]);
-    res[3] = dist3 != 0.0 ? dist3 * log(dist3) : 0.0;
+    res[3] = dist3 != 0.0 ? dist3 * std::log(dist3) : 0.0;
 }
 #endif  // defined(USE_OPTIMIZED_VizGeorefSpline2DBase_func4)
 
@@ -494,13 +493,13 @@ int VizGeorefSpline2D::solve(bool bForceBuiltinMethod)
         return 0;
     }
     if (delx < 0.001 * dely || dely < 0.001 * delx ||
-        fabs(SSxy * SSxy / (SSxx * SSyy)) > 0.99)
+        std::fabs(SSxy * SSxy / (SSxx * SSyy)) > 0.99)
     {
         type = VIZ_GEOREF_SPLINE_ONE_DIMENSIONAL;
 
         _dx = _nof_points * sumx2 - sumx * sumx;
         _dy = _nof_points * sumy2 - sumy * sumy;
-        const double fact = 1.0 / sqrt(_dx * _dx + _dy * _dy);
+        const double fact = 1.0 / std::sqrt(_dx * _dx + _dy * _dy);
         _dx *= fact;
         _dy *= fact;
 

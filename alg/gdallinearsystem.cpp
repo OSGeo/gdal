@@ -26,9 +26,9 @@
 #endif
 
 #include <cstdio>
-#include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <utility>
 
 namespace
 {

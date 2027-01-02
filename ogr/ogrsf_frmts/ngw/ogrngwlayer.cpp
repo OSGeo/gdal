@@ -13,6 +13,8 @@
 
 #include "ogr_ngw.h"
 
+#include <set>
+
 /*
  * OGRGeometryToWKT()
  */

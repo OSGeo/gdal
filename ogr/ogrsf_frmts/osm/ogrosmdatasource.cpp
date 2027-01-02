@@ -26,7 +26,6 @@
 #include <limits>
 #include <map>
 #include <memory>
-#include <set>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -69,7 +68,7 @@ constexpr int IDX_LYR_OTHER_RELATIONS = 4;
 
 static int DBL_TO_INT(double x)
 {
-    return static_cast<int>(floor(x * 1.0e7 + 0.5));
+    return static_cast<int>(std::floor(x * 1.0e7 + 0.5));
 }
 
 static double INT_TO_DBL(int x)

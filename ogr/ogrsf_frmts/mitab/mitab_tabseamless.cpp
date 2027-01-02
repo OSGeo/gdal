@@ -183,7 +183,8 @@ int TABSeamless::OpenForRead(const char *pszFname,
     for (int i = 0; !bSeamlessFound && papszTABFile[i]; i++)
     {
         const char *pszStr = papszTABFile[i];
-        while (*pszStr != '\0' && isspace(static_cast<unsigned char>(*pszStr)))
+        while (*pszStr != '\0' &&
+               std::isspace(static_cast<unsigned char>(*pszStr)))
             pszStr++;
         if (STARTS_WITH_CI(pszStr, "\"\\IsSeamless\" = \"TRUE\""))
             bSeamlessFound = TRUE;

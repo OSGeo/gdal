@@ -343,12 +343,12 @@ bool GDALIsLineOfSightVisible(const GDALRasterBandH hBand, const int xA,
                           SQUARE(static_cast<double>(y - yA));
         const auto rDenom = SQUARE(static_cast<double>(xB - xA)) +
                             SQUARE(static_cast<double>(yB - yA));
-        /// @todo In order to reduce CPU cost and avoid a sqrt operation,
+        /// @todo In order to reduce CPU cost and avoid a std::sqrt operation,
         /// consider the approach to just the ratio along x or y depending on
         /// whether the line is steep or shallow.
         /// See https://github.com/OSGeo/gdal/pull/9506#discussion_r1532459689.
         const double ratio =
-            sqrt(static_cast<double>(rNum) / static_cast<double>(rDenom));
+            std::sqrt(static_cast<double>(rNum) / static_cast<double>(rDenom));
         return lerp(zA, zB, ratio);
     };
 

@@ -15,6 +15,7 @@
 #include "cpl_enumerate.h"
 
 #include <algorithm>
+#include <climits>
 #include <map>
 #include <mutex>
 #include <tuple>

@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -892,7 +893,7 @@ std::string DDFFieldDefn::ExpandFormat(const char *pszSrc)
 
         // This is a repeated subclause.
         else if ((iSrc == 0 || pszSrc[iSrc - 1] == ',') &&
-                 isdigit(static_cast<unsigned char>(pszSrc[iSrc])))
+                 std::isdigit(static_cast<unsigned char>(pszSrc[iSrc])))
         {
             const int nRepeat = atoi(pszSrc + iSrc);
             // 100: arbitrary number. Higher values might cause performance
@@ -906,7 +907,8 @@ std::string DDFFieldDefn::ExpandFormat(const char *pszSrc)
 
             // Skip over repeat count.
             const char *pszNext = pszSrc + iSrc;  // Used after for.
-            for (; isdigit(static_cast<unsigned char>(*pszNext)); pszNext++)
+            for (; std::isdigit(static_cast<unsigned char>(*pszNext));
+                 pszNext++)
                 iSrc++;
 
             const std::string osContents = ExtractSubstring(pszNext);

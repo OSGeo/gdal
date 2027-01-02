@@ -17,6 +17,7 @@
 #include "cpl_vsi_error.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace OGRXLSX
 {

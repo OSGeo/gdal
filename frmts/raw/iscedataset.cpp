@@ -15,7 +15,8 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
-#include <algorithm>
+#include <climits>
+#include <utility>
 
 static const char *const apszISCE2GDALDatatypes[] = {
     "BYTE:Byte",       "CHAR:Byte",        "SHORT:Int16",    "INT:Int32",

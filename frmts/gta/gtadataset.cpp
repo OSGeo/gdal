@@ -69,12 +69,13 @@
  * GDAL/META/RCP/%s     (String)
  */
 
-#include <limits.h>
 #include "cpl_port.h"  // for snprintf for MSVC
 #include "gdal_frmts.h"
 #include "gdal_pam.h"
 #include "gta_headers.h"
 #include "gtadrivercore.h"
+
+#include <climits>
 
 /************************************************************************/
 /*                           Helper functions                           */

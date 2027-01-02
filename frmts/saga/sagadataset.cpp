@@ -14,7 +14,6 @@
 #include "cpl_conv.h"
 
 #include <cassert>
-#include <cfloat>
 #include <climits>
 
 #include "gdal_frmts.h"

@@ -16,6 +16,7 @@
 #include "vrtdataset.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -372,7 +373,7 @@ bool VRTSourcedRasterBand::CanMultiThreadRasterIO(
             poSimpleSource->GetDstWindow(dfSourceXOff, dfSourceYOff,
                                          dfSourceXSize, dfSourceYSize);
             constexpr double EPSILON = 1e-1;
-            // We floor/ceil to detect potential overlaps of sources whose
+            // We std::floor/std::ceil to detect potential overlaps of sources whose
             // destination offset is not integer. Otherwise, in case of
             // multithreading, this could cause one line to be written
             // concurrently by multiple threads.
@@ -1656,7 +1657,7 @@ struct Context
     double dfGlobalMin = std::numeric_limits<double>::max();
     double dfGlobalMax = -std::numeric_limits<double>::max();
 #ifdef naive_update_not_used
-    // This native method uses the fact that stddev = sqrt(sum_of_squares/N -
+    // This native method uses the fact that stddev = std::sqrt(sum_of_squares/N -
     // mean^2) and that thus sum_of_squares = N * (stddev^2 + mean^2)
     double dfGlobalSum = 0;
     double dfGlobalSumSquare = 0;
@@ -2131,16 +2132,17 @@ CPLErr VRTSourcedRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
             sContext.nGlobalValidPixels > 0
                 ? sContext.dfGlobalSum / sContext.nGlobalValidPixels
                 : 0;
-        double dfGlobalStdDev = sContext.nGlobalValidPixels > 0
-                                    ? sqrt(sContext.dfGlobalSumSquare /
-                                               sContext.nGlobalValidPixels -
-                                           dfGlobalMean * dfGlobalMean)
-                                    : 0;
+        double dfGlobalStdDev =
+            sContext.nGlobalValidPixels > 0
+                ? std::sqrt(sContext.dfGlobalSumSquare /
+                                sContext.nGlobalValidPixels -
+                            dfGlobalMean * dfGlobalMean)
+                : 0;
 #else
         double dfGlobalMean = sContext.dfGlobalMean;
         double dfGlobalStdDev =
             sContext.nGlobalValidPixels > 0
-                ? sqrt(sContext.dfGlobalM2 / sContext.nGlobalValidPixels)
+                ? std::sqrt(sContext.dfGlobalM2 / sContext.nGlobalValidPixels)
                 : 0;
 #endif
         if (m_papoSources.size() == 1 &&
@@ -2928,9 +2930,9 @@ const char *VRTSourcedRasterBand::GetMetadataItem(const char *pszName,
             }
 
             iPixel = static_cast<int>(
-                floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
+                std::floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
             iLine = static_cast<int>(
-                floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
+                std::floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
         }
         else
         {

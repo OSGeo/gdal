@@ -24,7 +24,10 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
+#include <cmath>
 #include <sstream>
+#include <utility>
 
 static double DEG2RAD = M_PI / 180.0;
 static double RAD2DEG = 180.0 / M_PI;
@@ -624,14 +627,14 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
                                       std::pair<double, double> &oOutPair)
 {
     const double dfAlpha1 = DEG2RAD * fAngle;
-    const double dfSinAlpha1 = sin(dfAlpha1);
-    const double dfCosAlpha1 = cos(dfAlpha1);
+    const double dfSinAlpha1 = std::sin(dfAlpha1);
+    const double dfCosAlpha1 = std::cos(dfAlpha1);
 
-    const double dfTanU1 = (1 - fFlattening) * tan(fLat * DEG2RAD);
-    const double dfCosU1 = 1 / sqrt((1 + dfTanU1 * dfTanU1));
+    const double dfTanU1 = (1 - fFlattening) * std::tan(fLat * DEG2RAD);
+    const double dfCosU1 = 1 / std::sqrt((1 + dfTanU1 * dfTanU1));
     const double dfSinU1 = dfTanU1 * dfCosU1;
 
-    const double dfSigma1 = atan2(dfTanU1, dfCosAlpha1);
+    const double dfSigma1 = std::atan2(dfTanU1, dfCosAlpha1);
     const double dfSinAlpha = dfCosU1 * dfSinAlpha1;
     const double dfCosSqAlpha = 1 - dfSinAlpha * dfSinAlpha;
     const double dfUSq =
@@ -652,11 +655,11 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
     double dfCos2SigmaM = 0.0;
 
     int nIter = 0;
-    while (fabs(dfSigma - dfSigmaP) > 1e-12)
+    while (std::fabs(dfSigma - dfSigmaP) > 1e-12)
     {
-        dfCos2SigmaM = cos(2 * dfSigma1 + dfSigma);
-        dfSinSigma = sin(dfSigma);
-        dfCosSigma = cos(dfSigma);
+        dfCos2SigmaM = std::cos(2 * dfSigma1 + dfSigma);
+        dfSinSigma = std::sin(dfSigma);
+        dfCosSigma = std::cos(dfSigma);
         const double dfDeltaSigma =
             dfB * dfSinSigma *
             (dfCos2SigmaM +
@@ -673,12 +676,12 @@ bool IRISDataset::GeodesicCalculation(double fLat, double fLon, double fAngle,
 
     const double dfTmp =
         dfSinU1 * dfSinSigma - dfCosU1 * dfCosSigma * dfCosAlpha1;
-    const double dfLat2 = atan2(
+    const double dfLat2 = std::atan2(
         dfSinU1 * dfCosSigma + dfCosU1 * dfSinSigma * dfCosAlpha1,
-        (1 - fFlattening) * sqrt(dfSinAlpha * dfSinAlpha + dfTmp * dfTmp));
+        (1 - fFlattening) * std::sqrt(dfSinAlpha * dfSinAlpha + dfTmp * dfTmp));
     const double dfLambda =
-        atan2(dfSinSigma * dfSinAlpha1,
-              dfCosU1 * dfCosSigma - dfSinU1 * dfSinSigma * dfCosAlpha1);
+        std::atan2(dfSinSigma * dfSinAlpha1,
+                   dfCosU1 * dfCosSigma - dfSinU1 * dfSinSigma * dfCosAlpha1);
     const double dfC = fFlattening / 16 * dfCosSqAlpha *
                        (4 + fFlattening * (4 - 3 * dfCosSqAlpha));
     const double dfL =

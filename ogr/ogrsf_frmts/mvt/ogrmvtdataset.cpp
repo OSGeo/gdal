@@ -30,9 +30,12 @@
 #include "gpb.h"
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
 #include <memory>
-#include <vector>
 #include <set>
+#include <utility>
+#include <vector>
 
 const char *SRS_EPSG_3857 =
     "PROJCS[\"WGS 84 / Pseudo-Mercator\",GEOGCS[\"WGS "
@@ -1790,21 +1793,21 @@ OGRErr OGRMVTDirectoryLayer::ISetSpatialFilter(int iGeomField,
     {
         const double dfTileDim = m_poDS->GetTileDim0() / (1 << m_nZ);
         m_nFilterMinX = std::max(
-            0, static_cast<int>(floor(
+            0, static_cast<int>(std::floor(
                    (sEnvelope.MinX - m_poDS->GetTopXOrigin()) / dfTileDim)));
         m_nFilterMinY = std::max(
-            0, static_cast<int>(floor(
+            0, static_cast<int>(std::floor(
                    (m_poDS->GetTopYOrigin() - sEnvelope.MaxY) / dfTileDim)));
         m_nFilterMaxX = std::min(
-            static_cast<int>(
-                ceil((sEnvelope.MaxX - m_poDS->GetTopXOrigin()) / dfTileDim)),
+            static_cast<int>(std::ceil(
+                (sEnvelope.MaxX - m_poDS->GetTopXOrigin()) / dfTileDim)),
             static_cast<int>(std::min<int64_t>(
                 INT_MAX, (static_cast<int64_t>(1) << m_nZ) *
                                  m_poDS->GetTileMatrixWidth0() -
                              1)));
         m_nFilterMaxY = std::min(
-            static_cast<int>(
-                ceil((m_poDS->GetTopYOrigin() - sEnvelope.MinY) / dfTileDim)),
+            static_cast<int>(std::ceil(
+                (m_poDS->GetTopYOrigin() - sEnvelope.MinY) / dfTileDim)),
             static_cast<int>(std::min<int64_t>(
                 INT_MAX, (static_cast<int64_t>(1) << m_nZ) *
                                  m_poDS->GetTileMatrixHeight0() -
@@ -2474,8 +2477,8 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = kmSPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y =
-        kmSPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y = kmSPHERICAL_RADIUS *
+               std::log(std::tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -5504,8 +5507,8 @@ bool OGRMVTWriterDataset::CreateOutput()
 static void SphericalMercatorToLongLat(double *x, double *y)
 {
     double lng = *x / kmSPHERICAL_RADIUS / M_PI * 180;
-    double lat =
-        2 * (atan(exp(*y / kmSPHERICAL_RADIUS)) - M_PI / 4) / M_PI * 180;
+    double lat = 2 * (std::atan(std::exp(*y / kmSPHERICAL_RADIUS)) - M_PI / 4) /
+                 M_PI * 180;
     *x = lng;
     *y = lat;
 }

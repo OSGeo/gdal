@@ -30,9 +30,9 @@
 #include "ogr_p.h"
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <mutex>
 #include <utility>
@@ -4831,7 +4831,7 @@ bool GDALRasterTileAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         {
             dfRes = tileMatrixList[m_maxZoomLevel].mResX;
             if (dfComputedRes > dfRes ||
-                fabs(dfComputedRes - dfRes) / dfRes <= EPSILON)
+                std::fabs(dfComputedRes - dfRes) / dfRes <= EPSILON)
                 break;
             dfPrevRes = dfRes;
         }
@@ -4843,7 +4843,8 @@ bool GDALRasterTileAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
             return false;
         }
 
-        if (m_maxZoomLevel > 0 && fabs(dfComputedRes - dfRes) / dfRes > EPSILON)
+        if (m_maxZoomLevel > 0 &&
+            std::fabs(dfComputedRes - dfRes) / dfRes > EPSILON)
         {
             // Round to closest resolution
             if (dfPrevRes / dfComputedRes < dfComputedRes / dfRes)

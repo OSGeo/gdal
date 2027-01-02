@@ -21,6 +21,7 @@
 
 #include <cctype>
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <limits>
 #include <set>
 #include <utility>
@@ -287,7 +289,7 @@ static double GetAverageSegmentLength(const OGRGeometry *poGeom)
                 double dfY2 = poLS->getY(i + 1);
                 double dfDX = dfX2 - dfX1;
                 double dfDY = dfY2 - dfY1;
-                dfSum += sqrt(dfDX * dfDX + dfDY * dfDY);
+                dfSum += std::sqrt(dfDX * dfDX + dfDY * dfDY);
             }
             return dfSum / nPoints;
         }
@@ -610,34 +612,34 @@ static CPLErr CropToCutline(const OGRGeometry *poCutline, CSLConstList papszTO,
             {
                 // All touched ? Then make the extent a bit larger than the
                 // cutline envelope
-                dfMinX = adfGT[0] +
-                         floor((dfMinX - adfGT[0]) / adfGT[1] + REL_EPS_PIXEL) *
-                             adfGT[1];
-                dfMinY = adfGT[3] +
-                         ceil((dfMinY - adfGT[3]) / adfGT[5] - REL_EPS_PIXEL) *
-                             adfGT[5];
-                dfMaxX = adfGT[0] +
-                         ceil((dfMaxX - adfGT[0]) / adfGT[1] - REL_EPS_PIXEL) *
-                             adfGT[1];
-                dfMaxY = adfGT[3] +
-                         floor((dfMaxY - adfGT[3]) / adfGT[5] + REL_EPS_PIXEL) *
-                             adfGT[5];
+                dfMinX = adfGT[0] + std::floor((dfMinX - adfGT[0]) / adfGT[1] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[1];
+                dfMinY = adfGT[3] + std::ceil((dfMinY - adfGT[3]) / adfGT[5] -
+                                              REL_EPS_PIXEL) *
+                                        adfGT[5];
+                dfMaxX = adfGT[0] + std::ceil((dfMaxX - adfGT[0]) / adfGT[1] -
+                                              REL_EPS_PIXEL) *
+                                        adfGT[1];
+                dfMaxY = adfGT[3] + std::floor((dfMaxY - adfGT[3]) / adfGT[5] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[5];
             }
             else
             {
                 // Otherwise, make it a bit smaller
-                dfMinX = adfGT[0] +
-                         ceil((dfMinX - adfGT[0]) / adfGT[1] - REL_EPS_PIXEL) *
-                             adfGT[1];
-                dfMinY = adfGT[3] +
-                         floor((dfMinY - adfGT[3]) / adfGT[5] + REL_EPS_PIXEL) *
-                             adfGT[5];
-                dfMaxX = adfGT[0] +
-                         floor((dfMaxX - adfGT[0]) / adfGT[1] + REL_EPS_PIXEL) *
-                             adfGT[1];
-                dfMaxY = adfGT[3] +
-                         ceil((dfMaxY - adfGT[3]) / adfGT[5] - REL_EPS_PIXEL) *
-                             adfGT[5];
+                dfMinX = adfGT[0] + std::ceil((dfMinX - adfGT[0]) / adfGT[1] -
+                                              REL_EPS_PIXEL) *
+                                        adfGT[1];
+                dfMinY = adfGT[3] + std::floor((dfMinY - adfGT[3]) / adfGT[5] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[5];
+                dfMaxX = adfGT[0] + std::floor((dfMaxX - adfGT[0]) / adfGT[1] +
+                                               REL_EPS_PIXEL) *
+                                        adfGT[1];
+                dfMaxY = adfGT[3] + std::ceil((dfMaxY - adfGT[3]) / adfGT[5] -
+                                              REL_EPS_PIXEL) *
+                                        adfGT[5];
             }
         }
     }
@@ -1273,11 +1275,13 @@ static bool UseTEAndTSAndTRConsistently(const GDALWarpAppOptions *psOptions)
            psOptions->dfXRes != 0 && psOptions->dfYRes != 0 &&
            !(psOptions->dfMinX == 0.0 && psOptions->dfMinY == 0.0 &&
              psOptions->dfMaxX == 0.0 && psOptions->dfMaxY == 0.0) &&
-           fabs((psOptions->dfMaxX - psOptions->dfMinX) / psOptions->dfXRes -
-                psOptions->nForcePixels) <=
+           std::fabs((psOptions->dfMaxX - psOptions->dfMinX) /
+                         psOptions->dfXRes -
+                     psOptions->nForcePixels) <=
                RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP &&
-           fabs((psOptions->dfMaxY - psOptions->dfMinY) / psOptions->dfYRes -
-                psOptions->nForceLines) <=
+           std::fabs((psOptions->dfMaxY - psOptions->dfMinY) /
+                         psOptions->dfYRes -
+                     psOptions->nForceLines) <=
                RELATIVE_ERROR_RES_SHARED_BY_COG_AND_GDALWARP;
 }
 
@@ -4081,7 +4085,7 @@ static GDALDatasetH GDALWarpCreateOutput(
             std::vector<std::pair<double, double>> aoResPairs;
 
             const auto Distance = [](double x, double y)
-            { return sqrt(x * x + y * y); };
+            { return std::sqrt(x * x + y * y); };
 
             const int nSrcXSize = GDALGetRasterXSize(hSrcDS);
             const int nSrcYSize = GDALGetRasterYSize(hSrcDS);
@@ -4244,9 +4248,10 @@ static GDALDatasetH GDALWarpCreateOutput(
                                                   &x, &y, &z, &bSuccess) ||
                             !bSuccess)
                             bSuccess = FALSE;
-                        if (fabs(x - expected_x) >
+                        if (std::fabs(x - expected_x) >
                                 (MaxX - MinX) / nThisPixels ||
-                            fabs(y - expected_y) > (MaxY - MinY) / nThisLines)
+                            std::fabs(y - expected_y) >
+                                (MaxY - MinY) / nThisLines)
                             bSuccess = FALSE;
                     }
                 }
@@ -4481,16 +4486,16 @@ static GDALDatasetH GDALWarpCreateOutput(
             }
             constexpr double EPS = 1e-8;
             psOptions->dfMinX =
-                floor(psOptions->dfMinX / psOptions->dfXRes + EPS) *
+                std::floor(psOptions->dfMinX / psOptions->dfXRes + EPS) *
                 psOptions->dfXRes;
             psOptions->dfMaxX =
-                ceil(psOptions->dfMaxX / psOptions->dfXRes - EPS) *
+                std::ceil(psOptions->dfMaxX / psOptions->dfXRes - EPS) *
                 psOptions->dfXRes;
             psOptions->dfMinY =
-                floor(psOptions->dfMinY / psOptions->dfYRes + EPS) *
+                std::floor(psOptions->dfMinY / psOptions->dfYRes + EPS) *
                 psOptions->dfYRes;
             psOptions->dfMaxY =
-                ceil(psOptions->dfMaxY / psOptions->dfYRes - EPS) *
+                std::ceil(psOptions->dfMaxY / psOptions->dfYRes - EPS) *
                 psOptions->dfYRes;
         }
 
@@ -4747,7 +4752,7 @@ static GDALDatasetH GDALWarpCreateOutput(
              psOptions->dfMaxX != 0.0 || psOptions->dfMaxY != 0.0)
     {
         psOptions->dfXRes = adfDstGeoTransform[1];
-        psOptions->dfYRes = fabs(adfDstGeoTransform[5]);
+        psOptions->dfYRes = std::fabs(adfDstGeoTransform[5]);
 
         const double dfPixels = ComputePixelsFromResAndExtent();
         const double dfLines = ComputeLinesFromResAndExtent();
@@ -4869,7 +4874,7 @@ static GDALDatasetH GDALWarpCreateOutput(
     else
     {
         adfDstGeoTransform[3] += adfDstGeoTransform[5] * nLines;
-        adfDstGeoTransform[5] = fabs(adfDstGeoTransform[5]);
+        adfDstGeoTransform[5] = std::fabs(adfDstGeoTransform[5]);
     }
 
     if (hUniqueTransformArg && bUpdateTransformerWithDestGT)
@@ -5158,7 +5163,7 @@ static double GetMaximumSegmentLength(const OGRGeometry *poGeom)
                 dfMaxSquaredLength =
                     std::max(dfMaxSquaredLength, dfSquaredLength);
             }
-            return sqrt(dfMaxSquaredLength);
+            return std::sqrt(dfMaxSquaredLength);
         }
 
         case wkbPolygon:
@@ -5277,7 +5282,7 @@ static void RemoveZeroWidthSlivers(OGRGeometry *poGeom)
             const double square_norm2 = dx2 * dx2 + dy2 * dy2;
             const double square_norm1_mult_norm2 = square_norm1 * square_norm2;
             if (scalar_product < 0 &&
-                fabs(square_scalar_product - square_norm1_mult_norm2) <=
+                std::fabs(square_scalar_product - square_norm1_mult_norm2) <=
                     1e-15 * square_norm1_mult_norm2)
             {
                 CPLDebug("WARP",
@@ -6359,7 +6364,7 @@ GDALWarpAppOptionsNew(char **papszArgv,
                 return nullptr;
             }
             if (i < nArgc - 1 && atoi(papszArgv[i + 1]) >= 0 &&
-                isdigit(static_cast<unsigned char>(papszArgv[i + 1][0])))
+                std::isdigit(static_cast<unsigned char>(papszArgv[i + 1][0])))
             {
                 psOptions->aosTransformerOptions.SetNameValue(
                     "REFINE_MINIMUM_GCPS", papszArgv[++i]);
@@ -6381,7 +6386,7 @@ GDALWarpAppOptionsNew(char **papszArgv,
         {
             CHECK_HAS_ENOUGH_ADDITIONAL_ARGS(2);
             psOptions->dfXRes = CPLAtofM(papszArgv[++i]);
-            psOptions->dfYRes = fabs(CPLAtofM(papszArgv[++i]));
+            psOptions->dfYRes = std::fabs(CPLAtofM(papszArgv[++i]));
             if (psOptions->dfXRes == 0 || psOptions->dfYRes == 0)
             {
                 CPLError(CE_Failure, CPLE_IllegalArg,

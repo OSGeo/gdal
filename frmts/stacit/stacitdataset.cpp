@@ -21,6 +21,9 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cctype>
+#include <climits>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <string>
@@ -169,7 +172,7 @@ static std::string SanitizeCRSValue(const std::string &v)
     bool lastWasAlphaNum = true;
     for (char ch : v)
     {
-        if (!isalnum(static_cast<unsigned char>(ch)))
+        if (!std::isalnum(static_cast<unsigned char>(ch)))
         {
             if (lastWasAlphaNum)
                 ret += '_';

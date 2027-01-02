@@ -180,7 +180,7 @@ static XMLTokenType ReadToken(ParseContext *psContext, CPLErr &eLastErrorType)
     psContext->pszToken[0] = '\0';
 
     char chNext = ReadChar(psContext);
-    while (isspace(static_cast<unsigned char>(chNext)))
+    while (std::isspace(static_cast<unsigned char>(chNext)))
         chNext = ReadChar(psContext);
 
     /* -------------------------------------------------------------------- */
@@ -2235,7 +2235,7 @@ void CPLCleanXMLElementName(char *pszTarget)
     for (; *pszTarget != '\0'; pszTarget++)
     {
         if ((static_cast<unsigned char>(*pszTarget) & 0x80) ||
-            isalnum(static_cast<unsigned char>(*pszTarget)) ||
+            std::isalnum(static_cast<unsigned char>(*pszTarget)) ||
             *pszTarget == '_' || *pszTarget == '.')
         {
             // Ok.

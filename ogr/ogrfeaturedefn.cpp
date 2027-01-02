@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 #include "ogr_feature.h"
 
-#include <algorithm>
 #include <cassert>
 #include <cstring>
 

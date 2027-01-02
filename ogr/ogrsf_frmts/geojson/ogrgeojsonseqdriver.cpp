@@ -22,7 +22,9 @@
 #include "ogrgeojsongeometry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
+#include <utility>
 
 constexpr char RS = '\x1e';
 

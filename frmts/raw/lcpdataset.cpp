@@ -19,8 +19,10 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
-#include <algorithm>
+#include <cmath>
+#include <climits>
 #include <limits>
+#include <utility>
 
 constexpr size_t LCP_HEADER_SIZE = 7316;
 constexpr int LCP_MAX_BANDS = 10;
@@ -1499,7 +1501,7 @@ GDALDataset *LCPDataset::CreateCopy(const char *pszFilename,
     CPL_LSBPTR64(&dfTemp);
     CPL_IGNORE_RET_VAL(VSIFWriteL(&dfTemp, 8, 1, fp));
     // Y resolution.
-    dfTemp = fabs(srcGT[5]);
+    dfTemp = std::fabs(srcGT[5]);
     CPL_LSBPTR64(&dfTemp);
     CPL_IGNORE_RET_VAL(VSIFWriteL(&dfTemp, 8, 1, fp));
 

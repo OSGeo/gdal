@@ -15,6 +15,7 @@
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                   OGROCIArcCenterFromEdgePoints()                    */
@@ -116,9 +117,9 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
     int iPoint, iAppendLocation, nVertexCount;
     double dfEps = dfRadius / 100000.0;
 
-    nVertexCount =
-        (int)ceil(fabs(dfEndAngle - dfStartAngle) / dfMaxAngleStepSizeDegrees) +
-        1;
+    nVertexCount = (int)std::ceil(std::fabs(dfEndAngle - dfStartAngle) /
+                                  dfMaxAngleStepSizeDegrees) +
+                   1;
     nVertexCount = std::max(2, nVertexCount);
     dfSlice = (dfEndAngle - dfStartAngle) / (nVertexCount - 1);
     iAppendLocation = poLine->getNumPoints();
@@ -129,15 +130,16 @@ static void OGROCIStrokeArcToOGRGeometry_Angles(
 
         dfAngle = (dfStartAngle + iPoint * dfSlice) * M_PI / 180.0;
 
-        dfArcX = dfCenterX + cos(dfAngle) * dfRadius;
-        dfArcY = dfCenterY + sin(dfAngle) * dfRadius;
+        dfArcX = dfCenterX + std::cos(dfAngle) * dfRadius;
+        dfArcY = dfCenterY + std::sin(dfAngle) * dfRadius;
 
         if (iPoint == 0)
         {
             if (poLine->getNumPoints() > 0 &&
-                fabs(poLine->getX(poLine->getNumPoints() - 1) - dfArcX) <
+                std::fabs(poLine->getX(poLine->getNumPoints() - 1) - dfArcX) <
                     dfEps &&
-                fabs(poLine->getY(poLine->getNumPoints() - 1) - dfArcY) < dfEps)
+                std::fabs(poLine->getY(poLine->getNumPoints() - 1) - dfArcY) <
+                    dfEps)
             {
                 poLine->setNumPoints(poLine->getNumPoints() + nVertexCount - 1);
             }
@@ -182,15 +184,15 @@ int OGROCIStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
 
         dfDeltaX = dfStartX - dfCenterX;
         dfDeltaY = dfStartY - dfCenterY;
-        dfStartAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfStartAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfAlongX - dfCenterX;
         dfDeltaY = dfAlongY - dfCenterY;
-        dfAlongAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfAlongAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfEndX - dfCenterX;
         dfDeltaY = dfEndY - dfCenterY;
-        dfEndAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfEndAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         // Try positive (clockwise?) winding.
         while (dfAlongAngle < dfStartAngle)
@@ -210,8 +212,8 @@ int OGROCIStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
         }
     }
 
-    dfRadius = sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
-                    (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
+    dfRadius = std::sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
+                         (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
 
     OGROCIStrokeArcToOGRGeometry_Angles(dfCenterX, dfCenterY, dfRadius,
                                         dfStartAngle, dfEndAngle,

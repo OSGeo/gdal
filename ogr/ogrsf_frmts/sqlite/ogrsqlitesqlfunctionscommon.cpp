@@ -26,6 +26,7 @@
 #include <cassert>
 #include <cmath>
 #include <map>
+#include <utility>
 
 #include "ogr_swq.h"
 
@@ -289,7 +290,7 @@ static void OGRSQLITE_STDDEV_POP_Finalize(sqlite3_context *pContext)
     if (pAggCtxt->nValues > 0)
     {
         sqlite3_result_double(pContext,
-                              sqrt(pAggCtxt->dfM2 / pAggCtxt->nValues));
+                              std::sqrt(pAggCtxt->dfM2 / pAggCtxt->nValues));
     }
 }
 
@@ -304,8 +305,8 @@ static void OGRSQLITE_STDDEV_SAMP_Finalize(sqlite3_context *pContext)
             pContext, static_cast<int>(sizeof(OGRSQLITE_STDDEV_Context))));
     if (pAggCtxt->nValues > 1)
     {
-        sqlite3_result_double(pContext,
-                              sqrt(pAggCtxt->dfM2 / (pAggCtxt->nValues - 1)));
+        sqlite3_result_double(
+            pContext, std::sqrt(pAggCtxt->dfM2 / (pAggCtxt->nValues - 1)));
     }
 }
 

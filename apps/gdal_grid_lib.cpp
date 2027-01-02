@@ -17,11 +17,12 @@
 #include "commonutils.h"
 #include "gdalargumentparser.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <algorithm>
+#include <utility>
 #include <vector>
 
 #include "cpl_conv.h"

@@ -17,6 +17,8 @@
 
 #include "ogrdxf_polyline_smooth.h"
 
+#include <cmath>
+
 static OGRErr DWGCollectBoundaryLoop(OdDbHatchPtr poHatch, int iLoop,
                                      OGRGeometryCollection *poGC);
 
@@ -186,7 +188,8 @@ static OGRErr DWGCollectBoundaryLoop(OdDbHatchPtr poHatch, int iLoop,
             double dfRotation;
             double dfStartAng, dfEndAng;
 
-            dfRotation = -1 * atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
+            dfRotation =
+                -1 * std::atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
 
             dfStartAng = poArc->startAng() * 180 / M_PI;
             dfEndAng = poArc->endAng() * 180 / M_PI;

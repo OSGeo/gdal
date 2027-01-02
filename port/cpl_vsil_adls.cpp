@@ -19,8 +19,7 @@
 
 #include <errno.h>
 
-#include <algorithm>
-#include <set>
+#include <climits>
 #include <map>
 #include <memory>
 

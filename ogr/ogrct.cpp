@@ -19,8 +19,8 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
-#include <list>
 #include <mutex>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -2544,7 +2544,8 @@ int OGRProjCT::TransformWithErrorCodes(size_t nCount, double *x, double *y,
                 else
                 {
                     y[i] = M_PI / 2.0 -
-                           2.0 * atan(exp(-y[i] * REVERSE_SPHERE_RADIUS));
+                           2.0 * std::atan(
+                                     std::exp(-y[i] * REVERSE_SPHERE_RADIUS));
                     y[i] *= RAD_TO_DEG;
                 }
             }
@@ -2854,8 +2855,8 @@ int OGRProjCT::TransformWithErrorCodes(size_t nCount, double *x, double *y,
                     // with the source coordinates.
                     coord =
                         proj_trans(pj, m_bReversePj ? PJ_FWD : PJ_INV, coord);
-                    if (fabs(coord.xyzt.x - xIn) > dfThreshold ||
-                        fabs(coord.xyzt.y - yIn) > dfThreshold)
+                    if (std::fabs(coord.xyzt.x - xIn) > dfThreshold ||
+                        std::fabs(coord.xyzt.y - yIn) > dfThreshold)
                     {
                         bRet = FALSE;
                         err = PROJ_ERR_COORD_TRANSFM_OUTSIDE_PROJECTION_DOMAIN;
@@ -3334,8 +3335,8 @@ int OGRProjCT::TransformBounds(const double xmin, const double ymin,
 
     if (bSourceLatLong)
     {
-        degree_input = fabs(poSRSSource->GetAngularUnits(nullptr) -
-                            CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
+        degree_input = std::fabs(poSRSSource->GetAngularUnits(nullptr) -
+                                 CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
         const auto &mapping = poSRSSource->GetDataAxisToSRSAxisMapping();
         if ((mapping[0] == 1 && m_eSourceFirstAxisOrient == OAO_East) ||
             (mapping[0] == 2 && m_eSourceFirstAxisOrient != OAO_East))
@@ -3345,8 +3346,8 @@ int OGRProjCT::TransformBounds(const double xmin, const double ymin,
     }
     if (bTargetLatLong)
     {
-        degree_output = fabs(poSRSTarget->GetAngularUnits(nullptr) -
-                             CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
+        degree_output = std::fabs(poSRSTarget->GetAngularUnits(nullptr) -
+                                  CPLAtof(SRS_UA_DEGREE_CONV)) < 1e-8;
         const auto &mapping = poSRSTarget->GetDataAxisToSRSAxisMapping();
         if ((mapping[0] == 1 && m_eTargetFirstAxisOrient == OAO_East) ||
             (mapping[0] == 2 && m_eTargetFirstAxisOrient != OAO_East))

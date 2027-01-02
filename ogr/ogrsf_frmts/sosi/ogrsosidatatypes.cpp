@@ -1,4 +1,5 @@
 #include <map>
+#include <utility>
 #include "ogr_sosi.h"
 
 C2F *poTypes = nullptr;

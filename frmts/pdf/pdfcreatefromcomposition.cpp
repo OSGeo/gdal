@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <set>
+#include <utility>
 
 #include "pdfcreatefromcomposition.h"
 #include "cpl_conv.h"

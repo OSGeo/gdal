@@ -25,6 +25,7 @@
 #include <sstream>
 #include <iomanip>
 #include <memory>
+#include <set>
 
 using namespace PCIDSK;
 

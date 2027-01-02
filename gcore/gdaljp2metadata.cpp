@@ -28,6 +28,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "cpl_error.h"
@@ -472,10 +473,10 @@ void GDALJP2Metadata::ReadBox(VSILFILE *fpVSIL, GDALJP2Box &oBox, int &iBox)
                     // compute in pixels/cm
                     const double dfVertRes =
                         (nVertNum / static_cast<double>(nVertDen)) *
-                        pow(10.0, nVertExp) / 100;
+                        std::pow(10.0, nVertExp) / 100;
                     const double dfHorzRes =
                         (nHorzNum / static_cast<double>(nHorzDen)) *
-                        pow(10.0, nHorzExp) / 100;
+                        std::pow(10.0, nHorzExp) / 100;
                     CPLString osFormatter;
 
                     papszMetadata =

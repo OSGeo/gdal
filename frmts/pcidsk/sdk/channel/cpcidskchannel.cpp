@@ -17,6 +17,8 @@
 #include "core/cpcidskfile.h"
 #include "channel/cpcidskchannel.h"
 #include "channel/ctiledchannel.h"
+
+#include <algorithm>
 #include <cstring>
 #include <cassert>
 #include <cstdlib>

@@ -20,6 +20,8 @@
 #include "cpl_time.h"
 
 #include <algorithm>
+#include <set>
+#include <thread>
 
 #ifdef USE_OMP
 #include <omp.h>

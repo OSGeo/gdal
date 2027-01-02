@@ -10,7 +10,6 @@
  *
  */
 
-#include <cmath>
 #include "gdal_priv.h"
 #include "gdal_rat.h"
 

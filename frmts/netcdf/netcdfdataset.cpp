@@ -18,7 +18,6 @@
 
 #include <array>
 #include <cassert>
-#include <cctype>
 #include <cerrno>
 #include <climits>
 #include <cmath>
@@ -34,7 +33,7 @@
 #include <set>
 #include <queue>
 #include <string>
-#include <tuple>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -3174,7 +3173,7 @@ const char *netCDFDataset::FetchAttr(int nGroupId, int nVarId,
 
 static bool IsDifferenceBelow(double dfA, double dfB, double dfError)
 {
-    const double dfAbsDiff = fabs(dfA - dfB);
+    const double dfAbsDiff = std::fabs(dfA - dfB);
     return dfAbsDiff <= dfError;
 }
 
@@ -3718,9 +3717,9 @@ void netCDFDataset::SetProjectionFromVar(
                 nc_var_dimx_datatype == NC_FLOAT ? 0.002 : 0.0005;
 
             const double dfEps =
-                dfEpsRel *
-                std::max(fabs(dfSpacingBegin),
-                         std::max(fabs(dfSpacingMiddle), fabs(dfSpacingLast)));
+                dfEpsRel * std::max(std::fabs(dfSpacingBegin),
+                                    std::max(std::fabs(dfSpacingMiddle),
+                                             std::fabs(dfSpacingLast)));
             if (IsDifferenceBelow(dfSpacingBegin, dfSpacingLast, dfEps) &&
                 IsDifferenceBelow(dfSpacingBegin, dfSpacingMiddle, dfEps) &&
                 IsDifferenceBelow(dfSpacingMiddle, dfSpacingLast, dfEps))
@@ -3781,9 +3780,9 @@ void netCDFDataset::SetProjectionFromVar(
                 nc_var_dimy_datatype == NC_FLOAT ? 0.002 : 0.0005;
 
             const double dfEps =
-                dfEpsRel *
-                std::max(fabs(dfSpacingBegin),
-                         std::max(fabs(dfSpacingMiddle), fabs(dfSpacingLast)));
+                dfEpsRel * std::max(std::fabs(dfSpacingBegin),
+                                    std::max(std::fabs(dfSpacingMiddle),
+                                             std::fabs(dfSpacingLast)));
             if (IsDifferenceBelow(dfSpacingBegin, dfSpacingLast, dfEps) &&
                 IsDifferenceBelow(dfSpacingBegin, dfSpacingMiddle, dfEps) &&
                 IsDifferenceBelow(dfSpacingMiddle, dfSpacingLast, dfEps))
@@ -3801,9 +3800,9 @@ void netCDFDataset::SetProjectionFromVar(
                     "GDAL_NETCDF_IGNORE_EQUALLY_SPACED_XY_CHECK");
             }
             else if (!oSRS.IsProjected() &&
-                     fabs(dfSpacingBegin - dfSpacingLast) <= 0.1 &&
-                     fabs(dfSpacingBegin - dfSpacingMiddle) <= 0.1 &&
-                     fabs(dfSpacingMiddle - dfSpacingLast) <= 0.1)
+                     std::fabs(dfSpacingBegin - dfSpacingLast) <= 0.1 &&
+                     std::fabs(dfSpacingBegin - dfSpacingMiddle) <= 0.1 &&
+                     std::fabs(dfSpacingMiddle - dfSpacingLast) <= 0.1)
             {
                 bLatSpacingOK = true;
                 CPLError(CE_Warning, CPLE_AppDefined,
@@ -6220,7 +6219,7 @@ CPLErr netCDFDataset::AddProjectionVars(bool bDefsOnly,
                 adLatValKeeper.reset(Get1DGeolocation("Y_VALUES", nTemp));
                 padLatVal = adLatValKeeper.get();
                 // Make sure we got the correct amount, if not fallback to GT */
-                // could add test fabs(fabs(padLatVal[0]) - fabs(dfY0)) <= 0.1))
+                // could add test std::fabs(std::fabs(padLatVal[0]) - std::fabs(dfY0)) <= 0.1))
                 if (nTemp == nRasterYSize)
                 {
                     CPLDebug(
@@ -6369,15 +6368,6 @@ CPLErr netCDFDataset::GetGeoTransform(GDALGeoTransform &gt) const
         return CE_None;
 
     return GDALPamDataset::GetGeoTransform(gt);
-}
-
-/************************************************************************/
-/*                                rint()                                */
-/************************************************************************/
-
-double netCDFDataset::rint(double dfX)
-{
-    return std::round(dfX);
 }
 
 /************************************************************************/

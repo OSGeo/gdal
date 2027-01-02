@@ -65,6 +65,9 @@
 #include <assert.h>
 
 #include <algorithm>
+#include <cctype>
+#include <climits>
+#include <cmath>
 #include <limits>
 #include <vector>
 using std::string;
@@ -1637,7 +1640,7 @@ static inline bool is_absolute(const CPLString &name)
 {
     return (name.find_first_of("/\\") == 0)  // Starts with root
            || (name.size() > 1 && name[1] == ':' &&
-               isalpha(static_cast<unsigned char>(
+               std::isalpha(static_cast<unsigned char>(
                    name[0])))    // Starts with drive letter
            || (name[0] == '<');  // Maybe it is XML
 }

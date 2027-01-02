@@ -26,10 +26,13 @@
 #include "embedded_resources.h"
 #endif
 
-#include <cstdlib>
+#include <cctype>
+#include <climits>
+#include <cmath>
 #include <vector>
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 #define TIFF_GEOTIFF_STRING "TIFF 6.0"
 #define BIGTIFF_GEOTIFF_STRING "TIFF 6.0"
@@ -1418,7 +1421,7 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
 
         //(if stereographic with center lat ==90) or (polar stereographic )
         if ((cpl::equals_ci(osProjName, "STEREOGRAPHIC") &&
-             fabs(dfCenterLat) == 90) ||
+             std::fabs(dfCenterLat) == 90) ||
             (cpl::equals_ci(osProjName, "POLAR STEREOGRAPHIC")))
         {
             if (bIsOgraphic)
@@ -1496,11 +1499,11 @@ void PDS4Dataset::ReadGeoreferencing(CPLXMLNode *psProduct)
                 const double sin_rot =
                     dfMapProjectionRotation == 90
                         ? 1.0
-                        : sin(dfMapProjectionRotation / 180 * M_PI);
+                        : std::sin(dfMapProjectionRotation / 180 * M_PI);
                 const double cos_rot =
                     dfMapProjectionRotation == 90
                         ? 0.0
-                        : cos(dfMapProjectionRotation / 180 * M_PI);
+                        : std::cos(dfMapProjectionRotation / 180 * M_PI);
                 const double gt_1 = cos_rot * m_gt.xscale - sin_rot * m_gt.yrot;
                 const double gt_2 = cos_rot * m_gt.xrot - sin_rot * m_gt.yscale;
                 const double gt_0 = cos_rot * m_gt.xorig - sin_rot * m_gt.yorig;
@@ -4196,7 +4199,7 @@ void PDS4Dataset::CreateHeader(CPLXMLNode *psProduct,
         CSLFetchNameValue(m_papszCreationOptions, "VAR_TARGET") == nullptr)
     {
         const char *pszTarget = nullptr;
-        if (fabs(m_oSRS.GetSemiMajor() - 6378137) < 0.001 * 6378137)
+        if (std::fabs(m_oSRS.GetSemiMajor() - 6378137) < 0.001 * 6378137)
         {
             pszTarget = "Earth";
             m_papszCreationOptions = CSLSetNameValue(
@@ -4802,7 +4805,7 @@ OGRLayer *PDS4Dataset::ICreateLayer(const char *pszName,
     std::string osBasename(pszName);
     for (char &ch : osBasename)
     {
-        if (!isalnum(static_cast<unsigned char>(ch)) &&
+        if (!std::isalnum(static_cast<unsigned char>(ch)) &&
             static_cast<unsigned>(ch) <= 127)
             ch = '_';
     }

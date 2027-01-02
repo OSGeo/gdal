@@ -65,6 +65,8 @@
 #include "cpl_hash_set.h"
 #include "cpl_minixml.h"
 
+#include <climits>
+
 static xmlExternalEntityLoader pfnLibXMLOldExternalEntityLoader = nullptr;
 
 /************************************************************************/

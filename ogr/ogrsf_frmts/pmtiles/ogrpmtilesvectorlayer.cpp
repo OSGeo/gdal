@@ -15,6 +15,7 @@
 #include "mvtutils.h"
 
 #include <algorithm>
+#include <cmath>
 #include <time.h>
 
 /************************************************************************/
@@ -513,17 +514,17 @@ void OGRPMTilesVectorLayer::ExtentToTileExtent(const OGREnvelope &sEnvelope,
 {
     const double dfTileDim = 2 * MAX_GM / (1 << m_nZoomLevel);
     constexpr double EPS = 1e-5;
-    nTileMinX = std::max(0, static_cast<int>(floor(
+    nTileMinX = std::max(0, static_cast<int>(std::floor(
                                 (sEnvelope.MinX + MAX_GM) / dfTileDim + EPS)));
     // PMTiles and MVT uses a Y=MAX_GM as the y=0 tile
-    nTileMinY = std::max(0, static_cast<int>(floor(
+    nTileMinY = std::max(0, static_cast<int>(std::floor(
                                 (MAX_GM - sEnvelope.MaxY) / dfTileDim + EPS)));
-    nTileMaxX = std::min(
-        static_cast<int>(floor((sEnvelope.MaxX + MAX_GM) / dfTileDim + EPS)),
-        (1 << m_nZoomLevel) - 1);
-    nTileMaxY = std::min(
-        static_cast<int>(floor((MAX_GM - sEnvelope.MinY) / dfTileDim + EPS)),
-        (1 << m_nZoomLevel) - 1);
+    nTileMaxX = std::min(static_cast<int>(std::floor(
+                             (sEnvelope.MaxX + MAX_GM) / dfTileDim + EPS)),
+                         (1 << m_nZoomLevel) - 1);
+    nTileMaxY = std::min(static_cast<int>(std::floor(
+                             (MAX_GM - sEnvelope.MinY) / dfTileDim + EPS)),
+                         (1 << m_nZoomLevel) - 1);
 }
 
 /************************************************************************/
@@ -559,11 +560,12 @@ OGRErr OGRPMTilesVectorLayer::ISetSpatialFilter(int iGeomField,
             double dfExtent =
                 std::min(m_sFilterEnvelope.MaxX - m_sFilterEnvelope.MinX,
                          m_sFilterEnvelope.MaxY - m_sFilterEnvelope.MinY);
-            m_nZoomLevel = std::max(
-                m_poDS->GetMinZoomLevel(),
-                std::min(static_cast<int>(0.5 + log(2 * MAX_GM / dfExtent) /
-                                                    log(2.0)),
-                         m_poDS->GetMaxZoomLevel()));
+            m_nZoomLevel =
+                std::max(m_poDS->GetMinZoomLevel(),
+                         std::min(static_cast<int>(
+                                      0.5 + std::log(2 * MAX_GM / dfExtent) /
+                                                std::log(2.0)),
+                                  m_poDS->GetMaxZoomLevel()));
             CPLDebug("PMTiles", "Zoom level = %d", m_nZoomLevel);
         }
         ExtentToTileExtent(m_sFilterEnvelope, m_nFilterMinX, m_nFilterMinY,

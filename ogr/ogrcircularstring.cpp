@@ -18,7 +18,7 @@
 #include <cstring>
 
 #include <algorithm>
-#include <limits>
+#include <utility>
 #include <vector>
 
 #include "cpl_error.h"
@@ -213,7 +213,7 @@ double OGRCircularString::get_Length() const
         if (OGRGeometryFactory::GetCurveParameters(
                 x0, y0, x1, y1, x2, y2, R, cx, cy, alpha0, alpha1, alpha2))
         {
-            dfLength += fabs(alpha2 - alpha0) * R;
+            dfLength += std::fabs(alpha2 - alpha0) * R;
         }
         else
         {
@@ -370,8 +370,8 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 x0, y0, x1, y1, x2, y2, R, cx, cy, alpha0, alpha1, alpha2))
         {
             // It is an arc circle.
-            const double dfSegmentLength1 = fabs(alpha1 - alpha0) * R;
-            const double dfSegmentLength2 = fabs(alpha2 - alpha1) * R;
+            const double dfSegmentLength1 = std::fabs(alpha1 - alpha0) * R;
+            const double dfSegmentLength2 = std::fabs(alpha2 - alpha1) * R;
             if (dfSegmentLength1 > dfMaxLength ||
                 dfSegmentLength2 > dfMaxLength)
             {
@@ -391,8 +391,8 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 for (int j = 1; j <= nIntermediatePoints; ++j)
                 {
                     double alpha = alpha0 + dfStep * j;
-                    const double x = cx + R * cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double x = cx + R * std::cos(alpha);
+                    const double y = cy + R * std::sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
                     {
@@ -432,8 +432,8 @@ bool OGRCircularString::segmentize(double dfMaxLength)
                 for (int j = 1; j <= nIntermediatePoints; ++j)
                 {
                     const double alpha = alpha1 + dfStep * j;
-                    const double x = cx + R * cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double x = cx + R * std::cos(alpha);
+                    const double y = cy + R * std::sin(alpha);
                     aoRawPoint.emplace_back(x, y);
                     if (padfZ)
                     {
@@ -598,7 +598,7 @@ void OGRCircularString::Value(double dfDistance, OGRPoint *poPoint) const
                 x0, y0, x1, y1, x2, y2, R, cx, cy, alpha0, alpha1, alpha2))
         {
             // It is an arc circle.
-            const double dfSegLength = fabs(alpha2 - alpha0) * R;
+            const double dfSegLength = std::fabs(alpha2 - alpha0) * R;
             if (dfSegLength > 0)
             {
                 if ((dfLength <= dfDistance) &&
@@ -609,8 +609,8 @@ void OGRCircularString::Value(double dfDistance, OGRPoint *poPoint) const
 
                     const double alpha =
                         alpha0 * (1 - dfRatio) + alpha2 * dfRatio;
-                    const double x = cx + R * cos(alpha);
-                    const double y = cy + R * sin(alpha);
+                    const double x = cx + R * std::cos(alpha);
+                    const double y = cy + R * std::sin(alpha);
 
                     poPoint->setX(x);
                     poPoint->setY(y);
@@ -815,8 +815,8 @@ int OGRCircularString::IsFullCircle(double &cx, double &cy,
             OGRGeometryFactory::GetCurveParameters(
                 getX(2), getY(2), getX(3), getY(3), getX(4), getY(4), R_2, cx_2,
                 cy_2, alpha0_2, alpha1_2, alpha2_2) &&
-            fabs(R_1 - R_2) < 1e-10 && fabs(cx_1 - cx_2) < 1e-10 &&
-            fabs(cy_1 - cy_2) < 1e-10 &&
+            std::fabs(R_1 - R_2) < 1e-10 && std::fabs(cx_1 - cx_2) < 1e-10 &&
+            std::fabs(cy_1 - cy_2) < 1e-10 &&
             (alpha2_1 - alpha0_1) * (alpha2_2 - alpha0_2) > 0)
         {
             cx = cx_1;
@@ -858,8 +858,8 @@ double OGRCircularString::get_AreaOfCurveSegments() const
             const double delta_alpha12 = alpha2 - alpha1;  // Same.
             // http://en.wikipedia.org/wiki/Circular_segment
             dfArea += 0.5 * R * R *
-                      fabs(delta_alpha01 - sin(delta_alpha01) + delta_alpha12 -
-                           sin(delta_alpha12));
+                      std::fabs(delta_alpha01 - std::sin(delta_alpha01) +
+                                delta_alpha12 - std::sin(delta_alpha12));
         }
     }
     return dfArea;

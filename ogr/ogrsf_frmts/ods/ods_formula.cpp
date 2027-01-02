@@ -12,6 +12,7 @@
  ****************************************************************************/
 
 #include <cctype>
+#include <climits>
 #include <cmath>
 
 #include "cpl_conv.h"
@@ -30,12 +31,12 @@ int ods_formulalex(ods_formula_node **ppNode,
 } /* end of anonymous namespace */
 
 static const SingleOpStruct apsSingleOp[] = {
-    {"ABS", ODS_ABS, fabs},   {"SQRT", ODS_SQRT, sqrt},
-    {"COS", ODS_COS, cos},    {"SIN", ODS_SIN, sin},
-    {"TAN", ODS_TAN, tan},    {"ACOS", ODS_ACOS, acos},
-    {"ASIN", ODS_ASIN, asin}, {"ATAN", ODS_ATAN, atan},
-    {"EXP", ODS_EXP, exp},    {"LN", ODS_LN, log},
-    {"LOG", ODS_LOG, log10},  {"LOG10", ODS_LOG, log10},
+    {"ABS", ODS_ABS, std::fabs}, {"SQRT", ODS_SQRT, std::sqrt},
+    {"COS", ODS_COS, cos},       {"SIN", ODS_SIN, sin},
+    {"TAN", ODS_TAN, tan},       {"ACOS", ODS_ACOS, acos},
+    {"ASIN", ODS_ASIN, asin},    {"ATAN", ODS_ATAN, atan},
+    {"EXP", ODS_EXP, exp},       {"LN", ODS_LN, log},
+    {"LOG", ODS_LOG, log10},     {"LOG10", ODS_LOG, log10},
 };
 
 const SingleOpStruct *ODSGetSingleOpEntry(const char *pszName)
@@ -189,7 +190,8 @@ int ods_formulalex(YYSTYPE *ppNode, ods_formula_parse_context *context)
     /* -------------------------------------------------------------------- */
     /*      Handle alpha-numerics.                                          */
     /* -------------------------------------------------------------------- */
-    else if (*pszInput == '.' || isalnum(static_cast<unsigned char>(*pszInput)))
+    else if (*pszInput == '.' ||
+             std::isalnum(static_cast<unsigned char>(*pszInput)))
     {
         int nReturn = ODST_IDENTIFIER;
         const char *pszNext = pszInput + 1;
@@ -198,7 +200,7 @@ int ods_formulalex(YYSTYPE *ppNode, ods_formula_parse_context *context)
         osToken += *pszInput;
 
         // collect text characters
-        while (isalnum(static_cast<unsigned char>(*pszNext)) ||
+        while (std::isalnum(static_cast<unsigned char>(*pszNext)) ||
                *pszNext == '_' || static_cast<unsigned char>(*pszNext) > 127)
             osToken += *(pszNext++);
 

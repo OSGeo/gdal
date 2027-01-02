@@ -17,6 +17,8 @@
 #include "gdalalg_abstract_pipeline.h"
 #include "gdalrasterpipelinestepalgorithm.h"
 
+#include <type_traits>
+
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

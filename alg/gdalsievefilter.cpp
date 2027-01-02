@@ -16,7 +16,6 @@
 
 #include <cstring>
 
-#include <algorithm>
 #include <set>
 #include <vector>
 #include <utility>

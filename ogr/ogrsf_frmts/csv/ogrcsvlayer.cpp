@@ -15,14 +15,13 @@
 #include "ogr_csv.h"
 
 #include <cerrno>
-#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <cinttypes>
-#include <limits>
+#include <set>
 #include <string>
 #include <vector>
 

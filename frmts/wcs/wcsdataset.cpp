@@ -20,8 +20,6 @@
 #include "ogr_spatialref.h"
 #include "gmlcoverage.h"
 
-#include <algorithm>
-
 #include "wcsdataset.h"
 #include "wcsrasterband.h"
 #include "wcsutils.h"

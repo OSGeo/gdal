@@ -10,12 +10,13 @@
 
 #include "cpl_port.h"
 
-#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -1278,7 +1279,7 @@ TABFileGetSpatialRefFromTABProj(const TABProjInfo &sTABProj)
     {
         dfPMOffset = sTABProj.adDatumParams[4];
 
-        if (fabs(dfPMOffset - 2.337229166667) < 1e-10)
+        if (std::fabs(dfPMOffset - 2.337229166667) < 1e-10)
             pszPMName = "Paris";
         else
             pszPMName = "non-Greenwich";
@@ -2274,7 +2275,7 @@ int TABFileGetTABProjFromSpatialRef(const OGRSpatialReference *poSpatialRef,
     else if (dfLinearConv == 0.0254 || EQUAL(pszLinearUnits, "Inch") ||
              EQUAL(pszLinearUnits, "IINCH"))
         sTABProj.nUnitsId = 2;
-    else if (fabs(dfLinearConv - CPLAtof(SRS_UL_FOOT_CONV)) <
+    else if (std::fabs(dfLinearConv - CPLAtof(SRS_UL_FOOT_CONV)) <
                  1e-15 * dfLinearConv ||
              EQUAL(pszLinearUnits, SRS_UL_FOOT))
         sTABProj.nUnitsId = 3;
@@ -2287,7 +2288,7 @@ int TABFileGetTABProjFromSpatialRef(const OGRSpatialReference *poSpatialRef,
         sTABProj.nUnitsId = 6;
     else if (dfLinearConv == 1.0)
         sTABProj.nUnitsId = 7;
-    else if (fabs(dfLinearConv - CPLAtof(SRS_UL_US_FOOT_CONV)) <
+    else if (std::fabs(dfLinearConv - CPLAtof(SRS_UL_US_FOOT_CONV)) <
                  1e-15 * dfLinearConv ||
              EQUAL(pszLinearUnits, SRS_UL_US_FOOT))
         sTABProj.nUnitsId = 8;
@@ -2428,10 +2429,10 @@ char *MITABSpatialRef2CoordSys(const OGRSpatialReference *poSR)
     // Append user bounds.
     if (bHasBounds)
     {
-        if (fabs(dXMin - floor(dXMin + 0.5)) < 1e-8 &&
-            fabs(dYMin - floor(dYMin + 0.5)) < 1e-8 &&
-            fabs(dXMax - floor(dXMax + 0.5)) < 1e-8 &&
-            fabs(dYMax - floor(dYMax + 0.5)) < 1e-8)
+        if (std::fabs(dXMin - std::floor(dXMin + 0.5)) < 1e-8 &&
+            std::fabs(dYMin - std::floor(dYMin + 0.5)) < 1e-8 &&
+            std::fabs(dXMax - std::floor(dXMax + 0.5)) < 1e-8 &&
+            std::fabs(dYMax - std::floor(dYMax + 0.5)) < 1e-8)
         {
             osCoordSys +=
                 CPLSPrintf(" Bounds (%d, %d) (%d, %d)", static_cast<int>(dXMin),
@@ -2630,7 +2631,7 @@ int MITABCoordSys2TABProjInfo(const char *pszCoordSys, TABProjInfo *psProj)
     // Fetch the units string.
     if (CSLCount(papszNextField) > 0)
     {
-        if (isdigit(static_cast<unsigned char>(papszNextField[0][0])))
+        if (std::isdigit(static_cast<unsigned char>(papszNextField[0][0])))
         {
             psProj->nUnitsId = static_cast<GByte>(atoi(papszNextField[0]));
         }

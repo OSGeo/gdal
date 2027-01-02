@@ -16,8 +16,6 @@
 #include "cpl_port.h"
 #include "cpl_conv.h"
 
-#include <cctype>
-#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -25,7 +23,6 @@
 #include <unistd.h>
 #endif
 
-#include <algorithm>
 #include <string>
 #include <string_view>
 

@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <algorithm>
+#include <cctype>
 
 #if !DEBUG_JSON
 #ifdef __clang__
@@ -313,8 +313,9 @@ OGRErr OGRGeoJSONLayer::ICreateFeature(OGRFeature *poFeature)
                     szBuffer[10] = 0;
                     int i = 9;
                     // Locate final }
-                    while (isspace(static_cast<unsigned char>(szBuffer[i])) &&
-                           i > 0)
+                    while (
+                        std::isspace(static_cast<unsigned char>(szBuffer[i])) &&
+                        i > 0)
                         i--;
                     if (szBuffer[i] != '}')
                     {
@@ -324,8 +325,9 @@ OGRErr OGRGeoJSONLayer::ICreateFeature(OGRFeature *poFeature)
                     if (i > 0)
                         i--;
                     // Locate ']' ending features array
-                    while (isspace(static_cast<unsigned char>(szBuffer[i])) &&
-                           i > 0)
+                    while (
+                        std::isspace(static_cast<unsigned char>(szBuffer[i])) &&
+                        i > 0)
                         i--;
                     if (szBuffer[i] != ']')
                     {
@@ -334,8 +336,9 @@ OGRErr OGRGeoJSONLayer::ICreateFeature(OGRFeature *poFeature)
                     }
                     if (i > 0)
                         i--;
-                    while (isspace(static_cast<unsigned char>(szBuffer[i])) &&
-                           i > 0)
+                    while (
+                        std::isspace(static_cast<unsigned char>(szBuffer[i])) &&
+                        i > 0)
                         i--;
                     // Locate '}' ending last feature, or '[' starting features
                     // array

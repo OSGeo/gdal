@@ -29,6 +29,9 @@ constexpr double NULL3 = -3.4028226550889044521e+38;
 #include "rawdataset.h"
 #include "pdsdrivercore.h"
 
+#include <climits>
+#include <cmath>
+
 /************************************************************************/
 /* ==================================================================== */
 /*                      ISISDataset     version2                        */
@@ -510,7 +513,7 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
         // used to help w/ proj4 compatibility The use of a Sphere, polar radius
         // or ellipse here is based on how ISIS does it internally
         if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
-              (fabs(center_lat) == 90))) ||
+              (std::fabs(center_lat) == 90))) ||
             (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)
@@ -545,7 +548,7 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
         {
             // Calculate localRadius using ISIS3 simple elliptical method
             //   not the more standard Radius of Curvature method
-            // PI = 4 * atan(1);
+            // PI = 4 * std::atan(1);
             if (center_lon == 0)
             {  // No need to calculate local radius
                 oSRS.SetGeogCS(geog_name, datum_name, sphere_name, semi_major,
@@ -556,8 +559,8 @@ GDALDataset *ISIS2Dataset::Open(GDALOpenInfo *poOpenInfo)
                 const double radLat = center_lat * M_PI / 180;  // in radians
                 const double localRadius =
                     semi_major * semi_minor /
-                    sqrt(pow(semi_minor * cos(radLat), 2) +
-                         pow(semi_major * sin(radLat), 2));
+                    std::sqrt(std::pow(semi_minor * std::cos(radLat), 2) +
+                              std::pow(semi_major * std::sin(radLat), 2));
                 sphere_name += "_localRadius";
                 oSRS.SetGeogCS(geog_name, datum_name, sphere_name, localRadius,
                                0.0, "Reference_Meridian", 0.0);

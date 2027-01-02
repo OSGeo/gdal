@@ -15,6 +15,8 @@
 #include "cpl_conv.h"
 
 #include <assert.h>
+#include <cctype>
+#include <cmath>
 #include <float.h>
 #include <limits.h>
 #include <limits>
@@ -128,8 +130,8 @@ static bool AlmostEqual(double dfVal1, double dfVal2)
 {
     const double dfTOLERANCE = 0.0000000001;
     if (dfVal1 == 0.0 || dfVal2 == 0.0)
-        return fabs(dfVal1 - dfVal2) < dfTOLERANCE;
-    return fabs((dfVal1 - dfVal2) / dfVal1) < dfTOLERANCE;
+        return std::fabs(dfVal1 - dfVal2) < dfTOLERANCE;
+    return std::fabs((dfVal1 - dfVal2) / dfVal1) < dfTOLERANCE;
 }
 
 /************************************************************************/
@@ -263,7 +265,7 @@ CPLErr GSAGRasterBand::ScanForMinMaxZ()
     nMaxZRow = nNewMaxZRow;
 
     double dfMean = dfSum / nValuesRead;
-    double dfStdDev = sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
+    double dfStdDev = std::sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
     SetStatistics(dfMinZ, dfMaxZ, dfMean, dfStdDev);
 
     return CE_None;
@@ -334,7 +336,7 @@ CPLErr GSAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
     char *szEnd = szStart;
     for (int iCell = 0; iCell < nBlockXSize; szStart = szEnd)
     {
-        while (isspace((unsigned char)*szStart))
+        while (std::isspace((unsigned char)*szStart))
             szStart++;
 
         double dfValue = CPLStrtod(szStart, &szEnd);
@@ -375,7 +377,7 @@ CPLErr GSAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
             {
                 // cppcheck-suppress redundantAssignment
                 szEnd = szStart;
-                while (!isspace((unsigned char)*szEnd) && *szEnd != '\0')
+                while (!std::isspace((unsigned char)*szEnd) && *szEnd != '\0')
                     szEnd++;
                 char cOldEnd = *szEnd;
                 *szEnd = '\0';
@@ -388,7 +390,7 @@ CPLErr GSAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
                 *szEnd = cOldEnd;
 
                 szEnd = szStart;
-                while (!isdigit(static_cast<unsigned char>(*szEnd)) &&
+                while (!std::isdigit(static_cast<unsigned char>(*szEnd)) &&
                        *szEnd != '.' && *szEnd != '\0')
                     szEnd++;
 
@@ -509,7 +511,7 @@ CPLErr GSAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
                  "Possible skew.\n",
                  nBlockYOff);
 
-    while (isspace((unsigned char)*szEnd))
+    while (std::isspace((unsigned char)*szEnd))
         szEnd++;
 
     nCharsExamined += szEnd - szLineBuf;
@@ -976,7 +978,7 @@ GDALPamDataset *GSAGDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
     szStart = szEnd;
 
     /* Parse the minimum Z value of the grid */
-    while (isspace((unsigned char)*szStart))
+    while (std::isspace((unsigned char)*szStart))
         szStart++;
     poDS->nMinMaxZOffset = szStart - pabyHeader;
 
@@ -1006,7 +1008,7 @@ GDALPamDataset *GSAGDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
         dfMaxZ = dfTemp;
     }
 
-    while (isspace((unsigned char)*szEnd))
+    while (std::isspace((unsigned char)*szEnd))
         szEnd++;
 
     /* -------------------------------------------------------------------- */
@@ -1321,7 +1323,7 @@ CPLErr GSAGDataset::ShiftFileContents(VSILFILE *fp, vsi_l_offset nShiftStart,
     {
         size_t nTailSize = nOverlap;
         while (nTailSize > 0 &&
-               isspace((unsigned char)pabyBuffer[nTailSize - 1]))
+               std::isspace((unsigned char)pabyBuffer[nTailSize - 1]))
             nTailSize--;
 
         if (VSIFWriteL((void *)pabyBuffer, 1, nTailSize, fp) != nTailSize)

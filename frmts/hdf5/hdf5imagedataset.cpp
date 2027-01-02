@@ -29,6 +29,7 @@
 #include "memdataset.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -1809,7 +1810,7 @@ CPLErr HDF5ImageDataset::CreateProjections()
                             bHasLonNearPlus180 = true;
                         if (Longitude[iGCP] < -170 && Longitude[iGCP] >= -180)
                             bHasLonNearMinus180 = true;
-                        if (fabs(Longitude[iGCP]) < 90)
+                        if (std::fabs(Longitude[iGCP]) < 90)
                             bHasLonNearZero = true;
                     }
                 }

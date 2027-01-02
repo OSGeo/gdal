@@ -21,10 +21,10 @@
 
 #include "gdal_rat.h"
 
-#include <array>
 #include <cmath>
 #include <vector>
 #include <map>
+#include <set>
 
 using namespace OpenFileGDB;
 

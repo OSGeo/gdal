@@ -285,7 +285,7 @@ CPLErr BTRasterBand::SetNoDataValue(double dfNoDataValue)
 static bool approx_equals(float a, float b)
 {
     const float epsilon = 1e-5f;
-    return fabs(a - b) <= epsilon;
+    return std::fabs(a - b) <= epsilon;
 }
 
 const char *BTRasterBand::GetUnitType(void)

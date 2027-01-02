@@ -25,11 +25,12 @@
 #include "hdf5vfl.h"
 
 #include <algorithm>
+#include <climits>
 #include <stdio.h>
 #include <string.h>
 #include <string>
-#include <cctype>
 #include <limits>
+#include <mutex>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

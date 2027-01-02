@@ -18,10 +18,12 @@
 #include "gdal_rat.h"
 #include "gdal_priv.h"
 
+#include <cmath>
 #include <map>
 #include <memory>
 #include <mutex>
-#include <thread>
+#include <set>
+#include <utility>
 #include <vector>
 
 bool GDALThreadLocalDatasetCacheIsInDestruction();

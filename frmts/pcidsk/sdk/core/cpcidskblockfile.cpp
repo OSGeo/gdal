@@ -15,8 +15,8 @@
 #include "blockdir/asciitiledir.h"
 #include "blockdir/binarytiledir.h"
 #include "pcidsk_channel.h"
+
 #include <cassert>
-#include <algorithm>
 
 using namespace PCIDSK;
 

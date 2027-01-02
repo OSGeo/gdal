@@ -22,6 +22,7 @@
 #include "Lerc_c_api.h"
 
 #include <algorithm>
+#include <climits>
 #include <limits>
 
 #ifndef LERC_AT_LEAST_VERSION

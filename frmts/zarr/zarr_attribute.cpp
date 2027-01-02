@@ -12,7 +12,6 @@
 
 #include "zarr.h"
 
-#include <algorithm>
 #include <cassert>
 #include <map>
 

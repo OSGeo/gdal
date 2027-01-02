@@ -165,6 +165,8 @@ inline int VSIFSeekL(VSILFILE *f, int &&nOffset, int nWhence)
     return VSIFSeekL(f, static_cast<vsi_l_offset>(nOffset), nWhence);
 }
 
+#include <type_traits>
+
 template <typename T>
 inline std::enable_if_t<
     std::is_same_v<T, uint64_t> && !std::is_same_v<uint64_t, vsi_l_offset>, int>

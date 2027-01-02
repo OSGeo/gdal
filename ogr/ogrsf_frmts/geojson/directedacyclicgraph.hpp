@@ -13,8 +13,6 @@
 #ifndef DIRECTEDACYCLICGRAPH_INCLUDED_H
 #define DIRECTEDACYCLICGRAPH_INCLUDED_H
 
-#include <algorithm>
-#include <list>
 #include <map>
 #include <set>
 #include <stack>

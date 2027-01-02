@@ -20,6 +20,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <cmath>
 
 GDALWMSRasterBand::GDALWMSRasterBand(GDALWMSDataset *parent_dataset, int band,
                                      double scale)
@@ -545,9 +546,9 @@ const char *GDALWMSRasterBand::GetMetadataItem(const char *pszName,
             return nullptr;
 
         iPixel = static_cast<int>(
-            floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
+            std::floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY));
         iLine = static_cast<int>(
-            floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
+            std::floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY));
 
         /* The GetDataset() for the WMS driver is always the main overview
          * level, so rescale */

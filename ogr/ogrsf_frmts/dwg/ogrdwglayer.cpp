@@ -15,6 +15,9 @@
 
 #include "ogrdxf_polyline_smooth.h"
 
+#include <cmath>
+#include <set>
+
 /************************************************************************/
 /*                            OGRDWGLayer()                             */
 /************************************************************************/
@@ -839,10 +842,10 @@ double OGRDWGLayer::AngleCorrect(double dfTrueAngle, double dfRatio)
 
     dfTrueAngle *= (M_PI / 180);  // convert to radians.
 
-    dfDeltaX = cos(dfTrueAngle);
-    dfDeltaY = sin(dfTrueAngle);
+    dfDeltaX = std::cos(dfTrueAngle);
+    dfDeltaY = std::sin(dfTrueAngle);
 
-    dfRotAngle = atan2(dfDeltaY, dfDeltaX * dfRatio);
+    dfRotAngle = std::atan2(dfDeltaY, dfDeltaX * dfRatio);
 
     dfRotAngle *= (180 / M_PI);  // convert to degrees.
 
@@ -902,12 +905,12 @@ OGRFeature *OGRDWGLayer::TranslateELLIPSE(OdDbEntityPtr poEntity)
     double dfRotation;
 
     dfPrimaryRadius =
-        sqrt(oMajorAxis.x * oMajorAxis.x + oMajorAxis.y * oMajorAxis.y +
-             oMajorAxis.z * oMajorAxis.z);
+        std::sqrt(oMajorAxis.x * oMajorAxis.x + oMajorAxis.y * oMajorAxis.y +
+                  oMajorAxis.z * oMajorAxis.z);
 
     dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 
-    dfRotation = -1 * atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
+    dfRotation = -1 * std::atan2(oMajorAxis.y, oMajorAxis.x) * 180 / M_PI;
 
     /* -------------------------------------------------------------------- */
     /*      Create geometry                                                 */
@@ -1103,8 +1106,8 @@ class GeometryInsertTransformer : public OGRCoordinateTransformation
             if (z)
                 z[i] *= dfZScale;
 
-            dfXNew = x[i] * cos(dfAngle) - y[i] * sin(dfAngle);
-            dfYNew = x[i] * sin(dfAngle) + y[i] * cos(dfAngle);
+            dfXNew = x[i] * std::cos(dfAngle) - y[i] * std::sin(dfAngle);
+            dfYNew = x[i] * std::sin(dfAngle) + y[i] * std::cos(dfAngle);
 
             x[i] = dfXNew;
             y[i] = dfYNew;

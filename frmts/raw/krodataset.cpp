@@ -16,7 +16,8 @@
 #include "gdal_priv.h"
 #include "rawdataset.h"
 
-#include <algorithm>
+#include <climits>
+#include <utility>
 
 // http://www.autopano.net/wiki-en/Format_KRO
 

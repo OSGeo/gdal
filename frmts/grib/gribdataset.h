@@ -19,14 +19,12 @@
 #include "cpl_port.h"
 
 #include <cerrno>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <time.h>
 
-#include <algorithm>
 #include <memory>
 #include <string>
 

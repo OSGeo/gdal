@@ -2042,7 +2042,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
         const double dfMaxY =
             std::max(std::max(adfY[0], adfY[1]), std::max(adfY[2], adfY[3]));
         const double dfRes =
-            sqrt((dfMaxX - dfMinX) * (dfMaxY - dfMinY) / nXSize / nYSize);
+            std::sqrt((dfMaxX - dfMinX) * (dfMaxY - dfMinY) / nXSize / nYSize);
         if (!std::isnan(psOptions->dfMinPixelSize) &&
             dfRes < psOptions->dfMinPixelSize)
         {

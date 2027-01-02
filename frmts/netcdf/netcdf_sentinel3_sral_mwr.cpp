@@ -18,6 +18,7 @@
 #include "netcdfdataset.h"
 #include "cpl_multiproc.h"
 
+#include <cmath>
 #include <limits>
 
 /************************************************************************/
@@ -442,7 +443,7 @@ void netCDFDataset::ProcessSentinel3_SRAL_MWR()
     const char *pszFlattening =
         aosMetadata.FetchNameValue("NC_GLOBAL#ellipsoid_flattening");
     if (pszSemiMajor && EQUAL(pszSemiMajor, "6378137") && pszFlattening &&
-        fabs(CPLAtof(pszFlattening) - 0.00335281066474748) < 1e-16)
+        std::fabs(CPLAtof(pszFlattening) - 0.00335281066474748) < 1e-16)
     {
         int iAttr = aosMetadata.FindName("NC_GLOBAL#semi_major_ellipsoid_axis");
         if (iAttr >= 0)

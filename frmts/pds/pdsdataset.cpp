@@ -34,7 +34,7 @@ constexpr double PDS_NULL3 = -3.4028226550889044521e+38;
 #include "vicardataset.h"
 #include "pdsdrivercore.h"
 
-#include <array>
+#include <cmath>
 #include <optional>
 
 enum PDSLayout
@@ -505,7 +505,7 @@ void PDSDataset::ParseSRS()
     }
     else if (cpl::equals_ci(map_proj_name, "STEREOGRAPHIC"))
     {
-        if ((fabs(center_lat) - 90) < 0.0000001)
+        if ((std::fabs(center_lat) - 90) < 0.0000001)
         {
             oSRS.SetPS(center_lat, center_lon, 1, 0, 0);
         }
@@ -614,7 +614,7 @@ void PDSDataset::ParseSRS()
         // proj4 compatibility The use of a Sphere, polar radius or ellipse here
         // is based on how ISIS does it internally
         if (((cpl::equals_ci(map_proj_name, "STEREOGRAPHIC") &&
-              (fabs(center_lat) == 90))) ||
+              (std::fabs(center_lat) == 90))) ||
             (cpl::equals_ci(map_proj_name, "POLAR_STEREOGRAPHIC")))
         {
             if (bIsGeographic)
@@ -708,9 +708,9 @@ void PDSDataset::ParseSRS()
         if (rotation != 0)
         {
             const double sin_rot =
-                rotation == 90 ? 1.0 : sin(rotation / 180 * M_PI);
+                rotation == 90 ? 1.0 : std::sin(rotation / 180 * M_PI);
             const double cos_rot =
-                rotation == 90 ? 0.0 : cos(rotation / 180 * M_PI);
+                rotation == 90 ? 0.0 : std::cos(rotation / 180 * M_PI);
             const double gt_1 = cos_rot * m_gt.xscale - sin_rot * m_gt.yrot;
             const double gt_2 = cos_rot * m_gt.xrot - sin_rot * m_gt.yscale;
             const double gt_0 = cos_rot * m_gt.xorig - sin_rot * m_gt.yorig;

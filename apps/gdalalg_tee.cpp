@@ -12,6 +12,8 @@
 
 #include "gdalalg_tee.h"
 
+#include <utility>
+
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

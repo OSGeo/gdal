@@ -17,6 +17,8 @@
 #include "ogr_expat.h"
 #include "ogrlayerpool.h"
 
+#include <utility>
+
 namespace OGRLVBAG
 {
 

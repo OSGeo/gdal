@@ -571,7 +571,7 @@ static CPLErr ProcessProximityLine(GInt32 *panSrcScanline, int *panNearX,
              dfNearDistSq < static_cast<double>(pafProximity[iPixel]) *
                                 static_cast<double>(pafProximity[iPixel])))
         {
-            pafProximity[iPixel] = static_cast<float>(sqrt(dfNearDistSq));
+            pafProximity[iPixel] = static_cast<float>(std::sqrt(dfNearDistSq));
         }
     }
 

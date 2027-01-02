@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <string>
 #include <iostream>
+#include <set>
 #include <sstream>
 
 #include "cpl_error.h"

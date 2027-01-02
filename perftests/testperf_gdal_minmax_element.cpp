@@ -13,7 +13,9 @@
 
 #include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <random>
+#include <type_traits>
 
 template <class T> void randomFill(T *v, size_t size, bool withNaN = true)
 {

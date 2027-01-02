@@ -17,7 +17,6 @@
 #include "cpl_port.h"
 #include "gdal_mdreader.h"
 
-#include <cctype>
 #include <cstddef>
 #include <cstdio>
 #include <cstring>

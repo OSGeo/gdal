@@ -31,6 +31,8 @@
 #include <cmath>
 #include <limits>
 #include <mutex>
+#include <set>
+#include <thread>
 
 #undef SQLITE_STATIC
 #define SQLITE_STATIC static_cast<sqlite3_destructor_type>(nullptr)

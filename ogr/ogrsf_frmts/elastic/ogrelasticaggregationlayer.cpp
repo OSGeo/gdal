@@ -15,6 +15,7 @@
 #include "cpl_json.h"
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 
 /************************************************************************/
@@ -332,8 +333,9 @@ std::string OGRElasticAggregationLayer::BuildRequest()
         // A geohash of size 1 can encode up to 32 positions, size 2 up to 32*32
         // etc.
         const int geohashSize = static_cast<int>(std::min(
-            12.0, std::max(1.0, log(m_nGeohashGridMaxSize / dfSpatialRatio) /
-                                    log(32.0))));
+            12.0,
+            std::max(1.0, std::log(m_nGeohashGridMaxSize / dfSpatialRatio) /
+                              std::log(32.0))));
 
         geohash_grid.Set("precision", geohashSize);
     }

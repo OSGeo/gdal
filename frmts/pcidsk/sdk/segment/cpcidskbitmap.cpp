@@ -17,7 +17,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
-#include <cctype>
 
 using namespace PCIDSK;
 

@@ -19,6 +19,8 @@
 #include "gdalalg_raster_pipeline.h"
 #include "gdalalg_vector_pipeline.h"
 
+#include <type_traits>
+
 /************************************************************************/
 /*                      GDALAlgorithmStepRegistry                       */
 /************************************************************************/

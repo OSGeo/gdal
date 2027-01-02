@@ -78,8 +78,6 @@ CPL_INLINE static void CPL_IGNORE_RET_VAL_INT(CPL_UNUSED int unused)
 {
 }
 
-#include <ctype.h> /* tolower() */
-
 /*=====================================================================
  * Stuff related to writing the binary coverage files
  *====================================================================*/

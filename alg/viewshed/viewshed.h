@@ -14,15 +14,10 @@
 #ifndef VIEWSHED_H_INCLUDED
 #define VIEWSHED_H_INCLUDED
 
-#include <algorithm>
-#include <array>
 #include <cstdint>
-#include <functional>
-#include <limits>
 #include <memory>
-#include <mutex>
-#include <queue>
 #include <string>
+#include <utility>
 
 #include "cpl_progress.h"
 #include "gdal_priv.h"

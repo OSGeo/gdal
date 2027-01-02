@@ -29,6 +29,7 @@
 #include "proj_experimental.h"
 #include "ogr_proj_p.h"
 
+#include <climits>
 #include <cmath>
 
 #ifdef _WIN32
@@ -1317,7 +1318,7 @@ CPLErr IdrisiDataset::SetGeoTransform(const GDALGeoTransform &gt)
     papszRDC = CSLSetNameValue(papszRDC, rdcMIN_Y, CPLSPrintf("%.7f", dfMinY));
     papszRDC = CSLSetNameValue(papszRDC, rdcMAX_Y, CPLSPrintf("%.7f", dfMaxY));
     papszRDC = CSLSetNameValue(papszRDC, rdcRESOLUTION,
-                               CPLSPrintf("%.7f", fabs(dfYPixSz)));
+                               CPLSPrintf("%.7f", std::fabs(dfYPixSz)));
 
     // --------------------------------------------------------------------
     // Update the Dataset attribute
@@ -2927,8 +2928,8 @@ CPLErr IdrisiDataset::Wkt2GeoReference(const OGRSpatialReference &oSRS,
         {
             double dfLon = oSRS.GetProjParm("central_meridian");
             double dfLat = oSRS.GetProjParm("latitude_of_origin");
-            dfLon = (int)(fabs(dfLon) * 100 + 0.5) / 100.0;
-            dfLat = (int)(fabs(dfLat) * 100 + 0.5) / 100.0;
+            dfLon = (int)(std::fabs(dfLon) * 100 + 0.5) / 100.0;
+            dfLat = (int)(std::fabs(dfLat) * 100 + 0.5) / 100.0;
             *pszRefSystem = CPLStrdup(GetSpcs(dfLon, dfLat));
         }
 
@@ -2980,7 +2981,7 @@ CPLErr IdrisiDataset::Wkt2GeoReference(const OGRSpatialReference &oSRS,
                 oSRS.GetProjParm(SRS_PP_LATITUDE_OF_ORIGIN, 0.0, nullptr);
             if (dfCenterLat == 0.0)
                 pszProjectionOut = "Lambert Transverse Azimuthal Equal Area";
-            else if (fabs(dfCenterLat) == 90.0)
+            else if (std::fabs(dfCenterLat) == 90.0)
                 pszProjectionOut = "Lambert Oblique Polar Azimuthal Equal Area";
             else if (dfCenterLat > 0.0)
                 pszProjectionOut = "Lambert North Oblique Azimuthal Equal Area";

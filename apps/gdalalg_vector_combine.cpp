@@ -19,8 +19,8 @@
 #include "ogr_geometry.h"
 
 #include <algorithm>
-#include <cinttypes>
 #include <optional>
+#include <utility>
 
 #ifndef _
 #define _(x) (x)

@@ -21,8 +21,6 @@
 #include "gdalpipelinestepalgorithm.h"
 #include "gdal_priv.h"
 
-#include <algorithm>
-
 // This is an easter egg to pay tribute to PROJ pipeline syntax
 // We accept "gdal vector +gdal=pipeline +step +gdal=read +input=in.tif +step +gdal=reproject +output-crs=EPSG:32632 +step +gdal=write +output=out.tif +overwrite"
 // as an alternative to (recommended):

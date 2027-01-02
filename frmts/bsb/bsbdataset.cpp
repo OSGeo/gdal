@@ -22,7 +22,7 @@
 #include "gdal_cpp_functions.h"
 #include "ogr_spatialref.h"
 
-#include <cstdlib>
+#include <cmath>
 #include <algorithm>
 
 // Disabled as people may worry about the BSB patent

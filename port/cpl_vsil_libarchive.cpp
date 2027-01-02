@@ -56,7 +56,6 @@ void VSIInstallRarFileHandler(void)
 //! @cond Doxygen_Suppress
 
 #include <algorithm>
-#include <limits>
 #include <memory>
 
 // libarchive

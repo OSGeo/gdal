@@ -18,6 +18,7 @@
 #include "gdal_priv.h"
 
 #include <algorithm>
+#include <climits>
 #include <cstdlib>
 #include <vector>
 

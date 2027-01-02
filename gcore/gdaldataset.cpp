@@ -14,7 +14,6 @@
 #include "cpl_port.h"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <climits>
 #include <cmath>
@@ -28,8 +27,10 @@
 #include <new>
 #include <set>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
+#include <variant>  // std::visit()
 
 #include "cpl_conv.h"
 #include "cpl_cpu_features.h"

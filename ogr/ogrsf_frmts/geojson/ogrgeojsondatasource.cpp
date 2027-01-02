@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "ogr_geojson.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -1047,12 +1048,13 @@ void OGRGeoJSONDataSource::LoadLayers(GDALOpenInfo *poOpenInfo,
         if (pszStr)
         {
             pszStr += strlen("\"features\"");
-            while (*pszStr && isspace(static_cast<unsigned char>(*pszStr)))
+            while (*pszStr && std::isspace(static_cast<unsigned char>(*pszStr)))
                 pszStr++;
             if (*pszStr == ':')
             {
                 pszStr++;
-                while (*pszStr && isspace(static_cast<unsigned char>(*pszStr)))
+                while (*pszStr &&
+                       std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
                 if (*pszStr == '[')
                 {

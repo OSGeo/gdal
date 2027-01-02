@@ -139,7 +139,7 @@ static int OGR_json_double_with_precision_to_string(struct json_object *jso,
     // Precision is stored as a uintptr_t content casted to void*
     const uintptr_t nPrecisionIn = reinterpret_cast<uintptr_t>(userData);
     const double dfVal = json_object_get_double(jso);
-    if (fabs(dfVal) > 1e50 && !std::isinf(dfVal))
+    if (std::fabs(dfVal) > 1e50 && !std::isinf(dfVal))
     {
         char szBuffer[75] = {};
         const size_t nLen =

@@ -40,6 +40,8 @@
 #include "hdf4drivercore.h"
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
 
 extern const char *const pszGDALSignature;
 
@@ -2441,7 +2443,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
                     if (eProduct == PROD_ASTER_L1A ||
                         eProduct == PROD_ASTER_L1B)
                     {
-                        dfGCPY = atan(tan(dfGCPY * PI / 180) / 0.99330562) *
+                        dfGCPY = std::atan(std::tan(dfGCPY * PI / 180) /
+                                           0.99330562) *
                                  180 / PI;
                     }
 

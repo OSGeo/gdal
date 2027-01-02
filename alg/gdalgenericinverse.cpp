@@ -38,11 +38,12 @@ bool GDALGenericInverse2D(double xIn, double yIn, double guessedXOut,
                           double toleranceOnInputCoordinates,
                           double toleranceOnOutputCoordinates)
 {
-    const double dfAbsValOut = std::max(fabs(guessedXOut), fabs(guessedYOut));
+    const double dfAbsValOut =
+        std::max(std::fabs(guessedXOut), std::fabs(guessedYOut));
     const double dfEps = dfAbsValOut > 0 ? dfAbsValOut * 1e-6 : 1e-6;
     if (toleranceOnInputCoordinates == 0)
     {
-        const double dfAbsValIn = std::max(fabs(xIn), fabs(yIn));
+        const double dfAbsValIn = std::max(std::fabs(xIn), std::fabs(yIn));
         toleranceOnInputCoordinates =
             dfAbsValIn > 0 ? dfAbsValIn * 1e-12 : 1e-12;
     }
@@ -61,8 +62,8 @@ bool GDALGenericInverse2D(double xIn, double yIn, double guessedXOut,
             return false;
         const double deltaX = xApprox - xIn;
         const double deltaY = yApprox - yIn;
-        if (fabs(deltaX) < toleranceOnInputCoordinates &&
-            fabs(deltaY) < toleranceOnInputCoordinates)
+        if (std::fabs(deltaX) < toleranceOnInputCoordinates &&
+            std::fabs(deltaY) < toleranceOnInputCoordinates)
         {
             return true;
         }
@@ -109,8 +110,8 @@ bool GDALGenericInverse2D(double xIn, double yIn, double guessedXOut,
         xOut -= xOutDelta;
         yOut -= yOutDelta;
         if (toleranceOnOutputCoordinates > 0 &&
-            fabs(xOutDelta) < toleranceOnOutputCoordinates &&
-            fabs(yOutDelta) < toleranceOnOutputCoordinates)
+            std::fabs(xOutDelta) < toleranceOnOutputCoordinates &&
+            std::fabs(yOutDelta) < toleranceOnOutputCoordinates)
         {
             return true;
         }

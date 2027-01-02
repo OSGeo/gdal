@@ -32,7 +32,6 @@ typedef struct CPLXMLNode CPLXMLNode;
 
 #endif
 
-#include <array>
 #include <cstddef>
 #include <limits>
 #include <map>

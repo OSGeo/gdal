@@ -15,6 +15,8 @@
 #include "cpl_string.h"
 #include "ogr_s57.h"
 
+#include <climits>
+
 /************************************************************************/
 /*                            OGRS57Layer()                             */
 /*                                                                      */

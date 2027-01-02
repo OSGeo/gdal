@@ -12,7 +12,7 @@
  ****************************************************************************/
 
 #include <algorithm>
-#include <array>
+#include <cmath>
 
 #include "gdal_alg.h"
 #include "gdal_priv_templates.hpp"
@@ -522,7 +522,7 @@ double adjustCurveCoeff(double curveCoeff, GDALDatasetH hSrcDS)
         OGRErr eSRSerr;
         const double dfSemiMajor = poSRS->GetSemiMajor(&eSRSerr);
         if (eSRSerr != OGRERR_FAILURE &&
-            fabs(dfSemiMajor - SRS_WGS84_SEMIMAJOR) >
+            std::fabs(dfSemiMajor - SRS_WGS84_SEMIMAJOR) >
                 0.05 * SRS_WGS84_SEMIMAJOR)
         {
             curveCoeff = 1.0;

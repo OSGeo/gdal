@@ -17,6 +17,8 @@
 #include "cpl_minixml.h"
 
 #include <algorithm>
+#include <cctype>
+#include <utility>
 
 #ifdef EMBED_RESOURCE_FILES
 #include "embedded_resources.h"
@@ -78,25 +80,26 @@ static bool IsValidXPath(const CPLString &osXPath)
         }
         else if (chCur == '@' && (i == 0 || osXPath[i - 1] == '/') &&
                  i < osXPath.size() - 1 &&
-                 isalpha(static_cast<unsigned char>(osXPath[i + 1])))
+                 std::isalpha(static_cast<unsigned char>(osXPath[i + 1])))
         {
             // OK
         }
-        else if (chCur == '_' || isalpha(static_cast<unsigned char>(chCur)))
+        else if (chCur == '_' ||
+                 std::isalpha(static_cast<unsigned char>(chCur)))
         {
             // OK
         }
-        else if (isdigit(static_cast<unsigned char>(chCur)) && i > 0 &&
-                 (isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
+        else if (std::isdigit(static_cast<unsigned char>(chCur)) && i > 0 &&
+                 (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_'))
         {
             // OK
         }
         else if (chCur == ':' && i > 0 &&
-                 (isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
+                 (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_') &&
                  i < osXPath.size() - 1 &&
-                 isalpha(static_cast<unsigned char>(osXPath[i + 1])))
+                 std::isalpha(static_cast<unsigned char>(osXPath[i + 1])))
         {
             // OK
         }

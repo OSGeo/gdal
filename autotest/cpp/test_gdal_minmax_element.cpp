@@ -16,8 +16,6 @@
 
 #include "gtest_include.h"
 
-#include <limits>
-
 namespace
 {
 

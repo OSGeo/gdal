@@ -14,6 +14,8 @@
 
 #include "georaster_priv.h"
 
+#include <mutex>
+
 GeoRasterDriver *GeoRasterDriver::gpoGeoRasterDriver = nullptr;
 
 /************************

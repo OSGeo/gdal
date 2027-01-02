@@ -18,7 +18,7 @@
 #include "cpl_string.h"
 #include "gdal.h"
 
-#include <stdint.h>
+#include <cstdint>
 
 /* release 1.6.3 or 1.6.4 changed the type of count in some api functions */
 

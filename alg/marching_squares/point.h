@@ -15,8 +15,6 @@
 
 #include "utility.h"
 #include <ostream>
-#include <algorithm>
-#include <cmath>
 #include <list>
 
 namespace marching_squares

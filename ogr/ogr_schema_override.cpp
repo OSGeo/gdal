@@ -15,6 +15,9 @@
 #include "ogrsf_frmts.h"
 #include "ogr_p.h"
 
+#include <algorithm>
+#include <functional>
+
 constexpr char OGR_SCHEMA_UNDEFINED_VALUE[] = "ogr_schema_undefined_value";
 
 void OGRSchemaOverride::AddLayerOverride(

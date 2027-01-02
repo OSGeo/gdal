@@ -16,6 +16,7 @@
 #include "zarr.h"
 
 #include <set>
+#include <utility>
 
 struct VSIVirtualHandle;
 

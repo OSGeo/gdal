@@ -23,9 +23,13 @@
 #include "gdal_utils.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
+#include <climits>
 #include <cmath>
+#include <mutex>
 #include <set>
+#include <utility>
 #include <typeinfo>
 #include "gdal_proxy.h"
 

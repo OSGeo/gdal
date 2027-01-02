@@ -821,7 +821,8 @@ int TABFile::ParseTABFileFields()
          * Tokenize the next .TAB line, and check first keyword
          *------------------------------------------------------------*/
         const char *pszStr = m_papszTABFile[iLine];
-        while (*pszStr != '\0' && isspace(static_cast<unsigned char>(*pszStr)))
+        while (*pszStr != '\0' &&
+               std::isspace(static_cast<unsigned char>(*pszStr)))
             pszStr++;
 
         if (STARTS_WITH_CI(pszStr, "Fields") && CPLStrnlen(pszStr, 7) >= 7)

@@ -23,6 +23,8 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cctype>
+#include <climits>
 #include <cmath>
 
 typedef struct
@@ -56,7 +58,7 @@ static int ReadInt(VSILFILE *fp)
         }
         if (bInProlog)
         {
-            if (!isspace(static_cast<unsigned char>(c)))
+            if (!std::isspace(static_cast<unsigned char>(c)))
             {
                 bInProlog = false;
             }
@@ -156,7 +158,7 @@ static int USGSDEMReadIntFromBuffer(Buffer *psBuffer, int *pbSuccess = nullptr)
 
         c = psBuffer->buffer[psBuffer->cur_index];
         psBuffer->cur_index++;
-        if (!isspace(static_cast<unsigned char>(c)))
+        if (!std::isspace(static_cast<unsigned char>(c)))
             break;
     }
 
@@ -804,8 +806,8 @@ int USGSDEMDataset::LoadFromFile(VSILFILE *InDem)
         || nCoordSystem == -9999)  // unknown
     {
         // expand extents modulus the pixel size.
-        extent_min.y = floor(extent_min.y / dydelta) * dydelta;
-        extent_max.y = ceil(extent_max.y / dydelta) * dydelta;
+        extent_min.y = std::floor(extent_min.y / dydelta) * dydelta;
+        extent_max.y = std::ceil(extent_max.y / dydelta) * dydelta;
 
         // Forcibly compute X extents based on first profile and pixelsize.
         CPL_IGNORE_RET_VAL(VSIFSeekL(InDem, nDataStartOffset, 0));

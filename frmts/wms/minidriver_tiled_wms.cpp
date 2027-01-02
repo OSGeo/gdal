@@ -49,6 +49,7 @@
 #include "gdal_colortable.h"
 #include "gdal_cpp_functions.h"
 
+#include <cmath>
 #include <set>
 
 static const char SIG[] = "GDAL_WMS TiledWMS: ";
@@ -670,7 +671,7 @@ CPLErr WMSMiniDriver_TiledWMS::Initialize(CPLXMLNode *config,
             // Pick the largest size
             sx = static_cast<int>((m_data_window.m_x1 - m_data_window.m_x0) /
                                   (X - x) * m_bsx);
-            sy = static_cast<int>(fabs(
+            sy = static_cast<int>(std::fabs(
                 (m_data_window.m_y1 - m_data_window.m_y0) / (Y - y) * m_bsy));
             if (sx > m_data_window.m_sx)
                 m_data_window.m_sx = sx;
@@ -681,7 +682,8 @@ CPLErr WMSMiniDriver_TiledWMS::Initialize(CPLXMLNode *config,
             // the top of coverage
             double pix_off, temp;
             pix_off =
-                m_bsy * modf(fabs((Y - m_data_window.m_y0) / (Y - y)), &temp);
+                m_bsy *
+                modf(std::fabs((Y - m_data_window.m_y0) / (Y - y)), &temp);
             if ((pix_off < 1) || ((m_bsy - pix_off) < 1))
             {
                 requests.AddString(request);
@@ -723,7 +725,7 @@ CPLErr WMSMiniDriver_TiledWMS::Initialize(CPLXMLNode *config,
             double scale = Scale(request);
 
             // Base scale should be very close to 1
-            if ((0 == i) && (fabs(scale - 1) > 1e-6))
+            if ((0 == i) && (std::fabs(scale - 1) > 1e-6))
                 throw CPLOPrintf("%s Base resolution pattern missing", SIG);
 
             // Prepare the request and insert it back into the list

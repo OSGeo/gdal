@@ -20,8 +20,10 @@
 #include "gdal_cpp_functions.h"
 #include "ogr_spatialref.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <utility>
 
 /************************************************************************/
 /* ==================================================================== */
@@ -734,13 +736,13 @@ static GDALDataset *DTEDCreateCopy(const char *pszFilename,
     poSrcDS->GetGeoTransform(gt);
 
     int nLLOriginLat =
-        (int)floor(gt.yorig + poSrcDS->GetRasterYSize() * gt.yscale + 0.5);
+        (int)std::floor(gt.yorig + poSrcDS->GetRasterYSize() * gt.yscale + 0.5);
 
-    int nLLOriginLong = (int)floor(gt.xorig + 0.5);
+    int nLLOriginLong = (int)std::floor(gt.xorig + 0.5);
 
-    if (fabs(nLLOriginLat - (gt.yorig + (poSrcDS->GetRasterYSize() - 0.5) *
-                                            gt.yscale)) > 1e-10 ||
-        fabs(nLLOriginLong - (gt.xorig + 0.5 * gt.xscale)) > 1e-10)
+    if (std::fabs(nLLOriginLat - (gt.yorig + (poSrcDS->GetRasterYSize() - 0.5) *
+                                                 gt.yscale)) > 1e-10 ||
+        std::fabs(nLLOriginLong - (gt.xorig + 0.5 * gt.xscale)) > 1e-10)
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "The corner coordinates of the source are not properly "
@@ -873,9 +875,9 @@ static GDALDataset *DTEDCreateCopy(const char *pszFilename,
         iPartialCell = 0;
     else
     {
-        iPartialCell =
-            (GByte) int(floor(100.0 - (dfNodataCount * 100.0 /
-                                       (psDTED->nXSize * psDTED->nYSize))));
+        iPartialCell = (GByte) int(std::floor(
+            100.0 -
+            (dfNodataCount * 100.0 / (psDTED->nXSize * psDTED->nYSize))));
         if (iPartialCell < 1)
             iPartialCell = 1;
     }

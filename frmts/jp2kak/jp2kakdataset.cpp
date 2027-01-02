@@ -26,6 +26,7 @@
 #include "subfile_source.h"
 #include "vsil_target.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
@@ -1470,15 +1471,15 @@ CPLErr JP2KAKDataset::DirectRasterIO(
 
             for (int iY = 0; iY < nBufYSize; iY++)
             {
-                const int iSrcY =
-                    std::min(static_cast<int>(floor((iY + 0.5) * dfYRatio)),
-                             l_dims.size.y - 1);
+                const int iSrcY = std::min(
+                    static_cast<int>(std::floor((iY + 0.5) * dfYRatio)),
+                    l_dims.size.y - 1);
 
                 for (int iX = 0; iX < nBufXSize; iX++)
                 {
-                    const int iSrcX =
-                        std::min(static_cast<int>(floor((iX + 0.5) * dfXRatio)),
-                                 l_dims.size.x - 1);
+                    const int iSrcX = std::min(
+                        static_cast<int>(std::floor((iX + 0.5) * dfXRatio)),
+                        l_dims.size.x - 1);
 
                     for (int i = 0; i < nBandCount; i++)
                     {
@@ -1899,7 +1900,7 @@ static bool JP2KAKCreateCopy_WriteTile(
                 if (kdu_sample32 *dest32 = apoLines[c]->get_buf32())
                 {
                     const float fScale = static_cast<float>(
-                        pow(2.0, -static_cast<double>(nBits)));
+                        std::pow(2.0, -static_cast<double>(nBits)));
                     const int32_t nMin =
                         (nBits == 32) ? std::numeric_limits<int32_t>::min()
                                       : -(1 << (nBits - 1));
@@ -1934,7 +1935,7 @@ static bool JP2KAKCreateCopy_WriteTile(
                 if (kdu_sample32 *dest32 = apoLines[c]->get_buf32())
                 {
                     const float fScale = static_cast<float>(
-                        pow(2.0, -static_cast<double>(nBits)));
+                        std::pow(2.0, -static_cast<double>(nBits)));
                     const uint32_t nMax =
                         (nBits == 32)
                             ? std::numeric_limits<uint32_t>::max()
@@ -2223,11 +2224,11 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
             }
 
             layer_bytes[i] = static_cast<kdu_long>(
-                floor(dfPixelsTotal * currentBitRate * 0.125F));
+                std::floor(dfPixelsTotal * currentBitRate * 0.125F));
         }
 
         // re-arrange order
-        // e.g with f(x) = floor(dfPixelsTotal * x * 0.125F)
+        // e.g with f(x) = std::floor(dfPixelsTotal * x * 0.125F)
         // RATE=1,3 CLAYERS=3 => r = f(1),0,f(3)
         // RATE=1,3 CLAYERS=5 => r = f(1),0,0,0,f(3)
         // RATE=1 CLAYERS=5 => r = 0,0,0,0,f(1)
@@ -2690,7 +2691,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
 
             if (dfXRes != 0.0 && dfYRes != 0.0)
             {
-                if (fabs(dfXRes / dfYRes - 1.0) > 0.00001)
+                if (std::fabs(dfXRes / dfYRes - 1.0) > 0.00001)
                     res.init(static_cast<float>(dfYRes / dfXRes));
                 else
                     res.init(1.0);

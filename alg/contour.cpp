@@ -19,6 +19,7 @@
 #include "contour_generator.h"
 #include "segment_merger.h"
 #include <algorithm>
+#include <cmath>
 
 #include "gdal.h"
 #include "gdal_alg.h"
@@ -29,7 +30,6 @@
 #include "ogr_srs_api.h"
 #include "ogr_geometry.h"
 
-#include <climits>
 #include <limits>
 
 static CPLErr OGRPolygonContourWriter(double dfLevelMin, double dfLevelMax,

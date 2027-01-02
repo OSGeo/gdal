@@ -17,6 +17,7 @@
 #include "cpl_vsi_error.h"
 #include "cpl_vsi_virtual.h"
 
+#include <cctype>
 #include <cmath>
 
 constexpr const char *CONFORMANCE_CORE =
@@ -350,12 +351,13 @@ bool OGRJSONFGDataset::Open(GDALOpenInfo *poOpenInfo,
         if (pszStr)
         {
             pszStr += strlen("\"features\"");
-            while (*pszStr && isspace(static_cast<unsigned char>(*pszStr)))
+            while (*pszStr && std::isspace(static_cast<unsigned char>(*pszStr)))
                 pszStr++;
             if (*pszStr == ':')
             {
                 pszStr++;
-                while (*pszStr && isspace(static_cast<unsigned char>(*pszStr)))
+                while (*pszStr &&
+                       std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
                 if (*pszStr == '[')
                 {

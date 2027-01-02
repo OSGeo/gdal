@@ -17,6 +17,7 @@
 #include "cpl_string.h"
 #include "cpl_http.h"
 #include <map>
+#include <utility>
 
 class WMSCTileSetDesc
 {

@@ -17,10 +17,7 @@
 #include "ogr_p.h"
 
 #include <cinttypes>
-#include <limits>
 #include <map>
-#include <set>
-#include <utility>
 
 #include "ogr_feather.h"
 

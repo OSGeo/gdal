@@ -901,9 +901,9 @@ CPLXMLNode *GMLFeatureClass::SerializeToXML()
             CPLCreateXMLElementAndValue(psDSI, "FeatureCount", szValue);
         }
 
-        if (m_bHaveExtents && fabs(m_dfXMin) < 1e100 &&
-            fabs(m_dfXMax) < 1e100 && fabs(m_dfYMin) < 1e100 &&
-            fabs(m_dfYMax) < 1e100)
+        if (m_bHaveExtents && std::fabs(m_dfXMin) < 1e100 &&
+            std::fabs(m_dfXMax) < 1e100 && std::fabs(m_dfYMin) < 1e100 &&
+            std::fabs(m_dfYMax) < 1e100)
         {
             char szValue[128] = {};
 

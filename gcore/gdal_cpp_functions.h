@@ -24,6 +24,7 @@
 #include "gdal_gcp.h"
 #include "gdal_geotransform.h"
 
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <memory>

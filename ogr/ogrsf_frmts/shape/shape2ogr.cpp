@@ -1846,7 +1846,7 @@ OGRErr SHPWriteOGRFeature(SHPHandle hSHP, DBFHandle hDBF,
                 // IEEE754 doubles can store exact values of all integers
                 // below 2^53.
                 if (poFieldDefn->GetPrecision() == 0 &&
-                    fabs(dfVal) > (static_cast<GIntBig>(1) << 53))
+                    std::fabs(dfVal) > (static_cast<GIntBig>(1) << 53))
                 {
                     static int nCounter = 0;
                     if (nCounter <= 10)

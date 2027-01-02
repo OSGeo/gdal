@@ -15,6 +15,7 @@
 #include "cpl_conv.h"
 
 #include <assert.h>
+#include <cmath>
 #include <float.h>
 #include <limits.h>
 #include <limits>
@@ -220,7 +221,7 @@ CPLErr GSBGRasterBand::ScanForMinMaxZ()
     nMaxZRow = nNewMaxZRow;
 
     double dfMean = dfSum / nValuesRead;
-    double dfStdDev = sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
+    double dfStdDev = std::sqrt((dfSum2 / nValuesRead) - (dfMean * dfMean));
     SetStatistics(dfMinZ, dfMaxZ, dfMean, dfStdDev);
 
     return CE_None;

@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <algorithm>
+#include <cmath>
 
 #include "cpl_atomic_ops.h"
 #include "cpl_error.h"
@@ -469,10 +470,10 @@ int GDALInvHomography(const double *padfHIn, double *padfHOut)
                        padfHIn[0] * padfHIn[4] * padfHIn[8] -
                        padfHIn[1] * padfHIn[3] * padfHIn[8];
     const double magnitude =
-        std::max(std::max(fabs(padfHIn[1]), fabs(padfHIn[2])),
-                 std::max(fabs(padfHIn[4]), fabs(padfHIn[5])));
+        std::max(std::max(std::fabs(padfHIn[1]), std::fabs(padfHIn[2])),
+                 std::max(std::fabs(padfHIn[4]), std::fabs(padfHIn[5])));
 
-    if (fabs(det) <= 1e-10 * magnitude * magnitude)
+    if (std::fabs(det) <= 1e-10 * magnitude * magnitude)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "GDALInvHomography() failed: null determinant");

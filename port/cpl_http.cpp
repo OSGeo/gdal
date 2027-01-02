@@ -14,6 +14,7 @@
 #include "cpl_port.h"
 #include "cpl_http.h"
 
+#include <climits>
 #include <cstddef>
 #include <cstring>
 
@@ -22,6 +23,7 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "cpl_http.h"

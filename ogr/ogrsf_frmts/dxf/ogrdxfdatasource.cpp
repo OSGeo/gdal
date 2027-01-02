@@ -16,6 +16,7 @@
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <optional>
 
 /************************************************************************/
 /*                          OGRDXFDataSource()                          */

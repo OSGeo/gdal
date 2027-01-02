@@ -20,7 +20,9 @@
 #include "ogr_swq.h"
 
 #include <algorithm>
+#include <climits>
 #include <limits>
+#include <optional>
 
 constexpr int SECONDS_PER_DAY = 3600 * 24;
 

@@ -20,9 +20,11 @@
 #include "cpl_string.h"
 
 #include <array>
+#include <climits>
 #include <set>
 #include <unordered_set>
 #include <map>
+#include <utility>
 #include <vector>
 
 #include "osm_parser.h"

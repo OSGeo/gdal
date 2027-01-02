@@ -157,7 +157,7 @@ CPLXMLNode *GDALPamRasterBand::SerializeToXML(const char * /* pszUnused */)
                            oFmt.Printf("%.14E", psPam->dfNoDataValue));
 
         // Hex encode real floating point values.
-        if (psPam->dfNoDataValue != floor(psPam->dfNoDataValue) ||
+        if (psPam->dfNoDataValue != std::floor(psPam->dfNoDataValue) ||
             psPam->dfNoDataValue != CPLAtof(oFmt))
         {
             double dfNoDataLittleEndian = psPam->dfNoDataValue;

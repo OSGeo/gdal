@@ -15,8 +15,6 @@
 #include "cpl_port.h"
 #include "mitab_utils.h"
 
-#include <cctype>
-#include <climits>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -57,15 +55,15 @@ int TABGenerateArc(OGRLineString *poLine, int numPoints, double dCenterX,
     for (int i = 0; i < numPoints; i++)
     {
         dAngle = dStartAngle + i * dAngleStep;
-        const double dX = dCenterX + dXRadius * cos(dAngle);
-        const double dY = dCenterY + dYRadius * sin(dAngle);
+        const double dX = dCenterX + dXRadius * std::cos(dAngle);
+        const double dY = dCenterY + dYRadius * std::sin(dAngle);
         poLine->addPoint(dX, dY);
     }
 
     // Complete the arc with the last EndAngle, to make sure that
     // the arc is correctly closed.
-    const double dX = dCenterX + dXRadius * cos(dAngle);
-    const double dY = dCenterY + dYRadius * sin(dAngle);
+    const double dX = dCenterX + dXRadius * std::cos(dAngle);
+    const double dY = dCenterY + dYRadius * std::sin(dAngle);
     poLine->addPoint(dX, dY);
 
     return 0;

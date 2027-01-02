@@ -2147,7 +2147,7 @@ void CPLSleep(double dfWaitInSeconds)
     struct timespec sRequest;
     struct timespec sRemain;
 
-    sRequest.tv_sec = static_cast<int>(floor(dfWaitInSeconds));
+    sRequest.tv_sec = static_cast<int>(std::floor(dfWaitInSeconds));
     sRequest.tv_nsec =
         static_cast<int>((dfWaitInSeconds - sRequest.tv_sec) * 1000000000);
     nanosleep(&sRequest, &sRemain);

@@ -17,9 +17,11 @@
 
 #include "gdal_rat.h"
 
+#include <climits>
+#include <limits>
 #include <map>
 #include <vector>
-#include <limits>
+#include <utility>
 
 // constructor
 KEARasterBand::KEARasterBand(KEADataset *pDataset, int nSrcBand,

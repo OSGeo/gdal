@@ -14,6 +14,7 @@
 #include "gdal_priv.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string.h>
 
 #include "georaster_priv.h"
@@ -79,10 +80,10 @@ GeoRasterRasterBand::GeoRasterRasterBand(GeoRasterDataset *poGDS, int nBandIn,
 
     if (nLevel)
     {
-        double dfScale = pow((double)2.0, (double)nLevel);
+        double dfScale = std::pow((double)2.0, (double)nLevel);
 
-        nRasterXSize = (int)floor(nRasterXSize / dfScale);
-        nRasterYSize = (int)floor(nRasterYSize / dfScale);
+        nRasterXSize = (int)std::floor(nRasterXSize / dfScale);
+        nRasterYSize = (int)std::floor(nRasterYSize / dfScale);
 
         if (nRasterXSize <= (nBlockXSize / 2.0) &&
             nRasterYSize <= (nBlockYSize / 2.0))

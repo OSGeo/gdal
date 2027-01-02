@@ -17,6 +17,7 @@
 #include "ddsdrivercore.h"
 
 #include <algorithm>
+#include <climits>
 
 using namespace crnlib;
 

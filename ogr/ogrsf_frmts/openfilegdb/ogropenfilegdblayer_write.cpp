@@ -15,13 +15,13 @@
 #include "filegdb_gdbtoogrfieldtype.h"
 
 #include <cinttypes>
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
-#include <algorithm>
 #include <limits>
 #include <string>
 

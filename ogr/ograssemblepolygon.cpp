@@ -60,7 +60,8 @@ static bool CheckPoints(const OGRLineString *poLine1, int iPoint1,
     if (dfDeltaY > *pdfDistance)
         return false;
 
-    const double dfDistance = sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
+    const double dfDistance =
+        std::sqrt(dfDeltaX * dfDeltaX + dfDeltaY * dfDeltaY);
 
     if (dfDistance < *pdfDistance)
     {

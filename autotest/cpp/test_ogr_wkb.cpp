@@ -18,6 +18,7 @@
 #include "gtest_include.h"
 
 #include <limits>
+#include <tuple>
 
 namespace
 {

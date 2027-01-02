@@ -21,7 +21,6 @@
 #include "gdalargumentparser.h"
 
 #include <cassert>
-#include <cinttypes>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -32,7 +31,9 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <variant>
+#include <string_view>
+#include <type_traits>
+#include <variant>  // std::visit()
 #include <vector>
 
 #include "commonutils.h"
@@ -1975,10 +1976,10 @@ std::unique_ptr<GDALDataset> VRTBuilder::Build(GDALProgressFunc pfnProgress,
     {
         if (bTargetAlignedPixels)
         {
-            minX = floor(minX / we_res) * we_res;
-            maxX = ceil(maxX / we_res) * we_res;
-            minY = floor(minY / -ns_res) * -ns_res;
-            maxY = ceil(maxY / -ns_res) * -ns_res;
+            minX = std::floor(minX / we_res) * we_res;
+            maxX = std::ceil(maxX / we_res) * we_res;
+            minY = std::floor(minY / -ns_res) * -ns_res;
+            maxY = std::ceil(maxY / -ns_res) * -ns_res;
         }
 
         nRasterXSize = static_cast<int>(0.5 + (maxX - minX) / we_res);

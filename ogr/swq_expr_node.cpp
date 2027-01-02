@@ -24,6 +24,7 @@
 #include <cstring>
 #include <string>
 #include <queue>
+#include <utility>
 #include <vector>
 
 #include "cpl_conv.h"
@@ -475,7 +476,7 @@ CPLString swq_expr_node::QuoteIfNecessary(const CPLString &osExpr, char chQuote)
     for (int i = 0; i < static_cast<int>(osExpr.size()); i++)
     {
         char ch = osExpr[i];
-        if ((!(isalnum(static_cast<unsigned char>(ch)) || ch == '_')) ||
+        if ((!(std::isalnum(static_cast<unsigned char>(ch)) || ch == '_')) ||
             ch == '.')
         {
             return Quote(osExpr, chQuote);

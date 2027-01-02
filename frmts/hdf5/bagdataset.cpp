@@ -39,6 +39,7 @@
 #endif
 
 #include <cassert>
+#include <climits>
 #include <cmath>
 #include <algorithm>
 #include <limits>
@@ -1324,7 +1325,7 @@ CPLErr BAGResampledBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                 0, static_cast<int>((dfInterMinX - dfMinX) / rgrid.fResX));
             const int nMinSrcY = std::max(
                 0, static_cast<int>((dfInterMinY - dfMinY) / rgrid.fResY));
-            // Need to use ceil due to numerical imprecision
+            // Need to use std::ceil due to numerical imprecision
             const int nMaxSrcX =
                 std::min(static_cast<int>(rgrid.nWidth) - 1,
                          static_cast<int>(
@@ -1571,7 +1572,7 @@ static bool BarycentricInterpolation(double dfX, double dfY,
     /* See https://en.wikipedia.org/wiki/Barycentric_coordinate_system */
     const double dfDenom = (adfY[1] - adfY[2]) * (adfX[0] - adfX[2]) +
                            (adfX[2] - adfX[1]) * (adfY[0] - adfY[2]);
-    if (fabs(dfDenom) < 1e-5)
+    if (std::fabs(dfDenom) < 1e-5)
     {
         // Degenerate triangle
         return false;
@@ -1748,9 +1749,9 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
     // interpolated
     const double dfBaseRes = std::max(dfLowResResX, dfLowResResY);
     // Default 0.5 * dfBaseRes covers diagonal gaps up to 0.35 * dfBaseRes
-    // sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
+    // std::sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
     // expand to 1.2 * dfBaseRes to cover a (0.5, 1.0) spacing
-    // sqrt(0.5^2 + 1^2) ~= 1.118
+    // std::sqrt(0.5^2 + 1^2) ~= 1.118
     const double dfDefaultMaxDistance = 0.5 * dfBaseRes;
     const double dfExpandedMaxDistance = 1.2 * dfBaseRes;
 
@@ -1760,7 +1761,7 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
         const double dfY = dfBlockMaxY + (y + 0.5) * poGDS->m_gt.yscale;
         // Y index of the corresponding refinement grid
         const int iYRefinedGrid =
-            static_cast<int>(floor((dfY - dfLowResMinY) / dfLowResResY));
+            static_cast<int>(std::floor((dfY - dfLowResMinY) / dfLowResResY));
         if (iYRefinedGrid < nLowResMinIdxY || iYRefinedGrid > nLowResMaxIdxY)
             continue;
         for (int x = 0; x < nReqCountX; ++x)
@@ -1802,10 +1803,10 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
             // (iXInRefinedGrid, iYInRefinedGrid) is the index of the cell
             // within the refinement grid into which (dfX, dfY) falls into.
-            const int iXInRefinedGrid =
-                static_cast<int>(floor((dfX - dfMinRefinedX) / rgrid.fResX));
-            const int iYInRefinedGrid =
-                static_cast<int>(floor((dfY - dfMinRefinedY) / rgrid.fResY));
+            const int iXInRefinedGrid = static_cast<int>(
+                std::floor((dfX - dfMinRefinedX) / rgrid.fResX));
+            const int iYInRefinedGrid = static_cast<int>(
+                std::floor((dfY - dfMinRefinedY) / rgrid.fResY));
 
             if (iXInRefinedGrid >= 0 &&
                 iXInRefinedGrid < static_cast<int>(rgrid.nWidth) - 1 &&
@@ -2133,9 +2134,9 @@ void BAGInterpolatedBand::LoadClosestRefinedNodes(
     const double dfMinRefinedY =
         dfLowResMinY + iYRefinedGrid * dfLowResResY + rgrid.fSWY;
     const int iXInRefinedGrid =
-        static_cast<int>(floor((dfX - dfMinRefinedX) / rgrid.fResX));
+        static_cast<int>(std::floor((dfX - dfMinRefinedX) / rgrid.fResX));
     const int iYInRefinedGrid =
-        static_cast<int>(floor((dfY - dfMinRefinedY) / rgrid.fResY));
+        static_cast<int>(std::floor((dfY - dfMinRefinedY) / rgrid.fResY));
 
     const auto LoadValues = [poGDS, dfMinRefinedX, dfMinRefinedY, &rgrid, &adfX,
                              &adfY, &afDepth,
@@ -4668,9 +4669,9 @@ void BAGDataset::LoadMetadata()
             double dfResHeight = CPLAtof(osResHeight);
             if (dfResWidth > 0 && dfResHeight > 0)
             {
-                if (fabs((dfURX - dfLLX) / dfResWidth - m_nLowResWidth) <
+                if (std::fabs((dfURX - dfLLX) / dfResWidth - m_nLowResWidth) <
                         1e-2 &&
-                    fabs((dfURY - dfLLY) / dfResHeight - m_nLowResHeight) <
+                    std::fabs((dfURY - dfLLY) / dfResHeight - m_nLowResHeight) <
                         1e-2)
                 {
                     // Found with
@@ -4681,10 +4682,10 @@ void BAGDataset::LoadMetadata()
                              "cornerPoints not consistent with resolution "
                              "given in metadata");
                 }
-                else if (fabs((dfURX - dfLLX) / dfResWidth -
-                              (m_nLowResWidth - 1)) < 1e-2 &&
-                         fabs((dfURY - dfLLY) / dfResHeight -
-                              (m_nLowResHeight - 1)) < 1e-2)
+                else if (std::fabs((dfURX - dfLLX) / dfResWidth -
+                                   (m_nLowResWidth - 1)) < 1e-2 &&
+                         std::fabs((dfURY - dfLLY) / dfResHeight -
+                                   (m_nLowResHeight - 1)) < 1e-2)
                 {
                     // pixel center convention. OK
                 }
@@ -5289,9 +5290,11 @@ CPLString BAGCreator::GenerateMetadata(int nXSize, int nYSize,
     }
 
     osOptions.SetNameValue("VAR_RESX", CPLSPrintf("%.17g", gt.xscale));
-    osOptions.SetNameValue("VAR_RESY", CPLSPrintf("%.17g", fabs(gt.yscale)));
+    osOptions.SetNameValue("VAR_RESY",
+                           CPLSPrintf("%.17g", std::fabs(gt.yscale)));
     osOptions.SetNameValue(
-        "VAR_RES", CPLSPrintf("%.17g", std::max(gt.xscale, fabs(gt.yscale))));
+        "VAR_RES",
+        CPLSPrintf("%.17g", std::max(gt.xscale, std::fabs(gt.yscale))));
 
     char *pszProjection = nullptr;
     if (poSRS)

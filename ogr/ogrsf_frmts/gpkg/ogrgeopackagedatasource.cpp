@@ -24,11 +24,16 @@
 
 #include "tilematrixset.hpp"
 
+#include <cctype>
+#include <climits>
+#include <cmath>
 #include <cstdlib>
-
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <sstream>
+#include <string_view>
+#include <utility>
 
 #define COMPILATION_ALLOWED
 #define DEFINE_OGRSQLiteSQLFunctionsSetCaseSensitiveLike
@@ -2412,7 +2417,7 @@ bool GDALGeoPackageDataset::ComputeTileAndPixelShifts()
         return false;
     }
     const int64_t nShiftXPixels =
-        static_cast<int64_t>(floor(0.5 + dfShiftXPixels));
+        static_cast<int64_t>(std::floor(0.5 + dfShiftXPixels));
     m_nShiftXTiles = static_cast<int>(nShiftXPixels / nTileWidth);
     if (nShiftXPixels < 0 && (nShiftXPixels % nTileWidth) != 0)
         m_nShiftXTiles--;
@@ -2427,7 +2432,7 @@ bool GDALGeoPackageDataset::ComputeTileAndPixelShifts()
         return false;
     }
     const int64_t nShiftYPixels =
-        static_cast<int64_t>(floor(0.5 + dfShiftYPixels));
+        static_cast<int64_t>(std::floor(0.5 + dfShiftYPixels));
     m_nShiftYTiles = static_cast<int>(nShiftYPixels / nTileHeight);
     if (nShiftYPixels < 0 && (nShiftYPixels % nTileHeight) != 0)
         m_nShiftYTiles--;
@@ -3164,9 +3169,9 @@ CPLErr GDALGeoPackageDataset::SetGeoTransform(const GDALGeoTransform &gt)
                     dfPixelXSizeZoomLevel0 / (1 << m_nZoomLevel);
                 double dfExpectedPixelYSize =
                     dfPixelYSizeZoomLevel0 / (1 << m_nZoomLevel);
-                if (fabs(gt[1] - dfExpectedPixelXSize) <
+                if (std::fabs(gt[1] - dfExpectedPixelXSize) <
                         1e-8 * dfExpectedPixelXSize &&
-                    fabs(fabs(gt[5]) - dfExpectedPixelYSize) <
+                    std::fabs(std::fabs(gt[5]) - dfExpectedPixelYSize) <
                         1e-8 * dfExpectedPixelYSize)
                 {
                     break;
@@ -3214,7 +3219,7 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
     }
 
     double dfPixelXSizeZoomLevel0 = m_gt[1] * (1 << m_nZoomLevel);
-    double dfPixelYSizeZoomLevel0 = fabs(m_gt[5]) * (1 << m_nZoomLevel);
+    double dfPixelYSizeZoomLevel0 = std::fabs(m_gt[5]) * (1 << m_nZoomLevel);
 
     int nTileXCountZoomLevel0{std::max(
         1, static_cast<int>(std::ceil(
@@ -3315,7 +3320,8 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         if (cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             dfPixelXSizeZoomLevel = m_gt[1] * (1 << (m_nZoomLevel - i));
-            dfPixelYSizeZoomLevel = fabs(m_gt[5]) * (1 << (m_nZoomLevel - i));
+            dfPixelYSizeZoomLevel =
+                std::fabs(m_gt[5]) * (1 << (m_nZoomLevel - i));
         }
         else
         {
@@ -3722,7 +3728,7 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
                 double dfGDALMaxX = m_gt[0] + nRasterXSize * m_gt[1];
                 double dfGDALMaxY = m_gt[3];
                 double dfPixelXSizeZoomLevel = m_gt[1] * nOvFactor;
-                double dfPixelYSizeZoomLevel = fabs(m_gt[5]) * nOvFactor;
+                double dfPixelYSizeZoomLevel = std::fabs(m_gt[5]) * nOvFactor;
                 int nTileWidth, nTileHeight;
                 GetRasterBand(1)->GetBlockSize(&nTileWidth, &nTileHeight);
                 int nTileMatrixWidth = DIV_ROUND_UP(nOvXSize, nTileWidth);
@@ -6162,7 +6168,7 @@ GDALDataset *GDALGeoPackageDataset::CreateCopy(const char *pszFilename,
         {
             dfRes = poTS->dfPixelXSizeZoomLevel0 / (1 << nZoomLevel);
             if (dfComputedRes > dfRes ||
-                fabs(dfComputedRes - dfRes) / dfRes <= 1e-8)
+                std::fabs(dfComputedRes - dfRes) / dfRes <= 1e-8)
                 break;
             dfPrevRes = dfRes;
         }
@@ -6177,7 +6183,7 @@ GDALDataset *GDALGeoPackageDataset::CreateCopy(const char *pszFilename,
             return nullptr;
         }
 
-        if (nZoomLevel > 0 && fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
+        if (nZoomLevel > 0 && std::fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
         {
             const char *pszZoomLevelStrategy = CSLFetchNameValueDef(
                 papszOptions, "ZOOM_LEVEL_STRATEGY", "AUTO");
@@ -7437,7 +7443,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     FlushMetadata();
 
     while (*pszSQLCommand != '\0' &&
-           isspace(static_cast<unsigned char>(*pszSQLCommand)))
+           std::isspace(static_cast<unsigned char>(*pszSQLCommand)))
         pszSQLCommand++;
 
     CPLString osSQLCommand(pszSQLCommand);

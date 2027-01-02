@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <vector>
 #include <string>
+#include <string_view>
 
 #include "cpl_float.h"
 #include "cpl_port.h"

@@ -20,6 +20,7 @@
 #include "gdal_adbc.h"
 
 #include <algorithm>
+#include <cctype>
 
 #if defined(OGR_ADBC_HAS_DRIVER_MANAGER)
 #ifdef __clang__

@@ -18,6 +18,7 @@
 #include "cpl_csv.h"
 #include "ogr_p.h"
 
+#include <algorithm>
 #include <cmath>
 
 constexpr double TO_DEGREES = 180.0 / M_PI;

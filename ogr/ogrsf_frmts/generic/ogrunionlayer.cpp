@@ -17,6 +17,8 @@
 #include "ogr_p.h"
 
 #include <limits>
+#include <iterator>
+#include <mutex>
 
 /************************************************************************/
 /*                     OGRUnionLayerGeomFieldDefn()                     */

@@ -9,7 +9,9 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
+#include <cmath>
 #include <cstdlib>
+
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "ogr_p.h"
@@ -561,7 +563,8 @@ OGRErr OGRSelafinLayer::ICreateFeature(OGRFeature *poFeature)
         {
             CPLRectObj *poBB = poHeader->getBoundingBox();
             double dfMaxDist =
-                (poBB->maxx - poBB->minx) / sqrt((double)(poHeader->nPoints)) /
+                (poBB->maxx - poBB->minx) /
+                std::sqrt((double)(poHeader->nPoints)) /
                 1000.0;  //!< Heuristic approach to estimate a maximum distance
                          //!< such that two points are considered equal if they
                          //!< are closer from each other

@@ -21,7 +21,9 @@
 #include "stactadataset.h"
 
 #include <algorithm>
-#include <array>
+#include <cctype>
+#include <climits>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <memory>
@@ -1316,10 +1318,10 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
                 poRawDS->m_gt.yorig +
                 poRawDS->GetRasterYSize() * poRawDS->m_gt.yscale;
 
-            if (fabs(dfMinX - dfOvrMinX) < 1e-10 * fabs(dfMinX) &&
-                fabs(dfMinY - dfOvrMinY) < 1e-10 * fabs(dfMinY) &&
-                fabs(dfMaxX - dfOvrMaxX) < 1e-10 * fabs(dfMaxX) &&
-                fabs(dfMaxY - dfOvrMaxY) < 1e-10 * fabs(dfMaxY))
+            if (std::fabs(dfMinX - dfOvrMinX) < 1e-10 * std::fabs(dfMinX) &&
+                std::fabs(dfMinY - dfOvrMinY) < 1e-10 * std::fabs(dfMinY) &&
+                std::fabs(dfMaxX - dfOvrMaxX) < 1e-10 * std::fabs(dfMaxX) &&
+                std::fabs(dfMaxY - dfOvrMaxY) < 1e-10 * std::fabs(dfMaxY))
             {
                 m_apoOverviewDS.emplace_back(std::move(poRawDS));
             }

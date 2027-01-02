@@ -17,6 +17,7 @@
 
 #include "cadobjects.h"
 #include <memory>
+#include <utility>
 
 /*
  * @brief Base-class for XRecord and Dictionary.

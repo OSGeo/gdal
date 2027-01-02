@@ -16,8 +16,10 @@
 #include "ogrsf_frmts.h"
 
 #include <cassert>
+#include <cmath>
 #include <map>
 #include <sstream>
+#include <utility>
 
 /************************************************************************/
 /*                            OGRWAsPLayer()                            */
@@ -275,8 +277,8 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
         const int iNumPoints = poLine->getNumPoints();
         for (int v = 1; v < iNumPoints; v++)
         {
-            if (fabs(poLine->getX(v) - pt.getX()) > dist ||
-                fabs(poLine->getY(v) - pt.getY()) > dist)
+            if (std::fabs(poLine->getX(v) - pt.getX()) > dist ||
+                std::fabs(poLine->getY(v) - pt.getY()) > dist)
             {
                 poLine->getPoint(v, &pt);
                 newLine->addPoint(&pt);
@@ -303,7 +305,7 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
             poLine->getPoint(1, &p1);
             const double dir[2] = {p1.getX() - p0.getX(),
                                    p1.getY() - p0.getY()};
-            const double dirNrm = sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
+            const double dirNrm = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
             if (dirNrm > radius)
             {
                 /* convert to rectangle by finding the direction */
@@ -337,10 +339,10 @@ OGRLineString *OGRWAsPLayer::Simplify(const OGRLineString &line) const
             {
                 /* the % is necessary to make sure the ring */
                 /* is really closed and not open due to     */
-                /* roundoff error of cos(2pi) and sin(2pi)  */
+                /* roundoff error of std::cos(2pi) and std::sin(2pi)  */
                 poLine->setPoint(
-                    v, cx + radius * cos((v % nbPt) * (2 * M_PI / nbPt)),
-                    cy + radius * sin((v % nbPt) * (2 * M_PI / nbPt)));
+                    v, cx + radius * std::cos((v % nbPt) * (2 * M_PI / nbPt)),
+                    cy + radius * std::sin((v % nbPt) * (2 * M_PI / nbPt)));
             }
         }
     }

@@ -1081,8 +1081,8 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             OSRCalcInvFlattening(psDefn->SemiMajor, psDefn->SemiMinor);
 
         /* Take official inverse flattening definition in the WGS84 case */
-        if (fabs(dfSemiMajor - SRS_WGS84_SEMIMAJOR) < 1e-10 &&
-            fabs(dfInvFlattening - SRS_WGS84_INVFLATTENING) < 1e-10)
+        if (std::fabs(dfSemiMajor - SRS_WGS84_SEMIMAJOR) < 1e-10 &&
+            std::fabs(dfInvFlattening - SRS_WGS84_INVFLATTENING) < 1e-10)
             dfInvFlattening = SRS_WGS84_INVFLATTENING;
     }
     if (!pszGeogName || strlen(pszGeogName) == 0)
@@ -1299,7 +1299,8 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             // the evaluation of US Survey foot hardcoded in geo_normalize.c to
             // 12.0 / 39.37, and the corresponding value returned by
             // PROJ >= 6.0.0 and <= 7.0.0 for EPSG:9003
-            if (fabs(dfUOMLengthInMeters - oSRSTmp.GetLinearUnits(nullptr)) >
+            if (std::fabs(dfUOMLengthInMeters -
+                          oSRSTmp.GetLinearUnits(nullptr)) >
                 1e-15 * dfUOMLengthInMeters)
             {
                 CPLDebug("GTiff", "Modify EPSG:%d to have %s linear units...",
@@ -1344,7 +1345,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             bool bSame = true;
             for (int i = 0; i < 7; i++)
             {
-                if (fabs(adfTOWGS84[i] - psDefn->TOWGS84[i]) > 1e-5)
+                if (std::fabs(adfTOWGS84[i] - psDefn->TOWGS84[i]) > 1e-5)
                 {
                     bSame = false;
                     break;
@@ -2212,12 +2213,12 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
         poSRS->GetAttrNode("PROJCS|UNIT") != poSRS->GetAttrNode("GEOGCS|UNIT"))
         nUOMLengthCode = atoi(poSRS->GetAuthorityCode("PROJCS|UNIT"));
     else if (cpl::equals_ci(osLinearUOMName, SRS_UL_FOOT) ||
-             fabs(dfLinearUOM - GTIFAtof(SRS_UL_FOOT_CONV)) < 0.0000001)
+             std::fabs(dfLinearUOM - GTIFAtof(SRS_UL_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9002;  // International foot.
     else if (cpl::equals_ci(osLinearUOMName, SRS_UL_US_FOOT) ||
              std::abs(dfLinearUOM - GTIFAtof(SRS_UL_US_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9003;  // US survey foot.
-    else if (fabs(dfLinearUOM - 1.0) > 0.00000001)
+    else if (std::fabs(dfLinearUOM - 1.0) > 0.00000001)
         nUOMLengthCode = KvUserDefined;
 
     /* -------------------------------------------------------------------- */
@@ -3859,7 +3860,7 @@ CPLErr GTIFMemBufFromSRS(OGRSpatialReferenceH hSRS,
         if (padfGeoTransform[2] == 0.0 && padfGeoTransform[4] == 0.0)
         {
             double adfPixelScale[3] = {padfGeoTransform[1],
-                                       fabs(padfGeoTransform[5]), 0.0};
+                                       std::fabs(padfGeoTransform[5]), 0.0};
 
             TIFFSetField(hTIFF, TIFFTAG_GEOPIXELSCALE, 3, adfPixelScale);
 

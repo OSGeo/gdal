@@ -17,6 +17,7 @@
 #include "cpl_vsi_virtual.h"
 
 #include <algorithm>
+#include <cmath>
 
 /************************************************************************/
 /*                        OGRGeoJSONWriteLayer()                        */

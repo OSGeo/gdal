@@ -343,10 +343,10 @@ RPFToc *RPFTOCReadFromBuffer(const char *pszFilename, VSILFILE *fp,
         // and Overviews)
         if (!toc->entries[i].isOverviewOrLegend)
         {
-            if (!(fabs(toc->entries[i].seLong) <= 360.0) ||
-                !(fabs(toc->entries[i].nwLong) <= 360.0) ||
-                !(fabs(toc->entries[i].nwLat) <= 90.0) ||
-                !(fabs(toc->entries[i].seLat) <= 90.0) ||
+            if (!(std::fabs(toc->entries[i].seLong) <= 360.0) ||
+                !(std::fabs(toc->entries[i].nwLong) <= 360.0) ||
+                !(std::fabs(toc->entries[i].nwLat) <= 90.0) ||
+                !(std::fabs(toc->entries[i].seLat) <= 90.0) ||
                 // check only for non-polar zones, because the values are not
                 // always correct here
                 (!isPolarZone &&

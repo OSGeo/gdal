@@ -14,6 +14,7 @@
 #include "ogr_api.h"
 
 #include <cstring>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

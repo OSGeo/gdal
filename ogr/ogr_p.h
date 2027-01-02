@@ -25,6 +25,7 @@
 
 #include "ogr_core.h"
 
+#include <climits>
 #include <limits>
 #include <string_view>
 

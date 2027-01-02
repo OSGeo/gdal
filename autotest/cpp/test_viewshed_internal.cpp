@@ -10,7 +10,6 @@
  ****************************************************************************/
 
 #include <cmath>
-#include <utility>
 #include <iostream>
 
 #include "gtest_include.h"

@@ -17,6 +17,8 @@
 
 #include "ogr_geos.h"
 
+#include <climits>
+
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

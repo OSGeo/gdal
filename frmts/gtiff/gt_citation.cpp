@@ -16,6 +16,7 @@
 
 #include "gt_citation.h"
 
+#include <climits>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>

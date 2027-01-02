@@ -27,6 +27,7 @@
 #include <cstring>
 
 #include <limits>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -412,10 +413,11 @@ const char *EHdrDataset::GetKeyValue(const char *pszKey, const char *pszDefault)
     for (int i = 0; papszHDR[i] != nullptr; i++)
     {
         if (EQUALN(pszKey, papszHDR[i], strlen(pszKey)) &&
-            isspace(static_cast<unsigned char>(papszHDR[i][strlen(pszKey)])))
+            std::isspace(
+                static_cast<unsigned char>(papszHDR[i][strlen(pszKey)])))
         {
             const char *pszValue = papszHDR[i] + strlen(pszKey);
-            while (isspace(static_cast<unsigned char>(*pszValue)))
+            while (std::isspace(static_cast<unsigned char>(*pszValue)))
                 pszValue++;
 
             return pszValue;
@@ -640,7 +642,7 @@ CPLErr EHdrDataset::SetGeoTransform(const GDALGeoTransform &gt)
     oValue.Printf("%.15g", m_gt.xscale);
     ResetKeyValue("XDIM", oValue);
 
-    oValue.Printf("%.15g", fabs(m_gt.yscale));
+    oValue.Printf("%.15g", std::fabs(m_gt.yscale));
     ResetKeyValue("YDIM", oValue);
 
     return CE_None;

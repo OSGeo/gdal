@@ -18,6 +18,7 @@
 #include "webp_headers.h"
 #include "webpdrivercore.h"
 
+#include <climits>
 #include <limits>
 
 /************************************************************************/

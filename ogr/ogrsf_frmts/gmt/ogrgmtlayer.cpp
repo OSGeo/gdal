@@ -15,6 +15,7 @@
 #include "ogr_p.h"
 
 #include <algorithm>
+#include <cctype>
 
 /************************************************************************/
 /*                            OGRGmtLayer()                             */
@@ -320,7 +321,7 @@ bool OGRGmtLayer::ReadLine()
             for (; iValEnd < osLine.length(); iValEnd++)
             {
                 if (!bInQuotes &&
-                    isspace(static_cast<unsigned char>(osLine[iValEnd])))
+                    std::isspace(static_cast<unsigned char>(osLine[iValEnd])))
                     break;
 
                 if (bInQuotes && iValEnd < osLine.length() - 1 &&

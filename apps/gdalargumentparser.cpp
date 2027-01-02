@@ -16,6 +16,8 @@
 #include "commonutils.h"
 
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 
 /************************************************************************/
 /*                         GDALArgumentParser()                         */

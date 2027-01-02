@@ -18,7 +18,6 @@
 #include "gdal_priv.h"
 #include "gdalexif.h"
 
-#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

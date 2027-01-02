@@ -12,6 +12,8 @@
  ****************************************************************************/
 
 #include "ogr_sosi.h"
+
+#include <cmath>
 #include <map>
 #include <math.h>
 
@@ -797,11 +799,11 @@ void OGRSOSIDataSource::buildOGRLineStringFromArc(long iSerial)
     double cN = (dE13 * p12 - dE12 * p13) / (dN12 * dE13 - dE12 * dN13);
 
     /* radius of the circle */
-    double r = sqrt(sqr(e1 - cE) + sqr(n1 - cN));
+    double r = std::sqrt(sqr(e1 - cE) + sqr(n1 - cN));
 
     /* angles of points A and B (1 and 3) */
-    double th1 = atan2(n1 - cN, e1 - cE);
-    double th3 = atan2(n3 - cN, e3 - cE);
+    double th1 = std::atan2(n1 - cN, e1 - cE);
+    double th3 = std::atan2(n3 - cN, e3 - cE);
 
     /* interpolation step in radians */
     double dth = th3 - th1;
@@ -823,8 +825,8 @@ void OGRSOSIDataSource::buildOGRLineStringFromArc(long iSerial)
 
     for (int i = 0; i < npt; i++)
     {
-        const double dfEast = cE + r * cos(th1 + dth * i);
-        const double dfNorth = cN + r * sin(th1 + dth * i);
+        const double dfEast = cE + r * std::cos(th1 + dth * i);
+        const double dfNorth = cN + r * std::sin(th1 + dth * i);
         if (dfEast != dfEast)
         { /* which is a wonderful property of nans */
             CPLError(CE_Warning, CPLE_AppDefined,

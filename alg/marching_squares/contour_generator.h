@@ -13,8 +13,8 @@
 #ifndef MARCHING_SQUARES_CONTOUR_GENERATOR_H
 #define MARCHING_SQUARES_CONTOUR_GENERATOR_H
 
-#include <vector>
 #include <algorithm>
+#include <vector>
 
 #include "gdal.h"
 

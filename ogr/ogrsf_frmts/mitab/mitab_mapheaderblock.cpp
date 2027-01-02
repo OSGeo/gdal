@@ -274,7 +274,7 @@ int TABMAPHeaderBlock::InitBlockFromData(GByte *pabyBuf, int nBlockSize,
      */
     if (m_nMAPVersionNumber <= 100)
     {
-        m_XScale = pow(10.0, m_nCoordPrecision);
+        m_XScale = std::pow(10.0, m_nCoordPrecision);
         m_YScale = m_XScale;
         m_XDispl = 0.0;
         m_YDispl = 0.0;
@@ -368,8 +368,8 @@ int TABMAPHeaderBlock::Int2Coordsys(GInt32 nX, GInt32 nY, double &dX,
     // Round coordinates to the desired precision
     if (m_XPrecision > 0 && m_YPrecision > 0)
     {
-        dX = round(dX * m_XPrecision) / m_XPrecision;
-        dY = round(dY * m_YPrecision) / m_YPrecision;
+        dX = std::round(dX * m_XPrecision) / m_XPrecision;
+        dY = std::round(dY * m_YPrecision) / m_YPrecision;
     }
     // printf("Int2Coordsys: (%d, %d) -> (%.10g, %.10g)\n", nX, nY, dX, dY);
 
@@ -898,8 +898,8 @@ int TABMAPHeaderBlock::InitNewBlock(VSILFILE *fpSrc, int nBlockSize,
  **********************************************************************/
 void TABMAPHeaderBlock::UpdatePrecision()
 {
-    m_XPrecision = pow(10.0, round(log10(m_XScale)));
-    m_YPrecision = pow(10.0, round(log10(m_YScale)));
+    m_XPrecision = std::pow(10.0, std::round(std::log10(m_XScale)));
+    m_YPrecision = std::pow(10.0, std::round(std::log10(m_YScale)));
 }
 
 /**********************************************************************

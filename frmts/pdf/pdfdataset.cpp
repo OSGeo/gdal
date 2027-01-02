@@ -40,9 +40,12 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <climits>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <set>
+#include <utility>
 
 #ifdef HAVE_PDFIUM
 // To be able to use
@@ -3182,12 +3185,13 @@ int PDFDataset::CheckTiledRaster()
             return FALSE;
         }
 
-        if (fabs(dfDrawWidth - m_asTiles[i].dfWidth) > 1e-2 ||
-            fabs(dfDrawHeight - m_asTiles[i].dfHeight) > 1e-2 ||
-            fabs(nWidth - m_asTiles[i].dfWidth) > 1e-8 ||
-            fabs(nHeight - m_asTiles[i].dfHeight) > 1e-8 ||
-            fabs(nX - dfX) > 1e-1 || fabs(nY - dfY) > 1e-1 || nX < 0 ||
-            nY < 0 || nX + nWidth > nRasterXSize || nY >= nRasterYSize)
+        if (std::fabs(dfDrawWidth - m_asTiles[i].dfWidth) > 1e-2 ||
+            std::fabs(dfDrawHeight - m_asTiles[i].dfHeight) > 1e-2 ||
+            std::fabs(nWidth - m_asTiles[i].dfWidth) > 1e-8 ||
+            std::fabs(nHeight - m_asTiles[i].dfHeight) > 1e-8 ||
+            std::fabs(nX - dfX) > 1e-1 || std::fabs(nY - dfY) > 1e-1 ||
+            nX < 0 || nY < 0 || nX + nWidth > nRasterXSize ||
+            nY >= nRasterYSize)
         {
             CPLDebug("PDF", "Tile %d : %f %f %f %f %f %f", static_cast<int>(i),
                      dfX, dfY, dfDrawWidth, dfDrawHeight, m_asTiles[i].dfWidth,
@@ -5281,8 +5285,8 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
     poDS->m_dfPageHeight = dfY2 - dfY1;
     // CPLDebug("PDF", "left=%f right=%f bottom=%f top=%f", dfX1, dfX2, dfY1,
     // dfY2);
-    const double dfXSize = floor((dfX2 - dfX1) * dfUserUnit + 0.5);
-    const double dfYSize = floor((dfY2 - dfY1) * dfUserUnit + 0.5);
+    const double dfXSize = std::floor((dfX2 - dfX1) * dfUserUnit + 0.5);
+    const double dfYSize = std::floor((dfY2 - dfY1) * dfUserUnit + 0.5);
     if (!(dfXSize >= 0 && dfXSize <= INT_MAX && dfYSize >= 0 &&
           dfYSize <= INT_MAX))
     {
@@ -5560,8 +5564,9 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
     /* If pixel size or top left coordinates are very close to an int, round
      * them to the int */
     double dfEps =
-        (fabs(poDS->m_gt.xorig) > 1e5 && fabs(poDS->m_gt.yorig) > 1e5) ? 1e-5
-                                                                       : 1e-8;
+        (std::fabs(poDS->m_gt.xorig) > 1e5 && std::fabs(poDS->m_gt.yorig) > 1e5)
+            ? 1e-5
+            : 1e-8;
     poDS->m_gt.xorig = ROUND_IF_CLOSE(poDS->m_gt.xorig, dfEps);
     poDS->m_gt.xscale = ROUND_IF_CLOSE(poDS->m_gt.xscale);
     poDS->m_gt.yorig = ROUND_IF_CLOSE(poDS->m_gt.yorig, dfEps);
@@ -5571,15 +5576,16 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Attempt to "fix" the loss of precision due to the use of float32 for
         // numbers by pdfium
-        if ((fabs(poDS->m_gt.xorig) > 1e5 || fabs(poDS->m_gt.yorig) > 1e5) &&
-            fabs(poDS->m_gt.xorig - std::round(poDS->m_gt.xorig)) <
-                1e-6 * fabs(poDS->m_gt.xorig) &&
-            fabs(poDS->m_gt.xscale - std::round(poDS->m_gt.xscale)) <
-                1e-3 * fabs(poDS->m_gt.xscale) &&
-            fabs(poDS->m_gt.yorig - std::round(poDS->m_gt.yorig)) <
-                1e-6 * fabs(poDS->m_gt.yorig) &&
-            fabs(poDS->m_gt.yscale - std::round(poDS->m_gt.yscale)) <
-                1e-3 * fabs(poDS->m_gt.yscale))
+        if ((std::fabs(poDS->m_gt.xorig) > 1e5 ||
+             std::fabs(poDS->m_gt.yorig) > 1e5) &&
+            std::fabs(poDS->m_gt.xorig - std::round(poDS->m_gt.xorig)) <
+                1e-6 * std::fabs(poDS->m_gt.xorig) &&
+            std::fabs(poDS->m_gt.xscale - std::round(poDS->m_gt.xscale)) <
+                1e-3 * std::fabs(poDS->m_gt.xscale) &&
+            std::fabs(poDS->m_gt.yorig - std::round(poDS->m_gt.yorig)) <
+                1e-6 * std::fabs(poDS->m_gt.yorig) &&
+            std::fabs(poDS->m_gt.yscale - std::round(poDS->m_gt.yscale)) <
+                1e-3 * std::fabs(poDS->m_gt.yscale))
         {
             for (int i = 0; i < 6; i++)
             {
@@ -6121,7 +6127,7 @@ int PDFDataset::ParseLGIDictDictSecondPass(GDALPDFDictionary *poLGIDict)
             /* Nullify rotation terms that are significantly smaller than */
             /* scaling terms. */
             if ((i == 1 || i == 2) &&
-                fabs(m_adfCTM[i]) < fabs(m_adfCTM[0]) * 1e-10)
+                std::fabs(m_adfCTM[i]) < std::fabs(m_adfCTM[0]) * 1e-10)
                 m_adfCTM[i] = 0;
             CPLDebug("PDF", "CTM[%d] = %.16g", i, m_adfCTM[i]);
         }
@@ -6755,7 +6761,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
             (dfFalseNorthing == 0.0 || dfFalseNorthing == 10000000.0))
         {
             const int nZone =
-                static_cast<int>(floor((dfCenterLong + 180.0) / 6.0) + 1);
+                static_cast<int>(std::floor((dfCenterLong + 180.0) / 6.0) + 1);
             int bNorth = dfFalseNorthing == 0;
             if (bIsWGS84)
                 oSRS.importFromEPSG(((bNorth) ? 32600 : 32700) + nZone);
@@ -6930,8 +6936,8 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         adfBBox[1] = Get(poBBox, 1);
         adfBBox[2] = Get(poBBox, 2);
         adfBBox[3] = Get(poBBox, 3);
-        double dfArea =
-            fabs(adfBBox[2] - adfBBox[0]) * fabs(adfBBox[3] - adfBBox[1]);
+        double dfArea = std::fabs(adfBBox[2] - adfBBox[0]) *
+                        std::fabs(adfBBox[3] - adfBBox[1]);
         if (dfArea > dfLargestArea)
         {
             iLargest = i;
@@ -7269,7 +7275,8 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
             // so let's also try to do it with a heuristics.
             for (int i = 0; i < nGPTSLength / 2; i++)
             {
-                if (fabs(adfGPTS[2 * i]) > 91 || fabs(adfGPTS[2 * i + 1]) > 361)
+                if (std::fabs(adfGPTS[2 * i]) > 91 ||
+                    std::fabs(adfGPTS[2 * i + 1]) > 361)
                 {
                     CPLDebug("PDF",
                              "GPTS coordinates seems to be in (northing, "
@@ -7366,12 +7373,14 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
     // If the non scaling terms of the geotransform are significantly smaller
     // than the pixel size, then nullify them as being just artifacts of
     //  reprojection and GDALGCPsToGeoTransform() numerical imprecisions.
-    const double dfPixelSize = std::min(fabs(m_gt.xscale), fabs(m_gt.yscale));
+    const double dfPixelSize =
+        std::min(std::fabs(m_gt.xscale), std::fabs(m_gt.yscale));
     const double dfRotationShearTerm =
-        std::max(fabs(m_gt.xrot), fabs(m_gt.yrot));
+        std::max(std::fabs(m_gt.xrot), std::fabs(m_gt.yrot));
     if (dfRotationShearTerm < 1e-5 * dfPixelSize ||
         (m_bUseLib.test(PDFLIB_PDFIUM) &&
-         std::min(fabs(m_gt.xrot), fabs(m_gt.yrot)) < 1e-5 * dfPixelSize))
+         std::min(std::fabs(m_gt.xrot), std::fabs(m_gt.yrot)) <
+             1e-5 * dfPixelSize))
     {
         dfLRX =
             m_gt.xorig + nRasterXSize * m_gt.xscale + nRasterYSize * m_gt.xrot;

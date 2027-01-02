@@ -19,6 +19,7 @@
 
 #include <cassert>
 #include <cerrno>
+#include <climits>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -2795,10 +2796,10 @@ void GRIBDataset::SetGribMetaData(grib_MetaData *meta)
         // Do some sanity checks for cases that can't be handled by the above
         // pixel size corrections. GRIB1 has a minimum precision of 0.001
         // for latitudes and longitudes, so we'll allow a bit higher than that.
-        if (rPixelSizeX < 0 || fabs(rPixelSizeX - meta->gds.Dx) > 0.002)
+        if (rPixelSizeX < 0 || std::fabs(rPixelSizeX - meta->gds.Dx) > 0.002)
             rPixelSizeX = meta->gds.Dx;
 
-        if (rPixelSizeY < 0 || fabs(rPixelSizeY - meta->gds.Dy) > 0.002)
+        if (rPixelSizeY < 0 || std::fabs(rPixelSizeY - meta->gds.Dy) > 0.002)
             rPixelSizeY = meta->gds.Dy;
 
         // GRIB2 files have longitudes in the [0-360] range
@@ -2818,12 +2819,13 @@ void GRIBDataset::SetGribMetaData(grib_MetaData *meta)
                          rMinX, rMaxX, -180.0, Lon360to180(rMaxX));
                 rMinX = -180;
             }
-            else if (fabs(360 - rPixelSizeX * nRasterXSize) < rPixelSizeX / 4 &&
+            else if (std::fabs(360 - rPixelSizeX * nRasterXSize) <
+                         rPixelSizeX / 4 &&
                      rMinX <= 180 && meta->gds.projType == GS3_LATLON)
             {
                 // Find the first row number east of the antimeridian
                 const int nSplitAndSwapColumnCandidate =
-                    static_cast<int>(ceil((180 - rMinX) / rPixelSizeX));
+                    static_cast<int>(std::ceil((180 - rMinX) / rPixelSizeX));
                 if (nSplitAndSwapColumnCandidate < nRasterXSize)
                 {
                     nSplitAndSwapColumn = nSplitAndSwapColumnCandidate;

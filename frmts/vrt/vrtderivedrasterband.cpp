@@ -21,7 +21,7 @@
 #include "gdalantirecursion.h"
 
 #include <algorithm>
-#include <array>
+#include <climits>
 #include <map>
 #include <vector>
 #include <utility>

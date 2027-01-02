@@ -315,6 +315,7 @@ extern "C++"
 #if __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
 #define HAVE_STRING_VIEW
 #include <string_view>
+#include <type_traits>
 #endif
 #endif
 

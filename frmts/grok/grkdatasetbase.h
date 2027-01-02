@@ -59,6 +59,7 @@
  */
 #pragma once
 
+#include <climits>
 #include <string>
 #include <thread>
 #include <vector>
@@ -68,6 +69,7 @@
 #include <functional>
 #include <atomic>
 #include <algorithm>
+#include <utility>
 
 #ifdef _WIN32
 #include <sys/types.h>

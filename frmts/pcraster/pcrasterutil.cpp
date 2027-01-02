@@ -10,8 +10,6 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <cfloat>
-
 #include <algorithm>
 #include <limits>
 

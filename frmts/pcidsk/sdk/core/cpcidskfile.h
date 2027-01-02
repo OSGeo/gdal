@@ -20,6 +20,7 @@
 #include "core/metadataset.h"
 #include "core/protectedfile.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 

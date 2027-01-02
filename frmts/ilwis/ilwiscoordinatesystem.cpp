@@ -12,6 +12,7 @@
 #include "cpl_conv.h"
 #include "ilwisdataset.h"
 
+#include <cmath>
 #include <string>
 
 namespace GDAL
@@ -345,7 +346,7 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
 {
     if (cpl::starts_with_ci(sEllips, "Sphere"))
     {
-        scale = cos(phits);
+        scale = std::cos(phits);
     }
     else
     {
@@ -362,7 +363,8 @@ static void scaleFromLATTS(const std::string &sEllips, double phits,
             }
             piwEllips++;
         }
-        scale = cos(phits) / sqrt(1. - e2 * sin(phits) * sin(phits));
+        scale = std::cos(phits) /
+                std::sqrt(1. - e2 * std::sin(phits) * std::sin(phits));
     }
 }
 
@@ -1048,7 +1050,7 @@ CPLErr ILWISDataset::WriteProjection()
     /*  Determine to write a geo-referencing file for the dataset to create */
     /* -------------------------------------------------------------------- */
     if (m_gt.xorig != 0.0 || m_gt.xscale != 1.0 || m_gt.xrot != 0.0 ||
-        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || fabs(m_gt.yscale) != 1.0)
+        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || std::fabs(m_gt.yscale) != 1.0)
         WriteElement("GeoRef", "CoordSystem", grFileName, csy);
 
     /* -------------------------------------------------------------------- */

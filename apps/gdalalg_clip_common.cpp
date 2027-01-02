@@ -14,6 +14,8 @@
 
 #include "ogrsf_frmts.h"
 
+#include <utility>
+
 //! @cond Doxygen_Suppress
 
 #ifndef _

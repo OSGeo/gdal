@@ -13,6 +13,7 @@
 #include "ogr_s101.h"
 #include "ogrs101readerconstants.h"
 
+#include <algorithm>
 #include <memory>
 
 /************************************************************************/

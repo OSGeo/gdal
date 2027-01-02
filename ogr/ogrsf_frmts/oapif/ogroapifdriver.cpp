@@ -19,9 +19,11 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <cmath>
 #include <memory>
-#include <vector>
 #include <set>
+#include <utility>
+#include <vector>
 
 // g++ -Wshadow -Wextra -std=c++11 -fPIC -g -Wall
 // ogr/ogrsf_frmts/wfs/ogroapif*.cpp -shared -o ogr_OAPIF.so -Iport -Igcore
@@ -1350,8 +1352,8 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
                 }
 
                 if (m_oOriginalExtent.MinX > m_oOriginalExtent.MaxX &&
-                    fabs(m_oOriginalExtent.MinX) <= 180.0 &&
-                    fabs(m_oOriginalExtent.MaxX) <= 180.0)
+                    std::fabs(m_oOriginalExtent.MinX) <= 180.0 &&
+                    std::fabs(m_oOriginalExtent.MaxX) <= 180.0)
                 {
                     m_oOriginalExtent.MinX = -180.0;
                     m_oOriginalExtent.MaxX = 180.0;

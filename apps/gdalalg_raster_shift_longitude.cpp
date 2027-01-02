@@ -19,6 +19,7 @@
 #include "../frmts/vrt/vrtdataset.h"
 
 #include <algorithm>
+#include <cmath>
 
 //! @cond Doxygen_Suppress
 

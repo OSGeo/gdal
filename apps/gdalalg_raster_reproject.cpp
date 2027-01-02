@@ -19,6 +19,7 @@
 #include "gdalwarper.h"
 
 #include <cmath>
+#include <utility>
 
 //! @cond Doxygen_Suppress
 

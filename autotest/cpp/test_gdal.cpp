@@ -25,8 +25,11 @@
 
 #include <algorithm>
 #include <array>
+#include <climits>
+#include <cmath>
 #include <limits>
 #include <string>
+#include <tuple>
 
 #include "test_data.h"
 
@@ -2611,9 +2614,10 @@ TEST_F(test_gdal, TileMatrixSet)
             const auto &tm = poTMS->tileMatrixList()[0];
             EXPECT_EQ(tm.mId, "0");
             EXPECT_EQ(tm.mScaleDenominator, 279541132.014358);
-            EXPECT_TRUE(fabs(tm.mResX - tm.mScaleDenominator * 0.28e-3 /
-                                            (6378137. * M_PI / 180)) < 1e-10);
-            EXPECT_TRUE(fabs(tm.mResX - 180. / 256) < 1e-10);
+            EXPECT_TRUE(std::fabs(tm.mResX - tm.mScaleDenominator * 0.28e-3 /
+                                                 (6378137. * M_PI / 180)) <
+                        1e-10);
+            EXPECT_TRUE(std::fabs(tm.mResX - 180. / 256) < 1e-10);
             EXPECT_EQ(tm.mResY, tm.mResX);
             EXPECT_EQ(tm.mTopLeftX, -180.0);
             EXPECT_EQ(tm.mTopLeftY, 90.0);
@@ -2832,9 +2836,9 @@ TEST_F(test_gdal, TileMatrixSet)
                 const auto &tm = poTMS->tileMatrixList()[0];
                 EXPECT_EQ(tm.mId, "0");
                 EXPECT_EQ(tm.mScaleDenominator, 139770566.0071794390678);
-                EXPECT_TRUE(fabs(tm.mResX - tm.mScaleDenominator * 0.28e-3 /
-                                                (6378137. * M_PI / 180)) <
-                            1e-10);
+                EXPECT_TRUE(
+                    std::fabs(tm.mResX - tm.mScaleDenominator * 0.28e-3 /
+                                             (6378137. * M_PI / 180)) < 1e-10);
                 EXPECT_EQ(tm.mResY, tm.mResX);
                 EXPECT_EQ(tm.mTopLeftX, 90.0);
                 EXPECT_EQ(tm.mTopLeftY, -180.0);

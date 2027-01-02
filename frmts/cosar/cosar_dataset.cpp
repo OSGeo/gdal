@@ -12,8 +12,8 @@
 #include "gdal_frmts.h"
 #include "gdal_priv.h"
 
-#include <algorithm>
 #include <string.h>
+#include <utility>
 
 /* Various offsets, in bytes */
 // Commented out the unused defines.

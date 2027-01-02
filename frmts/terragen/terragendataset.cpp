@@ -503,7 +503,7 @@ bool TerragenDataset::write_header()
         */
 
         /* const double m_dDegLongPerPixel =
-              fabs(m_gt.xscale); */
+              std::fabs(m_gt.xscale); */
 
         const double m_dDegLatPerPixel = std::abs(m_gt.yscale);
 
@@ -870,7 +870,7 @@ CPLErr TerragenDataset::SetGeoTransform(const GDALGeoTransform &gt)
     m_gt = gt;
 
     // Average the projection scales.
-    m_dGroundScale = average(fabs(m_gt.xscale), fabs(m_gt.yscale));
+    m_dGroundScale = average(std::fabs(m_gt.xscale), std::fabs(m_gt.yscale));
     return CE_None;
 }
 

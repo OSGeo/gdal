@@ -52,6 +52,7 @@
 
 #include <cassert>
 #include <cinttypes>
+#include <climits>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>

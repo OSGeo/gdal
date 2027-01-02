@@ -332,7 +332,8 @@ MAIN_START(argc, argv)
                         osExtraContent += aosTokens[i];
                     }
                     while (!osExtraContent.empty() &&
-                           isspace(static_cast<int>(osExtraContent.back())))
+                           std::isspace(static_cast<unsigned char>(
+                               osExtraContent.back())))
                     {
                         osExtraContent.pop_back();
                     }
@@ -387,8 +388,8 @@ MAIN_START(argc, argv)
             dfPixel = dfGeoX;
             dfLine = dfGeoY;
         }
-        iPixel = static_cast<int>(floor(dfPixel));
-        iLine = static_cast<int>(floor(dfLine));
+        iPixel = static_cast<int>(std::floor(dfPixel));
+        iLine = static_cast<int>(std::floor(dfLine));
 
         /* --------------------------------------------------------------------
          */
@@ -719,7 +720,8 @@ MAIN_START(argc, argv)
                         osExtraContent += aosTokens[i];
                     }
                     while (!osExtraContent.empty() &&
-                           isspace(static_cast<int>(osExtraContent.back())))
+                           std::isspace(static_cast<unsigned char>(
+                               osExtraContent.back())))
                     {
                         osExtraContent.pop_back();
                     }

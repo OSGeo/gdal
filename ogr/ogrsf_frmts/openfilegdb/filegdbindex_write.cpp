@@ -15,10 +15,13 @@
 #include "filegdbtable.h"
 #include "filegdbtable_priv.h"
 
+#include <climits>
+#include <cmath>
 #include <cctype>
 #include <cstdint>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 #include "cpl_string.h"
 
@@ -135,7 +138,7 @@ bool FileGDBTable::CreateIndex(const std::string &osIndexName,
 
     for (const char ch : osIndexName)
     {
-        if (!isalnum(static_cast<unsigned char>(ch)) && ch != '_')
+        if (!std::isalnum(static_cast<unsigned char>(ch)) && ch != '_')
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Invalid index name: must contain only alpha numeric "
@@ -311,7 +314,7 @@ void FileGDBTable::ComputeOptimalSpatialIndexGridResolution()
                 (poGeomField->GetYMax() - poGeomField->GetYMin());
             if (dfArea != 0)
             {
-                m_adfSpatialIndexGridResolution[0] = sqrt(dfArea / nValid);
+                m_adfSpatialIndexGridResolution[0] = std::sqrt(dfArea / nValid);
             }
             else if (poGeomField->GetXMax() > poGeomField->GetXMin())
             {
@@ -363,7 +366,7 @@ void FileGDBTable::ComputeOptimalSpatialIndexGridResolution()
                 (poGeomField->GetYMax() - poGeomField->GetYMin());
             if (dfArea != 0)
             {
-                m_adfSpatialIndexGridResolution[0] = sqrt(dfArea / nValid);
+                m_adfSpatialIndexGridResolution[0] = std::sqrt(dfArea / nValid);
             }
             else if (poGeomField->GetXMax() > poGeomField->GetXMin())
             {
@@ -700,8 +703,8 @@ static bool WriteIndex(
         nDepth = 3;
 
         // imagine simpler case: NUM_MAX_FEATURES_PER_PAGE = 2 and 9 values
-        // ==> nNumFeaturePages = ceil(9 / 2) = 5
-        // ==> nNumPagesLevel2 = ceil((5-1) / 2) = 2
+        // ==> nNumFeaturePages = std::ceil(9 / 2) = 5
+        // ==> nNumPagesLevel2 = std::ceil((5-1) / 2) = 2
         // level 1:
         //      page 1: point to page 2(, 3)
         // level 2:
@@ -715,8 +718,8 @@ static bool WriteIndex(
         //      page 8: point to feature 9
 
         // or NUM_MAX_FEATURES_PER_PAGE = 2 and 11 values
-        // ==> nNumFeaturePages = ceil(11 / 2) = 6
-        // ==> nNumPagesLevel2 = ceil((6-1) / 2) = 3
+        // ==> nNumFeaturePages = std::ceil(11 / 2) = 6
+        // ==> nNumPagesLevel2 = std::ceil((6-1) / 2) = 3
         // level 1:
         //      page 1: point to page 2, 3(, 4)
         // level 2:
@@ -732,8 +735,8 @@ static bool WriteIndex(
         //      page 10: point to feature 11
 
         // or NUM_MAX_FEATURES_PER_PAGE = 2 and 14 values
-        // ==> nNumFeaturePages = ceil(14 / 2) = 7
-        // ==> nNumPagesLevel2 = ceil((7-1) / 2) = 3
+        // ==> nNumFeaturePages = std::ceil(14 / 2) = 7
+        // ==> nNumPagesLevel2 = std::ceil((7-1) / 2) = 3
         // level 1:
         //      page 1: point to page 2, 3(, 4)
         // level 2:
@@ -925,16 +928,17 @@ bool FileGDBTable::CreateSpatialIndex()
             }
 
             // Special case for vertical lines.
-            if (floor(dfX) == floor(dfXEnd) || fabs(dfX - dfXEnd) < .01)
+            if (std::floor(dfX) == std::floor(dfXEnd) ||
+                std::fabs(dfX - dfXEnd) < .01)
             {
                 if (dfYEnd < dfY)
                 {
                     std::swap(dfY, dfYEnd);
                 }
 
-                const int iX = static_cast<int>(floor(dfXEnd));
-                int iY = static_cast<int>(floor(dfY));
-                int iYEnd = static_cast<int>(floor(dfYEnd));
+                const int iX = static_cast<int>(std::floor(dfXEnd));
+                int iY = static_cast<int>(std::floor(dfY));
+                int iYEnd = static_cast<int>(std::floor(dfYEnd));
 
                 for (; iY <= iYEnd; iY++)
                 {
@@ -952,16 +956,17 @@ bool FileGDBTable::CreateSpatialIndex()
             }
 
             // Special case for horizontal lines.
-            if (floor(dfY) == floor(dfYEnd) || fabs(dfY - dfYEnd) < .01)
+            if (std::floor(dfY) == std::floor(dfYEnd) ||
+                std::fabs(dfY - dfYEnd) < .01)
             {
                 if (dfXEnd < dfX)
                 {
                     std::swap(dfX, dfXEnd);
                 }
 
-                int iX = static_cast<int>(floor(dfX));
-                const int iY = static_cast<int>(floor(dfY));
-                int iXEnd = static_cast<int>(floor(dfXEnd));
+                int iX = static_cast<int>(std::floor(dfX));
+                const int iY = static_cast<int>(std::floor(dfY));
+                int iXEnd = static_cast<int>(std::floor(dfXEnd));
 
                 for (; iX <= iXEnd; iX++)
                 {
@@ -987,8 +992,8 @@ bool FileGDBTable::CreateSpatialIndex()
             // Recenter coordinates to avoid numeric precision issues
             // particularly the tests against a small epsilon below that could
             // lead to infinite looping otherwise.
-            const int nXShift = static_cast<int>(floor(dfX));
-            const int nYShift = static_cast<int>(floor(dfY));
+            const int nXShift = static_cast<int>(std::floor(dfX));
+            const int nYShift = static_cast<int>(std::floor(dfY));
             dfX -= nXShift;
             dfY -= nYShift;
             dfXEnd -= nXShift;
@@ -999,8 +1004,8 @@ bool FileGDBTable::CreateSpatialIndex()
             // Step from pixel to pixel.
             while (dfX < dfXEnd)
             {
-                const int iX = static_cast<int>(floor(dfX));
-                const int iY = static_cast<int>(floor(dfY));
+                const int iX = static_cast<int>(std::floor(dfX));
+                const int iY = static_cast<int>(std::floor(dfY));
 
                 // Burn in the current point.
                 const unsigned nX = static_cast<unsigned>(iX + nXShift);
@@ -1012,11 +1017,11 @@ bool FileGDBTable::CreateSpatialIndex()
                     ((static_cast<uint64_t>(nX)) << 31) | nY;
                 aSetValues.push_back(static_cast<int64_t>(nVal));
 
-                double dfStepX = floor(dfX + 1.0) - dfX;
+                double dfStepX = std::floor(dfX + 1.0) - dfX;
                 double dfStepY = dfStepX * dfSlope;
 
                 // Step to right pixel without changing scanline?
-                if (static_cast<int>(floor(dfY + dfStepY)) == iY)
+                if (static_cast<int>(std::floor(dfY + dfStepY)) == iY)
                 {
                     dfX += dfStepX;
                     dfY += dfStepY;
@@ -1068,9 +1073,9 @@ bool FileGDBTable::CreateSpatialIndex()
             dfYShift = dfYMinClamped - sEnvelope.MinY;
 
         const int miny = static_cast<int>(
-            floor((sEnvelope.MinY + dfYShift) / dfGridStep + dfShift));
+            std::floor((sEnvelope.MinY + dfYShift) / dfGridStep + dfShift));
         const int maxy = static_cast<int>(
-            floor((sEnvelope.MaxY + dfYShift) / dfGridStep + dfShift));
+            std::floor((sEnvelope.MaxY + dfYShift) / dfGridStep + dfShift));
         std::vector<double> intersections;
 
         // Burn interior of polygon
@@ -1103,13 +1108,13 @@ bool FileGDBTable::CreateSpatialIndex()
                         dx2 = poRing->getX(i) / dfGridStep + dfShift;
                         dx1 = poRing->getX(i + 1) / dfGridStep + dfShift;
                     }
-                    else  // if( fabs(dy1-dy2) < 1.e-6 )
+                    else  // if( std::fabs(dy1-dy2) < 1.e-6 )
                     {
-                        const int iX1 = static_cast<int>(floor(
+                        const int iX1 = static_cast<int>(std::floor(
                             std::min(poRing->getX(i), poRing->getX(i + 1)) /
                                 dfGridStep +
                             dfShift));
-                        const int iX2 = static_cast<int>(floor(
+                        const int iX2 = static_cast<int>(std::floor(
                             std::max(poRing->getX(i), poRing->getX(i + 1)) /
                                 dfGridStep +
                             dfShift));
@@ -1144,8 +1149,9 @@ bool FileGDBTable::CreateSpatialIndex()
 
             for (size_t i = 0; i + 1 < intersections.size(); i += 2)
             {
-                const int iX1 = static_cast<int>(floor(intersections[i]));
-                const int iX2 = static_cast<int>(floor(intersections[i + 1]));
+                const int iX1 = static_cast<int>(std::floor(intersections[i]));
+                const int iX2 =
+                    static_cast<int>(std::floor(intersections[i + 1]));
 
                 for (int iX = iX1; iX <= iX2; ++iX)
                 {

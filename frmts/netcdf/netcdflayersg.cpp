@@ -13,6 +13,8 @@
 #include "netcdfdataset.h"
 #include "ogr_core.h"
 
+#include <set>
+
 namespace nccfdriver
 {
 OGRwkbGeometryType RawToOGR(geom_t type, int axis_count)

@@ -17,8 +17,9 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
-#include <algorithm>
-#include <cstdlib>
+#include <climits>
+#include <cmath>
+#include <utility>
 
 #include "usgs_esri_zones.h"
 

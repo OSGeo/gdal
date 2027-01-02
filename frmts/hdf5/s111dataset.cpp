@@ -34,6 +34,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <string_view>
 #include <variant>
 
 /************************************************************************/

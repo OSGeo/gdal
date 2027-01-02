@@ -27,7 +27,6 @@
 #include "hdf4dataset.h"
 
 #include <algorithm>
-#include <cctype>
 
 #include "hdf4drivercore.h"
 

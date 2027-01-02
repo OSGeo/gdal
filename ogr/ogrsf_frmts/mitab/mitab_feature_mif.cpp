@@ -16,7 +16,7 @@
 #include "cpl_port.h"
 #include "mitab.h"
 
-#include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1537,7 +1537,7 @@ int TABArc::ReadGeometryFromMIFFile(MIDDATAFile *fp)
 
     aosTokens.Clear();
 
-    if (fabs(m_dEndAngle - m_dStartAngle) >= 721)
+    if (std::fabs(m_dEndAngle - m_dStartAngle) >= 721)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Wrong start and end angles: %f %f", m_dStartAngle,
@@ -1838,8 +1838,8 @@ int TABText::ReadGeometryFromMIFFile(MIDDATAFile *fp)
      * We need to calculate the true lower left corner of the text based
      * on the MBR after rotation, the text height and the rotation angle.
      *---------------------------------------------------------------- */
-    double dSin = sin(m_dAngle * M_PI / 180.0);
-    double dCos = cos(m_dAngle * M_PI / 180.0);
+    double dSin = std::sin(m_dAngle * M_PI / 180.0);
+    double dCos = std::cos(m_dAngle * M_PI / 180.0);
     double dX = 0.0;
     double dY = 0.0;
     if (dSin > 0.0 && dCos > 0.0)
@@ -1879,10 +1879,10 @@ int TABText::ReadGeometryFromMIFFile(MIDDATAFile *fp)
      *       teta = rotation angle
      *
      *  For [-PI/4..teta..+PI/4] or [3*PI/4..teta..5*PI/4], we'll use:
-     *   W = H * (dX - H * sin(teta)) / (H * cos(teta))
+     *   W = H * (dX - H * std::sin(teta)) / (H * std::cos(teta))
      *
      * and for other teta values, use:
-     *   W = H * (dY - H * cos(teta)) / (H * sin(teta))
+     *   W = H * (dY - H * std::cos(teta)) / (H * std::sin(teta))
      *---------------------------------------------------------------- */
     dSin = std::abs(dSin);
     dCos = std::abs(dCos);

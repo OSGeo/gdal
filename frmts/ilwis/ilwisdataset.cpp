@@ -12,10 +12,11 @@
  ****************************************************************************/
 
 #include "ilwisdataset.h"
-#include <cfloat>
-#include <climits>
 
 #include <algorithm>
+#include <cctype>
+#include <cfloat>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -262,7 +263,7 @@ static int intConv(double x)
     if ((x == rUNDEF) || (x > INT_MAX) || (x < INT_MIN))
         return iUNDEF;
 
-    return (int)floor(x + 0.5);
+    return (int)std::floor(x + 0.5);
 }
 
 std::string ReadElement(const std::string &section, const std::string &entry,
@@ -550,7 +551,7 @@ void ILWISDataset::WriteGeoReference()
     // Check whether we should write out a georeference file.
     // Dataset must be north up.
     if (m_gt.xorig != 0.0 || m_gt.xscale != 1.0 || m_gt.xrot != 0.0 ||
-        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || fabs(m_gt.yscale) != 1.0)
+        m_gt.yorig != 0.0 || m_gt.yrot != 0.0 || std::fabs(m_gt.yscale) != 1.0)
     {
         SetGeoTransform(m_gt);  // is this needed?
         if (m_gt.xrot == 0.0 && m_gt.yrot == 0.0)
@@ -657,7 +658,7 @@ static bool CheckASCII(unsigned char *buf, int size)
 {
     for (int i = 0; i < size; ++i)
     {
-        if (!isascii(buf[i]))
+        if (buf[i] > 127)
             return false;
     }
 
@@ -1101,7 +1102,7 @@ GDALDataset *ILWISDataset::CreateCopy(const char *pszFilename,
     // Source dataset must be north up.
     if (poSrcDS->GetGeoTransform(gt) == CE_None &&
         (gt.xorig != 0.0 || gt.xscale != 1.0 || gt.xrot != 0.0 ||
-         gt.yorig != 0.0 || gt.yrot != 0.0 || fabs(gt.yscale) != 1.0))
+         gt.yorig != 0.0 || gt.yrot != 0.0 || std::fabs(gt.yscale) != 1.0))
     {
         poDS->SetGeoTransform(gt);
         if (gt.xrot == 0.0 && gt.yrot == 0.0)
@@ -1437,7 +1438,7 @@ void ILWISRasterBand::ReadValueDomainProperties(const std::string &pszFileName)
         {
             if ((rMin >= std::numeric_limits<float>::lowest()) &&
                 (rMax <= std::numeric_limits<float>::max()) &&
-                (fabs(rStep) >= FLT_EPSILON))  // is "float" good enough?
+                (std::fabs(rStep) >= FLT_EPSILON))  // is "float" good enough?
                 eDataType = GDT_Float32;
             else
                 eDataType = GDT_Float64;
@@ -1953,7 +1954,7 @@ static double doubleConv(const char *s)
 
     // skip leading spaces; strtol will return 0 on a std::string with only
     // spaces which is not what we want
-    while (isspace((unsigned char)*begin))
+    while (std::isspace((unsigned char)*begin))
         ++begin;
 
     if (strlen(begin) == 0)
@@ -2062,7 +2063,7 @@ void ValueRange::init(double rRaw0)
     if (r <= 1e-20)
         _iDec = 3;
     else
-        while (r - floor(r) > 1e-20)
+        while (r - std::floor(r) > 1e-20)
         {
             r *= 10;
             _iDec++;
@@ -2071,9 +2072,9 @@ void ValueRange::init(double rRaw0)
         }
 
     short iBeforeDec = 1;
-    double rMax = std::max(fabs(get_rLo()), fabs(get_rHi()));
+    double rMax = std::max(std::fabs(get_rLo()), std::fabs(get_rHi()));
     if (rMax != 0)
-        iBeforeDec = (short)floor(log10(rMax)) + 1;
+        iBeforeDec = (short)std::floor(std::log10(rMax)) + 1;
     if (get_rLo() < 0)
         iBeforeDec++;
     _iWidth = (short)(iBeforeDec + _iDec);
@@ -2099,7 +2100,7 @@ void ValueRange::init(double rRaw0)
             st = stReal;
         else
         {
-            st = stNeeded((unsigned int)floor(r + 0.5));
+            st = stNeeded((unsigned int)std::floor(r + 0.5));
             if (st < stByte)
                 st = stByte;
         }
@@ -2123,7 +2124,7 @@ void ValueRange::init(double rRaw0)
 std::string ValueRange::ToString() const
 {
     char buffer[200];
-    if (fabs(get_rLo()) > 1.0e20 || fabs(get_rHi()) > 1.0e20)
+    if (std::fabs(get_rLo()) > 1.0e20 || std::fabs(get_rHi()) > 1.0e20)
         CPLsnprintf(buffer, sizeof(buffer), "%g:%g:%f:offset=%g", get_rLo(),
                     get_rHi(), get_rStep(), get_rRaw0());
     else if (get_iDec() >= 0)
@@ -2167,7 +2168,7 @@ int ValueRange::iRaw(double rValueIn) const
              rEpsilon)  // take a little rounding tolerance
         return iUNDEF;
     rValueIn /= _rStep;
-    double rVal = floor(rValueIn + 0.5);
+    double rVal = std::floor(rValueIn + 0.5);
     rVal -= _r0;
     return intConv(rVal);
 }

@@ -19,14 +19,12 @@
 
 // TODO(schwehr): Run IWYU.
 #include <cerrno>
-#include <climits>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <setjmp.h>
 
-#include <algorithm>
 #include <mutex>
 #include <string>
 

@@ -18,6 +18,7 @@
 #include "cpl_string.h"
 
 #include <cinttypes>
+#include <climits>
 
 /************************************************************************/
 /*                           TigerFileBase()                            */

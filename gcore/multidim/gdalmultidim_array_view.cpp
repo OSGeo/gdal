@@ -16,6 +16,7 @@
 #include "ogr_spatialref.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 //! @cond Doxygen_Suppress

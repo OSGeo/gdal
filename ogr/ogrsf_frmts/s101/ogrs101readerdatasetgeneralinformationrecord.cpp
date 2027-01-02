@@ -15,7 +15,9 @@
 
 #include <algorithm>
 #include <array>
+#include <climits>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <string_view>

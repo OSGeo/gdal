@@ -17,7 +17,6 @@
 
 #include "ogrsf_frmts.h"
 
-#include <algorithm>
 #include <mutex>
 #include <utility>
 

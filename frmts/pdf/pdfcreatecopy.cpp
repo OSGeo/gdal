@@ -720,14 +720,14 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteSRS_ISO32000(GDALDataset *poSrcDS,
                 GDALPDFFind4Corners(gdal::GCP::c_ptr(asNeatLineGCPs), iUL, iUR,
                                     iLR, iLL);
 
-                if (fabs(asNeatLineGCPs[iUL].Pixel() -
-                         asNeatLineGCPs[iLL].Pixel()) > .5 ||
-                    fabs(asNeatLineGCPs[iUR].Pixel() -
-                         asNeatLineGCPs[iLR].Pixel()) > .5 ||
-                    fabs(asNeatLineGCPs[iUL].Line() -
-                         asNeatLineGCPs[iUR].Line()) > .5 ||
-                    fabs(asNeatLineGCPs[iLL].Line() -
-                         asNeatLineGCPs[iLR].Line()) > .5)
+                if (std::fabs(asNeatLineGCPs[iUL].Pixel() -
+                              asNeatLineGCPs[iLL].Pixel()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iUR].Pixel() -
+                              asNeatLineGCPs[iLR].Pixel()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iUL].Line() -
+                              asNeatLineGCPs[iUR].Line()) > .5 ||
+                    std::fabs(asNeatLineGCPs[iLL].Line() -
+                              asNeatLineGCPs[iLR].Line()) > .5)
                 {
                     CPLError(CE_Warning, CPLE_NotSupported,
                              "Neatline coordinates should form a rectangle in "
@@ -755,12 +755,14 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteSRS_ISO32000(GDALDataset *poSrcDS,
         int iLL = 0;
         GDALPDFFind4Corners(pasGCPList, iUL, iUR, iLR, iLL);
 
-        if (fabs(pasGCPList[iUL].dfGCPPixel - pasGCPList[iLL].dfGCPPixel) >
+        if (std::fabs(pasGCPList[iUL].dfGCPPixel - pasGCPList[iLL].dfGCPPixel) >
                 .5 ||
-            fabs(pasGCPList[iUR].dfGCPPixel - pasGCPList[iLR].dfGCPPixel) >
+            std::fabs(pasGCPList[iUR].dfGCPPixel - pasGCPList[iLR].dfGCPPixel) >
                 .5 ||
-            fabs(pasGCPList[iUL].dfGCPLine - pasGCPList[iUR].dfGCPLine) > .5 ||
-            fabs(pasGCPList[iLL].dfGCPLine - pasGCPList[iLR].dfGCPLine) > .5)
+            std::fabs(pasGCPList[iUL].dfGCPLine - pasGCPList[iUR].dfGCPLine) >
+                .5 ||
+            std::fabs(pasGCPList[iLL].dfGCPLine - pasGCPList[iLR].dfGCPLine) >
+                .5)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
                      "GCPs should form a rectangle in pixel space");
@@ -2181,14 +2183,14 @@ void GDALPDFBaseWriter::ComputeIntBBox(
             (os.nImageWidth >= os.nImageHeight)
                 ? dfRadius * os.nImageHeight / os.nImageWidth
                 : dfRadius;
-        bboxXMin = static_cast<int>(
-            floor(sEnvelope.MinX * adfMatrix[1] + adfMatrix[0] - dfSemiWidth));
-        bboxYMin = static_cast<int>(
-            floor(sEnvelope.MinY * adfMatrix[3] + adfMatrix[2] - dfSemiHeight));
-        bboxXMax = static_cast<int>(
-            ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfSemiWidth));
-        bboxYMax = static_cast<int>(
-            ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfSemiHeight));
+        bboxXMin = static_cast<int>(std::floor(sEnvelope.MinX * adfMatrix[1] +
+                                               adfMatrix[0] - dfSemiWidth));
+        bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
+                                               adfMatrix[2] - dfSemiHeight));
+        bboxXMax = static_cast<int>(std::ceil(sEnvelope.MaxX * adfMatrix[1] +
+                                              adfMatrix[0] + dfSemiWidth));
+        bboxYMax = static_cast<int>(std::ceil(sEnvelope.MaxY * adfMatrix[3] +
+                                              adfMatrix[2] + dfSemiHeight));
     }
     else
     {
@@ -2203,14 +2205,14 @@ void GDALPDFBaseWriter::ComputeIntBBox(
             else
                 dfMargin += dfRadius;
         }
-        bboxXMin = static_cast<int>(
-            floor(sEnvelope.MinX * adfMatrix[1] + adfMatrix[0] - dfMargin));
-        bboxYMin = static_cast<int>(
-            floor(sEnvelope.MinY * adfMatrix[3] + adfMatrix[2] - dfMargin));
+        bboxXMin = static_cast<int>(std::floor(sEnvelope.MinX * adfMatrix[1] +
+                                               adfMatrix[0] - dfMargin));
+        bboxYMin = static_cast<int>(std::floor(sEnvelope.MinY * adfMatrix[3] +
+                                               adfMatrix[2] - dfMargin));
         bboxXMax = static_cast<int>(
-            ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfMargin));
+            std::ceil(sEnvelope.MaxX * adfMatrix[1] + adfMatrix[0] + dfMargin));
         bboxYMax = static_cast<int>(
-            ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfMargin));
+            std::ceil(sEnvelope.MaxY * adfMatrix[3] + adfMatrix[2] + dfMargin));
     }
 }
 
@@ -2451,11 +2453,12 @@ CPLString GDALPDFBaseWriter::GenerateDrawingStream(OGRGeometryH hGeom,
             for (int i = 1; i < 10; i++)
             {
                 double dfFactor = ((i % 2) == 1) ? dfSin18divSin126 : 1.0;
-                osDS += CPLOPrintf("%f %f l\n",
-                                   dfX + cos(M_PI / 2 - i * M_PI * 36 / 180) *
-                                             dfRadius * dfFactor,
-                                   dfY + sin(M_PI / 2 - i * M_PI * 36 / 180) *
-                                             dfRadius * dfFactor);
+                osDS +=
+                    CPLOPrintf("%f %f l\n",
+                               dfX + std::cos(M_PI / 2 - i * M_PI * 36 / 180) *
+                                         dfRadius * dfFactor,
+                               dfY + std::sin(M_PI / 2 - i * M_PI * 36 / 180) *
+                                         dfRadius * dfFactor);
             }
             if (os.osSymbolId == "ogr-sym-8")
                 osDS += CPLOPrintf("s\n"); /* not filled */
@@ -2553,24 +2556,24 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteLabel(
 
     if (os.nTextAnchor % 3 == 2)  // horizontal center
     {
-        os.dfTextDx -= (dfWidth / 2) * cos(os.dfTextAngle);
-        os.dfTextDy -= (dfWidth / 2) * sin(os.dfTextAngle);
+        os.dfTextDx -= (dfWidth / 2) * std::cos(os.dfTextAngle);
+        os.dfTextDy -= (dfWidth / 2) * std::sin(os.dfTextAngle);
     }
     else if (os.nTextAnchor % 3 == 0)  // right
     {
-        os.dfTextDx -= dfWidth * cos(os.dfTextAngle);
-        os.dfTextDy -= dfWidth * sin(os.dfTextAngle);
+        os.dfTextDx -= dfWidth * std::cos(os.dfTextAngle);
+        os.dfTextDy -= dfWidth * std::sin(os.dfTextAngle);
     }
 
     if (os.nTextAnchor >= 4 && os.nTextAnchor <= 6)  // vertical center
     {
-        os.dfTextDx += (dfHeight / 2) * sin(os.dfTextAngle);
-        os.dfTextDy -= (dfHeight / 2) * cos(os.dfTextAngle);
+        os.dfTextDx += (dfHeight / 2) * std::sin(os.dfTextAngle);
+        os.dfTextDy -= (dfHeight / 2) * std::cos(os.dfTextAngle);
     }
     else if (os.nTextAnchor >= 7 && os.nTextAnchor <= 9)  // top
     {
-        os.dfTextDx += dfHeight * sin(os.dfTextAngle);
-        os.dfTextDy -= dfHeight * cos(os.dfTextAngle);
+        os.dfTextDx += dfHeight * std::sin(os.dfTextAngle);
+        os.dfTextDy -= dfHeight * std::cos(os.dfTextAngle);
     }
     // modes 10,11,12 (baseline) unsupported for the time being
 
@@ -2635,10 +2638,10 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteLabel(
     }
 
     VSIFPrintfL(m_fp, "%f %f %f %f %f %f Tm\n",
-                cos(os.dfTextAngle) * adfMatrix[1] * os.dfTextStretch,
-                sin(os.dfTextAngle) * adfMatrix[3] * os.dfTextStretch,
-                -sin(os.dfTextAngle) * adfMatrix[1],
-                cos(os.dfTextAngle) * adfMatrix[3], dfX, dfY);
+                std::cos(os.dfTextAngle) * adfMatrix[1] * os.dfTextStretch,
+                std::sin(os.dfTextAngle) * adfMatrix[3] * os.dfTextStretch,
+                -std::sin(os.dfTextAngle) * adfMatrix[1],
+                std::cos(os.dfTextAngle) * adfMatrix[3], dfX, dfY);
 
     VSIFPrintfL(m_fp, "%f %f %f rg\n", os.nTextR / 255.0, os.nTextG / 255.0,
                 os.nTextB / 255.0);
@@ -4106,8 +4109,9 @@ class GDALPDFClippingDataset final : public GDALDataset
         m_gt.yscale = srcGT[5];
         nRasterXSize = static_cast<int>(
             (adfClippingExtent[2] - adfClippingExtent[0]) / srcGT[1]);
-        nRasterYSize = static_cast<int>(
-            (adfClippingExtent[3] - adfClippingExtent[1]) / fabs(srcGT[5]));
+        nRasterYSize =
+            static_cast<int>((adfClippingExtent[3] - adfClippingExtent[1]) /
+                             std::fabs(srcGT[5]));
     }
 
     CPLErr GetGeoTransform(GDALGeoTransform &gt) const override
@@ -4365,17 +4369,17 @@ GDALDataset *GDALPDFCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             {
                 if (dfWidthInUserUnit >= dfHeightInUserUnit)
                 {
-                    dfDPI = ceil(double(nWidth) /
-                                 (MAXIMUM_SIZE_IN_UNITS -
-                                  (sMargins.nLeft + sMargins.nRight)) /
-                                 USER_UNIT_IN_INCH);
+                    dfDPI = std::ceil(double(nWidth) /
+                                      (MAXIMUM_SIZE_IN_UNITS -
+                                       (sMargins.nLeft + sMargins.nRight)) /
+                                      USER_UNIT_IN_INCH);
                 }
                 else
                 {
-                    dfDPI = ceil(double(nHeight) /
-                                 (MAXIMUM_SIZE_IN_UNITS -
-                                  (sMargins.nBottom + sMargins.nTop)) /
-                                 USER_UNIT_IN_INCH);
+                    dfDPI = std::ceil(double(nHeight) /
+                                      (MAXIMUM_SIZE_IN_UNITS -
+                                       (sMargins.nBottom + sMargins.nTop)) /
+                                      USER_UNIT_IN_INCH);
                 }
                 CPLDebug("PDF",
                          "Adjusting DPI to %d so that page dimension in "

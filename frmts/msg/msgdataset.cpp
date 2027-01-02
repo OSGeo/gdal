@@ -21,6 +21,7 @@
 
 #include "PublicDecompWT_headers.h"
 
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -816,7 +817,7 @@ double MSGRasterBand::rRadiometricCorrection(unsigned int iDN, int iChannel,
             const double rC2 = 1.43877e+0;
 
             double cc2 = rC2 * poGDS->rVc[iIndex];
-            double cc1 = rC1 * pow(poGDS->rVc[iIndex], 3) / rRadiance;
+            double cc1 = rC1 * std::pow(poGDS->rVc[iIndex], 3) / rRadiance;
             double rTemperature =
                 ((cc2 / log1p(cc1)) - poGDS->rB[iIndex]) / poGDS->rA[iIndex];
             return rTemperature;
@@ -841,7 +842,7 @@ double MSGRasterBand::rRadiometricCorrection(unsigned int iDN, int iChannel,
             return rOffset + (iDN * rSlope);
         else
         {
-            double rFactor = 10 / pow(poGDS->rCentralWvl[iIndex], 2);
+            double rFactor = 10 / std::pow(poGDS->rCentralWvl[iIndex], 2);
             return rFactor * (rOffset + (iDN * rSlope));
         }
     }

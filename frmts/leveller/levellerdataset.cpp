@@ -23,6 +23,8 @@
 #include "gdal_cpp_functions.h"
 #include "ogr_spatialref.h"
 
+#include <cmath>
+
 static bool str_equal(const char *_s1, const char *_s2)
 {
     return 0 == strcmp(_s1, _s2);
@@ -213,7 +215,7 @@ static const measurement_unit kUnits[] = {
 static bool approx_equal(double a, double b)
 {
     const double epsilon = 1e-5;
-    return fabs(a - b) <= epsilon;
+    return std::fabs(a - b) <= epsilon;
 }
 
 // ----------------------------------------------------------------
@@ -679,15 +681,15 @@ bool LevellerDataset::compute_elev_scaling(const OGRSpatialReference &sr)
         raw_to_proj(xr, yr, xg[0], yg[0]);
         raw_to_proj(xr + 1, yr + 1, xg[1], yg[1]);
 
-        // The earths' circumference shrinks using a sin()
+        // The earths' circumference shrinks using a std::sin()
         // curve as we go up in latitude.
         const double dLatCircum =
-            kdEarthCircumEquat * sin(degrees_to_radians(90.0 - yg[0]));
+            kdEarthCircumEquat * std::sin(degrees_to_radians(90.0 - yg[0]));
 
         // Derive meter distance between geolongitudes
         // in xg[0] and xg[1].
-        const double dx = fabs(xg[1] - xg[0]) / 360.0 * dLatCircum;
-        const double dy = fabs(yg[1] - yg[0]) / 360.0 * kdEarthCircumPolar;
+        const double dx = std::fabs(xg[1] - xg[0]) / 360.0 * dLatCircum;
+        const double dy = std::fabs(yg[1] - yg[0]) / 360.0 * kdEarthCircumPolar;
 
         m_dElevScale = average(dx, dy);
     }

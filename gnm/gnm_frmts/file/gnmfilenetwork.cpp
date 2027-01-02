@@ -31,6 +31,8 @@
 #include "gnmfile.h"
 #include "gnm_priv.h"
 
+#include <string_view>
+
 GNMFileNetwork::GNMFileNetwork() : GNMGenericNetwork()
 {
     m_pMetadataDS = nullptr;

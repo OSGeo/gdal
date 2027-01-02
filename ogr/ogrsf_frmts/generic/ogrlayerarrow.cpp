@@ -28,6 +28,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cinttypes>
+#include <climits>
+#include <cmath>
+#include <deque>
 #include <limits>
 #include <utility>
 #include <set>

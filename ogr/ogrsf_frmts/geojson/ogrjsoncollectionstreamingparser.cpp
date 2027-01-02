@@ -26,7 +26,9 @@
 #endif
 
 #include <charconv>
+#include <climits>
 #include <limits>
+#include <string_view>
 
 #include "include_fast_float.h"
 

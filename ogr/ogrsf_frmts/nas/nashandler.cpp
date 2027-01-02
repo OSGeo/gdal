@@ -11,11 +11,12 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <ctype.h>
 #include "nasreaderp.h"
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "ogr_xerces.h"
+
+#include <list>
 
 #define NASDebug(fmt, ...)                                                     \
     CPLDebugOnly("NAS", "%s:%d %s " fmt, __FILE__, __LINE__, __FUNCTION__,     \

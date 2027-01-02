@@ -16,7 +16,7 @@
 #include "ogr_xodr.h"
 
 #include "cpl_error.h"
-#include <cmath>
+
 #include <iostream>
 #include <memory>
 #include <string>

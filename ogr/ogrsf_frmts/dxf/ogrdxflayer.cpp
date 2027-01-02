@@ -497,7 +497,7 @@ void OGRDXFLayer::PrepareLineStyle(
     {
         // this is the format specifier %g followed by a literal 'g'
         osPattern +=
-            CPLString().Printf("%.11gg ", fabs(*oIt) * dfLineTypeScale);
+            CPLString().Printf("%.11gg ", std::fabs(*oIt) * dfLineTypeScale);
     }
 
     if (osPattern.length() > 0)
@@ -608,7 +608,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateMTEXT()
 
             case 21:
                 dfYDirection = CPLAtof(szLineBuf);
-                dfAngle = atan2(dfYDirection, dfXDirection) * 180.0 / M_PI;
+                dfAngle = std::atan2(dfYDirection, dfXDirection) * 180.0 / M_PI;
                 break;
 
             case 1:
@@ -2002,11 +2002,11 @@ OGRDXFFeature *OGRDXFLayer::TranslateELLIPSE()
     /*      rotation for the ellipse.                                       */
     /* -------------------------------------------------------------------- */
     double dfPrimaryRadius =
-        sqrt(dfAxisX * dfAxisX + dfAxisY * dfAxisY + dfAxisZ * dfAxisZ);
+        std::sqrt(dfAxisX * dfAxisX + dfAxisY * dfAxisY + dfAxisZ * dfAxisZ);
 
     double dfSecondaryRadius = dfRatio * dfPrimaryRadius;
 
-    double dfRotation = -1 * atan2(dfAxisY, dfAxisX) * 180 / M_PI;
+    double dfRotation = -1 * std::atan2(dfAxisY, dfAxisX) * 180 / M_PI;
 
     /* -------------------------------------------------------------------- */
     /*      Create geometry                                                 */
@@ -2014,7 +2014,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateELLIPSE()
     if (dfStartAngle > dfEndAngle)
         dfEndAngle += 360.0;
 
-    if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+    if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
     {
         // Only honor OGR_DXF_MAX_GAP if this geometry isn't at risk of
         // being enlarged or shrunk as part of a block insertion.
@@ -2112,7 +2112,7 @@ OGRDXFFeature *OGRDXFLayer::TranslateARC()
     if (dfStartAngle > dfEndAngle)
         dfEndAngle += 360.0;
 
-    if (fabs(dfEndAngle - dfStartAngle) <= 361.0)
+    if (std::fabs(dfEndAngle - dfStartAngle) <= 361.0)
     {
         auto poArc = std::unique_ptr<OGRGeometry>(
             OGRGeometryFactory::approximateArcAngles(
@@ -3521,14 +3521,14 @@ bool OGRDXFLayer::GenerateINSERTFeatures()
 
     const double dfExtraXOffset =
         m_oInsertState.m_iCurCol * m_oInsertState.m_dfColumnSpacing *
-            cos(m_oInsertState.m_oTransformer.dfAngle) +
+            std::cos(m_oInsertState.m_oTransformer.dfAngle) +
         m_oInsertState.m_iCurRow * m_oInsertState.m_dfRowSpacing *
-            -sin(m_oInsertState.m_oTransformer.dfAngle);
+            -std::sin(m_oInsertState.m_oTransformer.dfAngle);
     const double dfExtraYOffset =
         m_oInsertState.m_iCurCol * m_oInsertState.m_dfColumnSpacing *
-            sin(m_oInsertState.m_oTransformer.dfAngle) +
+            std::sin(m_oInsertState.m_oTransformer.dfAngle) +
         m_oInsertState.m_iCurRow * m_oInsertState.m_dfRowSpacing *
-            cos(m_oInsertState.m_oTransformer.dfAngle);
+            std::cos(m_oInsertState.m_oTransformer.dfAngle);
 
     OGRDXFInsertTransformer oTransformer(m_oInsertState.m_oTransformer);
     oTransformer.dfXOffset += dfExtraXOffset;

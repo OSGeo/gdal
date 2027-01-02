@@ -24,7 +24,11 @@
 #include "parsexsd.h"
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
+#include <iterator>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #define MEDIA_TYPE_OAPI_3_0 "application/vnd.oai.openapi+json;version=3.0"
@@ -2784,18 +2788,18 @@ OGRErr OGCAPITiledLayer::ISetSpatialFilter(int iGeomField,
             sEnvelope.MaxX - dfOriX <= 10 * dfTileDim &&
             dfOriY - sEnvelope.MaxY <= 10 * dfTileDim)
         {
-            m_nCurMinX = std::max(
-                m_nMinX,
-                static_cast<int>(floor((sEnvelope.MinX - dfOriX) / dfTileDim)));
-            m_nCurMinY = std::max(
-                m_nMinY,
-                static_cast<int>(floor((dfOriY - sEnvelope.MaxY) / dfTileDim)));
-            m_nCurMaxX = std::min(
-                m_nMaxX,
-                static_cast<int>(floor((sEnvelope.MaxX - dfOriX) / dfTileDim)));
-            m_nCurMaxY = std::min(
-                m_nMaxY,
-                static_cast<int>(floor((dfOriY - sEnvelope.MinY) / dfTileDim)));
+            m_nCurMinX =
+                std::max(m_nMinX, static_cast<int>(std::floor(
+                                      (sEnvelope.MinX - dfOriX) / dfTileDim)));
+            m_nCurMinY =
+                std::max(m_nMinY, static_cast<int>(std::floor(
+                                      (dfOriY - sEnvelope.MaxY) / dfTileDim)));
+            m_nCurMaxX =
+                std::min(m_nMaxX, static_cast<int>(std::floor(
+                                      (sEnvelope.MaxX - dfOriX) / dfTileDim)));
+            m_nCurMaxY =
+                std::min(m_nMaxY, static_cast<int>(std::floor(
+                                      (dfOriY - sEnvelope.MinY) / dfTileDim)));
         }
         else
         {

@@ -16,7 +16,9 @@
 #include "ogr_api.h"
 
 #include <math.h>
+
 #include <algorithm>
+#include <cmath>
 
 /* -------------------------------------------------------------------- */
 /*      Line Styles                                                     */
@@ -330,10 +332,10 @@ static OdDg::TextJustification GetAnchorPositionFromOGR(int value)
 
 static bool AlmostEqual(double dfA, double dfB)
 {
-    if (fabs(dfB) > 1e-7)
-        return fabs((dfA - dfB) / dfB) < 1e-6;
+    if (std::fabs(dfB) > 1e-7)
+        return std::fabs((dfA - dfB) / dfB) < 1e-6;
     else
-        return fabs(dfA) <= 1e-7;
+        return std::fabs(dfA) <= 1e-7;
 }
 
 /************************************************************************/
@@ -408,8 +410,8 @@ static void ProcessText(OGRFeature *poFeature, const CPLString &osColor,
     // Add the angle, if not horizontal
     const double dfRotation = ProcessTextTraits<TextPtr>::getRotation(text);
     if (dfRotation != 0.0)
-        osStyle += CPLSPrintf(
-            ",a:%d", static_cast<int>(floor(dfRotation * RAD_TO_DEG + 0.5)));
+        osStyle += CPLSPrintf(",a:%d", static_cast<int>(std::floor(
+                                           dfRotation * RAD_TO_DEG + 0.5)));
 
     osStyle += ')';
     poFeature->SetStyleString(osStyle);
@@ -2080,7 +2082,7 @@ static bool IsFullCircle(OGRCircularString *poCS, double &cx, double &cy,
         const double y1 = poCS->getY(1);
         cx = (x0 + x1) / 2;
         cy = (y0 + y1) / 2;
-        R = sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
+        R = std::sqrt((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy));
         return true;
     }
     // Full circle defined by 2 arcs?

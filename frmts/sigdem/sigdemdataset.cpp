@@ -20,6 +20,7 @@
 #include "gdal_cpp_functions.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 static void SWAP_SIGDEM_HEADER(GByte *abyHeader)

@@ -12,7 +12,7 @@
 
 #include "dgnlibp.h"
 
-#include <algorithm>
+#include <cmath>
 
 static const unsigned char abyDefaultPCT[256][3] = {
     {255, 255, 255}, {0, 0, 255},     {0, 255, 0},     {255, 0, 0},
@@ -1086,10 +1086,10 @@ void DGNRotationToQuaternion(double dfRotation, int *panQuaternion)
 {
     const double dfRadianRot = (dfRotation / 180.0) * M_PI;
 
-    panQuaternion[0] = (int)(cos(-dfRadianRot / 2.0) * 2147483647);
+    panQuaternion[0] = (int)(std::cos(-dfRadianRot / 2.0) * 2147483647);
     panQuaternion[1] = 0;
     panQuaternion[2] = 0;
-    panQuaternion[3] = (int)(sin(-dfRadianRot / 2.0) * 2147483647);
+    panQuaternion[3] = (int)(std::sin(-dfRadianRot / 2.0) * 2147483647);
 }
 
 /************************************************************************/
@@ -1175,7 +1175,7 @@ void DGNTransformPointWithQuaternionVertex(CPL_UNUSED int *quat,
         z = v1->z;
 
         n =
-       sqrt((double)PDP2PC_long(quat[0])*(double)PDP2PC_long(quat[0])+(double)PDP2PC_long(quat[1])*(double)PDP2PC_long(quat[1])+
+       std::sqrt((double)PDP2PC_long(quat[0])*(double)PDP2PC_long(quat[0])+(double)PDP2PC_long(quat[1])*(double)PDP2PC_long(quat[1])+
                  (double)PDP2PC_long(quat[2])*(double)PDP2PC_long(quat[2])+(double)PDP2PC_long(quat[3])*(double)PDP2PC_long(quat[3]));
 
         a = (double)PDP2PC_long(quat[0])/n; //w

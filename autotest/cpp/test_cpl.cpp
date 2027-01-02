@@ -48,10 +48,13 @@
 #include <algorithm>
 #include <atomic>
 #include <charconv>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <fstream>
+#include <mutex>
 #include <string>
+#include <string_view>
 
 #if !defined(_WIN32)
 #include <unistd.h>

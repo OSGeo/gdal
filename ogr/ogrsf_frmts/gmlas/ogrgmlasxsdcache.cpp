@@ -17,6 +17,8 @@
 #include "cpl_http.h"
 #include "cpl_sha256.h"
 
+#include <cctype>
+
 /************************************************************************/
 /*                         SetCacheDirectory()                          */
 /************************************************************************/
@@ -79,7 +81,7 @@ std::string GMLASResourceCache::GetCachedFilename(const std::string &osResource)
         osLaunderedName = osLaunderedName.substr(strlen("https://"));
     for (size_t i = 0; i < osLaunderedName.size(); i++)
     {
-        if (!isalnum(static_cast<unsigned char>(osLaunderedName[i])) &&
+        if (!std::isalnum(static_cast<unsigned char>(osLaunderedName[i])) &&
             osLaunderedName[i] != '.')
             osLaunderedName[i] = '_';
     }

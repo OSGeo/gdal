@@ -16,6 +16,8 @@
 #include "math.h"
 #include "ogrdxf_polyline_smooth.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                        Local helper functions                        */
 /************************************************************************/
@@ -29,13 +31,14 @@ static double GetRadius(double bulge, double length)
 static double GetLength(const DXFSmoothPolylineVertex &start,
                         const DXFSmoothPolylineVertex &end)
 {
-    return sqrt(pow(end.x - start.x, 2) + pow(end.y - start.y, 2));
+    return std::sqrt(std::pow(end.x - start.x, 2) +
+                     std::pow(end.y - start.y, 2));
 }
 
 static double GetAngle(const DXFSmoothPolylineVertex &start,
                        const DXFSmoothPolylineVertex &end)
 {
-    return atan2((start.y - end.y), (start.x - end.x)) * 180.0 / M_PI;
+    return std::atan2((start.y - end.y), (start.x - end.x)) * 180.0 / M_PI;
 }
 
 static double GetOGRangle(double angle)
@@ -135,7 +138,7 @@ void DXFSmoothPolyline::EmitArc(const DXFSmoothPolylineVertex &start,
     assert(poLS);
 
     double ogrArcRotation = 0.0;
-    const double ogrArcRadius = fabs(radius);
+    const double ogrArcRadius = std::fabs(radius);
 
     /* -------------------------------------------------------------------- */
     /*      Set arc's direction and keep bulge positive                     */
@@ -150,7 +153,7 @@ void DXFSmoothPolyline::EmitArc(const DXFSmoothPolylineVertex &start,
     /*      Get arc's center point                                          */
     /* -------------------------------------------------------------------- */
 
-    const double saggita = fabs(bulge * (len / 2.0));
+    const double saggita = std::fabs(bulge * (len / 2.0));
     const double apo =
         bClockwise ? -(ogrArcRadius - saggita) : -(saggita - ogrArcRadius);
 
@@ -220,7 +223,7 @@ void DXFSmoothPolyline::EmitArc(const DXFSmoothPolylineVertex &start,
     /*      Tessellate the arc segment and append to the linestring.        */
     /* -------------------------------------------------------------------- */
 
-    if (fabs(ogrArcEndAngle - ogrArcStartAngle) <= 361.0)
+    if (std::fabs(ogrArcEndAngle - ogrArcStartAngle) <= 361.0)
     {
         auto poArc = std::unique_ptr<OGRLineString>(
             OGRGeometryFactory::approximateArcAngles(

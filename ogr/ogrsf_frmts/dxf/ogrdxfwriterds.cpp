@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <limits>
+#include <set>
 
 #include "ogr_dxf.h"
 #include "cpl_conv.h"
@@ -933,7 +934,7 @@ bool OGRDXFWriterDS::WriteNewLineTypeRecords(VSILFILE *fpIn)
 
         double dfTotalLength = 0.0;
         for (const double &dfSegment : oPair.second)
-            dfTotalLength += fabs(dfSegment);
+            dfTotalLength += std::fabs(dfSegment);
         bRet &= WriteValue(fpIn, 40, dfTotalLength);
 
         for (const double &dfSegment : oPair.second)

@@ -28,6 +28,7 @@
 #include "xtiffio.h"
 #include <cctype>
 #include <cmath>
+#include <mutex>
 
 // Needed to expose WEBP_LOSSLESS option
 #ifdef WEBP_SUPPORT

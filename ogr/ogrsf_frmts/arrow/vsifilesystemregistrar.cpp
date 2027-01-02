@@ -15,6 +15,8 @@
 #include "../arrow_common/ogr_include_arrow.h"
 #include "../arrow_common/vsiarrowfilesystem.hpp"
 
+#include <string_view>
+
 // Only available since Arrow 17.0
 #ifndef ARROW_REGISTER_FILESYSTEM
 namespace arrow::fs

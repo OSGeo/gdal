@@ -14,10 +14,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <ostream>
 #include <unordered_map>
+#include <utility>
 
 //! @cond Doxygen_Suppress
 

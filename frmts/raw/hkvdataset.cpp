@@ -22,8 +22,6 @@
 
 #include <cmath>
 
-#include <algorithm>
-
 /************************************************************************/
 /* ==================================================================== */
 /*                            HKVRasterBand                             */
@@ -534,7 +532,8 @@ void HKVDataset::ProcessGeoref(const char *pszFilename)
         }
         else
         {
-            nZone = 31 + static_cast<int>(floor(CPLAtof(pszOriginLong) / 6.0));
+            nZone =
+                31 + static_cast<int>(std::floor(CPLAtof(pszOriginLong) / 6.0));
         }
 
         OGRSpatialReference oUTM;

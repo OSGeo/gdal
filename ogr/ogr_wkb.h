@@ -13,6 +13,7 @@
 #ifndef OGR_WKB_H_INCLUDED
 #define OGR_WKB_H_INCLUDED
 
+#include <climits>
 #include <cstdint>
 
 #include "cpl_port.h"

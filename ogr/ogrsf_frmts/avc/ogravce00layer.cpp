@@ -17,7 +17,8 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 
-#include <cstdlib>
+#include <climits>
+#include <cmath>
 
 /************************************************************************/
 /*                           OGRAVCE00Layer()                           */

@@ -14,6 +14,7 @@
  ****************************************************************************/
 
 #include <cassert>
+#include <climits>
 #include <vector>
 
 #include "cpl_atomic_ops.h"
@@ -27,6 +28,7 @@
 #include "vrt/vrtdataset.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "jp2opjlikedataset.h"
 

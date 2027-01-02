@@ -21,7 +21,6 @@
 #include "geometryreader.h"
 #include "geometrywriter.h"
 
-#include <algorithm>
 #include <stdexcept>
 
 using namespace flatbuffers;

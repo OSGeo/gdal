@@ -5,6 +5,7 @@
  ****************************************************************************/
 
 #include <algorithm>
+#include <mutex>
 
 #include "progress.h"
 

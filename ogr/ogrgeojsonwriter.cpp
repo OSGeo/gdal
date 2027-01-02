@@ -508,8 +508,8 @@ OGREnvelope3D OGRGeoJSONGetBBox(const OGRGeometry *poGeometry,
         const bool bMultiPart =
             OGR_GT_IsSubClassOf(eType, wkbGeometryCollection) &&
             poGeometry->toGeometryCollection()->getNumGeometries() >= 2;
-        if (bMultiPart && fabs(sEnvelope.MinX - (-180.0)) < EPS &&
-            fabs(sEnvelope.MaxX - 180.0) < EPS)
+        if (bMultiPart && std::fabs(sEnvelope.MinX - (-180.0)) < EPS &&
+            std::fabs(sEnvelope.MaxX - 180.0) < EPS)
         {
             // First heuristics (quite safe) when the geometry looks to
             // have been really split at the dateline.
@@ -525,9 +525,9 @@ OGREnvelope3D OGRGeoJSONGetBBox(const OGRGeometry *poGeometry,
                     continue;
                 poMember->getEnvelope(&sEnvelopePart);
                 const bool bTouchesMinus180 =
-                    fabs(sEnvelopePart.MinX - (-180.0)) < EPS;
+                    std::fabs(sEnvelopePart.MinX - (-180.0)) < EPS;
                 const bool bTouchesPlus180 =
-                    fabs(sEnvelopePart.MaxX - 180.0) < EPS;
+                    std::fabs(sEnvelopePart.MaxX - 180.0) < EPS;
                 if (bTouchesMinus180 && !bTouchesPlus180)
                 {
                     if (sEnvelopePart.MaxX > dfEastLimit || !bEastLimitIsInit)

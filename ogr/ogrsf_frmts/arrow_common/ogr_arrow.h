@@ -17,6 +17,7 @@
 #include "ogrsf_frmts.h"
 #include "ogrlayerarrow.h"
 
+#include <functional>
 #include <map>
 #include <set>
 

@@ -21,13 +21,13 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <set>
 #include <string>
 #include <queue>
-#include <tuple>
 #include <utility>
 
 #include "cpl_error.h"

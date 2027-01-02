@@ -47,6 +47,7 @@ PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <climits>
 #include <limits>
 
 #define PQexec this_is_an_error

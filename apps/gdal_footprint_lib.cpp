@@ -814,7 +814,7 @@ static double GetMinDistanceBetweenTwoPoints(const OGRGeometry *poGeom)
             if (d > 0)
                 v = std::min(v, d);
         }
-        return sqrt(v);
+        return std::sqrt(v);
     }
     return 0;
 }

@@ -21,6 +21,7 @@
 #include "ogrlibjsonutils.h"
 
 #include <algorithm>
+#include <cmath>
 
 #define SPHERICAL_RADIUS 6378137.0
 #define GM_ORIGIN -20037508.340
@@ -721,7 +722,8 @@ void PLMosaicDataset::CreateMosaicCachePathIfNecessary()
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y = SPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y = SPHERICAL_RADIUS *
+               std::log(std::tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -848,9 +850,9 @@ int PLMosaicDataset::OpenMosaic()
     const double dfResolution = json_object_get_double(poResolution);
     if (EQUAL(pszSRS, "EPSG:3857"))
     {
-        double dfZoomLevel = log(GM_ZOOM_0 / dfResolution) / log(2.0);
+        double dfZoomLevel = std::log(GM_ZOOM_0 / dfResolution) / std::log(2.0);
         nZoomLevelMax = static_cast<int>(dfZoomLevel + 0.1);
-        if (fabs(dfZoomLevel - nZoomLevelMax) > 1e-5)
+        if (std::fabs(dfZoomLevel - nZoomLevelMax) > 1e-5)
         {
             CPLError(CE_Failure, CPLE_NotSupported,
                      "Unsupported resolution = %.12g", dfResolution);
@@ -888,10 +890,10 @@ int PLMosaicDataset::OpenMosaic()
             ymax = std::min(ymax, -GM_ORIGIN);
 
             double dfTileSize = dfResolution * nQuadSize;
-            xmin = floor(xmin / dfTileSize) * dfTileSize;
-            ymin = floor(ymin / dfTileSize) * dfTileSize;
-            xmax = ceil(xmax / dfTileSize) * dfTileSize;
-            ymax = ceil(ymax / dfTileSize) * dfTileSize;
+            xmin = std::floor(xmin / dfTileSize) * dfTileSize;
+            ymin = std::floor(ymin / dfTileSize) * dfTileSize;
+            xmax = std::ceil(xmax / dfTileSize) * dfTileSize;
+            ymax = std::ceil(ymax / dfTileSize) * dfTileSize;
             m_gt.xorig = xmin;
             m_gt.yorig = ymax;
             nRasterXSize = static_cast<int>((xmax - xmin) / dfResolution + 0.5);

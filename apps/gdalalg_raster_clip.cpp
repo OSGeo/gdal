@@ -15,7 +15,6 @@
 #include "gdal_priv.h"
 #include "gdal_utils.h"
 
-#include <algorithm>
 #include <cmath>
 
 //! @cond Doxygen_Suppress
@@ -294,17 +293,19 @@ bool GDALRasterClipAlgorithm::RunStep(GDALPipelineStepRunContext &)
         constexpr double REL_EPS_PIXEL = 1e-3;
         const double dfMinX =
             gt.xorig +
-            floor((env.MinX - gt.xorig) / gt.xscale + REL_EPS_PIXEL) *
+            std::floor((env.MinX - gt.xorig) / gt.xscale + REL_EPS_PIXEL) *
                 gt.xscale;
         const double dfMinY =
             gt.yorig +
-            ceil((env.MinY - gt.yorig) / gt.yscale - REL_EPS_PIXEL) * gt.yscale;
+            std::ceil((env.MinY - gt.yorig) / gt.yscale - REL_EPS_PIXEL) *
+                gt.yscale;
         const double dfMaxX =
             gt.xorig +
-            ceil((env.MaxX - gt.xorig) / gt.xscale - REL_EPS_PIXEL) * gt.xscale;
+            std::ceil((env.MaxX - gt.xorig) / gt.xscale - REL_EPS_PIXEL) *
+                gt.xscale;
         const double dfMaxY =
             gt.yorig +
-            floor((env.MaxY - gt.yorig) / gt.yscale + REL_EPS_PIXEL) *
+            std::floor((env.MaxY - gt.yorig) / gt.yscale + REL_EPS_PIXEL) *
                 gt.yscale;
 
         aosOptions.AddString("-te");

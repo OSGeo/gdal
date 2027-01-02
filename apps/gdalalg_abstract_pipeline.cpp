@@ -26,6 +26,9 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
+#include <set>
+#include <utility>
 
 //! @cond Doxygen_Suppress
 

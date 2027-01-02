@@ -12,8 +12,6 @@
 
 #include "gdalalg_vector_grid_nearest.h"
 
-#include <limits>
-
 //! @cond Doxygen_Suppress
 
 /************************************************************************/

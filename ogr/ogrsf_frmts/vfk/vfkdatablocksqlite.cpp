@@ -11,10 +11,8 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <algorithm>
 #include <limits>
 #include <map>
-#include <utility>
 
 #include "vfkreader.h"
 #include "vfkreaderp.h"

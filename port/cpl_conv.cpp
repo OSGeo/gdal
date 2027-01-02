@@ -56,9 +56,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <iterator>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <set>
+#include <string_view>
+#include <type_traits>
+#include <utility>
 
 #if HAVE_UNISTD_H
 #include <unistd.h>
@@ -874,7 +879,7 @@ const char *CPLReadLine3L(VSILFILE *fp, int nMaxCars, int *pnBufLength,
  * characters will be read if a null character is encountered.
  *
  * @param bTrimSpaces If TRUE, trim ending spaces from the input string.
- * Character considered as empty using isspace(3) function.
+ * Character considered as empty using std::isspace(3) function.
  *
  * @param bNormalize If TRUE, replace ':' symbol with the '_'. It is needed if
  * resulting string will be used in CPL dictionaries.
@@ -905,7 +910,7 @@ char *CPLScanString(const char *pszString, int nMaxLength, int bTrimSpaces,
         while (i > 0)
         {
             i--;
-            if (!isspace(static_cast<unsigned char>(pszBuffer[i])))
+            if (!std::isspace(static_cast<unsigned char>(pszBuffer[i])))
                 break;
             pszBuffer[i] = '\0';
         }
@@ -2357,7 +2362,7 @@ void CPLLoadConfigOptionsFromFile(const char *pszFilename, int bOverrideEnvVars)
     {
         for (; *pszStr; ++pszStr)
         {
-            if (!isspace(static_cast<unsigned char>(*pszStr)))
+            if (!std::isspace(static_cast<unsigned char>(*pszStr)))
                 return false;
         }
         return true;
@@ -2624,7 +2629,7 @@ double CPLDMSToDec(const char *is)
 
 {
     // Copy string into work space.
-    while (isspace(static_cast<unsigned char>(*is)))
+    while (std::isspace(static_cast<unsigned char>(*is)))
         ++is;
 
     const char *p = is;
@@ -2648,7 +2653,7 @@ double CPLDMSToDec(const char *is)
     double v = 0.0;
     for (; nl < 3; nl = n + 1)
     {
-        if (!(isdigit(static_cast<unsigned char>(*s)) || *s == '.'))
+        if (!(std::isdigit(static_cast<unsigned char>(*s)) || *s == '.'))
             break;
         const double tv = proj_strtod(s, &s);
         if (tv == HUGE_VAL)
@@ -2713,7 +2718,7 @@ const char *CPLDecToDMS(double dfAngle, const char *pszAxis, int nPrecision)
     if (std::isnan(dfAngle))
         return "Invalid angle";
 
-    const double dfEpsilon = (0.5 / 3600.0) * pow(0.1, nPrecision);
+    const double dfEpsilon = (0.5 / 3600.0) * std::pow(0.1, nPrecision);
     const double dfABSAngle = std::abs(dfAngle) + dfEpsilon;
     if (dfABSAngle > 361.0)
     {
@@ -2800,9 +2805,9 @@ double CPLPackedDMSToDec(double dfPacked)
     const double dfSign = dfPacked < 0.0 ? -1 : 1;
 
     double dfSeconds = std::abs(dfPacked);
-    double dfDegrees = floor(dfSeconds / 1000000.0);
+    double dfDegrees = std::floor(dfSeconds / 1000000.0);
     dfSeconds -= dfDegrees * 1000000.0;
-    const double dfMinutes = floor(dfSeconds / 1000.0);
+    const double dfMinutes = std::floor(dfSeconds / 1000.0);
     dfSeconds -= dfMinutes * 1000.0;
     dfSeconds = dfSign * (dfDegrees * 3600.0 + dfMinutes * 60.0 + dfSeconds);
     dfDegrees = dfSeconds / 3600.0;
@@ -2834,8 +2839,8 @@ double CPLDecToPackedDMS(double dfDec)
     const double dfSign = dfDec < 0.0 ? -1 : 1;
 
     dfDec = std::abs(dfDec);
-    const double dfDegrees = floor(dfDec);
-    const double dfMinutes = floor((dfDec - dfDegrees) * 60.0);
+    const double dfDegrees = std::floor(dfDec);
+    const double dfMinutes = std::floor((dfDec - dfDegrees) * 60.0);
     const double dfSeconds = (dfDec - dfDegrees) * 3600.0 - dfMinutes * 60.0;
 
     return dfSign * (dfDegrees * 1000000.0 + dfMinutes * 1000.0 + dfSeconds);
@@ -2904,7 +2909,8 @@ CPLErr CPL_DLL CPLStringToComplex(const char *pszString, double *pdfReal,
     // Check everything remaining is whitespace
     for (; *end != '\0'; end++)
     {
-        if (!isspace(*end) && end - pszString != iImagEnd)
+        if (!std::isspace(static_cast<unsigned char>(*end)) &&
+            end - pszString != iImagEnd)
         {
             goto error;
         }
@@ -4224,7 +4230,7 @@ std::optional<double> CPL_DLL strict_parse<double>(std::string_view str)
     double d = CPLStrtod(str.data(), &end);
 
     auto i = static_cast<decltype(str.size())>(end - str.data());
-    while (i < str.size() && std::isspace(str[i]))
+    while (i < str.size() && std::isspace(static_cast<unsigned char>(str[i])))
     {
         i++;
     }

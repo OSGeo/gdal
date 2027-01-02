@@ -20,8 +20,6 @@
 #include "gdal_priv.h"
 #include "tiffio.h"
 
-#include <utility>
-
 toff_t CPL_DLL GTIFFWriteDirectory(
     TIFF *hTIFF, int nSubfileType, int nXSize, int nYSize, int nBitsPerPixel,
     int nPlanarConfig, int nSamples, int nBlockXSize, int nBlockYSize,

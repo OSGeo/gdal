@@ -570,9 +570,9 @@ void ENVIDataset::WriteProjectionInfo()
     CPLString osRotation;
 
     const double dfPixelXSize =
-        sqrt(m_gt.xscale * m_gt.xscale + m_gt.xrot * m_gt.xrot);
+        std::sqrt(m_gt.xscale * m_gt.xscale + m_gt.xrot * m_gt.xrot);
     const double dfPixelYSize =
-        sqrt(m_gt.yrot * m_gt.yrot + m_gt.yscale * m_gt.yscale);
+        std::sqrt(m_gt.yrot * m_gt.yrot + m_gt.yscale * m_gt.yscale);
     const bool bHasNonDefaultGT = m_gt.xorig != 0.0 || m_gt.xscale != 1.0 ||
                                   m_gt.xrot != 0.0 || m_gt.yorig != 0.0 ||
                                   m_gt.yrot != 0.0 || m_gt.yscale != 1.0;
@@ -584,19 +584,19 @@ void ENVIDataset::WriteProjectionInfo()
     else if (bHasNonDefaultGT)
     {
         const double dfRotation1 =
-            -atan2(-m_gt.xrot, m_gt.xscale) * kdfRadToDeg;
+            -std::atan2(-m_gt.xrot, m_gt.xscale) * kdfRadToDeg;
         const double dfRotation2 =
-            -atan2(-m_gt.yrot, -m_gt.yscale) * kdfRadToDeg;
+            -std::atan2(-m_gt.yrot, -m_gt.yscale) * kdfRadToDeg;
         const double dfRotation = (dfRotation1 + dfRotation2) / 2.0;
 
-        if (fabs(dfRotation1 - dfRotation2) > 1e-5)
+        if (std::fabs(dfRotation1 - dfRotation2) > 1e-5)
         {
             CPLDebug("ENVI", "rot1 = %.15g, rot2 = %.15g", dfRotation1,
                      dfRotation2);
             CPLError(CE_Warning, CPLE_AppDefined,
                      "Geotransform matrix has non rotational terms");
         }
-        if (fabs(dfRotation) > 1e-5)
+        if (std::fabs(dfRotation) > 1e-5)
         {
             osRotation.Printf(", rotation=%.15g", dfRotation);
         }
@@ -652,8 +652,9 @@ void ENVIDataset::WriteProjectionInfo()
     // Do we have unusual linear units?
     const double dfFeetPerMeter = 0.3048;
     const CPLString osOptionalUnits =
-        fabs(oSRS.GetLinearUnits() - dfFeetPerMeter) < 0.0001 ? ", units=Feet"
-                                                              : "";
+        std::fabs(oSRS.GetLinearUnits() - dfFeetPerMeter) < 0.0001
+            ? ", units=Feet"
+            : "";
 
     // Handle UTM case.
     const char *pszProjName = oSRS.GetAttrValue("PROJECTION");
@@ -1223,7 +1224,7 @@ void ENVIDataset::SetENVIEllipse(OGRSpatialReference *poSRS,
     const double dfB = CPLAtofM(papszPI_EI[1]);
 
     double dfInvF = 0.0;
-    if (fabs(dfA - dfB) >= 0.1)
+    if (std::fabs(dfA - dfB) >= 0.1)
         dfInvF = dfA / (dfA - dfB);
 
     poSRS->SetGeogCS("Ellipse Based", "Ellipse Based", "Unnamed", dfA, dfInvF);
@@ -1260,7 +1261,7 @@ bool ENVIDataset::ProcessMapinfo(const char *pszMapinfo)
         else if (STARTS_WITH(aosFields[i], "rotation="))
         {
             dfRotation = CPLAtof(aosFields[i] + strlen("rotation="));
-            bUpsideDown = fabs(dfRotation) == 180.0;
+            bUpsideDown = std::fabs(dfRotation) == 180.0;
             dfRotation *= kdfDegToRad * -1.0;
         }
     }
@@ -1292,11 +1293,11 @@ bool ENVIDataset::ProcessMapinfo(const char *pszMapinfo)
     const double yPixelSize = CPLAtof(aosFields[6]);
 
     m_gt.xorig = pixelEasting - (xReference - 1) * xPixelSize;
-    m_gt.xscale = cos(dfRotation) * xPixelSize;
-    m_gt.xrot = -sin(dfRotation) * xPixelSize;
+    m_gt.xscale = std::cos(dfRotation) * xPixelSize;
+    m_gt.xrot = -std::sin(dfRotation) * xPixelSize;
     m_gt.yorig = pixelNorthing + (yReference - 1) * yPixelSize;
-    m_gt.yrot = -sin(dfRotation) * yPixelSize;
-    m_gt.yscale = -cos(dfRotation) * yPixelSize;
+    m_gt.yrot = -std::sin(dfRotation) * yPixelSize;
+    m_gt.yscale = -std::cos(dfRotation) * yPixelSize;
     if (bUpsideDown)  // to avoid numeric approximations
     {
         m_gt.xscale = xPixelSize;

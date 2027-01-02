@@ -19,6 +19,9 @@
 #include "cpl_json_header.h"
 
 #include <algorithm>
+#include <cctype>
+#include <set>
+#include <utility>
 
 IGMLASInputSourceClosing::~IGMLASInputSourceClosing() = default;
 
@@ -2841,7 +2844,7 @@ static void SetSWEValue(OGRFeature *poFeature, int iField, CPLString &osValue)
 
 static size_t SkipSpace(const char *pszValues, size_t i)
 {
-    while (isspace(static_cast<unsigned char>(pszValues[i])))
+    while (std::isspace(static_cast<unsigned char>(pszValues[i])))
         i++;
     return i;
 }

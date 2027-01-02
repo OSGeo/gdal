@@ -17,8 +17,10 @@
 #include "cpl_safemaths.hpp"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <numeric>
+#include <utility>
 
 /************************************************************************/
 /*                          ods_formula_node()                          */

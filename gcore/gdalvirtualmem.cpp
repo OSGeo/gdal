@@ -19,6 +19,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <cmath>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -1340,8 +1341,8 @@ static CPLVirtualMem *GDALGetTiledVirtualMem(
  *        ((base_type*)p)[(tile_number(x,y) +
  *                        (b-1)*nTilesCount) * tile_size + offset_in_tile(x,y)].
  *
- * where nTilesPerRow = ceil(nXSize / nTileXSize)
- *       nTilesPerCol = ceil(nYSize / nTileYSize)
+ * where nTilesPerRow = std::ceil(nXSize / nTileXSize)
+ *       nTilesPerCol = std::ceil(nYSize / nTileYSize)
  *       nTilesCount = nTilesPerRow * nTilesPerCol
  *       tile_number(x,y) = (y / nTileYSize) * nTilesPerRow + (x / nTileXSize)
  *       offset_in_tile(x,y) = (y % nTileYSize) * nTileXSize  + (x % nTileXSize)
@@ -1456,7 +1457,7 @@ CPLVirtualMem *GDALDatasetGetTiledVirtualMem(
  * (relative to xOff, yOff) can be accessed with:
  *  ((base_type*)p)[tile_number(x,y)*tile_size + offset_in_tile(x,y)].
  *
- * where nTilesPerRow = ceil(nXSize / nTileXSize)
+ * where nTilesPerRow = std::ceil(nXSize / nTileXSize)
  *       nTilesCount = nTilesPerRow * nTilesPerCol
  *       tile_number(x,y) = (y / nTileYSize) * nTilesPerRow + (x / nTileXSize)
  *       offset_in_tile(x,y) = (y % nTileYSize) * nTileXSize  + (x % nTileXSize)

@@ -26,8 +26,8 @@
 #include "gdal_utils.h"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
+#include <climits>
 
 //! @cond Doxygen_Suppress
 

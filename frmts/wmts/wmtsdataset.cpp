@@ -20,12 +20,13 @@
 #include "wmtsdrivercore.h"
 
 #include <algorithm>
-#include <array>
+#include <climits>
 #include <cmath>
 #include <map>
 #include <set>
 #include <vector>
 #include <limits>
+#include <utility>
 
 // g++ -g -Wall -fPIC frmts/wmts/wmtsdataset.cpp -shared -o gdal_WMTS.so -Iport
 // -Igcore -Iogr -Iogr/ogrsf_frmts -L. -lgdal
@@ -1637,7 +1638,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                     if (poCT->Transform(1, &dfX1, &dfY1) &&
                         poCT->Transform(1, &dfX2, &dfY2))
                     {
-                        if (fabs(dfX1 + 180) < 1e-8 && fabs(dfX2 - 180) < 1e-8)
+                        if (std::fabs(dfX1 + 180) < 1e-8 &&
+                            std::fabs(dfX2 - 180) < 1e-8)
                         {
                             bExtendBeyondDateLine = TRUE;
                             bRecomputeAOI = TRUE;
@@ -1856,18 +1858,22 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                                 oIter->first.c_str(), dfXMin, dfYMin, dfXMax,
                                 dfYMax);
 #endif
-                            if (fabs(oIter->second.MinX - dfXMin) <
-                                    1e-5 * std::max(fabs(oIter->second.MinX),
-                                                    fabs(dfXMin)) &&
-                                fabs(oIter->second.MinY - dfYMin) <
-                                    1e-5 * std::max(fabs(oIter->second.MinY),
-                                                    fabs(dfYMin)) &&
-                                fabs(oIter->second.MaxX - dfXMax) <
-                                    1e-5 * std::max(fabs(oIter->second.MaxX),
-                                                    fabs(dfXMax)) &&
-                                fabs(oIter->second.MaxY - dfYMax) <
-                                    1e-5 * std::max(fabs(oIter->second.MaxY),
-                                                    fabs(dfYMax)))
+                            if (std::fabs(oIter->second.MinX - dfXMin) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MinX),
+                                                 std::fabs(dfXMin)) &&
+                                std::fabs(oIter->second.MinY - dfYMin) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MinY),
+                                                 std::fabs(dfYMin)) &&
+                                std::fabs(oIter->second.MaxX - dfXMax) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MaxX),
+                                                 std::fabs(dfXMax)) &&
+                                std::fabs(oIter->second.MaxY - dfYMax) <
+                                    1e-5 *
+                                        std::max(std::fabs(oIter->second.MaxY),
+                                                 std::fabs(dfYMax)))
                             {
                                 bMatchFound = true;
 #ifdef DEBUG_VERBOSE
@@ -1892,8 +1898,8 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                     // where this would result in non-sense. (this could be
                     // improved !)
                     if (!(bIsTMerc && oSRS.IsGeographic() &&
-                          fabs(oIter->second.MinX - -180) < 1e-8 &&
-                          fabs(oIter->second.MaxX - 180) < 1e-8))
+                          std::fabs(oIter->second.MinX - -180) < 1e-8 &&
+                          std::fabs(oIter->second.MaxX - 180) < 1e-8))
                     {
                         OGRCoordinateTransformation *poCT =
                             OGRCreateCoordinateTransformation(&oSRS,
@@ -2196,13 +2202,15 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 // of this tile matrix
                 poDS->m_gt.xorig =
                     oTM.dfTLX +
-                    floor((sAOI.MinX - oTM.dfTLX) / oTM.dfPixelSize + 1e-10) *
+                    std::floor((sAOI.MinX - oTM.dfTLX) / oTM.dfPixelSize +
+                               1e-10) *
                         oTM.dfPixelSize;
                 poDS->m_gt.xscale = oTM.dfPixelSize;
                 poDS->m_gt.xrot = 0.0;
                 poDS->m_gt.yorig =
                     oTM.dfTLY +
-                    ceil((sAOI.MaxY - oTM.dfTLY) / oTM.dfPixelSize - 1e-10) *
+                    std::ceil((sAOI.MaxY - oTM.dfTLY) / oTM.dfPixelSize -
+                              1e-10) *
                         oTM.dfPixelSize;
                 poDS->m_gt.yrot = 0.0;
                 poDS->m_gt.yscale = -oTM.dfPixelSize;
@@ -2239,12 +2247,12 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
 
             // Compute the shift in terms of tiles between AOI and TM origin
             const int nTileX = static_cast<int>(
-                floor(std::max(sTMExtent.MinX, poDS->m_gt.xorig) - oTM.dfTLX +
-                      1e-10) /
+                std::floor(std::max(sTMExtent.MinX, poDS->m_gt.xorig) -
+                           oTM.dfTLX + 1e-10) /
                 dfTileWidthUnits);
             const int nTileY = static_cast<int>(
-                floor(oTM.dfTLY - std::min(poDS->m_gt.yorig, sTMExtent.MaxY) +
-                      1e-10) /
+                std::floor(oTM.dfTLY -
+                           std::min(poDS->m_gt.yorig, sTMExtent.MaxY) + 1e-10) /
                 dfTileHeightUnits);
 
             // Compute extent of this zoom level slightly larger than the AOI
@@ -2255,10 +2263,12 @@ GDALDataset *WMTSDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_gt.xorig + poDS->nRasterXSize * poDS->m_gt.xscale;
             double dfLRY =
                 poDS->m_gt.yorig + poDS->nRasterYSize * poDS->m_gt.yscale;
-            dfLRX = dfULX + ceil((dfLRX - dfULX) / dfTileWidthUnits - 1e-10) *
-                                dfTileWidthUnits;
-            dfLRY = dfULY + floor((dfLRY - dfULY) / dfTileHeightUnits + 1e-10) *
-                                dfTileHeightUnits;
+            dfLRX =
+                dfULX + std::ceil((dfLRX - dfULX) / dfTileWidthUnits - 1e-10) *
+                            dfTileWidthUnits;
+            dfLRY = dfULY +
+                    std::floor((dfLRY - dfULY) / dfTileHeightUnits + 1e-10) *
+                        dfTileHeightUnits;
 
             // Clip TMS extent to the one of this TM
             if (!bExtendBeyondDateLine)

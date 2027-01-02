@@ -17,7 +17,7 @@
 #include <cerrno>
 #include <cstring>
 #include <string>
-#include <algorithm>
+#include <set>
 
 #include "cpl_conv.h"
 #include "cpl_csv.h"

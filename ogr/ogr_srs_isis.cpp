@@ -26,6 +26,7 @@
 #include "cpl_port.h"
 #include "ogr_srs_api.h"
 
+#include <cctype>
 #include <cmath>
 #include <string>
 
@@ -94,7 +95,7 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
     const char *pszIter = pszText;
     while (*pszIter)
     {
-        while (*pszIter && isspace(static_cast<unsigned char>(*pszIter)))
+        while (*pszIter && std::isspace(static_cast<unsigned char>(*pszIter)))
             ++pszIter;
         if (!*pszIter)
             break;
@@ -108,13 +109,14 @@ static CPLJSONObject ParseISISPVLMappingGroup(const char *pszText)
 
         // Read the keyword name.
         std::string osKey;
-        while (*pszIter && !isspace(static_cast<unsigned char>(*pszIter)) &&
+        while (*pszIter &&
+               !std::isspace(static_cast<unsigned char>(*pszIter)) &&
                *pszIter != '=')
         {
             osKey += *pszIter;
             ++pszIter;
         }
-        while (*pszIter && isspace(static_cast<unsigned char>(*pszIter)))
+        while (*pszIter && std::isspace(static_cast<unsigned char>(*pszIter)))
             ++pszIter;
 
         // Group/Object terminators carry no value.
@@ -442,7 +444,7 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
     // used to help w/ proj4 compatibility The use of a Sphere, polar radius
     // or ellipse here is based on how ISIS does it internally
     if (((cpl::equals_ci(map_proj_name, "Stereographic") &&
-          (fabs(center_lat) == 90))) ||
+          (std::fabs(center_lat) == 90))) ||
         (cpl::equals_ci(map_proj_name, "PolarStereographic")))
     {
         if (bIsGeographic)
@@ -475,10 +477,11 @@ OGRErr OGRSpatialReference::importFromISISPVL(const CPLJSONObject &oMapping)
     {
         // Calculate localRadius using ISIS3 simple elliptical method
         //   not the more standard Radius of Curvature method
-        // PI = 4 * atan(1);
+        // PI = 4 * std::atan(1);
         const double radLat = center_lat * M_PI / 180;  // in radians
-        const double meanRadius = sqrt(pow(semi_minor * cos(radLat), 2) +
-                                       pow(semi_major * sin(radLat), 2));
+        const double meanRadius =
+            std::sqrt(std::pow(semi_minor * std::cos(radLat), 2) +
+                      std::pow(semi_major * std::sin(radLat), 2));
         const double localRadius =
             (meanRadius == 0.0) ? 0.0 : semi_major * semi_minor / meanRadius;
         osSphereName += "_localRadius";

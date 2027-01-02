@@ -20,7 +20,6 @@
 #include "hdf5eosparser.h"
 
 #include <cstring>
-#include <utility>
 
 /************************************************************************/
 /*                             HasHDFEOS()                              */

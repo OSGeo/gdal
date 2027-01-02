@@ -23,7 +23,6 @@
 #include <map>
 #include <set>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "cpl_conv.h"
@@ -1219,7 +1218,8 @@ static int OGR2SQLITE_Filter(sqlite3_vtab_cursor *pCursor,
             for (int j = 0; !bNeedsQuoting && (ch = pszFieldName[j]) != '\0';
                  j++)
             {
-                if (!(isalnum(static_cast<unsigned char>(ch)) || ch == '_'))
+                if (!(std::isalnum(static_cast<unsigned char>(ch)) ||
+                      ch == '_'))
                     bNeedsQuoting = true;
             }
 

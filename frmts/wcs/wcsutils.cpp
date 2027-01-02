@@ -16,6 +16,7 @@
 #include "ogr_spatialref.h"
 #include "wcsutils.h"
 #include <algorithm>
+#include <utility>
 
 #define DIGITS "0123456789"
 
@@ -24,9 +25,7 @@ namespace WCSUtils
 
 void Swap(double &a, double &b)
 {
-    double tmp = a;
-    a = b;
-    b = tmp;
+    std::swap(a, b);
 }
 
 std::string URLEncode(const std::string &str)

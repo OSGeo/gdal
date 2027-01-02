@@ -31,6 +31,8 @@
 #include "ogrlibjsonutils.h"
 #include "mbtiles.h"
 
+#include <climits>
+#include <cmath>
 #include <math.h>
 #include <algorithm>
 #include <memory>
@@ -478,9 +480,9 @@ char *MBTilesDataset::FindKey(int iPixel, int iLine)
     // Caution this is in GeoPackage / WMTS convention ! That is upper-left
     // corner
     const int nShiftXPixels =
-        (int)floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
+        (int)std::floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
     const int nShiftYPixelsFromGPKGOrigin =
-        (int)floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
+        (int)std::floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
 
     const int iLineFromGPKGOrigin = iLine + nShiftYPixelsFromGPKGOrigin;
     const int iLineFromMBTilesOrigin =
@@ -733,10 +735,10 @@ const char *MBTilesBand::GetMetadataItem(const char *pszName,
             if (!GDALInvGeoTransform(gt.data(), invGT.data()))
                 return nullptr;
 
-            iPixel =
-                (int)floor(invGT[0] + invGT[1] * dfGeoX + invGT[2] * dfGeoY);
-            iLine =
-                (int)floor(invGT[3] + invGT[4] * dfGeoX + invGT[5] * dfGeoY);
+            iPixel = (int)std::floor(invGT[0] + invGT[1] * dfGeoX +
+                                     invGT[2] * dfGeoY);
+            iLine = (int)std::floor(invGT[3] + invGT[4] * dfGeoX +
+                                    invGT[5] * dfGeoY);
         }
         else
             return nullptr;
@@ -1022,7 +1024,8 @@ CPLErr MBTilesDataset::GetGeoTransform(GDALGeoTransform &gt) const
 static void SphericalMercatorToLongLat(double *x, double *y)
 {
     double lng = *x / SPHERICAL_RADIUS / M_PI * 180;
-    double lat = 2 * (atan(exp(*y / SPHERICAL_RADIUS)) - M_PI / 4) / M_PI * 180;
+    double lat = 2 * (std::atan(std::exp(*y / SPHERICAL_RADIUS)) - M_PI / 4) /
+                 M_PI * 180;
     *x = lng;
     *y = lat;
 }
@@ -1034,7 +1037,8 @@ static void SphericalMercatorToLongLat(double *x, double *y)
 static void LongLatToSphericalMercator(double *x, double *y)
 {
     double X = SPHERICAL_RADIUS * (*x) / 180 * M_PI;
-    double Y = SPHERICAL_RADIUS * log(tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
+    double Y = SPHERICAL_RADIUS *
+               std::log(std::tan(M_PI / 4 + 0.5 * (*y) / 180 * M_PI));
     *x = X;
     *y = Y;
 }
@@ -1076,11 +1080,11 @@ CPLErr MBTilesDataset::SetGeoTransform(const GDALGeoTransform &gt)
 
             SphericalMercatorToLongLat(&minx, &miny);
             SphericalMercatorToLongLat(&maxx, &maxy);
-            if (fabs(minx + 180) < 1e-7)
+            if (std::fabs(minx + 180) < 1e-7)
             {
                 minx = -180.0;
             }
-            if (fabs(maxx - 180) < 1e-7)
+            if (std::fabs(maxx - 180) < 1e-7)
             {
                 maxx = 180.0;
             }
@@ -1125,9 +1129,9 @@ CPLErr MBTilesDataset::SetGeoTransform(const GDALGeoTransform &gt)
             dfPixelXSizeZoomLevel0 / (1 << m_nZoomLevel);
         double dfExpectedPixelYSize =
             dfPixelYSizeZoomLevel0 / (1 << m_nZoomLevel);
-        if (fabs(gt.xscale - dfExpectedPixelXSize) <
+        if (std::fabs(gt.xscale - dfExpectedPixelXSize) <
                 1e-8 * dfExpectedPixelXSize &&
-            fabs(fabs(gt.yscale) - dfExpectedPixelYSize) <
+            std::fabs(std::fabs(gt.yscale) - dfExpectedPixelYSize) <
                 1e-8 * dfExpectedPixelYSize)
         {
             break;
@@ -1161,13 +1165,13 @@ void MBTilesDataset::ComputeTileAndPixelShifts()
     // Caution this is in GeoPackage / WMTS convention ! That is upper-left
     // corner
     int nShiftXPixels =
-        (int)floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
-    m_nShiftXTiles = (int)floor(1.0 * nShiftXPixels / nTileWidth);
+        (int)std::floor(0.5 + (m_gt.xorig - TMS_ORIGIN_X) / m_gt.xscale);
+    m_nShiftXTiles = (int)std::floor(1.0 * nShiftXPixels / nTileWidth);
     m_nShiftXPixelsMod =
         ((nShiftXPixels % nTileWidth) + nTileWidth) % nTileWidth;
     int nShiftYPixels =
-        (int)floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
-    m_nShiftYTiles = (int)floor(1.0 * nShiftYPixels / nTileHeight);
+        (int)std::floor(0.5 + (m_gt.yorig - TMS_ORIGIN_Y) / m_gt.yscale);
+    m_nShiftYTiles = (int)std::floor(1.0 * nShiftYPixels / nTileHeight);
     m_nShiftYPixelsMod =
         ((nShiftYPixels % nTileHeight) + nTileHeight) % nTileHeight;
 }
@@ -1582,24 +1586,25 @@ OGRErr MBTilesVectorLayer::ISetSpatialFilter(int iGeomField,
                              m_sFilterEnvelope.MaxY - m_sFilterEnvelope.MinY);
                 m_nZoomLevel = std::max(
                     m_poDS->m_nMinZoomLevel,
-                    std::min(static_cast<int>(0.5 + log(2 * MAX_GM / dfExtent) /
-                                                        log(2.0)),
-                             m_poDS->m_nZoomLevel));
+                    std::min(
+                        static_cast<int>(0.5 + std::log(2 * MAX_GM / dfExtent) /
+                                                   std::log(2.0)),
+                        m_poDS->m_nZoomLevel));
                 CPLDebug("MBTILES", "Zoom level = %d", m_nZoomLevel);
             }
             const double dfTileDim = 2 * MAX_GM / (1 << m_nZoomLevel);
             m_nFilterMinX = std::max(
-                0, static_cast<int>(
-                       floor((m_sFilterEnvelope.MinX + MAX_GM) / dfTileDim)));
+                0, static_cast<int>(std::floor(
+                       (m_sFilterEnvelope.MinX + MAX_GM) / dfTileDim)));
             m_nFilterMinY = std::max(
-                0, static_cast<int>(
-                       floor((m_sFilterEnvelope.MinY + MAX_GM) / dfTileDim)));
+                0, static_cast<int>(std::floor(
+                       (m_sFilterEnvelope.MinY + MAX_GM) / dfTileDim)));
             m_nFilterMaxX =
-                std::min(static_cast<int>(ceil(
+                std::min(static_cast<int>(std::ceil(
                              (m_sFilterEnvelope.MaxX + MAX_GM) / dfTileDim)),
                          (1 << m_nZoomLevel) - 1);
             m_nFilterMaxY =
-                std::min(static_cast<int>(ceil(
+                std::min(static_cast<int>(std::ceil(
                              (m_sFilterEnvelope.MaxY + MAX_GM) / dfTileDim)),
                          (1 << m_nZoomLevel) - 1);
         }
@@ -2179,10 +2184,10 @@ static bool MBTilesGetBounds(GDALDatasetH hDS, bool bUseBounds, int nMaxLevel,
                 const char *pszBounds = OGR_F_GetFieldAsString(hFeat, 0);
                 char **papszTokens = CSLTokenizeString2(pszBounds, ",", 0);
                 if (CSLCount(papszTokens) != 4 ||
-                    fabs(CPLAtof(papszTokens[0])) > 180 ||
-                    fabs(CPLAtof(papszTokens[1])) >= 89.99 ||
-                    fabs(CPLAtof(papszTokens[2])) > 180 ||
-                    fabs(CPLAtof(papszTokens[3])) >= 89.99 ||
+                    std::fabs(CPLAtof(papszTokens[0])) > 180 ||
+                    std::fabs(CPLAtof(papszTokens[1])) >= 89.99 ||
+                    std::fabs(CPLAtof(papszTokens[2])) > 180 ||
+                    std::fabs(CPLAtof(papszTokens[3])) >= 89.99 ||
                     CPLAtof(papszTokens[0]) > CPLAtof(papszTokens[2]) ||
                     CPLAtof(papszTokens[1]) > CPLAtof(papszTokens[3]))
                 {
@@ -3287,7 +3292,7 @@ GDALDataset *MBTilesDataset::CreateCopy(const char *pszFilename,
 
     const char *pszZoomLevelStrategy =
         CSLFetchNameValueDef(papszOptions, "ZOOM_LEVEL_STRATEGY", "AUTO");
-    if (fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
+    if (std::fabs(dfComputedRes - dfRes) / dfRes > 1e-8)
     {
         if (EQUAL(pszZoomLevelStrategy, "LOWER"))
         {

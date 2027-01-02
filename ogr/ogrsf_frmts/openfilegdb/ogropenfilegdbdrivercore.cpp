@@ -15,6 +15,8 @@
 
 #include "ogropenfilegdbdrivercore.h"
 
+#include <string_view>
+
 /************************************************************************/
 /*                    OGROpenFileGDBDriverIdentify()                    */
 /************************************************************************/

@@ -21,6 +21,8 @@
 #include "ogr_srs_api.h"
 #include "cpl_multiproc.h"
 
+#include <cmath>
+
 /************************************************************************/
 /*                            OGRSXFLayer()                             */
 /************************************************************************/
@@ -939,7 +941,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GByte));
                         nVal = double(nTmpVal) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 1;
@@ -956,7 +958,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GInt16));
                         nVal = double(CPL_LSBWORD16(nTmpVal)) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 2;
@@ -973,7 +975,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                         memcpy(&nTmpVal, psSemanticsdBuf + offset,
                                sizeof(GInt32));
                         nVal = double(CPL_LSBWORD32(nTmpVal)) *
-                               pow(10.0, (double)stAttInfo.nScale);
+                               std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, nVal);
                         offset += 4;
@@ -991,7 +993,7 @@ OGRFeature *OGRSXFLayer::GetNextRawFeature(long nFID)
                                sizeof(double));
                         CPL_LSBPTR64(&dfTmpVal);
                         const double d =
-                            dfTmpVal * pow(10.0, (double)stAttInfo.nScale);
+                            dfTmpVal * std::pow(10.0, (double)stAttInfo.nScale);
 
                         poFeature->SetField(oFieldName, d);
 
@@ -1366,7 +1368,7 @@ OGRSXFLayer::TranslateVetorAngle(const SXFRecordDescription &certifInfo,
 
     const double xDiff = poPT->getX() - poAngPT->getX();
     const double yDiff = poPT->getY() - poAngPT->getY();
-    double dfAngle = atan2(xDiff, yDiff) * TO_DEGREES - 90;
+    double dfAngle = std::atan2(xDiff, yDiff) * TO_DEGREES - 90;
     if (dfAngle < 0)
         dfAngle += 360;
 

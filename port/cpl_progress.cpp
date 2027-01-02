@@ -12,7 +12,6 @@
 
 #include "cpl_progress.h"
 
-#include <cmath>
 #include <cstdio>
 #include <ctime>
 

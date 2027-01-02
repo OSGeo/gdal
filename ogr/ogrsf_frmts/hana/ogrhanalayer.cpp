@@ -14,7 +14,6 @@
 #include "ogrhanafeaturewriter.h"
 #include "ogrhanautils.h"
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <sstream>

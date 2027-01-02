@@ -11,6 +11,8 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 #include <algorithm>
+#include <climits>
+#include <cmath>
 
 #include "miramon_dataset.h"
 #include "miramon_rasterband.h"
@@ -1251,7 +1253,8 @@ CPLErr MMRRasterBand::FromPaletteToAttributeTableLinear()
             {
                 m_poDefaultRAT->SetValue(
                     nIRow, 0,
-                    ceil(poBand->GetVisuMin() + dfInterval * nIPaletteColor));
+                    std::ceil(poBand->GetVisuMin() +
+                              dfInterval * nIPaletteColor));
             }
             else
             {
@@ -1266,8 +1269,9 @@ CPLErr MMRRasterBand::FromPaletteToAttributeTableLinear()
         {
             m_poDefaultRAT->SetValue(
                 nIRow, 1,
-                ceil(poBand->GetVisuMin() +
-                     dfInterval * (static_cast<double>(nIPaletteColor) + 1)));
+                std::ceil(poBand->GetVisuMin() +
+                          dfInterval *
+                              (static_cast<double>(nIPaletteColor) + 1)));
         }
         else
         {
@@ -1292,7 +1296,7 @@ CPLErr MMRRasterBand::FromPaletteToAttributeTableLinear()
     {
         m_poDefaultRAT->SetValue(
             nIRow, 0,
-            ceil(
+            std::ceil(
                 poBand->GetVisuMin() +
                 dfInterval *
                     (static_cast<double>(m_Palette->GetNumberOfColors()) - 1)));

@@ -28,6 +28,9 @@
 #include <mutex>
 #include <vector>
 #include <string>
+#ifdef GDAL_COMPILATION
+#include <type_traits>
+#endif
 
 // To avoid aliasing to GetDiskFreeSpace to GetDiskFreeSpaceA on Windows
 #ifdef GetDiskFreeSpace

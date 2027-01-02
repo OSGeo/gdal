@@ -16,11 +16,10 @@
 #include "gtiffjpegoverviewds.h"
 
 #include <cassert>
+#include <climits>
 
 #include <algorithm>
-#include <limits>
 #include <memory>
-#include <set>
 #include <string>
 #include <tuple>
 #include <utility>

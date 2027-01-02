@@ -14,6 +14,7 @@
 #include "ogrlayerarrow.h"
 #include "ogr_p.h"
 
+#include <climits>
 #include <limits>
 
 //! @cond Doxygen_Suppress

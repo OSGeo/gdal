@@ -18,13 +18,16 @@
 #include "gdalargumentparser.h"
 
 #include <cmath>
+#include <climits>
 #include <limits>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <functional>
 #include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "commonutils.h"
@@ -1191,7 +1194,8 @@ char *GDALInfo(GDALDatasetH hDataset, const GDALInfoOptions *psOptions)
             // OSRGetSemiMajor() may raise an error on CRS like Engineering CRS
             CPLErrorStateBackuper oErrorStateBackuper(CPLQuietErrorHandler);
             OGRErr eErr = OGRERR_NONE;
-            if (fabs(OSRGetSemiMajor(hProj, &eErr) - 6378137.0) < 10000.0 &&
+            if (std::fabs(OSRGetSemiMajor(hProj, &eErr) - 6378137.0) <
+                    10000.0 &&
                 eErr == OGRERR_NONE)
             {
                 bTransformToWGS84 = true;

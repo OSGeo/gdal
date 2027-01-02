@@ -283,7 +283,7 @@ bool CPLKeywordParser::ReadWord(CPLString &osWord)
 
     while (*pszHeaderNext != '\0' && *pszHeaderNext != '=' &&
            *pszHeaderNext != ';' &&
-           !isspace(static_cast<unsigned char>(*pszHeaderNext)))
+           !std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
     {
         if (*pszHeaderNext == '"')
         {
@@ -332,7 +332,7 @@ void CPLKeywordParser::SkipWhite()
     for (; true;)
     {
         // Skip white space (newline, space, tab, etc )
-        if (isspace(static_cast<unsigned char>(*pszHeaderNext)))
+        if (std::isspace(static_cast<unsigned char>(*pszHeaderNext)))
         {
             pszHeaderNext++;
             continue;

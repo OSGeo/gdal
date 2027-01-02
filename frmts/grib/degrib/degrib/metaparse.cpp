@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <climits>
 #include <limits>
 #include "clock.h"
 #include "meta.h"

@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <math.h>
 
+#include <climits>
 #include <cmath>
 #include <limits>
 

@@ -17,6 +17,7 @@
 #include "cpl_string.h"
 #include "ogr_featurestyle.h"
 
+#include <cmath>
 #include <cstdlib>
 
 /************************************************************************/
@@ -728,7 +729,7 @@ static double IsLineTypeProportional(const std::vector<double> &adfA,
 
     // Check if all elements follow this proportionality
     for (size_t iIndex = 1; iIndex < adfA.size(); iIndex++)
-        if (fabs(adfB[iIndex] - (adfA[iIndex] * dfRatio)) > 1e-6)
+        if (std::fabs(adfB[iIndex] - (adfA[iIndex] * dfRatio)) > 1e-6)
             return 0.0;
 
     return dfRatio;
@@ -875,7 +876,7 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
         const double dfWidth = poPen->Width(bDefault);
 
         if (!bDefault)
-            WriteValue(370, (int)floor(dfWidth * 100 + 0.5));
+            WriteValue(370, (int)std::floor(dfWidth * 100 + 0.5));
     }
 
     /* -------------------------------------------------------------------- */
@@ -912,7 +913,7 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
                         IsLineTypeProportional(adfLineType, adfDefinition);
 
                     if (dfLineTypeScale != 0.0 &&
-                        fabs(dfLineTypeScale - 1.0) > 1e-4)
+                        std::fabs(dfLineTypeScale - 1.0) > 1e-4)
                     {
                         WriteValue(48, dfLineTypeScale);
                     }
@@ -973,7 +974,8 @@ OGRErr OGRDXFWriterLayer::WritePOLYLINE(OGRFeature *poFeature,
 
             WriteValue(6, osLineType);
 
-            if (dfLineTypeScale != 0.0 && fabs(dfLineTypeScale - 1.0) > 1e-4)
+            if (dfLineTypeScale != 0.0 &&
+                std::fabs(dfLineTypeScale - 1.0) > 1e-4)
             {
                 WriteValue(48, dfLineTypeScale);
             }
@@ -1253,7 +1255,7 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         double dfWidthInMM = poPen->Width(bDefault);
 
         if (!bDefault)
-            WriteValue(370, (int)floor(dfWidthInMM * 100 + 0.5));
+            WriteValue(370, (int)std::floor(dfWidthInMM * 100 + 0.5));
     }
 
     /* -------------------------------------------------------------------- */
@@ -1354,14 +1356,14 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         WriteValue(43, 0.0);    // Pattern line base point, X component
         WriteValue(44, 0.0);    // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
     }
     else if (EQUAL(pszPatternName, "ANSI37"))
     {
@@ -1378,28 +1380,28 @@ OGRErr OGRDXFWriterLayer::WriteHATCH(OGRFeature *poFeature, OGRGeometry *poGeom)
         WriteValue(43, 0.0);     // Pattern line base point, X component
         WriteValue(44, 0.0);     // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle1 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle1 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle1 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle1 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
 
         const double angle2 = dfPatternRotation + 135;
         WriteValue(53, angle2);  // Pattern line angle
         WriteValue(43, 0.0);     // Pattern line base point, X component
         WriteValue(44, 0.0);     // Pattern line base point, Y component
         WriteValue(45, dfSize * 3.175 *
-                           roundIfClose(
-                               cos((angle2 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, X component
+                           roundIfClose(std::cos(
+                               (angle2 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, X component
         WriteValue(46, dfSize * 3.175 *
-                           roundIfClose(
-                               sin((angle2 + 90.0) / 180 *
-                                   M_PI)));  // Pattern line offset, Y component
-        WriteValue(79, 0);                   // Number of dash items
+                           roundIfClose(std::sin(
+                               (angle2 + 90.0) / 180 *
+                               M_PI)));  // Pattern line offset, Y component
+        WriteValue(79, 0);               // Number of dash items
     }
 
     WriteValue(98, 0);  // 0 seed points

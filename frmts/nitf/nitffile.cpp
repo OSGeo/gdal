@@ -20,7 +20,9 @@
 #include <stdbool.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <iterator>
 #include <map>
 
 #ifdef EMBED_RESOURCE_FILES
@@ -2248,7 +2250,7 @@ double NITF_WGS84_Geocentric_Latitude_To_Geodetic_Latitude(double dfLat)
     dfLat = dfLat * M_PI / 180.0;
 
     /* convert to geodetic */
-    dfLat = atan(((a * a) / (b * b)) * tan(dfLat));
+    dfLat = std::atan(((a * a) / (b * b)) * std::tan(dfLat));
 
     /* convert back to degrees */
     dfLat = dfLat * 180.0 / M_PI;

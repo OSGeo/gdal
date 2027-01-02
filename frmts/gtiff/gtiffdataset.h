@@ -18,6 +18,8 @@
 
 #include <mutex>
 #include <queue>
+#include <tuple>
+#include <utility>
 
 #include "cpl_json.h"
 #include "cpl_mem_cache.h"

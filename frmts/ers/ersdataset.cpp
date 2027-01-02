@@ -18,6 +18,7 @@
 #include "ogr_spatialref.h"
 #include "rawdataset.h"
 
+#include <cmath>
 #include <limits>
 
 /************************************************************************/
@@ -542,9 +543,9 @@ CPLErr ERSDataset::SetGeoTransform(const GDALGeoTransform &gt)
     bHDRDirty = TRUE;
 
     poHeader->Set("RasterInfo.CellInfo.Xdimension",
-                  CPLString().Printf("%.15g", fabs(m_gt.xscale)));
+                  CPLString().Printf("%.15g", std::fabs(m_gt.xscale)));
     poHeader->Set("RasterInfo.CellInfo.Ydimension",
-                  CPLString().Printf("%.15g", fabs(m_gt.yscale)));
+                  CPLString().Printf("%.15g", std::fabs(m_gt.yscale)));
     poHeader->Set("RasterInfo.RegistrationCoord.Eastings",
                   CPLString().Printf("%.15g", m_gt.xorig));
     poHeader->Set("RasterInfo.RegistrationCoord.Northings",
@@ -579,7 +580,7 @@ static double ERSDMS2Dec(const char *pszDMS)
         return CPLAtof(pszDMS);
     }
 
-    double dfResult = fabs(CPLAtof(papszTokens[0])) +
+    double dfResult = std::fabs(CPLAtof(papszTokens[0])) +
                       CPLAtof(papszTokens[1]) / 60.0 +
                       CPLAtof(papszTokens[2]) / 3600.0;
 

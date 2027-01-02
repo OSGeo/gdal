@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -289,18 +290,18 @@ static int GenerateChildKml(
     int maxLodPix = -1;
     if (zoom < maxzoom)
     {
-        double zareasize = pow(2.0, (maxzoom - zoom - 1)) * dxsize;
-        double zareasize1 = pow(2.0, (maxzoom - zoom - 1)) * dysize;
+        double zareasize = std::pow(2.0, (maxzoom - zoom - 1)) * dxsize;
+        double zareasize1 = std::pow(2.0, (maxzoom - zoom - 1)) * dysize;
         xchildren.push_back(ix * 2);
         int tmp = ix * 2 + 1;
-        int tmp1 = static_cast<int>(ceil(xsize / zareasize));
+        int tmp1 = static_cast<int>(std::ceil(xsize / zareasize));
         if (tmp < tmp1)
         {
             xchildren.push_back(ix * 2 + 1);
         }
         ychildern.push_back(iy * 2);
         tmp = iy * 2 + 1;
-        tmp1 = static_cast<int>(ceil(ysize / zareasize1));
+        tmp1 = static_cast<int>(std::ceil(ysize / zareasize1));
         if (tmp < tmp1)
         {
             ychildern.push_back(iy * 2 + 1);
@@ -726,10 +727,11 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
     std::vector<double> zoomypixels;
     for (int zoom = 0; zoom < maxzoom + 1; zoom++)
     {
-        zoomxpixels.push_back(gt.xscale * pow(2.0, (maxzoom - zoom)));
-        // zoomypixels.push_back(abs(gt.yscale) * pow(2.0, (maxzoom -
+        zoomxpixels.push_back(gt.xscale * std::pow(2.0, (maxzoom - zoom)));
+        // zoomypixels.push_back(abs(gt.yscale) * std::pow(2.0, (maxzoom -
         // zoom)));
-        zoomypixels.push_back(fabs(gt.yscale) * pow(2.0, (maxzoom - zoom)));
+        zoomypixels.push_back(std::fabs(gt.yscale) *
+                              std::pow(2.0, (maxzoom - zoom)));
     }
 
     std::vector<std::string> fileVector;

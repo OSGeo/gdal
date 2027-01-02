@@ -17,7 +17,6 @@
 #define MM_BAND_INCLUDED
 
 #include <vector>
-#include <array>
 
 #include "miramon_rel.h"
 class MMRRel;

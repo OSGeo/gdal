@@ -14,10 +14,12 @@
 #include "cpl_float.h"
 #include "gdal.h"
 
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <limits>
+#include <tuple>
 #include <type_traits>
 
 #include "gtest_include.h"

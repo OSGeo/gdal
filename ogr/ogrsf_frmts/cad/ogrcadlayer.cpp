@@ -16,6 +16,7 @@
 #include "ogr_cad.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 
@@ -372,23 +373,23 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
 
             OGRPoint oCirclePoint;
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfStartAngle));
+                              poCADArc->getRadius() * std::cos(dfStartAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
-                              poCADArc->getRadius() * sin(dfStartAngle));
+                              poCADArc->getRadius() * std::sin(dfStartAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
             poCircle->addPoint(&oCirclePoint);
 
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfMidAngle));
+                              poCADArc->getRadius() * std::cos(dfMidAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
-                              poCADArc->getRadius() * sin(dfMidAngle));
+                              poCADArc->getRadius() * std::sin(dfMidAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
             poCircle->addPoint(&oCirclePoint);
 
             oCirclePoint.setX(stCircleCenter.getX() +
-                              poCADArc->getRadius() * cos(dfEndAngle));
+                              poCADArc->getRadius() * std::cos(dfEndAngle));
             oCirclePoint.setY(stCircleCenter.getY() +
-                              poCADArc->getRadius() * sin(dfEndAngle));
+                              poCADArc->getRadius() * std::sin(dfEndAngle));
             oCirclePoint.setZ(stCircleCenter.getZ());
             poCircle->addPoint(&oCirclePoint);
 
@@ -494,9 +495,9 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                 CADVector stNextVertex =
                     poCADLWPolyline->getVertex(iCurrentVertex + 1);
 
-                double dfLength =
-                    sqrt(pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
-                         pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
+                double dfLength = std::sqrt(
+                    std::pow(stNextVertex.getX() - stCurrentVertex.getX(), 2) +
+                    std::pow(stNextVertex.getY() - stCurrentVertex.getY(), 2));
 
                 /*
                  * Handling straight polyline segment.
@@ -523,7 +524,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     double dfRadius =
                         (dfH / 2) + (dfLength * dfLength / (8 * dfH));
                     double dfOgrArcRotation = 0,
-                           dfOgrArcRadius = fabs(dfRadius);
+                           dfOgrArcRadius = std::fabs(dfRadius);
 
                     /*
                      * Set arc's direction and keep bulge positive.
@@ -535,7 +536,8 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     /*
                      * Get arc's center point.
                      */
-                    double dfSaggita = fabs(dfSegmentBulge * (dfLength / 2.0));
+                    double dfSaggita =
+                        std::fabs(dfSegmentBulge * (dfLength / 2.0));
                     double dfApo = bClockwise ? -(dfOgrArcRadius - dfSaggita)
                                               : -(dfSaggita - dfOgrArcRadius);
 
@@ -555,8 +557,8 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     stPperp.setX(stVertex.getY());
                     stPperp.setY(-stVertex.getX());
                     double dfStPperpLength =
-                        sqrt(stPperp.getX() * stPperp.getX() +
-                             stPperp.getY() * stPperp.getY());
+                        std::sqrt(stPperp.getX() * stPperp.getX() +
+                                  stPperp.getY() * stPperp.getY());
                     // TODO: Check that length isnot 0
                     stPperp.setX(stPperp.getX() / dfStPperpLength);
                     stPperp.setY(stPperp.getY() / dfStPperpLength);
@@ -579,7 +581,7 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                      * Get arc's starting angle.
                      */
                     double dfA =
-                        atan2(
+                        std::atan2(
                             (stOgrArcCenter.getY() - stCurrentVertex.getY()),
                             (stOgrArcCenter.getX() - stCurrentVertex.getX())) *
                         RAD2DEG;
@@ -592,8 +594,9 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
                     /*
                      * Get arc's ending angle.
                      */
-                    dfA = atan2((stOgrArcCenter.getY() - stNextVertex.getY()),
-                                (stOgrArcCenter.getX() - stNextVertex.getX())) *
+                    dfA = std::atan2(
+                              (stOgrArcCenter.getY() - stNextVertex.getY()),
+                              (stOgrArcCenter.getX() - stNextVertex.getX())) *
                           RAD2DEG;
                     if (bClockwise && (dfLineDir == 1.0))
                         dfA += (dfLineDir * 180.0);
@@ -739,45 +742,45 @@ OGRFeature *OGRCADLayer::GetFeature(GIntBig nFID)
             CADVector vectSMAxis = poCADEllipse->getSMAxis();
             double dfPrimaryRadius, dfSecondaryRadius;
             double dfRotation;
-            dfPrimaryRadius = sqrt(vectSMAxis.getX() * vectSMAxis.getX() +
-                                   vectSMAxis.getY() * vectSMAxis.getY() +
-                                   vectSMAxis.getZ() * vectSMAxis.getZ());
+            dfPrimaryRadius = std::sqrt(vectSMAxis.getX() * vectSMAxis.getX() +
+                                        vectSMAxis.getY() * vectSMAxis.getY() +
+                                        vectSMAxis.getZ() * vectSMAxis.getZ());
 
             dfSecondaryRadius = dfAxisRatio * dfPrimaryRadius;
 
             dfRotation =
-                -1 * atan2(vectSMAxis.getY(), vectSMAxis.getX()) * RAD2DEG;
+                -1 * std::atan2(vectSMAxis.getY(), vectSMAxis.getX()) * RAD2DEG;
             /* NOTE: alternative way:
             OGRCircularString * poEllipse = new OGRCircularString();
             OGRPoint  oEllipsePoint1;
             oEllipsePoint1.setX( stEllipseCenter.getX() - dfPrimaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint1.setY( stEllipseCenter.getY() + dfPrimaryRadius *
-                                                            sin( dfRotation ) );
+                                                            std::sin( dfRotation ) );
             oEllipsePoint1.setZ( stEllipseCenter.getZ() );
             poEllipse->addPoint( &oEllipsePoint1 );
 
             OGRPoint  oEllipsePoint2;
             oEllipsePoint2.setX( stEllipseCenter.getX() + dfSecondaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint2.setY( stEllipseCenter.getY() + dfSecondaryRadius *
-                                                            sin( dfRotation ) );
+                                                            std::sin( dfRotation ) );
             oEllipsePoint2.setZ( stEllipseCenter.getZ() );
             poEllipse->addPoint( &oEllipsePoint2 );
 
             OGRPoint  oEllipsePoint3;
             oEllipsePoint3.setX( stEllipseCenter.getX() + dfPrimaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint3.setY( stEllipseCenter.getY() - dfPrimaryRadius *
-                                                            sin( dfRotation ) );
+                                                            std::sin( dfRotation ) );
             oEllipsePoint3.setZ( stEllipseCenter.getZ() );
             poEllipse->addPoint( &oEllipsePoint3 );
 
             OGRPoint  oEllipsePoint4;
             oEllipsePoint4.setX( stEllipseCenter.getX() - dfSecondaryRadius *
-                                                            cos( dfRotation ) );
+                                                            std::cos( dfRotation ) );
             oEllipsePoint4.setY( stEllipseCenter.getY() - dfSecondaryRadius *
-                                                            sin( dfRotation ) );
+                                                            std::sin( dfRotation ) );
             oEllipsePoint4.setZ( stEllipseCenter.getZ() );
             poEllipse->addPoint( &oEllipsePoint4 );
 

@@ -15,7 +15,8 @@
 #include "cpl_error.h"
 #include "cpl_conv.h"
 #include "cpl_vsi_error.h"
-#include <limits.h>
+
+#include <climits>
 
 #include "shapefil_private.h"
 

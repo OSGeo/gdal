@@ -16,6 +16,8 @@
 #include "cpl_error.h"
 #include "cpl_quad_tree.h"
 
+#include <climits>
+
 namespace Selafin
 {
 

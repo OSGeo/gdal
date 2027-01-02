@@ -16,7 +16,6 @@
 #include "cadfilestreamio.h"
 #include "dwg/r2000.h"
 
-#include <cctype>
 #include <cstdarg>
 #include <cstdlib>
 #include <cstring>

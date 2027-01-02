@@ -13,11 +13,12 @@
 /*! @cond Doxygen_Suppress */
 
 #include <assert.h>
-#include <ctype.h>   // isdigit...
+#include <cctype>
 #include <stdio.h>   // snprintf
 #include <string.h>  // strlen
 #include <vector>
 #include <string>
+#include <string_view>
 
 #include "cpl_conv.h"
 #include "cpl_string.h"
@@ -108,7 +109,7 @@ void CPLJSonStreamingParser::AdvanceChar(const char *&pStr, size_t &nLength)
 
 void CPLJSonStreamingParser::SkipSpace(const char *&pStr, size_t &nLength)
 {
-    while (nLength > 0 && isspace(static_cast<unsigned char>(*pStr)))
+    while (nLength > 0 && std::isspace(static_cast<unsigned char>(*pStr)))
     {
         AdvanceChar(pStr, nLength);
     }
@@ -164,8 +165,8 @@ bool CPLJSonStreamingParser::EmitUnexpectedChar(char ch,
 static bool IsValidNewToken(char ch)
 {
     return ch == '[' || ch == '{' || ch == '"' || ch == '-' || ch == '.' ||
-           isdigit(static_cast<unsigned char>(ch)) || ch == 't' || ch == 'f' ||
-           ch == 'n' || ch == 'i' || ch == 'I' || ch == 'N';
+           std::isdigit(static_cast<unsigned char>(ch)) || ch == 't' ||
+           ch == 'f' || ch == 'n' || ch == 'i' || ch == 'I' || ch == 'N';
 }
 
 /************************************************************************/
@@ -203,7 +204,7 @@ bool CPLJSonStreamingParser::StartNewToken(const char *&pStr, size_t &nLength)
         AdvanceChar(pStr, nLength);
     }
     else if (ch == '-' || ch == '.' ||
-             isdigit(static_cast<unsigned char>(ch)) || ch == 'i' ||
+             std::isdigit(static_cast<unsigned char>(ch)) || ch == 'i' ||
              ch == 'I' || ch == 'N')
     {
         m_aState.push_back(NUMBER);
@@ -469,7 +470,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
             {
                 char ch = *pStr;
                 if (ch == '+' || ch == '-' ||
-                    isdigit(static_cast<unsigned char>(ch)) || ch == '.' ||
+                    std::isdigit(static_cast<unsigned char>(ch)) || ch == '.' ||
                     ch == 'e' || ch == 'E')
                 {
                     if (m_osToken.size() == 1024)
@@ -478,8 +479,8 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                     }
                     m_osToken += ch;
                 }
-                else if (isspace(static_cast<unsigned char>(ch)) || ch == ',' ||
-                         ch == '}' || ch == ']')
+                else if (std::isspace(static_cast<unsigned char>(ch)) ||
+                         ch == ',' || ch == '}' || ch == ']')
                 {
                     SkipSpace(pStr, nLength);
                     break;
@@ -884,7 +885,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                     m_aState.back() = NUMBER;
                     break;
                 }
-                if (isalpha(static_cast<unsigned char>(ch)))
+                if (std::isalpha(static_cast<unsigned char>(ch)))
                 {
                     m_osToken += ch;
                     if (eCurState == STATE_TRUE &&
@@ -909,8 +910,8 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                         return EmitUnexpectedChar(*pStr);
                     }
                 }
-                else if (isspace(static_cast<unsigned char>(ch)) || ch == ',' ||
-                         ch == '}' || ch == ']')
+                else if (std::isspace(static_cast<unsigned char>(ch)) ||
+                         ch == ',' || ch == '}' || ch == ']')
                 {
                     SkipSpace(pStr, nLength);
                     break;

@@ -16,7 +16,9 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "cpl_hash_set.h"
+
 #include <cctype>
+#include <optional>
 #include <set>
 
 #include "memdataset.h"
@@ -734,7 +736,7 @@ int OGRPGDataSource::Open(const char *pszNewName, int bUpdate, int bTestOpen,
          */
         const char *pszSpace = strchr(pszVer, ' ');
         if (pszSpace != nullptr &&
-            isdigit(static_cast<unsigned char>(pszSpace[1])))
+            std::isdigit(static_cast<unsigned char>(pszSpace[1])))
         {
             OGRPGDecodeVersionString(&sPostgreSQLVersion, pszSpace + 1);
         }

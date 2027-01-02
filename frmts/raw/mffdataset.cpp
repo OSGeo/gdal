@@ -19,8 +19,8 @@
 #include "rawdataset.h"
 
 #include <cctype>
+#include <climits>
 #include <cmath>
-#include <algorithm>
 
 enum
 {
@@ -486,7 +486,8 @@ void MFFDataset::ScanForProjectionInfo()
             nZone = 31;
         }
         else
-            nZone = 31 + static_cast<int>(floor(CPLAtof(pszOriginLong) / 6.0));
+            nZone =
+                31 + static_cast<int>(std::floor(CPLAtof(pszOriginLong) / 6.0));
 
         if (nGCPCount >= 5 && pasGCPList[4].dfGCPY < 0)
             oProj.SetUTM(nZone, 0);
@@ -779,7 +780,7 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
             const std::string osExtension = CPLGetExtensionSafe(aosDirFiles[i]);
             if (osExtension.size() >= 2 &&
-                isdigit(static_cast<unsigned char>(osExtension[1])) &&
+                std::isdigit(static_cast<unsigned char>(osExtension[1])) &&
                 atoi(osExtension.c_str() + 1) == nRawBand &&
                 strchr("bBcCiIjJrRxXzZ", osExtension[0]) != nullptr)
                 break;

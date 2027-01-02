@@ -18,6 +18,7 @@
 #include "cpl_string.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 /************************************************************************/
@@ -124,15 +125,15 @@ OGRGeometry *NTFStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
     {
         double dfDeltaX = dfStartX - dfCenterX;
         double dfDeltaY = dfStartY - dfCenterY;
-        dfStartAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfStartAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfAlongX - dfCenterX;
         dfDeltaY = dfAlongY - dfCenterY;
-        double dfAlongAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        double dfAlongAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         dfDeltaX = dfEndX - dfCenterX;
         dfDeltaY = dfEndY - dfCenterY;
-        dfEndAngle = atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
+        dfEndAngle = std::atan2(dfDeltaY, dfDeltaX) * 180.0 / M_PI;
 
         while (dfAlongAngle < dfStartAngle)
             dfAlongAngle += 360.0;
@@ -149,8 +150,8 @@ OGRGeometry *NTFStrokeArcToOGRGeometry_Points(double dfStartX, double dfStartY,
         }
     }
 
-    dfRadius = sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
-                    (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
+    dfRadius = std::sqrt((dfCenterX - dfStartX) * (dfCenterX - dfStartX) +
+                         (dfCenterY - dfStartY) * (dfCenterY - dfStartY));
 
     return NTFStrokeArcToOGRGeometry_Angles(
         dfCenterX, dfCenterY, dfRadius, dfStartAngle, dfEndAngle, nVertexCount);
@@ -178,8 +179,8 @@ OGRGeometry *NTFStrokeArcToOGRGeometry_Angles(double dfCenterX,
     {
         const double dfAngle = (dfStartAngle + iPoint * dfSlice) * M_PI / 180.0;
 
-        const double dfArcX = dfCenterX + cos(dfAngle) * dfRadius;
-        const double dfArcY = dfCenterY + sin(dfAngle) * dfRadius;
+        const double dfArcX = dfCenterX + std::cos(dfAngle) * dfRadius;
+        const double dfArcY = dfCenterY + std::sin(dfAngle) * dfRadius;
 
         poLine->setPoint(iPoint, dfArcX, dfArcY);
     }

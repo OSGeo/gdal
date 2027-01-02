@@ -16,6 +16,7 @@
 #include "ogr_dxf.h"
 #include "cpl_conv.h"
 
+#include <cmath>
 #include <stdexcept>
 
 /************************************************************************/
@@ -27,7 +28,7 @@
 
 inline static double PointDist(double x1, double y1, double x2, double y2)
 {
-    return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+    return std::sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
 }
 #endif
 
@@ -403,8 +404,8 @@ OGRDXFFeature *OGRDXFLayer::TranslateDIMENSION()
     const double dfTextAngle =
         (dfArrowX1 == dfArrowX2)
             ? -90.0
-            : atan((dfArrowY1 - dfArrowY2) / (dfArrowX1 - dfArrowX2)) * 180.0 /
-                  M_PI;
+            : std::atan((dfArrowY1 - dfArrowY2) / (dfArrowX1 - dfArrowX2)) *
+                  180.0 / M_PI;
 
     if (dfTextAngle != 0.0)
     {

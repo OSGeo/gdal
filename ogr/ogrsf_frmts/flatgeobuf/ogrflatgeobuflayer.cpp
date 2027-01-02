@@ -27,10 +27,14 @@
 #include "geometrywriter.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string_view>
+#include <utility>
 
 using namespace flatbuffers;
 using namespace FlatGeobuf;

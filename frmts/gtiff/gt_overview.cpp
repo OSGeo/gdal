@@ -16,11 +16,13 @@
 
 #include "gt_overview.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"

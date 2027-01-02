@@ -18,6 +18,9 @@ Authors:  Lucian Plesea
 #include "marfa.h"
 #include <QB3.h>
 
+#include <cctype>
+#include <climits>
+
 NAMESPACE_MRF_START
 CPLErr QB3_Band::Compress(buf_mgr &dst, buf_mgr &src)
 {

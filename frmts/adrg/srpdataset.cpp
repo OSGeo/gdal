@@ -22,9 +22,11 @@
 #include "iso8211.h"
 #include "ogr_spatialref.h"
 
-#include <cstdlib>
+#include <climits>
+#include <cmath>
 #include <algorithm>
 #include <limits>
+#include <string_view>
 
 // Uncomment to recognize also .gen files in addition to .img files
 // #define OPEN_GEN
@@ -391,11 +393,11 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
         {
             // North Polar Case
             gt.xorig = 111319.4907933 * (90.0 - PSO / 3600.0) *
-                       sin(LSO * M_PI / 648000.0);
+                       std::sin(LSO * M_PI / 648000.0);
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = -111319.4907933 * (90.0 - PSO / 3600.0) *
-                       cos(LSO * M_PI / 648000.0);
+                       std::cos(LSO * M_PI / 648000.0);
             gt.yrot = 0.0;
             gt.yscale = -40075016.68558 / ARV;
         }
@@ -403,11 +405,11 @@ CPLErr SRPDataset::GetGeoTransform(GDALGeoTransform &gt) const
         {
             // South Polar Case
             gt.xorig = 111319.4907933 * (90.0 + PSO / 3600.0) *
-                       sin(LSO * M_PI / 648000.0);
+                       std::sin(LSO * M_PI / 648000.0);
             gt.xscale = 40075016.68558 / ARV;
             gt.xrot = 0.0;
             gt.yorig = 111319.4907933 * (90.0 + PSO / 3600.0) *
-                       cos(LSO * M_PI / 648000.0);
+                       std::cos(LSO * M_PI / 648000.0);
             gt.yrot = 0.0;
             gt.yscale = -40075016.68558 / ARV;
         }

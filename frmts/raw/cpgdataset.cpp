@@ -18,6 +18,8 @@
 #include "rawdataset.h"
 
 #include <cinttypes>
+#include <climits>
+#include <cmath>
 #include <vector>
 
 /************************************************************************/
@@ -769,7 +771,8 @@ CPGDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
 
                 dftemp = dfnear_srd + (dfsample_size * dfgcpLine);
                 /* -1 so that 0,0 maps to largest Y */
-                dfgcpY = -1 * sqrt(dftemp * dftemp - dfaltitude * dfaltitude);
+                dfgcpY =
+                    -1 * std::sqrt(dftemp * dftemp - dfaltitude * dfaltitude);
                 dfgcpX = dfgcpPixel * dfsample_size_az;
             }
             else
@@ -786,7 +789,7 @@ CPGDataset *CPGDataset::InitializeType1Or2Dataset(const char *pszFilename)
                 dfgcpPixel = nSamples * ((ngcp % 4) / 3.0);
 
                 dftemp = dfnear_srd + (dfsample_size * dfgcpPixel);
-                dfgcpX = sqrt(dftemp * dftemp - dfaltitude * dfaltitude);
+                dfgcpX = std::sqrt(dftemp * dftemp - dfaltitude * dfaltitude);
                 dfgcpY = (nLines - dfgcpLine) * dfsample_size_az;
             }
             poDS->pasGCPList[ngcp].dfGCPX = dfgcpX;
@@ -1241,7 +1244,7 @@ SIRC_QSLCRasterBand::SIRC_QSLCRasterBand(CPGDataset *poGDSIn, int nBandIn,
 
 /* From: http://southport.jpl.nasa.gov/software/dcomp/dcomp.html
 
-ysca = sqrt{ [ (Byte(2) / 254 ) + 1.5] 2Byte(1) }
+ysca = std::sqrt{ [ (Byte(2) / 254 ) + 1.5] 2Byte(1) }
 Re(SHH) = byte(3) ysca/127
 Im(SHH) = byte(4) ysca/127
 Re(SHV) = byte(5) ysca/127
@@ -1297,7 +1300,7 @@ CPLErr SIRC_QSLCRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff,
     {
         for (int i = 0; i < 256; i++)
         {
-            afPowTable[i] = static_cast<float>(pow(2.0, i - 128));
+            afPowTable[i] = static_cast<float>(std::pow(2.0, i - 128));
         }
         return ret;
     }(true);
@@ -1313,8 +1316,8 @@ CPLErr SIRC_QSLCRasterBand::IReadBlock(CPL_UNUSED int nBlockXOff,
 
         /* coverity[tainted_data] */
         const float fScale = static_cast<float>(
-            sqrt((static_cast<double>(pabyIn[2]) / 254 + 1.5) *
-                 afPowTable[pabyIn[1] + 128]) /
+            std::sqrt((static_cast<double>(pabyIn[2]) / 254 + 1.5) *
+                      afPowTable[pabyIn[1] + 128]) /
             127.0);
 
         float *pafImage = static_cast<float *>(pImage);

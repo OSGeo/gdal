@@ -13,6 +13,7 @@
 
 #include "gdal_multidim.h"
 
+#include <climits>
 #include <limits>
 
 #if defined(__clang__) || defined(_MSC_VER)

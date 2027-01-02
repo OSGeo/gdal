@@ -36,6 +36,7 @@ SOFTWARE.
 #include <algorithm>
 #include <any>
 #include <array>
+#include <cmath>
 #include <set>
 #include <charconv>
 #include <cstdlib>

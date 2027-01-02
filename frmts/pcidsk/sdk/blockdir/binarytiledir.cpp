@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 using namespace PCIDSK;
 

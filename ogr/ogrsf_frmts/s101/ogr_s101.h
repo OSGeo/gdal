@@ -22,7 +22,8 @@
 
 #include <map>
 #include <set>
-#include <string_view>
+#include <tuple>
+#include <utility>
 
 /************************************************************************/
 /*                            OGRS101Reader                             */

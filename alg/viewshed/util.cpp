@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: MIT
  ****************************************************************************/
 
-#include <array>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <utility>
 
 #include "gdal_priv.h"
 #include "util.h"

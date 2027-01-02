@@ -13,6 +13,7 @@
 #include "cpl_port.h"
 #include "gdaljp2metadatagenerator.h"
 
+#include <climits>
 #include <cstddef>
 
 #ifdef HAVE_LIBXML2

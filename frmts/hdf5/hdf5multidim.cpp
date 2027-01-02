@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <functional>
 #include <limits>
 #include <set>
 #include <utility>

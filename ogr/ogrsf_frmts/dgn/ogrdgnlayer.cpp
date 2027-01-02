@@ -16,6 +16,7 @@
 #include "ogr_api.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <list>
 

@@ -14,7 +14,6 @@
 #include "ogrlibjsonutils.h"
 #include "ogrgeojsongeometry.h"
 #include "ogrgeojsonwriter.h"
-#include <algorithm>
 
 #ifdef EMBED_RESOURCE_FILES
 #include "embedded_resources.h"

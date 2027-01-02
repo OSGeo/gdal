@@ -16,6 +16,7 @@
 #include "cpl_vsi_virtual.h"
 
 #include <cerrno>
+#include <climits>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -27,7 +28,6 @@
 #include <atomic>
 #include <map>
 #include <string>
-#include <utility>
 #include <memory>
 #include <set>
 

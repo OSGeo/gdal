@@ -25,7 +25,6 @@
 #include <cstring>
 
 #include <algorithm>
-#include <limits>
 #include <stdexcept>
 #include <type_traits>
 
@@ -1066,7 +1065,7 @@ CPLErr GDALRasterBand::RasterIOResampled(
     double dfDestXOff = dfXOff / dfXRatioDstToSrc;
     bool bHasXOffVirtual = false;
     int nDestXOffVirtual = 0;
-    if (fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
     {
         bHasXOffVirtual = true;
         dfXOff = nXOff;
@@ -1076,7 +1075,7 @@ CPLErr GDALRasterBand::RasterIOResampled(
     double dfDestYOff = dfYOff / dfYRatioDstToSrc;
     bool bHasYOffVirtual = false;
     int nDestYOffVirtual = 0;
-    if (fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
     {
         bHasYOffVirtual = true;
         dfYOff = nYOff;
@@ -1330,8 +1329,8 @@ CPLErr GDALRasterBand::RasterIOResampled(
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
             const int nChunkYOff2 =
                 std::min(nYOff + 1 +
-                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                   dfYRatioDstToSrc)),
+                             static_cast<int>(std::ceil(
+                                 (nDstYOff + nDstYCount) * dfYRatioDstToSrc)),
                          nRasterYSize);
             const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
@@ -1355,11 +1354,11 @@ CPLErr GDALRasterBand::RasterIOResampled(
 
                 const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                const int nChunkXOff2 =
-                    std::min(nXOff + 1 +
-                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
-                                                       dfXRatioDstToSrc)),
-                             nRasterXSize);
+                const int nChunkXOff2 = std::min(
+                    nXOff + 1 +
+                        static_cast<int>(std::ceil((nDstXOff + nDstXCount) *
+                                                   dfXRatioDstToSrc)),
+                    nRasterXSize);
                 const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 
@@ -1545,7 +1544,7 @@ CPLErr GDALDataset::RasterIOResampled(
     double dfDestXOff = dfXOff / dfXRatioDstToSrc;
     bool bHasXOffVirtual = false;
     int nDestXOffVirtual = 0;
-    if (fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestXOff - static_cast<int>(dfDestXOff + 0.5)) < 1e-8)
     {
         bHasXOffVirtual = true;
         dfXOff = nXOff;
@@ -1555,7 +1554,7 @@ CPLErr GDALDataset::RasterIOResampled(
     double dfDestYOff = dfYOff / dfYRatioDstToSrc;
     bool bHasYOffVirtual = false;
     int nDestYOffVirtual = 0;
-    if (fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
+    if (std::fabs(dfDestYOff - static_cast<int>(dfDestYOff + 0.5)) < 1e-8)
     {
         bHasYOffVirtual = true;
         dfYOff = nYOff;
@@ -1784,8 +1783,8 @@ CPLErr GDALDataset::RasterIOResampled(
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
             const int nChunkYOff2 =
                 std::min(nYOff + 1 +
-                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                   dfYRatioDstToSrc)),
+                             static_cast<int>(std::ceil(
+                                 (nDstYOff + nDstYCount) * dfYRatioDstToSrc)),
                          nRasterYSize);
             const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
@@ -1809,11 +1808,11 @@ CPLErr GDALDataset::RasterIOResampled(
 
                 const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                const int nChunkXOff2 =
-                    std::min(nXOff + 1 +
-                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
-                                                       dfXRatioDstToSrc)),
-                             nRasterXSize);
+                const int nChunkXOff2 = std::min(
+                    nXOff + 1 +
+                        static_cast<int>(std::ceil((nDstXOff + nDstXCount) *
+                                                   dfXRatioDstToSrc)),
+                    nRasterXSize);
                 const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 

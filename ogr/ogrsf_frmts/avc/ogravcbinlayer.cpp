@@ -16,7 +16,7 @@
 #include "cpl_string.h"
 
 #include <climits>
-#include <cstdlib>
+#include <cmath>
 
 /************************************************************************/
 /*                           OGRAVCBinLayer()                           */

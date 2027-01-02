@@ -17,16 +17,12 @@
 #include "cpl_port.h"
 #include "rawdataset.h"
 
-#include <cctype>
 #include <cerrno>
-#include <climits>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#include <limits>
 #include <memory>
 
 #include "cpl_conv.h"

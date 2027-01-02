@@ -18,6 +18,7 @@
 #include "mitab.h"
 
 #include <cassert>
+#include <climits>
 #include <cstddef>
 #include <algorithm>
 #include <utility>

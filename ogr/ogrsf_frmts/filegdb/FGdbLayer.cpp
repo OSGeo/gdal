@@ -242,16 +242,16 @@ void FGdbLayer::WorkAroundExtentProblem()
     /* The characteristic of the bug is that the reported extent */
     /* is the real extent truncated incorrectly to integer values */
     /* We work around that by temporary updating one feature with a geometry */
-    /* whose coordinates are integer values but ceil'ed and floor'ed */
+    /* whose coordinates are integer values but std::ceil'ed and std::floor'ed */
     /* such that they include the real layer extent. */
     if (((double)(int)sEnvelope.MinX == sEnvelope.MinX &&
          (double)(int)sEnvelope.MinY == sEnvelope.MinY &&
          (double)(int)sEnvelope.MaxX == sEnvelope.MaxX &&
          (double)(int)sEnvelope.MaxY == sEnvelope.MaxY) &&
-        (fabs(sEnvelope.MinX - sLayerEnvelope.MinX) > 1e-5 ||
-         fabs(sEnvelope.MinY - sLayerEnvelope.MinY) > 1e-5 ||
-         fabs(sEnvelope.MaxX - sLayerEnvelope.MaxX) > 1e-5 ||
-         fabs(sEnvelope.MaxY - sLayerEnvelope.MaxY) > 1e-5))
+        (std::fabs(sEnvelope.MinX - sLayerEnvelope.MinX) > 1e-5 ||
+         std::fabs(sEnvelope.MinY - sLayerEnvelope.MinY) > 1e-5 ||
+         std::fabs(sEnvelope.MaxX - sLayerEnvelope.MaxX) > 1e-5 ||
+         std::fabs(sEnvelope.MaxY - sLayerEnvelope.MaxY) > 1e-5))
     {
         long hr;
         Row row;
@@ -286,8 +286,10 @@ void FGdbLayer::WorkAroundExtentProblem()
         delete pOGRGeo;
         pOGRGeo = nullptr;
 
-        OGRPoint oP1(floor(sLayerEnvelope.MinX), floor(sLayerEnvelope.MinY));
-        OGRPoint oP2(ceil(sLayerEnvelope.MaxX), ceil(sLayerEnvelope.MaxY));
+        OGRPoint oP1(std::floor(sLayerEnvelope.MinX),
+                     std::floor(sLayerEnvelope.MinY));
+        OGRPoint oP2(std::ceil(sLayerEnvelope.MaxX),
+                     std::ceil(sLayerEnvelope.MaxY));
 
         OGRLinearRing oLR;
         oLR.addPoint(&oP1);

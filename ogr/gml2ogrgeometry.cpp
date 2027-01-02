@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -312,7 +313,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
         // Skip leading whitespace. See
         // https://github.com/OSGeo/gdal/issues/5494
         while (*pszCoordString != '\0' &&
-               isspace(static_cast<unsigned char>(*pszCoordString)))
+               std::isspace(static_cast<unsigned char>(*pszCoordString)))
         {
             pszCoordString++;
         }
@@ -342,7 +343,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                         dfX = CPLAtofDelim(pszStr, chDecimal);
                 }
                 while (*pszStr != '\0' && *pszStr != chCS &&
-                       !isspace(static_cast<unsigned char>(*pszStr)))
+                       !std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 if (*pszStr == '\0')
@@ -352,7 +353,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     return false;
                 }
                 else if (chCS == ',' && pszCS == nullptr &&
-                         isspace(static_cast<unsigned char>(*pszStr)))
+                         std::isspace(static_cast<unsigned char>(*pszStr)))
                 {
                     // In theory, the coordinates inside a coordinate tuple
                     // should be separated by a comma. However it has been found
@@ -375,7 +376,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                         dfY = CPLAtofDelim(pszStr, chDecimal);
                 }
                 while (*pszStr != '\0' && *pszStr != chCS && *pszStr != chTS &&
-                       !isspace(static_cast<unsigned char>(*pszStr)))
+                       !std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 double dfZ = 0.0;
@@ -392,7 +393,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     nDimension = 3;
                     while (*pszStr != '\0' && *pszStr != chCS &&
                            *pszStr != chTS &&
-                           !isspace(static_cast<unsigned char>(*pszStr)))
+                           !std::isspace(static_cast<unsigned char>(*pszStr)))
                         pszStr++;
                 }
 
@@ -401,7 +402,7 @@ static bool ParseGMLCoordinates(const CPLXMLNode *psGeomNode,
                     pszStr++;
                 }
 
-                while (isspace(static_cast<unsigned char>(*pszStr)))
+                while (std::isspace(static_cast<unsigned char>(*pszStr)))
                     pszStr++;
 
                 if (iter == 1)
@@ -1719,8 +1720,8 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
         const double alpha4 =
             alpha2 > alpha0 ? alpha0 + kdf2PI : alpha0 - kdf2PI;
         const double alpha3 = (alpha2 + alpha4) / 2.0;
-        const double x = cx + R * cos(alpha3);
-        const double y = cy + R * sin(alpha3);
+        const double x = cx + R * std::cos(alpha3);
+        const double y = cy + R * std::sin(alpha3);
         if (poCC->getCoordinateDimension() == 3)
             poCC->addPoint(x, y, p.getZ());
         else
@@ -1775,7 +1776,7 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
         const double dfDirY = (poLS->getY(1) - poLS->getY(0)) / 2.0;
         double dfNormX = -dfDirY;
         double dfNormY = dfDirX;
-        const double dfNorm = sqrt(dfNormX * dfNormX + dfNormY * dfNormY);
+        const double dfNorm = std::sqrt(dfNormX * dfNormX + dfNormY * dfNormY);
         if (dfNorm != 0.0)
         {
             dfNormX /= dfNorm;
@@ -1926,15 +1927,15 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
             std::swap(dfCenterX, dfCenterY);
 
         auto poCC = std::make_unique<OGRCircularString>();
-        p.setX(dfCenterX + dfRadius * cos(dfStartAngle * kdfD2R));
-        p.setY(dfCenterY + dfRadius * sin(dfStartAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfStartAngle * kdfD2R));
+        p.setY(dfCenterY + dfRadius * std::sin(dfStartAngle * kdfD2R));
         poCC->addPoint(&p);
         const double dfAverageAngle = (dfStartAngle + dfEndAngle) / 2.0;
-        p.setX(dfCenterX + dfRadius * cos(dfAverageAngle * kdfD2R));
-        p.setY(dfCenterY + dfRadius * sin(dfAverageAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfAverageAngle * kdfD2R));
+        p.setY(dfCenterY + dfRadius * std::sin(dfAverageAngle * kdfD2R));
         poCC->addPoint(&p);
-        p.setX(dfCenterX + dfRadius * cos(dfEndAngle * kdfD2R));
-        p.setY(dfCenterY + dfRadius * sin(dfEndAngle * kdfD2R));
+        p.setX(dfCenterX + dfRadius * std::cos(dfEndAngle * kdfD2R));
+        p.setY(dfCenterY + dfRadius * std::sin(dfEndAngle * kdfD2R));
         poCC->addPoint(&p);
 
         if (bInvertedAxisOrder)
@@ -3277,12 +3278,15 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
                                 // Skip it.
                             }
                             else if (poLS->getNumPoints() > 0 &&
-                                     fabs(poLS->getX(poLS->getNumPoints() - 1) -
-                                          poAddLS->getX(0)) < epsilon &&
-                                     fabs(poLS->getY(poLS->getNumPoints() - 1) -
-                                          poAddLS->getY(0)) < epsilon &&
-                                     fabs(poLS->getZ(poLS->getNumPoints() - 1) -
-                                          poAddLS->getZ(0)) < epsilon)
+                                     std::fabs(
+                                         poLS->getX(poLS->getNumPoints() - 1) -
+                                         poAddLS->getX(0)) < epsilon &&
+                                     std::fabs(
+                                         poLS->getY(poLS->getNumPoints() - 1) -
+                                         poAddLS->getY(0)) < epsilon &&
+                                     std::fabs(
+                                         poLS->getZ(poLS->getNumPoints() - 1) -
+                                         poAddLS->getZ(0)) < epsilon)
                             {
                                 // Skip the first point of the new linestring to
                                 // avoid invalidate duplicate points.
@@ -3304,12 +3308,15 @@ static std::unique_ptr<OGRGeometry> GML2OGRGeometry_XMLNode_Internal(
                             // Skip it.
                         }
                         else if (poLS->getNumPoints() > 0 &&
-                                 fabs(poLS->getX(poLS->getNumPoints() - 1) -
-                                      poAddLS->getX(0)) < 1e-14 &&
-                                 fabs(poLS->getY(poLS->getNumPoints() - 1) -
-                                      poAddLS->getY(0)) < 1e-14 &&
-                                 fabs(poLS->getZ(poLS->getNumPoints() - 1) -
-                                      poAddLS->getZ(0)) < 1e-14)
+                                 std::fabs(
+                                     poLS->getX(poLS->getNumPoints() - 1) -
+                                     poAddLS->getX(0)) < 1e-14 &&
+                                 std::fabs(
+                                     poLS->getY(poLS->getNumPoints() - 1) -
+                                     poAddLS->getY(0)) < 1e-14 &&
+                                 std::fabs(
+                                     poLS->getZ(poLS->getNumPoints() - 1) -
+                                     poAddLS->getZ(0)) < 1e-14)
                         {
                             // Skip the first point of the new linestring to
                             // avoid invalidate duplicate points.

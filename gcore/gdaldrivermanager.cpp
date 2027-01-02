@@ -14,10 +14,11 @@
 #include "cpl_port.h"
 #include "gdal_priv.h"
 
-#include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <map>
 #include <set>
+#include <utility>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -1224,7 +1225,7 @@ void GDALDriverManager::ReorderDrivers()
             continue;
         int i = 0;
         while (pszLine[i] != 0 &&
-               isspace(static_cast<unsigned char>(pszLine[i])))
+               std::isspace(static_cast<unsigned char>(pszLine[i])))
             i++;
         if (pszLine[i] == 0)
             continue;

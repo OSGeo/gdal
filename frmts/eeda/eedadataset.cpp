@@ -20,7 +20,10 @@
 #include "eeda.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cinttypes>
+#include <climits>
+#include <cmath>
 #include <vector>
 #include <map>
 #include <set>
@@ -164,7 +167,7 @@ GDALEEDALayer::GDALEEDALayer(GDALEEDADataset *poDS,
     CPLString osLaundered(osCollection);
     for (size_t i = 0; i < osLaundered.size(); i++)
     {
-        if (!isalnum(static_cast<unsigned char>(osLaundered[i])))
+        if (!std::isalnum(static_cast<unsigned char>(osLaundered[i])))
         {
             osLaundered[i] = '_';
         }
@@ -529,8 +532,8 @@ OGRFeature *GDALEEDALayer::GetNextRawFeature()
                 nWidth = std::max(nWidth, aoBands[i].nWidth);
                 nHeight = std::max(nHeight, aoBands[i].nHeight);
                 dfMinPixelSize = std::min(
-                    dfMinPixelSize,
-                    std::min(aoBands[i].gt.xscale, fabs(aoBands[i].gt.yscale)));
+                    dfMinPixelSize, std::min(aoBands[i].gt.xscale,
+                                             std::fabs(aoBands[i].gt.yscale)));
                 if (osSRS != aoBands[i].osWKT)
                 {
                     osSRS.clear();

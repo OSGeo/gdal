@@ -18,11 +18,12 @@
 #include "vrtexpression.h"
 
 #include <algorithm>
-#include <functional>
+#include <cmath>
+#include <iterator>
 #include <limits>
 #include <map>
-#include <optional>
-#include <set>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 /************************************************************************/

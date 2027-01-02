@@ -21,6 +21,8 @@
 #include "gdal_mdreader.h"
 
 #include <algorithm>
+#include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +30,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "cpl_conv.h"
@@ -1127,10 +1130,14 @@ NITFDataset *NITFDataset::OpenInternal(GDALOpenInfo *poOpenInfo,
                 /* Check that the coordinates of the 4 corners in Azimuthal
                  * Equidistant projection */
                 /* are a rectangle */
-                if (fabs(dfULX_AEQD - dfLLX_AEQD) < 1e-6 * fabs(dfLLX_AEQD) &&
-                    fabs(dfURX_AEQD - dfLRX_AEQD) < 1e-6 * fabs(dfLRX_AEQD) &&
-                    fabs(dfULY_AEQD - dfURY_AEQD) < 1e-6 * fabs(dfURY_AEQD) &&
-                    fabs(dfLLY_AEQD - dfLRY_AEQD) < 1e-6 * fabs(dfLRY_AEQD))
+                if (std::fabs(dfULX_AEQD - dfLLX_AEQD) <
+                        1e-6 * std::fabs(dfLLX_AEQD) &&
+                    std::fabs(dfURX_AEQD - dfLRX_AEQD) <
+                        1e-6 * std::fabs(dfLRX_AEQD) &&
+                    std::fabs(dfULY_AEQD - dfURY_AEQD) <
+                        1e-6 * std::fabs(dfURY_AEQD) &&
+                    std::fabs(dfLLY_AEQD - dfLRY_AEQD) <
+                        1e-6 * std::fabs(dfLRY_AEQD))
                 {
                     poDS->m_oSRS = std::move(oSRS_AEQD);
 
@@ -2352,22 +2359,24 @@ CPLErr NITFDataset::SetGCPs(int nGCPCountIn, const GDAL_GCP *pasGCPListIn,
 #define EPS_GCP 1e-5
     for (int i = 0; i < 4; i++)
     {
-        if (fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
-            fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
+        if (std::fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
+            std::fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
             iUL = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
                      EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
+                 std::fabs(pasGCPList[i].dfGCPLine - 0.5) < EPS_GCP)
             iUR = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - (nRasterXSize - 0.5)) <
                      EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) < EPS_GCP)
+                 std::fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) <
+                     EPS_GCP)
             iLR = i;
 
-        else if (fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
-                 fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) < EPS_GCP)
+        else if (std::fabs(pasGCPList[i].dfGCPPixel - 0.5) < EPS_GCP &&
+                 std::fabs(pasGCPList[i].dfGCPLine - (nRasterYSize - 0.5)) <
+                     EPS_GCP)
             iLL = i;
     }
 
@@ -6657,9 +6666,9 @@ static bool NITFWriteDES(VSILFILE *&fp, const char *pszFilename,
         char szDESITEM[LEN_DESITEM + 1];
         memcpy(szDESITEM, pabyDESData + 169 + LEN_DESOFLW, LEN_DESITEM);
         szDESITEM[LEN_DESITEM] = '\0';
-        if (!isdigit(static_cast<unsigned char>(szDESITEM[0])) ||
-            !isdigit(static_cast<unsigned char>(szDESITEM[1])) ||
-            !isdigit(static_cast<unsigned char>(szDESITEM[2])))
+        if (!std::isdigit(static_cast<unsigned char>(szDESITEM[0])) ||
+            !std::isdigit(static_cast<unsigned char>(szDESITEM[1])) ||
+            !std::isdigit(static_cast<unsigned char>(szDESITEM[2])))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Invalid value for DESITEM: '%s'", szDESITEM);
@@ -6761,10 +6770,10 @@ static bool NITFWriteDES(VSILFILE *&fp, const char *pszFilename,
         169 + (bIsTRE_OVERFLOW ? LEN_DESOFLW + LEN_DESITEM : 0);
     memcpy(szDESSHL, pabyDESData + OFFSET_DESSHL, LEN_DESSHL);
     szDESSHL[LEN_DESSHL] = '\0';
-    if (!isdigit(static_cast<unsigned char>(szDESSHL[0])) ||
-        !isdigit(static_cast<unsigned char>(szDESSHL[1])) ||
-        !isdigit(static_cast<unsigned char>(szDESSHL[2])) ||
-        !isdigit(static_cast<unsigned char>(szDESSHL[3])))
+    if (!std::isdigit(static_cast<unsigned char>(szDESSHL[0])) ||
+        !std::isdigit(static_cast<unsigned char>(szDESSHL[1])) ||
+        !std::isdigit(static_cast<unsigned char>(szDESSHL[2])) ||
+        !std::isdigit(static_cast<unsigned char>(szDESSHL[3])))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Invalid value for DESSHL: '%s'",
                  szDESSHL);

@@ -19,8 +19,6 @@
 
 #include "msg_reader_core.h"
 
-#include <algorithm>
-
 using namespace msg_native_format;
 
 typedef enum

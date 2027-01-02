@@ -20,7 +20,6 @@
 #include "cpl_mem_cache.h"
 
 #include <cinttypes>
-#include <limits>
 #include <mutex>
 
 /* ------------------------------------------------------------------------- */

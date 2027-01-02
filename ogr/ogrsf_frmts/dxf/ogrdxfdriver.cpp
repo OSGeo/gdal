@@ -14,7 +14,7 @@
 #include "cpl_conv.h"
 #include "cpl_vsi_virtual.h"
 
-#include <algorithm>
+#include <utility>
 
 /************************************************************************/
 /*                        OGRDXFDriverIdentify()                        */

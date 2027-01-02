@@ -14,6 +14,8 @@
 
 #include "ogr_dxf.h"
 
+#include <cmath>
+
 OGRCoordinateTransformation *OGRDXFInsertTransformer::Clone() const
 {
     return new OGRDXFInsertTransformer(*this);
@@ -38,7 +40,7 @@ static void CrossProduct(const double *a, const double *b, double *vResult)
 static void Scale2Unit(double *adfV)
 {
     double dfLen =
-        sqrt(adfV[0] * adfV[0] + adfV[1] * adfV[1] + adfV[2] * adfV[2]);
+        std::sqrt(adfV[0] * adfV[0] + adfV[1] * adfV[1] + adfV[2] * adfV[2]);
     if (dfLen != 0)
     {
         adfV[0] /= dfLen;

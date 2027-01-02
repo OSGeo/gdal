@@ -19,8 +19,6 @@
 #include "ogr_geos.h"
 #include "ogrsf_frmts.h"
 
-#include <cinttypes>
-
 #ifndef _
 #define _(x) (x)
 #endif

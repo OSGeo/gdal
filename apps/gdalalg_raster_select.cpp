@@ -15,7 +15,9 @@
 #include "gdal_priv.h"
 #include "gdal_utils.h"
 
+#include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 
 //! @cond Doxygen_Suppress

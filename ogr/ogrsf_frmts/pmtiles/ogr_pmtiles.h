@@ -22,8 +22,8 @@
 #include "include_pmtiles.h"
 
 #include <array>
+#include <functional>
 #include <limits>
-#include <set>
 #include <stack>
 
 // #define DEBUG_PMTILES
