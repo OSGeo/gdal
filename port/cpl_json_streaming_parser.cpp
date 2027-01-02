@@ -884,7 +884,7 @@ bool CPLJSonStreamingParser::Parse(std::string_view sStr, bool bFinished)
                     m_aState.back() = NUMBER;
                     break;
                 }
-                if (isalpha(static_cast<unsigned char>(ch)))
+                if (std::isalpha(static_cast<unsigned char>(ch)))
                 {
                     m_osToken += ch;
                     if (eCurState == STATE_TRUE &&

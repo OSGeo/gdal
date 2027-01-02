@@ -80,11 +80,12 @@ static bool IsValidXPath(const CPLString &osXPath)
         }
         else if (chCur == '@' && (i == 0 || osXPath[i - 1] == '/') &&
                  i < osXPath.size() - 1 &&
-                 isalpha(static_cast<unsigned char>(osXPath[i + 1])))
+                 std::isalpha(static_cast<unsigned char>(osXPath[i + 1])))
         {
             // OK
         }
-        else if (chCur == '_' || isalpha(static_cast<unsigned char>(chCur)))
+        else if (chCur == '_' ||
+                 std::isalpha(static_cast<unsigned char>(chCur)))
         {
             // OK
         }
@@ -98,7 +99,7 @@ static bool IsValidXPath(const CPLString &osXPath)
                  (std::isalnum(static_cast<unsigned char>(osXPath[i - 1])) ||
                   osXPath[i - 1] == '_') &&
                  i < osXPath.size() - 1 &&
-                 isalpha(static_cast<unsigned char>(osXPath[i + 1])))
+                 std::isalpha(static_cast<unsigned char>(osXPath[i + 1])))
         {
             // OK
         }

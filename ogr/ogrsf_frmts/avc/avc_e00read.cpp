@@ -117,6 +117,8 @@
 #include <unistd.h> /* getcwd() */
 #endif
 
+#include <cctype>
+
 // Should be 80 but let's be laxer
 constexpr int knMAX_CHARS_PER_LINE = 1024;
 
@@ -963,7 +965,7 @@ static int _AVCE00ReadBuildSqueleton(AVCE00ReadPtr psInfo, char **papszCoverDir)
      *----------------------------------------------------------------*/
 #ifdef _WIN32
     if (psInfo->pszCoverPath[0] != '\\' &&
-        !(isalpha((unsigned char)psInfo->pszCoverPath[0]) &&
+        !(std::isalpha((unsigned char)psInfo->pszCoverPath[0]) &&
           psInfo->pszCoverPath[1] == ':'))
 #else
     if (psInfo->pszCoverPath[0] != '/')

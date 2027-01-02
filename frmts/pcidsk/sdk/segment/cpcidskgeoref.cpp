@@ -478,7 +478,7 @@ std::string CPCIDSKGeoref::ReformatGeosys( std::string const& geosysIn )
             zone = atoi(ptr);
             for( ; std::isdigit((unsigned char)*ptr) || *ptr == '-'; ptr++ ) {}
             for( ; std::isspace(static_cast<unsigned char>(*ptr)); ptr++ ) {}
-            if( isalpha(static_cast<unsigned char>(*ptr))
+            if( std::isalpha(static_cast<unsigned char>(*ptr))
                 && !std::isdigit((unsigned char)*(ptr+1))
                 && ptr[1] != '-' )
                 zone_code = *(ptr++);
