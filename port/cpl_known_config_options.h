@@ -130,7 +130,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "CPL_SOZIP_ENABLED", // from cpl_minizip_zip.cpp
    "CPL_SOZIP_MIN_FILE_SIZE", // from cpl_minizip_zip.cpp
    "CPL_TIMESTAMP", // from cpl_error.cpp
-   "CPL_TMPDIR", // from cogdriver.cpp, cpl_path.cpp, gdal_misc.cpp, gdalwmscache.cpp, ogrvdvdatasource.cpp, wcsutils.cpp
+   "CPL_TMPDIR", // from cogdriver.cpp, cpl_path.cpp, gdal_misc.cpp, gdalwmscache.cpp, ogrpmtilesdriver.cpp, ogrvdvdatasource.cpp, wcsutils.cpp
    "CPL_VSI_MEM_MTIME", // from cpl_vsi_mem.cpp
    "CPL_VSIAZ_UNLINK_BATCH_SIZE", // from cpl_vsil_az.cpp
    "CPL_VSIGS_UNLINK_BATCH_SIZE", // from cpl_vsil_gs.cpp
@@ -140,6 +140,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "CPL_VSIL_CURL_AUTHORIZATION_HEADER_ALLOWED_IF_REDIRECT", // from cpl_http.cpp, cpl_vsil_curl.cpp
    "CPL_VSIL_CURL_CACHE_SIZE", // from cpl_vsil_curl.cpp
    "CPL_VSIL_CURL_CHUNK_SIZE", // from cpl_vsil_curl.cpp
+   "CPL_VSIL_CURL_EXIST_TEST", // from cpl_vsil_curl.cpp
    "CPL_VSIL_CURL_HEADER_FILE_KVP_ENABLED", // from cpl_vsil_curl.cpp
    "CPL_VSIL_CURL_HONOR_CACHE_CONTROL", // from cpl_vsil_curl.cpp
    "CPL_VSIL_CURL_IGNORE_GLACIER_STORAGE", // from cpl_vsil_curl.cpp
@@ -155,6 +156,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "CPL_VSIL_GZIP_WRITE_PROPERTIES", // from cpl_vsil_gzip.cpp
    "CPL_VSIL_NETWORK_STATS_ENABLED", // from cpl_vsil_curl.cpp
    "CPL_VSIL_SHOW_NETWORK_STATS", // from cpl_vsil_curl.cpp
+   "CPL_VSIL_SUBFILE_OFFSET_SIZE_CHECK", // from cpl_vsil_subfile.cpp
    "CPL_VSIL_USE_TEMP_FILE_FOR_RANDOM_WRITE", // from cpl_vsil_s3.cpp, ogrgeopackagedatasource.cpp, ogrlibkmldatasource.cpp, ogrsqlitedatasource.cpp
    "CPL_VSIL_ZIP_ALLOWED_EXTENSIONS", // from cpl_vsil_gzip.cpp
    "CPL_VSIS3_CREATE_DIR_OBJECT", // from cpl_vsil_s3.cpp
@@ -239,9 +241,11 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "GDAL_ALGORITHM_ALLOW_WRITES_IN_STREAM", // from gdalalg_abstract_pipeline.cpp
    "GDAL_ALLOW_LARGE_LIBJPEG_MEM_ALLOC", // from JPEG_band.cpp, jpgdataset.cpp
    "GDAL_ALLOW_REMOTE_RESOURCE_TO_ACCESS_LOCAL_FILE", // from vsikerchunk.cpp
+   "GDAL_ALLOWED_DRIVERS_ON_OPEN", // from gdaldataset.cpp
    "GDAL_BAG_BLOCK_SIZE", // from bagdataset.cpp
    "GDAL_BAG_MAX_SIZE_VARRES_MAP", // from bagdataset.cpp
    "GDAL_BAND_BLOCK_CACHE", // from gdalrasterband.cpp
+   "GDAL_BLOCKED_DRIVERS_ON_OPEN", // from gdaldataset.cpp
    "GDAL_CACHE_DIRECTORY", // from gdal_misc.cpp
    "GDAL_CACHEMAX", // from gdalrasterblock.cpp, nearblack_bin.cpp
    "GDAL_CONFIG_FILE", // from cpl_conv.cpp
@@ -414,9 +418,9 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "GDAL_SIMUL_MEM_ALLOC_FAILURE_NODATA_MASK_BAND", // from gdalnodatamaskband.cpp
    "GDAL_SKIP", // from gdaldrivermanager.cpp
    "GDAL_STACTA_SKIP_MISSING_METATILE", // from stactadataset.cpp
-   "GDAL_STATS_USE_FLOAT32_OPTIM", // from gdalrasterband.cpp
-   "GDAL_STATS_USE_FLOAT64_OPTIM", // from gdalrasterband.cpp
-   "GDAL_STATS_USE_INTEGER_STATS", // from gdalrasterband.cpp
+   "GDAL_STATS_USE_FLOAT32_OPTIM", // from gdalrasterband_stats.cpp
+   "GDAL_STATS_USE_FLOAT64_OPTIM", // from gdalrasterband_stats.cpp
+   "GDAL_STATS_USE_INTEGER_STATS", // from gdalrasterband_stats.cpp
    "GDAL_SWATH_SIZE", // from gdalmultidim_array.cpp, rasterio.cpp
    "GDAL_TEMP_DRIVER_NAME", // from nearblack_lib_floodfill.cpp
    "GDAL_TERM_PROGRESS_OSC_9_4", // from cpl_progress.cpp
@@ -430,6 +434,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "GDAL_TIFF_OVR_BLOCKSIZE", // from geotiff.cpp
    "GDAL_TRY_PDS3_WITH_VICAR", // from pdsdrivercore.cpp
    "GDAL_USE_AVX", // from gdalgrid.cpp
+   "GDAL_USE_CURL", // from cpl_http.cpp
    "GDAL_USE_GEOJP2", // from gdaljp2metadata.cpp
    "GDAL_USE_GMLJP2", // from gdaljp2metadata.cpp
    "GDAL_USE_SSE", // from gdalgrid.cpp
@@ -583,6 +588,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "JP2KAK_USE_STRIPE_COMPRESSOR", // from jp2kakdataset.cpp
    "JP2OPENJPEG_PROMOTE_1BIT_ALPHA_AS_8BIT", // from jp2opjlikedataset.cpp
    "JP2OPENJPEG_USE_THREADED_IO", // from jp2opjlikedataset.cpp
+   "JPEG2000_RATIO_OVERVIEW", // from gt_overview.cpp
    "JPEG_FORCE_INTERNAL_OVERVIEWS", // from jpgdataset.cpp
    "JPEG_MASK_BIT_ORDER", // from jpgdataset.cpp
    "JPEG_QUALITY_OVERVIEW", // from gt_overview.cpp
@@ -785,6 +791,7 @@ constexpr static const char* const apszKnownConfigOptions[] =
    "OGR_MVT_REMOVE_TEMP_FILE", // from ogrmvtdataset.cpp
    "OGR_MVT_REUSE_TEMP_FILE", // from ogrmvtdataset.cpp
    "OGR_OAPIF_ALLOW_CQL_TEXT", // from ogroapifdriver.cpp
+   "OGR_ODBC_ALLOW_DRIVER_FILENAME", // from ogrutils.cpp
    "OGR_ODS_FIELD_TYPES", // from ogrodsdatasource.cpp
    "OGR_ODS_HEADERS", // from ogrodsdatasource.cpp
    "OGR_ODS_MAX_FIELD_COUNT", // from ogrodsdatasource.cpp

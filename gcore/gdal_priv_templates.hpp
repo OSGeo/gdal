@@ -17,6 +17,7 @@
 #include "cpl_port.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -263,6 +264,97 @@ template <> inline bool GDALIsValueExactAs<GFloat16>(double dfValue)
 template <> inline bool GDALIsValueExactAs<double>(double)
 {
     return true;
+}
+
+template <class T> inline bool GDALIsValueExactAs(int nValue)
+{
+    if constexpr (std::is_same_v<T, int> || std::is_same_v<T, int64_t> ||
+                  std::is_same_v<T, double>)
+    {
+        return true;
+    }
+    else if constexpr (std::numeric_limits<T>::is_integer)
+    {
+        if constexpr (std::numeric_limits<T>::is_signed)
+        {
+            return nValue >= std::numeric_limits<T>::lowest() &&
+                   nValue <= std::numeric_limits<T>::max();
+        }
+        else if constexpr (std::is_same_v<T, uint32_t> ||
+                           std::is_same_v<T, uint64_t>)
+        {
+            return nValue >= 0;
+        }
+        else
+        {
+            return nValue >= 0 && static_cast<unsigned>(nValue) <=
+                                      std::numeric_limits<T>::max();
+        }
+    }
+    else
+    {
+        return GDALIsValueExactAs<T>(static_cast<double>(nValue));
+    }
+}
+
+#if __cplusplus >= 202002L
+#include <bit>
+#endif
+
+namespace cpl
+{
+inline int bit_width(uint64_t nValue)
+{
+#if __cplusplus >= 202002L
+    const int bitWidth = std::bit_width(nValue);
+#elif defined(__GNUC__)
+    // cppcheck-suppress invalidFunctionArg
+    const int bitWidth = nValue == 0 ? 0 : 64 - __builtin_clzll(nValue);
+#else
+    int bitWidth = 0;
+    for (uint64_t v = nValue; v; v >>= 1)
+        ++bitWidth;
+#endif
+    return bitWidth;
+}
+}  // namespace cpl
+
+template <class T> inline bool GDALIsValueExactAs(uint64_t nValue)
+{
+    if constexpr (std::is_same_v<T, double>)
+    {
+        constexpr uint64_t MAX_EXACT = 1ULL << 53;
+        if (nValue <= MAX_EXACT)
+            return true;
+
+        const int shift = cpl::bit_width(nValue) - 53;
+        assert(shift >= 0);
+        return (nValue & ((1ULL << shift) - 1)) == 0;
+    }
+    else
+    {
+        static_assert(std::is_same_v<T, double>, "Unimplemented");
+    }
+}
+
+template <class T> inline bool GDALIsValueExactAs(int64_t nValue)
+{
+    if constexpr (std::is_same_v<T, double>)
+    {
+        constexpr int64_t MAX_EXACT = 1LL << 53;
+        if (nValue >= -MAX_EXACT && nValue <= MAX_EXACT)
+            return true;
+        const uint64_t magnitude =
+            nValue < 0 ? static_cast<uint64_t>(-(nValue + 1)) + 1
+                       : static_cast<uint64_t>(nValue);
+        const int shift = cpl::bit_width(magnitude) - 53;
+        assert(shift >= 0);
+        return (magnitude & ((1ULL << shift) - 1)) == 0;
+    }
+    else
+    {
+        static_assert(std::is_same_v<T, double>, "Unimplemented");
+    }
 }
 
 /************************************************************************/
@@ -550,7 +642,7 @@ template <> struct sGDALCopyWord<double, std::uint64_t>
         {
             nValueOut = 0;
         }
-        else if (dfValueIn >
+        else if (dfValueIn >=
                  static_cast<double>(cpl::NumericLimits<uint64_t>::max()))
         {
             nValueOut = cpl::NumericLimits<uint64_t>::max();
@@ -926,6 +1018,16 @@ inline void GDALCopy8Words(const Tin *pValueIn, Tout *const pValueOut)
     GDALCopy4Words(pValueIn + 4, pValueOut + 4);
 }
 
+template <class Tout, std::enable_if_t<!std::is_same_v<Tout, float> &&
+                                           !std::is_same_v<Tout, double>,
+                                       int> = 0>
+inline void GDALCopy8Words(const GFloat16 *pValueIn, Tout *const pValueOut)
+{
+    float tmp[8];
+    GDALCopy8Words(pValueIn, tmp);
+    GDALCopy8Words(tmp, pValueOut);
+}
+
 // Needs SSE2
 #if defined(__x86_64) || defined(_M_X64) || defined(USE_SSE2) ||               \
     defined(USE_NEON_OPTIMIZATIONS)
@@ -1275,14 +1377,6 @@ inline void GDALCopy4Words(const float *pValueIn, GFloat16 *const pValueOut)
 {
     __m128 xmm = _mm_loadu_ps(pValueIn);
     GDALCopyXMMToInt64(_mm_cvtps_ph(xmm, _MM_FROUND_TO_NEAREST_INT), pValueOut);
-}
-
-template <>
-inline void GDALCopy4Words(const GFloat16 *pValueIn, double *const pValueOut)
-{
-    float tmp[4];
-    GDALCopy4Words(pValueIn, tmp);
-    GDALCopy4Words(tmp, pValueOut);
 }
 
 template <>

@@ -241,7 +241,7 @@ OGRCSWLayer::~OGRCSWLayer()
 {
     poFeatureDefn->Release();
     GDALClose(poBaseDS);
-    VSIRmdirRecursive(m_osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
 }
 
 /************************************************************************/
@@ -503,7 +503,7 @@ GDALDataset *OGRCSWLayer::FetchGetRecords()
         return nullptr;
     }
 
-    VSIMkdir(m_osTmpDir.c_str(), 0);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
 
     GByte *pabyData = psResult->pabyData;
     int nDataLen = psResult->nDataLen;
@@ -521,7 +521,7 @@ GDALDataset *OGRCSWLayer::FetchGetRecords()
     CPLString osTmpFileName;
 
     osTmpFileName = m_osTmpDir + "/file.gfs";
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     osTmpFileName = m_osTmpDir + "/file.gml";
 
@@ -615,15 +615,8 @@ GDALDataset *OGRCSWLayer::FetchGetRecords()
                     double dfMaxX = CPLAtof(pszEast);
                     double dfMinY = CPLAtof(pszSouth);
                     double dfMaxY = CPLAtof(pszNorth);
-                    OGRLinearRing *poLR = new OGRLinearRing();
-                    poLR->addPoint(dfMinX, dfMinY);
-                    poLR->addPoint(dfMinX, dfMaxY);
-                    poLR->addPoint(dfMaxX, dfMaxY);
-                    poLR->addPoint(dfMaxX, dfMinY);
-                    poLR->addPoint(dfMinX, dfMinY);
-                    OGRPolygon *poPoly = new OGRPolygon();
-                    poPoly->addRingDirectly(poLR);
-                    poFeature->SetGeometryDirectly(poPoly);
+                    poFeature->SetGeometry(std::make_unique<OGRPolygon>(
+                        dfMinX, dfMinY, dfMaxX, dfMaxY));
                 }
                 else if ((psBBox = CPLSearchXMLNode(
                               psIter, "ows:BoundingBox")) != nullptr)
@@ -963,16 +956,16 @@ int OGRCSWDataSource::Open(const char *pszFilename, char **papszOpenOptionsIn)
         papszOpenOptionsIn, "FULL_EXTENT_RECORDS_AS_NON_SPATIAL", false);
     osOutputSchema =
         CSLFetchNameValueDef(papszOpenOptionsIn, "OUTPUT_SCHEMA", "");
-    if (EQUAL(osOutputSchema, "gmd"))
+    if (cpl::equals_ci(osOutputSchema, "gmd"))
         osOutputSchema = "http://www.isotc211.org/2005/gmd";
-    else if (EQUAL(osOutputSchema, "csw"))
+    else if (cpl::equals_ci(osOutputSchema, "csw"))
         osOutputSchema = "http://www.opengis.net/cat/csw/2.0.2";
     nMaxRecords =
         atoi(CSLFetchNameValueDef(papszOpenOptionsIn, "MAX_RECORDS", "500"));
 
-    if (!STARTS_WITH(osBaseURL, "http://") &&
-        !STARTS_WITH(osBaseURL, "https://") &&
-        !STARTS_WITH(osBaseURL, "/vsimem/"))
+    if (!cpl::starts_with(osBaseURL, "http://") &&
+        !cpl::starts_with(osBaseURL, "https://") &&
+        !cpl::starts_with(osBaseURL, "/vsimem/"))
         return FALSE;
 
     CPLHTTPResult *psResult = SendGetCapabilities();

@@ -544,7 +544,7 @@ TEST(testblockcache, test)
     if (bCreatedDataset && poMEMDS == nullptr && bOnDisk)
     {
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(pszDataset);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszDataset));
         CPLPopErrorHandler();
     }
 
@@ -587,7 +587,7 @@ TEST(testblockcache, test)
     if (bCreatedDataset && poMEMDS == nullptr)
     {
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(pszDataset);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszDataset));
         CPLPopErrorHandler();
     }
     if (poMEMDS)

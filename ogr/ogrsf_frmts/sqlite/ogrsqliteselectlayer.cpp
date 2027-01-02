@@ -278,23 +278,23 @@ GIntBig OGRSQLiteSelectLayerCommonBehaviour::GetFeatureCount(int bForce)
         return 0;
 
     if (m_poLayer->GetFeatureQuery() == nullptr &&
-        STARTS_WITH_CI(m_osSQLCurrent, "SELECT COUNT(*) FROM") &&
-        m_osSQLCurrent.ifind(" GROUP BY ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" UNION ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" INTERSECT ") == std::string::npos &&
-        m_osSQLCurrent.ifind(" EXCEPT ") == std::string::npos)
+        cpl::starts_with_ci(m_osSQLCurrent, "SELECT COUNT(*) FROM") &&
+        !cpl::contains_ci(m_osSQLCurrent, " GROUP BY ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " UNION ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " INTERSECT ") &&
+        !cpl::contains_ci(m_osSQLCurrent, " EXCEPT "))
         return 1;
 
     if (m_poLayer->GetFeatureQuery() != nullptr ||
         (m_poLayer->GetFilterGeom() != nullptr && !m_bSpatialFilterInSQL) ||
-        STARTS_WITH_CI(m_osSQLCurrent.c_str(), "PRAGMA table_info("))
+        cpl::starts_with_ci(m_osSQLCurrent, "PRAGMA table_info("))
     {
         return m_poLayer->BaseGetFeatureCount(bForce);
     }
 
     CPLString osFeatureCountSQL("SELECT COUNT(*) FROM (");
     osFeatureCountSQL += m_osSQLCurrent;
-    osFeatureCountSQL += ")";
+    osFeatureCountSQL += ')';
 
     CPLDebug("SQLITE", "Running %s", osFeatureCountSQL.c_str());
 
@@ -552,7 +552,7 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
             osCustomWhere += " AND (";
         osCustomWhere += m_poLayer->GetAttrQueryString();
         if (!osSpatialWhere.empty())
-            osCustomWhere += ")";
+            osCustomWhere += ')';
     }
 
     /* Nothing to do */
@@ -578,12 +578,12 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
         if (nEndOfWhere == std::string::npos)
         {
             m_osSQLCurrent += m_osSQLBase.substr(i + 6);
-            m_osSQLCurrent += ")";
+            m_osSQLCurrent += ')';
         }
         else
         {
             m_osSQLCurrent += m_osSQLBase.substr(i + 6, nEndOfWhere - (i + 6));
-            m_osSQLCurrent += ")";
+            m_osSQLCurrent += ')';
             m_osSQLCurrent += m_osSQLBase.substr(nEndOfWhere);
         }
     }
@@ -595,7 +595,7 @@ int OGRSQLiteSelectLayerCommonBehaviour::BuildSQL()
         m_osSQLCurrent = m_osSQLBase.substr(0, i);
         m_osSQLCurrent += " WHERE ";
         m_osSQLCurrent += osCustomWhere;
-        m_osSQLCurrent += " ";
+        m_osSQLCurrent += ' ';
         m_osSQLCurrent += m_osSQLBase.substr(i);
     }
     else if (i == m_osSQLBase.size())
@@ -696,10 +696,10 @@ OGRErr OGRSQLiteSelectLayerCommonBehaviour::GetExtent(int iGeomField,
             std::string::npos && /* Ensure there's no sub SELECT that could
                                     confuse our heuristics */
         nOrderByPos != std::string::npos &&
-        osSQLCommand.ifind(" LIMIT ") == std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " LIMIT ") &&
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         osSQLCommand.resize(nOrderByPos);
 

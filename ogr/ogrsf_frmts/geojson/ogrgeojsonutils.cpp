@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string_view>
 
 constexpr const char szESRIJSonFeaturesGeometryRings[] =
     "\"features\":[{\"geometry\":{\"rings\":[";
@@ -226,10 +227,10 @@ static bool IsGeoJSONLikeObject(const char *pszText, bool &bMightBeSequence,
     }
 
     const std::string osWithoutSpace = GetCompactJSon(pszText, strlen(pszText));
-    if (osWithoutSpace.find("{\"features\":[") == 0 &&
+    if (cpl::starts_with(osWithoutSpace, "{\"features\":[") &&
         osWithoutSpace.find(szESRIJSonFeaturesGeometryRings) ==
             std::string::npos &&
-        osWithoutSpace.find(szESRIJSonFeaturesAttributes) == std::string::npos)
+        !cpl::contains(osWithoutSpace, szESRIJSonFeaturesAttributes))
     {
         return true;
     }
@@ -240,32 +241,37 @@ static bool IsGeoJSONLikeObject(const char *pszText, bool &bMightBeSequence,
     // or
     // https://gist.githubusercontent.com/NiklasDallmann/27e339dd78d1942d524fbcd179f9fdcf/raw/527a8319d75a9e29446a32a19e4c902213b0d668/42XR9nLAh8Poh9Xmniqh3Bs9iisNm74mYMC56v3Wfyo=_isochrones_fails.geojson
     // "{"bbox":...,"features":[..."
-    if (osWithoutSpace.find(",\"features\":[") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, ",\"features\":["))
     {
         return !ESRIJSONIsObject(pszText, poOpenInfo);
     }
 
     // See https://github.com/OSGeo/gdal/issues/2720
-    if (osWithoutSpace.find("{\"coordinates\":[") == 0 ||
+    if (cpl::starts_with(osWithoutSpace, "{\"coordinates\":[") ||
         // and https://github.com/OSGeo/gdal/issues/2787
-        osWithoutSpace.find("{\"geometry\":{\"coordinates\":[") == 0 ||
+        cpl::starts_with(osWithoutSpace, "{\"geometry\":{\"coordinates\":[") ||
         // and https://github.com/qgis/QGIS/issues/61266
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"Point\",\"coordinates\":[") == 0 ||
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"LineString\",\"coordinates\":[") == 0 ||
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[") == 0 ||
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"MultiPoint\",\"coordinates\":[") == 0 ||
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[") ==
-            0 ||
-        osWithoutSpace.find(
-            "{\"geometry\":{\"type\":\"MultiPolygon\",\"coordinates\":[") ==
-            0 ||
-        osWithoutSpace.find("{\"geometry\":{\"type\":\"GeometryCollection\","
-                            "\"geometries\":[") == 0)
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"Point\",\"coordinates\":[") ||
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"LineString\",\"coordinates\":[") ||
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[") ||
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"MultiPoint\",\"coordinates\":[") ||
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[") ||
+        cpl::starts_with(
+            osWithoutSpace,
+            "{\"geometry\":{\"type\":\"MultiPolygon\",\"coordinates\":[") ||
+        cpl::starts_with(osWithoutSpace,
+                         "{\"geometry\":{\"type\":\"GeometryCollection\","
+                         "\"geometries\":["))
     {
         return true;
     }
@@ -281,7 +287,7 @@ static bool IsGeoJSONLikeObject(const char *pszText, bool &bMightBeSequence,
     }
 
     // See https://github.com/OSGeo/gdal/issues/3280
-    if (osWithoutSpace.find("{\"properties\":{") == 0)
+    if (cpl::starts_with(osWithoutSpace, "{\"properties\":{"))
     {
         bMightBeSequence = true;
         bReadMoreBytes = true;
@@ -620,9 +626,9 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
     const std::string osWithoutSpace = GetCompactJSon(pszText, strlen(pszText));
 
     // In theory, conformsTo should be required, but let be lax...
-    if (osWithoutSpace.find("conformsTo") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, "conformsTo"))
     {
-        if (osWithoutSpace.find("\"[ogc-json-fg-1-") != std::string::npos ||
+        if (cpl::contains(osWithoutSpace, "\"[ogc-json-fg-1-") ||
             osWithoutSpace.find("\"http://www.opengis.net/spec/json-fg-1/") !=
                 std::string::npos ||
             osWithoutSpace.find(
@@ -633,25 +639,25 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (osWithoutSpace.find("\"place\":{\"type\":") != std::string::npos ||
+    if (cpl::contains(osWithoutSpace, "\"place\":{\"type\":") ||
         osWithoutSpace.find("\"place\":{\"coordinates\":") !=
             std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"date\":") != std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"timestamp\":") != std::string::npos ||
-        osWithoutSpace.find("\"time\":{\"interval\":") != std::string::npos ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"date\":") ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"timestamp\":") ||
+        cpl::contains(osWithoutSpace, "\"time\":{\"interval\":") ||
         osWithoutSpace.find("\"type\":\"CircularString\"") !=
             std::string::npos ||
         osWithoutSpace.find("\"type\":\"CompoundCurve\"") !=
             std::string::npos ||
-        osWithoutSpace.find("\"type\":\"CurvePolygon\"") != std::string::npos ||
-        osWithoutSpace.find("\"type\":\"MultiCurve\"") != std::string::npos ||
-        osWithoutSpace.find("\"type\":\"MultiSurface\"") != std::string::npos)
+        cpl::contains(osWithoutSpace, "\"type\":\"CurvePolygon\"") ||
+        cpl::contains(osWithoutSpace, "\"type\":\"MultiCurve\"") ||
+        cpl::contains(osWithoutSpace, "\"type\":\"MultiSurface\""))
     {
         return true;
     }
 
-    if (osWithoutSpace.find("\"coordRefSys\":") != std::string::npos ||
-        osWithoutSpace.find("\"featureType\":") != std::string::npos)
+    if (cpl::contains(osWithoutSpace, "\"coordRefSys\":") ||
+        cpl::contains(osWithoutSpace, "\"featureType\":"))
     {
         // Check that coordRefSys and/or featureType are either at the
         // FeatureCollection or Feature level
@@ -717,11 +723,84 @@ bool JSONFGIsObject(const char *pszText, GDALOpenInfo *poOpenInfo)
 }
 
 /************************************************************************/
+/*                    IsESRIFeatureServerLayerURL()                     */
+/************************************************************************/
+
+/** Return whether the path of pszURL ends with "/FeatureServer/<digits>",
+ * with an optional trailing slash, i.e. whether it designates a layer of an
+ * ESRI Feature Service, and not one of its operations such as
+ * "/FeatureServer/<digits>/query".
+ */
+static bool IsESRIFeatureServerLayerURL(const char *pszURL)
+{
+    // Only consider the path, not the query string or the fragment
+    std::string_view svPath(pszURL);
+    svPath = svPath.substr(0, svPath.find_first_of("?#"));
+    if (!svPath.empty() && svPath.back() == '/')
+        svPath.remove_suffix(1);
+
+    const auto nLastNonDigit = svPath.find_last_not_of("0123456789");
+    if (nLastNonDigit == std::string_view::npos ||
+        nLastNonDigit + 1 == svPath.size())
+    {
+        return false;
+    }
+    svPath = svPath.substr(0, nLastNonDigit + 1);
+
+    constexpr std::string_view svSuffix("/FeatureServer/");
+    return svPath.size() >= svSuffix.size() &&
+           EQUALN(svPath.data() + svPath.size() - svSuffix.size(),
+                  svSuffix.data(), svSuffix.size());
+}
+
+/************************************************************************/
+/*                  ESRIFeatureServerLayerToQueryURL()                  */
+/************************************************************************/
+
+/** Turn the URL of a layer of an ESRI Feature Service, that is
+ * "[ESRIJSON:]http[s]://.../FeatureServer/<digits>[/][?...]", into the one of
+ * a request that returns all its features.
+ *
+ * Existing query parameters are preserved, except "f" which is always set to
+ * "json".
+ *
+ * @return the query URL, without "ESRIJSON:" prefix, or an empty string if
+ * pszURL is not the URL of a layer.
+ */
+std::string ESRIFeatureServerLayerToQueryURL(const char *pszURL)
+{
+    if (!IsESRIFeatureServerLayerURL(pszURL))
+        return std::string();
+
+    if (STARTS_WITH_CI(pszURL, "ESRIJSON:"))
+        pszURL += strlen("ESRIJSON:");
+
+    std::string osURL(pszURL);
+    // The fragment is never sent to the server
+    osURL.resize(std::min(osURL.size(), osURL.find('#')));
+
+    const size_t nPathEnd = std::min(osURL.size(), osURL.find('?'));
+    if (osURL[nPathEnd - 1] == '/')
+        osURL.insert(nPathEnd, "query");
+    else
+        osURL.insert(nPathEnd, "/query");
+
+    if (CPLURLGetValue(osURL.c_str(), "where").empty())
+        osURL = CPLURLAddKVP(osURL.c_str(), "where", "1%3D1");
+    if (CPLURLGetValue(osURL.c_str(), "outFields").empty())
+        osURL = CPLURLAddKVP(osURL.c_str(), "outFields", "*");
+    return CPLURLAddKVP(osURL.c_str(), "f", "json");
+}
+
+/************************************************************************/
 /*                        IsLikelyESRIJSONURL()                         */
 /************************************************************************/
 
 static bool IsLikelyESRIJSONURL(const char *pszURL)
 {
+    if (IsESRIFeatureServerLayerURL(pszURL))
+        return true;
+
     // URLs with f=json are strong candidates for ESRI JSON services
     // except if they have "/items?", in which case they are likely OAPIF
     return (strstr(pszURL, "f=json") != nullptr ||
@@ -1146,8 +1225,10 @@ GeoJSONHTTPFetchWithContentTypeHeader(const char *pszURL, bool bCanUsePOST,
 
     CPLHTTPResult *pResult = CPLHTTPFetch(osURL.c_str(), aosOptions.List());
 
+    // Do not test CPLGetLastErrorNo(), as CPLHTTPFetch() emits a warning when
+    // it retries a request, including when the retry succeeds.
     if (nullptr == pResult || 0 == pResult->nDataLen ||
-        0 != CPLGetLastErrorNo())
+        CPLGetLastErrorType() >= CE_Failure)
     {
         CPLHTTPDestroyResult(pResult);
         return nullptr;

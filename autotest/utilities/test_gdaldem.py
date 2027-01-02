@@ -272,7 +272,7 @@ def test_gdaldem_aspect(gdaldem_path, tmp_path):
     ds = gdal.Open(output_tif)
     assert ds is not None
 
-    assert ds.GetRasterBand(1).Checksum() == 54885, "Bad checksum"
+    assert ds.GetRasterBand(1).Checksum() == 56083, "Bad checksum"
 
     src_gt = src_ds.GetGeoTransform()
     dst_gt = ds.GetGeoTransform()

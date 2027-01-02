@@ -684,17 +684,19 @@ int NITFCreateEx(const char *pszFilename, int nPixels, int nLines, int nBands,
     nNPPBH = nPixels;
     nNPPBV = nLines;
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKXSIZE") != nullptr)
-        nNPPBH = atoi(CSLFetchNameValue(papszOptions, "BLOCKXSIZE"));
+    if (const char *pszBlockXSize =
+            CSLFetchNameValue(papszOptions, "BLOCKXSIZE"))
+        nNPPBH = atoi(pszBlockXSize);
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKYSIZE") != nullptr)
-        nNPPBV = atoi(CSLFetchNameValue(papszOptions, "BLOCKYSIZE"));
+    if (const char *pszBlockYSize =
+            CSLFetchNameValue(papszOptions, "BLOCKYSIZE"))
+        nNPPBV = atoi(pszBlockYSize);
 
-    if (CSLFetchNameValue(papszOptions, "NPPBH") != nullptr)
-        nNPPBH = atoi(CSLFetchNameValue(papszOptions, "NPPBH"));
+    if (const char *pszNPPBH = CSLFetchNameValue(papszOptions, "NPPBH"))
+        nNPPBH = atoi(pszNPPBH);
 
-    if (CSLFetchNameValue(papszOptions, "NPPBV") != nullptr)
-        nNPPBV = atoi(CSLFetchNameValue(papszOptions, "NPPBV"));
+    if (const char *pszNPPBV = CSLFetchNameValue(papszOptions, "NPPBV"))
+        nNPPBV = atoi(pszNPPBV);
 
     if ((EQUAL(pszIC, "NC") || EQUAL(pszIC, "C8")) &&
         (nPixels > 8192 || nLines > 8192) && nNPPBH == nPixels &&
@@ -1398,8 +1400,9 @@ int NITFCreateEx(const char *pszFilename, int nPixels, int nLines, int nBands,
             {
                 int iC, nCount = 256;
 
-                if (CSLFetchNameValue(papszOptions, "LUT_SIZE") != nullptr)
-                    nCount = atoi(CSLFetchNameValue(papszOptions, "LUT_SIZE"));
+                if (const char *pszLUTSize =
+                        CSLFetchNameValue(papszOptions, "LUT_SIZE"))
+                    nCount = atoi(pszLUTSize);
 
                 if (!(nCount >= 0 && nCount <= 99999))
                 {
@@ -1849,8 +1852,8 @@ static bool NITFWriteBLOCKA(VSILFILE *fp, vsi_l_offset nOffsetIXSHDL,
         "FRLC_LOC",       "34",    "21",   "LRLC_LOC",      "55", "21",
         "LRFC_LOC",       "76",    "21",   "FRFC_LOC",      "97", "21",
         nullptr,          nullptr, nullptr};
-    int nBlockCount =
-        atoi(CSLFetchNameValue(papszOptions, "BLOCKA_BLOCK_COUNT"));
+    const int nBlockCount =
+        atoi(CSLFetchNameValueDef(papszOptions, "BLOCKA_BLOCK_COUNT", "0"));
     int iBlock;
 
     /* ==================================================================== */
@@ -2471,13 +2474,13 @@ const NITFSeries *NITFGetRPFSeriesInfoFromCode(const char *pszCode)
 bool NITFIsKnownRPFDataSeriesCode(const char *pszCode,
                                   const char *pszProductType)
 {
-    return std::find_if(std::begin(nitfSeries), std::end(nitfSeries),
-                        [pszCode, &pszProductType](const auto &sEntry)
-                        {
-                            return EQUAL(pszCode, sEntry.code) &&
-                                   (!pszProductType ||
-                                    EQUAL(pszProductType, sEntry.rpfDataType));
-                        }) != std::end(nitfSeries);
+    return std::any_of(std::begin(nitfSeries), std::end(nitfSeries),
+                       [pszCode, &pszProductType](const auto &sEntry)
+                       {
+                           return EQUAL(pszCode, sEntry.code) &&
+                                  (!pszProductType ||
+                                   EQUAL(pszProductType, sEntry.rpfDataType));
+                       });
 }
 
 int NITFGetScaleFromScaleResolution(const char *scaleResolution)
@@ -2848,13 +2851,19 @@ static int NITFEvaluateCond(const char *pszCond, char **papszMD, int *pnMDSize,
         {
             CPLDebug("NITF", "Cannot find if cond variable %s", pszCondVar);
         }
-        else if ((bTestEqual && strcmp(pszCondVal, pszCondExpectedVal) == 0) ||
-                 (bTestNotEqual &&
-                  strcmp(pszCondVal, pszCondExpectedVal) != 0) ||
-                 (bTestGreaterOrEqual &&
-                  strcmp(pszCondVal, pszCondExpectedVal) >= 0))
+        else if (bTestEqual)
         {
-            nRet = 1;
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) == 0);
+        }
+        else if (bTestNotEqual)
+        {
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) != 0);
+        }
+        else
+        {
+            CPLAssert(bTestGreaterOrEqual);
+            CPL_IGNORE_RET_VAL(bTestGreaterOrEqual);
+            nRet = (strcmp(pszCondVal, pszCondExpectedVal) >= 0);
         }
         CPLFree(pszCondVar);
     }

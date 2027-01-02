@@ -25,15 +25,30 @@
 /*
  * TIFF Library.
  */
+/**
+ * @file tif_flush.c
+ * @brief Flush buffered data and patch deferred strile metadata.
+ */
+
 #include "tiffiop.h"
 
 int TIFFFlush(TIFF *tif)
 {
     if (tif->tif_mode == O_RDONLY)
+    {
         return 1;
+    }
 
-    if (!TIFFFlushData(tif))
+    /* The directory is written below, so the last strip written by scanline
+     * is not continued (#1233). */
+    if (!_TIFFCheckYCbCrScanlineRows(tif))
+    {
         return (0);
+    }
+    if (!TIFFFlushData(tif))
+    {
+        return (0);
+    }
 
     /* In update (r+) mode we try to detect the case where
        only the strip/tile map has been altered, and we try to
@@ -44,12 +59,16 @@ int TIFFFlush(TIFF *tif)
         !(tif->tif_flags & TIFF_DIRTYDIRECT) && tif->tif_mode == O_RDWR)
     {
         if (TIFFForceStrileArrayWriting(tif))
+        {
             return 1;
+        }
     }
 
     if ((tif->tif_flags & (TIFF_DIRTYDIRECT | TIFF_DIRTYSTRIP)) &&
         !TIFFRewriteDirectory(tif))
+    {
         return (0);
+    }
 
     return (1);
 }
@@ -80,7 +99,8 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
 
     if (tif->tif_mode == O_RDONLY)
     {
-        TIFFErrorExtR(tif, tif->tif_name, "File opened in read-only mode");
+        TIFFErrorExtR(tif, module, "%s: File opened in read-only mode",
+                      tif->tif_name);
         return 0;
     }
     if (tif->tif_diroff == 0)
@@ -114,7 +134,9 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
         }
 
         if (tif->tif_dir.td_stripoffset_p == NULL && !TIFFSetupStrips(tif))
+        {
             return 0;
+        }
     }
 
     if (_TIFFRewriteField(tif,
@@ -128,10 +150,41 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
     {
         tif->tif_flags &= ~TIFF_DIRTYSTRIP;
         tif->tif_flags &= ~TIFF_BEENWRITING;
+        tif->tif_dir.td_dirwritefailed = 0;
         return 1;
     }
 
     return 0;
+}
+
+/* Documented in tiffiop.h. */
+int _TIFFCheckYCbCrScanlineRows(TIFF *tif)
+{
+    const TIFFDirectory *td = &tif->tif_dir;
+    uint16_t vs = 1;
+
+    if (td->td_scanlinestrip == NOSTRIP ||
+        !_TIFFIsPackedYCbCrScanline(tif, &vs))
+    {
+        return 1;
+    }
+    /* Packed data is contiguous, so the strips are those of one plane. */
+    const uint64_t first = (uint64_t)td->td_scanlinestrip * td->td_rowsperstrip;
+    /* The rows the strip holds: td_row is only the next row to write, which
+     * is earlier after a row was written again. */
+    const uint32_t end = td->td_scanlinerowend;
+    if (end > first && (end - first) % vs != 0)
+    {
+        TIFFErrorExtR(tif, "_TIFFCheckYCbCrScanlineRows",
+                      "%s: Strip %" PRIu32 " of YCbCr data subsampled %" PRIu16
+                      "x%" PRIu16 " has %" PRIu64
+                      " rows written by scanline, which is not a multiple of "
+                      "%" PRIu16 "; write it by strip",
+                      tif->tif_name, td->td_scanlinestrip,
+                      td->td_ycbcrsubsampling[0], vs, end - first, vs);
+        return 0;
+    }
+    return 1;
 }
 
 /*
@@ -146,12 +199,25 @@ int TIFFForceStrileArrayWriting(TIFF *tif)
 int TIFFFlushData(TIFF *tif)
 {
     if ((tif->tif_flags & TIFF_BEENWRITING) == 0)
+    {
         return (1);
+    }
     if (tif->tif_flags & TIFF_POSTENCODE)
     {
         tif->tif_flags &= ~TIFF_POSTENCODE;
+        /*
+         * A codec whose post-encode step ends the stream cannot take more
+         * rows for this strip: TIFFWriteScanline() must not treat its
+         * encoder as ready.  Clear this first, in case the step fails.
+         */
+        if ((tif->tif_flags & TIFF_RESUMABLEENCODE) == 0)
+        {
+            tif->tif_flags &= ~TIFF_SCANLINESTRIP;
+        }
         if (!(*tif->tif_postencode)(tif))
+        {
             return (0);
+        }
     }
     return (TIFFFlushData1(tif));
 }

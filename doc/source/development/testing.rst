@@ -6,6 +6,16 @@ Automated testing
 
 GDAL includes a comprehensive test suite, implemented using a combination of Python (via pytest) and C++ (via gtest).
 
+.. note::
+
+   The ``autotest/`` directory is omitted from the official ``gdal-X.Y.Z``
+   release archives to keep their size small. To run the test suite, either
+   build from a ``git clone`` or GitHub tag snapshot
+   (``https://github.com/OSGeo/gdal/archive/refs/tags/vX.Y.Z.tar.gz``), or
+   download the matching ``gdalautotest-X.Y.Z.zip`` archive from the release
+   page, extract it inside the ``gdal-X.Y.Z`` source directory, and rename
+   ``gdalautotest-X.Y.Z`` to ``autotest``.
+
 After building GDAL using CMake (with the option ``-DBUILD_TESTING=ON`` which is enabled by default),
 the complete test suite can be run using ``ctest -V --output-on-failure``.
 This will automatically set environment variables so that tests are run on the built version of GDAL, rather than an installed system copy.

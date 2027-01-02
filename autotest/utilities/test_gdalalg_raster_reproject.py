@@ -480,3 +480,12 @@ def test_gdalalg_raster_reproject_warn_different_coordinate_operations():
         gdal.alg.raster.reproject(
             input=src_ds, output="", output_format="MEM", output_crs="EPSG:4326"
         )
+
+
+def test_gdalalg_raster_reproject_GDAL_ALLOWED_DRIVERS_ON_OPEN(tmp_vsimem):
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "GTiff"):
+        gdal.alg.raster.reproject(
+            input="data/utmsmall.tif", output=tmp_vsimem / "out.vrt"
+        )
+    gdal.Open(tmp_vsimem / "out.vrt")

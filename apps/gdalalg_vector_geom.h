@@ -61,6 +61,11 @@ class GDALVectorGeomOneToOneAlgorithmLayer /* non final */
         return m_srcLayer.GetLayerDefn();
     }
 
+    const char *GetFIDColumn() const override
+    {
+        return m_srcLayer.GetFIDColumn();
+    }
+
     GIntBig GetFeatureCount(int bForce) override
     {
         if (!m_poAttrQuery && !m_poFilterGeom)
@@ -72,6 +77,12 @@ class GDALVectorGeomOneToOneAlgorithmLayer /* non final */
                       bool bForce) override
     {
         return m_srcLayer.GetExtent(iGeomField, psExtent, bForce);
+    }
+
+    OGRErr IGetExtent3D(int iGeomField, OGREnvelope3D *psExtent,
+                        bool bForce) override
+    {
+        return m_srcLayer.GetExtent3D(iGeomField, psExtent, bForce);
     }
 
     OGRFeature *GetFeature(GIntBig nFID) override

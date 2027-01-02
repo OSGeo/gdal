@@ -253,7 +253,7 @@ OGRS101FeatureCatalog::GetFilenameFromUserGdalPath(bool &bError) const
                 {
                     VSIStatBufL sStat;
                     if (VSIStatL(osCacheDir.c_str(), &sStat) != 0)
-                        VSIMkdir(osCacheDir.c_str(), 0755);
+                        CPL_IGNORE_RET_VAL(VSIMkdir(osCacheDir.c_str(), 0755));
 
                     std::string osFilename = CPLFormFilenameSafe(
                         osCacheDir.c_str(), FEATURE_CATALOG_FILENAME, nullptr);
@@ -279,7 +279,7 @@ OGRS101FeatureCatalog::GetFilenameFromUserGdalPath(bool &bError) const
                         }
                         else
                         {
-                            VSIUnlink(osFilenameTmp.c_str());
+                            VSIUnlinkOrEmit(osFilenameTmp.c_str(), CE_Warning);
                         }
                     }
                     else
@@ -351,11 +351,10 @@ bool OGRS101FeatureCatalog::LoadSimpleAttributes(const char *pszFC,
                     VALUE_TYPE_URI,
                     VALUE_TYPE_URN,
                 };
-                if (std::find_if(std::begin(apszValueTypes),
+                if (!std::any_of(std::begin(apszValueTypes),
                                  std::end(apszValueTypes),
                                  [pszValueType](const char *x)
-                                 { return strcmp(x, pszValueType) == 0; }) ==
-                    std::end(apszValueTypes))
+                                 { return strcmp(x, pszValueType) == 0; }))
                 {
                     if (!EMIT_ERROR_OR_WARNING(
                             CPLSPrintf("In %s: unknown valueType %s in "
@@ -705,14 +704,14 @@ bool OGRS101FeatureCatalog::LoadFeatureTypes(const char *pszFC,
                                 PERMITTED_PRIMITIVE_CURVE,
                                 PERMITTED_PRIMITIVE_SURFACE,
                             };
-                        if (std::find_if(
+                        if (std::any_of(
                                 std::begin(apszPermittedPrimitives),
                                 std::end(apszPermittedPrimitives),
                                 [pszPermittedPrimitive](const char *x)
                                 {
                                     return strcmp(x, pszPermittedPrimitive) ==
                                            0;
-                                }) != std::end(apszPermittedPrimitives))
+                                }))
                         {
                             featureType.permittedPrimitives.insert(
                                 pszPermittedPrimitive);

@@ -571,11 +571,12 @@ CPLErr STACTARawDataset::IRasterIO(
                         if (poTileDS)
                             poTileDS->MarkSuppressOnClose();
                         else
-                            VSIUnlink(osMEMFilename);
+                            CPL_IGNORE_RET_VAL(
+                                VSIUnlink(osMEMFilename));  // in-mem
                     }
                     else if (bDownloadWholeMetaTile ||
-                             (!STARTS_WITH(osURL, "http://") &&
-                              !STARTS_WITH(osURL, "https://")))
+                             (!cpl::starts_with(osURL, "http://") &&
+                              !cpl::starts_with(osURL, "https://")))
                     {
                         aosAllowedDrivers.AddString("HTTP");
                         if (m_poMasterDS->m_bSkipMissingMetaTile)
@@ -834,8 +835,8 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
     }
 
     CPLJSONDocument oDoc;
-    if (STARTS_WITH(osFilename, "http://") ||
-        STARTS_WITH(osFilename, "https://"))
+    if (cpl::starts_with(osFilename, "http://") ||
+        cpl::starts_with(osFilename, "https://"))
     {
         if (!oDoc.LoadUrl(osFilename, nullptr))
             return false;
@@ -999,7 +1000,7 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
     if (!cpl::starts_with(osURLTemplate, "http://") &&
         !cpl::starts_with(osURLTemplate, "https://"))
     {
-        if (STARTS_WITH(osURLTemplate, "./"))
+        if (cpl::starts_with(osURLTemplate, "./"))
             osURLTemplate = osURLTemplate.substr(2);
         osURLTemplate = CPLProjectRelativeFilenameSafe(
             CPLGetDirnameSafe(osFilename).c_str(), osURLTemplate);
@@ -1197,8 +1198,8 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
                     .replaceAll("{TileMatrix}", tmsList[i].mId)
                     .replaceAll("{TileRow}", CPLSPrintf("%d", nProtoTileRow))
                     .replaceAll("{TileCol}", CPLSPrintf("%d", nProtoTileCol));
-            CPLString osProtoDSName = (STARTS_WITH(osURL, "http://") ||
-                                       STARTS_WITH(osURL, "https://"))
+            CPLString osProtoDSName = (cpl::starts_with(osURL, "http://") ||
+                                       cpl::starts_with(osURL, "https://"))
                                           ? CPLString("/vsicurl/" + osURL)
                                           : osURL;
             CPLConfigOptionSetter oSetter("GDAL_DISABLE_READDIR_ON_OPEN",
@@ -1368,7 +1369,7 @@ bool STACTADataset::Open(GDALOpenInfo *poOpenInfo)
                     if (oBands.IsValid())
                     {
                         // STAC 1.1
-                        if (STARTS_WITH(oItem.GetName().c_str(), "eo:"))
+                        if (cpl::starts_with(oItem.GetName(), "eo:"))
                         {
                             poBand->GDALRasterBand::SetMetadataItem(
                                 oItem.GetName().c_str() + strlen("eo:"),

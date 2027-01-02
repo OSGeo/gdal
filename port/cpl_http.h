@@ -83,6 +83,7 @@ typedef size_t (*CPLHTTPFetchWriteFunc)(void *pBuffer, size_t nSize,
 /*! @endcond */
 
 int CPL_DLL CPLHTTPEnabled(void);
+bool CPL_DLL CPLHTTPEnabledEmitError(void);
 CPLHTTPResult CPL_DLL *CPLHTTPFetch(const char *pszURL,
                                     CSLConstList papszOptions);
 CPLHTTPResult CPL_DLL *
@@ -161,10 +162,10 @@ CPL_C_END
 // frmts/wms/gdalhttp.cpp
 void CPL_DLL *CPLHTTPSetOptions(void *pcurl, const char *pszURL,
                                 const char *const *papszOptions);
-char **CPLHTTPGetOptionsFromEnv(const char *pszFilename);
+char CPL_DLL **CPLHTTPGetOptionsFromEnv(const char *pszFilename);
 
 /** Stores HTTP retry parameters */
-struct CPLHTTPRetryParameters
+struct CPL_DLL CPLHTTPRetryParameters
 {
     int nMaxRetry = CPL_HTTP_MAX_RETRY;
     double dfInitialDelay = CPL_HTTP_RETRY_DELAY;
@@ -175,7 +176,7 @@ struct CPLHTTPRetryParameters
 };
 
 /** HTTP retry context */
-class CPLHTTPRetryContext
+class CPL_DLL CPLHTTPRetryContext
 {
   public:
     explicit CPLHTTPRetryContext(const CPLHTTPRetryParameters &oParams);

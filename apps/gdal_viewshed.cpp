@@ -143,11 +143,11 @@ Options parseArgs(GDALArgumentParser &argParser, const CPLStringList &aosArgv)
         .action(
             [&into = opts.outputMode](const std::string &value)
             {
-                if (EQUAL(value.c_str(), "DEM"))
+                if (cpl::equals_ci(value, "DEM"))
                     into = viewshed::OutputMode::DEM;
-                else if (EQUAL(value.c_str(), "GROUND"))
+                else if (cpl::equals_ci(value, "GROUND"))
                     into = viewshed::OutputMode::Ground;
-                else if (EQUAL(value.c_str(), "ACCUM"))
+                else if (cpl::equals_ci(value, "ACCUM"))
                     into = viewshed::OutputMode::Cumulative;
                 else
                     into = viewshed::OutputMode::Normal;

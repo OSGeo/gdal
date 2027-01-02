@@ -411,7 +411,7 @@ static void ProcessText(OGRFeature *poFeature, const CPLString &osColor,
         osStyle += CPLSPrintf(
             ",a:%d", static_cast<int>(floor(dfRotation * RAD_TO_DEG + 0.5)));
 
-    osStyle += ")";
+    osStyle += ')';
     poFeature->SetStyleString(osStyle);
     ProcessTextTraits<TextPtr>::setGeom(poFeature, text);
 }
@@ -920,7 +920,7 @@ OGRDGNV8Layer::ProcessElement(OdDgGraphicsElementPtr element, int level)
     if (nLineWeight > 1)
         osPen += CPLSPrintf(",w:%dpx", nLineWeight);
 
-    osPen += ")";
+    osPen += ')';
 
     if (EQUAL(pszEntityClassName, "OdDgCellHeader2d") ||
         EQUAL(pszEntityClassName, "OdDgCellHeader3d"))
@@ -1418,10 +1418,8 @@ OGRDGNV8Layer::ProcessElement(OdDgGraphicsElementPtr element, int level)
     }
     else
     {
-        if (m_aoSetIgnoredFeatureClasses.find(pszEntityClassName) ==
-            m_aoSetIgnoredFeatureClasses.end())
+        if (m_aoSetIgnoredFeatureClasses.insert(pszEntityClassName).second)
         {
-            m_aoSetIgnoredFeatureClasses.insert(pszEntityClassName);
             CPLDebug("DGNV8",
                      "Unhandled class %s for, at least, "
                      "feature " CPL_FRMT_GIB,

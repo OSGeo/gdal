@@ -335,7 +335,7 @@ char **SAGADataset::GetFileList()
     // Main data file, etc.
     char **papszFileList = GDALPamDataset::GetFileList();
 
-    if (!EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "sg-grd-z"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "sg-grd-z"))
     {
         // Header file.
         CPLString osFilename = CPLFormCIFilenameSafe(osPath, osName, ".sgrd");
@@ -418,15 +418,15 @@ GDALDataset *SAGADataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     const auto &osExtension = poOpenInfo->osExtension;
 
-    if (!EQUAL(osExtension.c_str(), "sdat") &&
-        !EQUAL(osExtension.c_str(), "sg-grd-z"))
+    if (!cpl::equals_ci(osExtension, "sdat") &&
+        !cpl::equals_ci(osExtension, "sg-grd-z"))
     {
         return nullptr;
     }
 
     CPLString osPath, osFullname, osName, osHDRFilename;
 
-    if (EQUAL(osExtension.c_str(), "sg-grd-z") &&
+    if (cpl::equals_ci(osExtension, "sg-grd-z") &&
         !STARTS_WITH(poOpenInfo->pszFilename, "/vsizip"))
     {
         osPath = "/vsizip/{";
@@ -440,7 +440,7 @@ GDALDataset *SAGADataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString file;
         for (int iFile = 0; filesinzip[iFile] != nullptr; iFile++)
         {
-            if (EQUAL(CPLGetExtensionSafe(filesinzip[iFile]).c_str(), "sdat"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(filesinzip[iFile]), "sdat"))
             {
                 file = filesinzip[iFile];
                 break;

@@ -1,0 +1,208 @@
+{
+  "layers": [
+    {
+      "id": 0,
+      "objectIdFieldName": "OBJECTID",
+      "globalIdFieldName": "",
+      "geometryProperties": {
+        "shapeAreaFieldName": "SHAPE__Area",
+        "shapeLengthFieldName": "SHAPE__Length"
+      },
+      "geometryType": "esriGeometryPolygon",
+      "spatialReference": {
+        "wkid": 4326,
+        "latestWkid": 4326
+      },
+      "fields": [
+        {
+          "name": "OBJECTID",
+          "type": "esriFieldTypeOID",
+          "alias": "OBJECTID",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": null
+        },
+        {
+          "name": "hcap_input",
+          "type": "esriFieldTypeInteger",
+          "alias": "NonICUBeds",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": 0
+        },
+        {
+          "name": "pop",
+          "type": "esriFieldTypeDouble",
+          "alias": "Population",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": 0
+        },
+        {
+          "name": "web_name",
+          "type": "esriFieldTypeString",
+          "alias": "Web Name",
+          "sqlType": "sqlTypeOther",
+          "length": 742,
+          "domain": null,
+          "defaultValue": null
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 1,
+            "hcap_input": 1648,
+            "pop": 322351,
+            "web_name": "1"
+          },
+          "geometry": {
+            "rings": [
+              [
+                [
+                  -82,
+                  27
+                ],
+                [
+                  -82,
+                  27.5
+                ],
+                [
+                  -81.5,
+                  27.5
+                ],
+                [
+                  -81.5,
+                  27
+                ],
+                [
+                  -82,
+                  27
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 2,
+            "hcap_input": 355,
+            "pop": 179157,
+            "web_name": "2"
+          },
+          "geometry": {
+            "rings": [
+              [
+                [
+                  -82,
+                  28
+                ],
+                [
+                  -82,
+                  28.5
+                ],
+                [
+                  -81.5,
+                  28.5
+                ],
+                [
+                  -81.5,
+                  28
+                ],
+                [
+                  -82,
+                  28
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "objectIdFieldName": "OBJECTID",
+      "globalIdFieldName": "",
+      "geometryProperties": {
+        "shapeAreaFieldName": "SHAPE__Area",
+        "shapeLengthFieldName": "SHAPE__Length"
+      },
+      "geometryType": "esriGeometryPolygon",
+      "spatialReference": {
+        "wkid": 4326,
+        "latestWkid": 4326
+      },
+      "fields": [
+        {
+          "name": "OBJECTID",
+          "type": "esriFieldTypeOID",
+          "alias": "OBJECTID",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": null
+        },
+        {
+          "name": "hcap_input",
+          "type": "esriFieldTypeInteger",
+          "alias": "NonICUBeds",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": 0
+        },
+        {
+          "name": "pop",
+          "type": "esriFieldTypeDouble",
+          "alias": "Population",
+          "sqlType": "sqlTypeOther",
+          "domain": null,
+          "defaultValue": 0
+        },
+        {
+          "name": "web_name",
+          "type": "esriFieldTypeString",
+          "alias": "Web Name",
+          "sqlType": "sqlTypeOther",
+          "length": 659,
+          "domain": null,
+          "defaultValue": null
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 1,
+            "hcap_input": 1648,
+            "pop": 322351,
+            "web_name": "1"
+          },
+          "geometry": {
+            "rings": [
+              [
+                [
+                  -80,
+                  27
+                ],
+                [
+                  -80,
+                  27.5
+                ],
+                [
+                  -79.5,
+                  27.5
+                ],
+                [
+                  -79.5,
+                  27
+                ],
+                [
+                  -80,
+                  27
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

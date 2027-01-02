@@ -448,7 +448,7 @@ bool GDALVectorRasterizeAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         {
             if (!m_standaloneStep && poRetDS)
             {
-                VSIUnlink(outputFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(outputFilename.c_str()));
                 poRetDS->MarkSuppressOnClose();
             }
 

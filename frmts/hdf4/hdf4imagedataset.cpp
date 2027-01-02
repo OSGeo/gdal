@@ -176,10 +176,11 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
     CPLMutexHolderD(&hHDF4Mutex);
 
+    const size_t nBlockSize = static_cast<size_t>(nBlockXSize) * nBlockYSize *
+                              GDALGetDataTypeSizeBytes(eDataType);
     if (poGDS->eAccess == GA_Update)
     {
-        memset(pImage, 0,
-               nBlockXSize * nBlockYSize * GDALGetDataTypeSizeBytes(eDataType));
+        memset(pImage, 0, nBlockSize);
         return CE_None;
     }
 
@@ -289,8 +290,10 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
         {
             const int nDataTypeSize =
                 GDALGetDataTypeSizeBytes(poGDS->GetDataType(poGDS->iNumType));
-            GByte *pbBuffer = static_cast<GByte *>(CPLMalloc(
-                nBlockXSize * nBlockYSize * poGDS->iRank * nDataTypeSize));
+            GByte *pbBuffer = static_cast<GByte *>(VSI_MALLOC3_VERBOSE(
+                nBlockXSize, nBlockYSize, poGDS->iRank * nDataTypeSize));
+            if (!pbBuffer)
+                return CE_Failure;
 
             aiStart[poGDS->iYDim] = nYOff;
             aiEdges[poGDS->iYDim] = nYSize;
@@ -380,7 +383,8 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                         }
                     }
                     else if (GDreadfield(hGD, poGDS->pszFieldName, aiStart,
-                                         nullptr, aiEdges, pImage) < 0)
+                                         nullptr, aiEdges, pImage,
+                                         nBlockSize) < 0)
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "GDreadfield() failed for block.");
@@ -416,7 +420,7 @@ CPLErr HDF4ImageRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
                             break;
                     }
                     if (SWreadfield(hSW, poGDS->pszFieldName, aiStart, nullptr,
-                                    aiEdges, pImage) < 0)
+                                    aiEdges, pImage, nBlockSize) < 0)
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "SWreadfield() failed for block.");
@@ -873,7 +877,7 @@ CPLErr HDF4ImageDataset::FlushCache(bool bAtClosing)
     for (int iBand = 1; iBand <= nBands; iBand++)
     {
         HDF4ImageRasterBand *poBand =
-            reinterpret_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
+            cpl::down_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
 
         if (poBand->bNoDataSet)
         {
@@ -898,7 +902,7 @@ CPLErr HDF4ImageDataset::FlushCache(bool bAtClosing)
     for (int iBand = 1; iBand <= nBands; iBand++)
     {
         HDF4ImageRasterBand *poBand =
-            reinterpret_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
+            cpl::down_cast<HDF4ImageRasterBand *>(GetRasterBand(iBand));
 
         char *pszName = CPLStrdup(CPLSPrintf("BandDesc%d", iBand));
         pszValue = poBand->GetDescription();
@@ -967,19 +971,6 @@ void HDF4ImageDataset::ToGeoref(double *pdfGeoX, double *pdfGeoY)
 
     if (poLatLong != nullptr)
         delete poLatLong;
-}
-
-/************************************************************************/
-/*                          ReadCoordinates()                           */
-/************************************************************************/
-
-void HDF4ImageDataset::ReadCoordinates(const char *pszString,
-                                       double *pdfCenterY, double *pdfCenterX)
-{
-    char **papszStrList = CSLTokenizeString2(pszString, ", ", 0);
-    *pdfCenterY = CPLAtof(papszStrList[0]); /* lat */
-    *pdfCenterX = CPLAtof(papszStrList[1]); /* lon */
-    CSLDestroy(papszStrList);
 }
 
 /************************************************************************/
@@ -1397,23 +1388,29 @@ cwmath --template longitude --expr longitude=longitude
 void HDF4ImageDataset::CaptureCoastwatchGCTPInfo()
 
 {
-    if (CSLFetchNameValue(papszGlobalMetadata, "gctp_sys") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_zone") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_datum") == nullptr ||
-        CSLFetchNameValue(papszGlobalMetadata, "et_affine") == nullptr)
+    const char *pszGCTPSys = CSLFetchNameValue(papszGlobalMetadata, "gctp_sys");
+    const char *pszGCTPZone =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_zone");
+    const char *pszGCTPParm =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm");
+    const char *pszGCTPDatum =
+        CSLFetchNameValue(papszGlobalMetadata, "gctp_datum");
+    const char *pszETAffine =
+        CSLFetchNameValue(papszGlobalMetadata, "et_affine");
+    if (pszGCTPSys == nullptr || pszGCTPZone == nullptr ||
+        pszGCTPParm == nullptr || pszGCTPDatum == nullptr ||
+        pszETAffine == nullptr)
         return;
 
     /* -------------------------------------------------------------------- */
     /*      Grab USGS/GCTP Parameters.                                      */
     /* -------------------------------------------------------------------- */
-    const int nSys = atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_sys"));
-    const int nZone = atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_zone"));
-    const int nDatum =
-        atoi(CSLFetchNameValue(papszGlobalMetadata, "gctp_datum"));
+    const int nSys = atoi(pszGCTPSys);
+    const int nZone = atoi(pszGCTPZone);
+    const int nDatum = atoi(pszGCTPDatum);
 
-    char **papszTokens = CSLTokenizeStringComplex(
-        CSLFetchNameValue(papszGlobalMetadata, "gctp_parm"), ",", FALSE, FALSE);
+    char **papszTokens =
+        CSLTokenizeStringComplex(pszGCTPParm, ",", FALSE, FALSE);
     if (CSLCount(papszTokens) < 15)
     {
         CSLDestroy(papszTokens);
@@ -1436,8 +1433,7 @@ void HDF4ImageDataset::CaptureCoastwatchGCTPInfo()
     /*      Capture the affine transform info.                              */
     /* -------------------------------------------------------------------- */
 
-    papszTokens = CSLTokenizeStringComplex(
-        CSLFetchNameValue(papszGlobalMetadata, "et_affine"), ",", FALSE, FALSE);
+    papszTokens = CSLTokenizeStringComplex(pszETAffine, ",", FALSE, FALSE);
     if (CSLCount(papszTokens) != 6)
     {
         CSLDestroy(papszTokens);
@@ -1530,7 +1526,8 @@ void HDF4ImageDataset::GetImageDimensions(char *pszDimList)
         else if (iXDim != 2 && iYDim != 2)
             iBandDim = 2;
 
-        nBandCount = aiDimSizes[iBandDim];
+        if (iBandDim >= 0)
+            nBandCount = aiDimSizes[iBandDim];
     }
 
     CSLDestroy(papszDimList);
@@ -1593,11 +1590,11 @@ void HDF4ImageDataset::GetSwatAttrs(int32 hSW)
             }
             else
             {
-                char *pszTemp = SPrintArray(GetDataType(l_iNumType), pData,
-                                            nValues / nDataTypeSize, ", ");
+                const std::string osVal =
+                    SPrintArray(GetDataType(l_iNumType), pData,
+                                nValues / nDataTypeSize, ", ");
                 papszLocalMetadata = CSLAddNameValue(
-                    papszLocalMetadata, papszAttributes[i], pszTemp);
-                CPLFree(pszTemp);
+                    papszLocalMetadata, papszAttributes[i], osVal.c_str());
             }
 
             CPLFree(pData);
@@ -1698,11 +1695,11 @@ void HDF4ImageDataset::GetGridAttrs(int32 hGD)
             }
             else
             {
-                char *pszTemp = SPrintArray(GetDataType(l_iNumType), pData,
-                                            nValues / nDataTypeSize, ", ");
+                const std::string osVal =
+                    SPrintArray(GetDataType(l_iNumType), pData,
+                                nValues / nDataTypeSize, ", ");
                 papszLocalMetadata = CSLAddNameValue(
-                    papszLocalMetadata, papszAttributes[i], pszTemp);
-                CPLFree(pszTemp);
+                    papszLocalMetadata, papszAttributes[i], osVal.c_str());
             }
 
             CPLFree(pData);
@@ -1940,9 +1937,9 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
                  pszSubdatasetName, static_cast<long>(nDataFields));
         CPLDebug("HDF4Image", "List of geolocation fields in swath \"%s\": %s",
                  pszSubdatasetName, pszGeoList);
-        char *pszTmp = SPrintArray(GDT_UInt32, paiRank, nDataFields, ",");
-        CPLDebug("HDF4Image", "Geolocation fields ranks: %s", pszTmp);
-        CPLFree(pszTmp);
+        const std::string osTmp =
+            SPrintArray(GDT_UInt32, paiRank, nDataFields, ",");
+        CPLDebug("HDF4Image", "Geolocation fields ranks: %s", osTmp.c_str());
     }
 #endif
 
@@ -2008,12 +2005,12 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
             CPLDebug("HDF4Image",
                      "List of geolocation maps in swath \"%s\": %s",
                      pszSubdatasetName, pszDimMaps);
-            char *pszTmp = SPrintArray(GDT_Int32, paiOffset, nDimMaps, ",");
-            CPLDebug("HDF4Image", "Geolocation map offsets: %s", pszTmp);
-            CPLFree(pszTmp);
-            pszTmp = SPrintArray(GDT_Int32, paiIncrement, nDimMaps, ",");
-            CPLDebug("HDF4Image", "Geolocation map increments: %s", pszTmp);
-            CPLFree(pszTmp);
+            std::string osTmp =
+                SPrintArray(GDT_Int32, paiOffset, nDimMaps, ",");
+            CPLDebug("HDF4Image", "Geolocation map offsets: %s", osTmp.c_str());
+            osTmp = SPrintArray(GDT_Int32, paiIncrement, nDimMaps, ",");
+            CPLDebug("HDF4Image", "Geolocation map increments: %s",
+                     osTmp.c_str());
         }
 #endif
 
@@ -2141,13 +2138,21 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         }
 
         iDataSize = GetDataTypeSize(iWrkNumType);
-        if (strstr(papszGeolocations[i], "Latitude"))
+        if (iDataSize == 0 || nXPoints <= 0 || nYPoints <= 0 ||
+            nXPoints > INT_MAX / nYPoints ||
+            nXPoints * nYPoints > INT_MAX / iDataSize)
+        {
+            CPLDebug("HDF4Image", "Invalid dims for geolocation field %s",
+                     papszGeolocations[i]);
+        }
+        else if (strstr(papszGeolocations[i], "Latitude"))
         {
             iLatDim = i;
             nLatCount = nXPoints * nYPoints;
-            pLat = CPLMalloc(nLatCount * iDataSize);
-            if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
-                            nullptr, static_cast<VOIDP>(pLat)) < 0)
+            pLat = VSI_MALLOC_VERBOSE(nLatCount * iDataSize);
+            if (!pLat || SWreadfield(hSW, papszGeolocations[i], nullptr,
+                                     nullptr, nullptr, static_cast<VOIDP>(pLat),
+                                     nLatCount * iDataSize) < 0)
             {
                 CPLDebug("HDF4Image", "Can't read geolocation field %s",
                          papszGeolocations[i]);
@@ -2167,9 +2172,11 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         {
             iLongDim = i;
             nLongCount = nXPoints * nYPoints;
-            pLong = CPLMalloc(nLongCount * iDataSize);
-            if (SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
-                            nullptr, static_cast<VOIDP>(pLong)) < 0)
+            pLong = VSI_MALLOC_VERBOSE(nLongCount * iDataSize);
+            if (!pLong ||
+                SWreadfield(hSW, papszGeolocations[i], nullptr, nullptr,
+                            nullptr, static_cast<VOIDP>(pLong),
+                            nLongCount * iDataSize) < 0)
             {
                 CPLDebug("HDF4Image", "Can't read geolocation field %s",
                          papszGeolocations[i]);
@@ -2217,7 +2224,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
 
         pLatticeX = CPLMalloc(nLatCount * iLatticeDataSize);
         if (SWreadfield(hSW, pszLatticePoint, iStart, nullptr, iEdges,
-                        static_cast<VOIDP>(pLatticeX)) < 0)
+                        static_cast<VOIDP>(pLatticeX),
+                        nLatCount * iDataSize) < 0)
         {
             CPLDebug("HDF4Image", "Can't read lattice field");
             CPLFree(pLatticeX);
@@ -2229,7 +2237,8 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
 
         pLatticeY = CPLMalloc(nLatCount * iLatticeDataSize);
         if (SWreadfield(hSW, pszLatticePoint, iStart, nullptr, iEdges,
-                        static_cast<VOIDP>(pLatticeY)) < 0)
+                        static_cast<VOIDP>(pLatticeY),
+                        nLatCount * iDataSize) < 0)
         {
             CPLDebug("HDF4Image", "Can't read lattice field");
             CPLFree(pLatticeY);
@@ -2361,23 +2370,33 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         // ASTER Level 3 (DEM)
         else if (eProduct == PROD_ASTER_L3)
         {
-            double dfCenterX = 0.0;
-            double dfCenterY = 0.0;
+            const char *pszSceneCenter =
+                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER");
+            if (pszSceneCenter)
+            {
+                const CPLStringList aosTokens(
+                    CSLTokenizeString2(pszSceneCenter, ", ", 0));
+                if (aosTokens.size() == 2)
+                {
+                    const double dfCenterY = CPLAtof(aosTokens[0]); /* lat */
+                    const double dfCenterX = CPLAtof(aosTokens[1]); /* lon */
 
-            ReadCoordinates(
-                CSLFetchNameValue(papszGlobalMetadata, "SCENECENTER"),
-                &dfCenterY, &dfCenterX);
+                    if (dfCenterX >= -180 && dfCenterX <= 180)
+                    {
+                        // Calculate UTM zone from scene center coordinates
+                        const int iZone =
+                            30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
 
-            // Calculate UTM zone from scene center coordinates
-            const int iZone = 30 + static_cast<int>((dfCenterX + 6.0) / 6.0);
-
-            // Create projection definition
-            if (dfCenterY > 0)
-                m_oSRS.SetUTM(iZone, TRUE);
-            else
-                m_oSRS.SetUTM(-iZone, FALSE);
-            m_oSRS.SetWellKnownGeogCS("WGS84");
-            m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                        // Create projection definition
+                        if (dfCenterY > 0)
+                            m_oSRS.SetUTM(iZone, TRUE);
+                        else
+                            m_oSRS.SetUTM(-iZone, FALSE);
+                        m_oSRS.SetWellKnownGeogCS("WGS84");
+                        m_oSRS.SetLinearUnits(SRS_UL_METER, 1.0);
+                    }
+                }
+            }
         }
 
         // MODIS L1B
@@ -2506,11 +2525,6 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
         /*      Cleanup */
         /* --------------------------------------------------------------------
          */
-        CPLFree(pLatticeX);
-        CPLFree(pLatticeY);
-        CPLFree(pLat);
-        CPLFree(pLong);
-
         if (iGCPStepX == 0)
         {
             m_oGCPSRS.Clear();
@@ -2520,6 +2534,10 @@ int HDF4ImageDataset::ProcessSwathGeolocation(int32 hSW, char **papszDimList)
     /* -------------------------------------------------------------------- */
     /*      Cleanup                                                         */
     /* -------------------------------------------------------------------- */
+    CPLFree(pLat);
+    CPLFree(pLong);
+    CPLFree(pLatticeX);
+    CPLFree(pLatticeY);
     CPLFree(paiOffset);
     CPLFree(paiIncrement);
     CPLFree(pszGeoList);
@@ -2546,7 +2564,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         poOpenInfo->fpL = nullptr;
     }
 
-    HDF4ImageDataset *poDS = new HDF4ImageDataset();
+    auto poDS = std::make_unique<HDF4ImageDataset>();
     CPLMutexHolderD(&hHDF4Mutex);
 
     char **papszSubdatasetName = CSLTokenizeString2(
@@ -2559,7 +2577,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         CSLDestroy(papszSubdatasetName);
         // Release mutex otherwise we deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -2651,7 +2669,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         CSLDestroy(papszSubdatasetName);
         // Release mutex otherwise we deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -2663,7 +2681,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
     CPLString osSubdatasetName = papszSubdatasetName[3];
     if (papszSubdatasetName[4] != nullptr)
     {
-        osSubdatasetName += ":";
+        osSubdatasetName += ':';
         osSubdatasetName += papszSubdatasetName[4];
     }
 
@@ -2689,7 +2707,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex.  Otherwise it will deadlock with GDALDataset's own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
         }
@@ -2731,7 +2749,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2745,7 +2763,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2765,7 +2783,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2781,7 +2799,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -2885,7 +2903,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                         // Release mutex otherwise we deadlock with GDALDataset
                         // own mutex.
                         CPLReleaseMutex(hHDF4Mutex);
-                        delete poDS;
+                        poDS.reset();
                         CPLAcquireMutex(hHDF4Mutex, 1000.0);
                         return nullptr;
                     }
@@ -3150,7 +3168,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3161,7 +3179,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3171,7 +3189,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3183,7 +3201,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3196,7 +3214,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3286,6 +3304,17 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                     break;
             }
 
+            if (poDS->iXDim < 0)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined, "poDS->iXDim < 0");
+                // Release mutex otherwise we deadlock with GDALDataset own
+                // mutex.
+                CPLReleaseMutex(hHDF4Mutex);
+                poDS.reset();
+                CPLAcquireMutex(hHDF4Mutex, 1000.0);
+                return nullptr;
+            }
+
             // We preset this because CaptureNRLGeoTransform needs it.
             poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
             if (poDS->iYDim >= 0)
@@ -3344,7 +3373,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3355,7 +3384,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3368,7 +3397,7 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -3415,16 +3444,10 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         default:
             // Release mutex otherwise we'll deadlock with GDALDataset own mutex
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
     }
-
-    poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
-    if (poDS->iYDim >= 0)
-        poDS->nRasterYSize = poDS->aiDimSizes[poDS->iYDim];
-    else
-        poDS->nRasterYSize = 1;
 
     if (poDS->iSubdatasetType == H4ST_HYPERION_L1)
     {
@@ -3442,15 +3465,40 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             poDS->nRasterYSize = 1;
         }
     }
+    else
+    {
+        if (poDS->iXDim >= 0)
+            poDS->nRasterXSize = poDS->aiDimSizes[poDS->iXDim];
+
+        if (poDS->iYDim >= 0)
+            poDS->nRasterYSize = poDS->aiDimSizes[poDS->iYDim];
+        else if (poDS->iRank == 1)
+            poDS->nRasterYSize = 1;
+        else
+        {
+            CPLReleaseMutex(hHDF4Mutex);
+            poDS.reset();
+            CPLAcquireMutex(hHDF4Mutex, 1000.0);
+            return nullptr;
+        }
+    }
+
+    if (poDS->nBandCount &&
+        (poDS->nRasterXSize <= 0 || poDS->nRasterYSize <= 0))
+    {
+        CPLReleaseMutex(hHDF4Mutex);
+        poDS.reset();
+        CPLAcquireMutex(hHDF4Mutex, 1000.0);
+        return nullptr;
+    }
 
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */
     for (int i = 1; i <= poDS->nBandCount; i++)
     {
-        HDF4ImageRasterBand *poBand =
-            new HDF4ImageRasterBand(poDS, i, poDS->GetDataType(poDS->iNumType));
-        poDS->SetBand(i, poBand);
+        auto poBand = std::make_unique<HDF4ImageRasterBand>(
+            poDS.get(), i, poDS->GetDataType(poDS->iNumType));
 
         if (bNoDataSet)
             poBand->SetNoDataValue(dfNoData);
@@ -3468,6 +3516,8 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             poBand->osUnitType = pszUnits;
         if (pszDescription)
             poBand->SetDescription(pszDescription);
+
+        poDS->SetBand(i, std::move(poBand));
     }
 
     /* -------------------------------------------------------------------- */
@@ -3550,14 +3600,14 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
                 poDS->m_oSRS.SetLinearUnits(SRS_UL_METER, 1);
             }
 
-            double dfULX = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Westernmost Longitude"));
-            double dfULY = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Northernmost Latitude"));
-            double dfLRX = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Easternmost Longitude"));
-            double dfLRY = CPLAtof(CSLFetchNameValue(poDS->papszGlobalMetadata,
-                                                     "Southernmost Latitude"));
+            double dfULX = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Westernmost Longitude", "0"));
+            double dfULY = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Northernmost Latitude", "0"));
+            double dfLRX = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Easternmost Longitude", "0"));
+            double dfLRY = CPLAtof(CSLFetchNameValueDef(
+                poDS->papszGlobalMetadata, "Southernmost Latitude", "0"));
             poDS->ToGeoref(&dfULX, &dfULY);
             poDS->ToGeoref(&dfLRX, &dfLRY);
             poDS->m_gt.xorig = dfULX;
@@ -3580,66 +3630,61 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         case H4ST_UNKNOWN:
         {
             // This is a coastwatch convention.
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "missing_value"))
+            if (const char *pszMissingValue = CSLFetchNameValue(
+                    poDS->papszLocalMetadata, "missing_value"))
             {
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     poDS->GetRasterBand(i)->SetNoDataValue(
-                        CPLAtof(CSLFetchNameValue(poDS->papszLocalMetadata,
-                                                  "missing_value")));
+                        CPLAtof(pszMissingValue));
                 }
             }
 
             // Coastwatch offset and scale.
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "scale_factor") &&
-                CSLFetchNameValue(poDS->papszLocalMetadata, "add_offset"))
+            const char *pszScaleFactor =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scale_factor");
+            const char *pszAddOffset =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "add_offset");
+            if (pszScaleFactor && pszAddOffset)
             {
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     HDF4ImageRasterBand *poBand =
-                        reinterpret_cast<HDF4ImageRasterBand *>(
+                        cpl::down_cast<HDF4ImageRasterBand *>(
                             poDS->GetRasterBand(i));
 
                     poBand->bHaveScale = true;
                     poBand->bHaveOffset = true;
-                    poBand->dfScale = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scale_factor"));
+                    poBand->dfScale = CPLAtof(pszScaleFactor);
                     // See #4891 regarding offset interpretation.
                     //  poBand->dfOffset = -1 * poBand->dfScale *
-                    //      CPLAtof( CSLFetchNameValue(
-                    //      poDS->papszLocalMetadata,
-                    //                                  "add_offset" ) );
-                    poBand->dfOffset = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "add_offset"));
+                    //      CPLAtof(pszAddOffset);
+                    poBand->dfOffset = CPLAtof(pszAddOffset);
                 }
             }
 
             // This is a modis level3 convention (data from ACT)
             // e.g. data/hdf/act/modis/MODAM2004280160000.L3_NOAA_GMX
 
-            if (CSLFetchNameValue(poDS->papszLocalMetadata, "scalingSlope") &&
-                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingIntercept"))
+            const char *pszScalingSlope =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingSlope");
+            const char *pszScalingIntercept =
+                CSLFetchNameValue(poDS->papszLocalMetadata, "scalingIntercept");
+            if (pszScalingSlope && pszScalingIntercept)
             {
-                CPLString osUnits;
-
-                if (CSLFetchNameValue(poDS->papszLocalMetadata, "productUnits"))
-                {
-                    osUnits = CSLFetchNameValue(poDS->papszLocalMetadata,
-                                                "productUnits");
-                }
+                CPLString osUnits = CSLFetchNameValueDef(
+                    poDS->papszLocalMetadata, "productUnits", "");
 
                 for (int i = 1; i <= poDS->nBands; i++)
                 {
                     HDF4ImageRasterBand *poBand =
-                        reinterpret_cast<HDF4ImageRasterBand *>(
+                        cpl::down_cast<HDF4ImageRasterBand *>(
                             poDS->GetRasterBand(i));
 
                     poBand->bHaveScale = true;
                     poBand->bHaveOffset = true;
-                    poBand->dfScale = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scalingSlope"));
-                    poBand->dfOffset = CPLAtof(CSLFetchNameValue(
-                        poDS->papszLocalMetadata, "scalingIntercept"));
+                    poBand->dfScale = CPLAtof(pszScalingSlope);
+                    poBand->dfOffset = CPLAtof(pszScalingIntercept);
 
                     poBand->osUnitType = osUnits;
                 }
@@ -3677,12 +3722,12 @@ GDALDataset *HDF4ImageDataset::Open(GDALOpenInfo *poOpenInfo)
     CPLReleaseMutex(hHDF4Mutex);
     poDS->TryLoadXML();
 
-    poDS->oOvManager.Initialize(poDS, ":::VIRTUAL:::");
+    poDS->oOvManager.Initialize(poDS.get(), ":::VIRTUAL:::");
     CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
     poDS->poDriver = GetGDALDriverManager()->GetDriverByName("HDF4Image");
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
@@ -3715,9 +3760,12 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
         return nullptr;
     }
     VSIFCloseL(fpVSIL);
-    VSIUnlink(pszFilename);
+    if (VSIUnlinkOrEmit(pszFilename, CE_Failure) != 0)
+    {
+        return nullptr;
+    }
 
-    HDF4ImageDataset *poDS = new HDF4ImageDataset();
+    auto poDS = std::make_unique<HDF4ImageDataset>();
 
     CPLMutexHolderD(&hHDF4Mutex);
 
@@ -3736,7 +3784,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
                  pszFilename);
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3810,7 +3858,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
         // Should never happen.
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3822,7 +3870,7 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
                  static_cast<long>(poDS->iRank), pszFilename);
         // Release mutex otherwise we'll deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         return nullptr;
     }
@@ -3838,12 +3886,13 @@ GDALDataset *HDF4ImageDataset::Create(const char *pszFilename, int nXSize,
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */
     for (int iBand = 1; iBand <= nBandsIn; iBand++)
-        poDS->SetBand(iBand, new HDF4ImageRasterBand(poDS, iBand, eType));
+        poDS->SetBand(iBand, std::make_unique<HDF4ImageRasterBand>(
+                                 poDS.get(), iBand, eType));
 
     SDsetattr(poDS->hSD, "Signature", DFNT_CHAR8,
               static_cast<int>(strlen(pszGDALSignature)) + 1, pszGDALSignature);
 
-    return GDALDataset::FromHandle(poDS);
+    return poDS.release();
 }
 
 /************************************************************************/

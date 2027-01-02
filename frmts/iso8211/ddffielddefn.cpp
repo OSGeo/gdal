@@ -480,7 +480,7 @@ bool DDFFieldDefn::BuildSubfields()
                 const std::string &osPartDescr = aosPartDescr[i];
                 // Check there are no repeated subfields but in the last part
                 if (i < aosPartDescr.size() - 1 &&
-                    osPartDescr.find('*') != std::string::npos)
+                    cpl::contains(osPartDescr, '*'))
                 {
                     CPLError(CE_Failure, CPLE_NotSupported,
                              "Tag %s: repeated fields found in a part that is "

@@ -593,8 +593,9 @@ bool GPkgUpdateHeader(GByte *pabyGpkg, size_t nGpkgLen, int nSrsId, double MinX,
     return true;
 }
 
-OGRGeometry *GPkgGeometryToOGR(const GByte *pabyGpkg, size_t nGpkgLen,
-                               OGRSpatialReference *poSrs)
+std::unique_ptr<OGRGeometry> GPkgGeometryToOGR(const GByte *pabyGpkg,
+                                               size_t nGpkgLen,
+                                               OGRSpatialReference *poSrs)
 {
     CPLAssert(pabyGpkg != nullptr);
 
@@ -616,7 +617,7 @@ OGRGeometry *GPkgGeometryToOGR(const GByte *pabyGpkg, size_t nGpkgLen,
     if (err != OGRERR_NONE)
         return nullptr;
 
-    return poGeom;
+    return std::unique_ptr<OGRGeometry>(poGeom);
 }
 
 /************************************************************************/

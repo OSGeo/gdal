@@ -1297,9 +1297,9 @@ CPLErr GDALRasterBand::RasterIOResampled(
         GByte *pabyChunkNoDataMask = nullptr;
 
         GDALRasterBand *poMaskBand = GetMaskBand();
-        int l_nMaskFlags = GetMaskFlags();
+        const int l_nMaskFlags = GetMaskFlags();
 
-        bool bUseNoDataMask = ((l_nMaskFlags & GMF_ALL_VALID) == 0);
+        const bool bUseNoDataMask = ((l_nMaskFlags & GMF_ALL_VALID) == 0);
         if (bUseNoDataMask)
         {
             pabyChunkNoDataMask = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
@@ -1323,20 +1323,17 @@ CPLErr GDALRasterBand::RasterIOResampled(
         for (int nDstYOff = 0; nDstYOff < nBufYSize && eErr == CE_None;
              nDstYOff += nDstBlockYSize)
         {
-            int nDstYCount;
-            if (nDstYOff + nDstBlockYSize <= nBufYSize)
-                nDstYCount = nDstBlockYSize;
-            else
-                nDstYCount = nBufYSize - nDstYOff;
+            const int nDstYCount =
+                std::min(nDstBlockYSize, nBufYSize - nDstYOff);
 
-            int nChunkYOff =
+            const int nChunkYOff =
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
-            int nChunkYOff2 = nYOff + 1 +
-                              static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                    dfYRatioDstToSrc));
-            if (nChunkYOff2 > nRasterYSize)
-                nChunkYOff2 = nRasterYSize;
-            int nYCount = nChunkYOff2 - nChunkYOff;
+            const int nChunkYOff2 =
+                std::min(nYOff + 1 +
+                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
+                                                   dfYRatioDstToSrc)),
+                         nRasterYSize);
+            const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
 
             int nChunkYOffQueried = nChunkYOff - nKernelRadius * nOvrYFactor;
@@ -1350,25 +1347,20 @@ CPLErr GDALRasterBand::RasterIOResampled(
                 nChunkYSizeQueried = nRasterYSize - nChunkYOffQueried;
             CPLAssert(nChunkYSizeQueried <= nFullResYSizeQueried);
 
-            int nDstXOff = 0;
-            for (nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
+            for (int nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
                  nDstXOff += nDstBlockXSize)
             {
-                int nDstXCount = 0;
-                if (nDstXOff + nDstBlockXSize <= nBufXSize)
-                    nDstXCount = nDstBlockXSize;
-                else
-                    nDstXCount = nBufXSize - nDstXOff;
+                const int nDstXCount =
+                    std::min(nDstBlockXSize, nBufXSize - nDstXOff);
 
-                int nChunkXOff =
+                const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                int nChunkXOff2 =
-                    nXOff + 1 +
-                    static_cast<int>(
-                        ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
-                if (nChunkXOff2 > nRasterXSize)
-                    nChunkXOff2 = nRasterXSize;
-                int nXCount = nChunkXOff2 - nChunkXOff;
+                const int nChunkXOff2 =
+                    std::min(nXOff + 1 +
+                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
+                                                       dfXRatioDstToSrc)),
+                             nRasterXSize);
+                const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 
                 int nChunkXOffQueried =
@@ -1401,9 +1393,11 @@ CPLErr GDALRasterBand::RasterIOResampled(
                         nChunkYSizeQueried, GDT_UInt8, 0, 0, nullptr);
 
                     /* Optimizations if mask if fully opaque or transparent */
-                    int nPixels = nChunkXSizeQueried * nChunkYSizeQueried;
-                    GByte bVal = pabyChunkNoDataMask[0];
-                    int i = 1;
+                    const size_t nPixels =
+                        static_cast<size_t>(nChunkXSizeQueried) *
+                        nChunkYSizeQueried;
+                    const GByte bVal = pabyChunkNoDataMask[0];
+                    size_t i = 1;
                     for (; i < nPixels; i++)
                     {
                         if (pabyChunkNoDataMask[i] != bVal)
@@ -1581,7 +1575,7 @@ CPLErr GDALDataset::RasterIOResampled(
     {
         nPSMem = GDALGetDataTypeSizeBytes(eDataType);
         nLSMem = nPSMem * nBufXSize;
-        nBandSpaceMEM = nLSMem * nBandCount;
+        nBandSpaceMEM = nLSMem * nBufYSize;
         pTempBuffer.reset(VSI_MALLOC3_VERBOSE(nBandCount, nBufYSize,
                                               static_cast<size_t>(nLSMem)));
         if (pTempBuffer == nullptr)
@@ -1711,7 +1705,7 @@ CPLErr GDALDataset::RasterIOResampled(
         GDALResampleFunctionMultiBands pfnResampleFuncMultiBands =
             GDALGetResampleFunctionMultiBands(pszResampling, &nKernelRadius);
 #endif
-        GDALDataType eWrkDataType =
+        const GDALDataType eWrkDataType =
             GDALGetOvrWorkDataType(pszResampling, eDataType);
 
         int nDstBlockXSize = nBufXSize;
@@ -1759,9 +1753,9 @@ CPLErr GDALDataset::RasterIOResampled(
         GByte *pabyChunkNoDataMask = nullptr;
 
         GDALRasterBand *poMaskBand = poFirstSrcBand->GetMaskBand();
-        int nMaskFlags = poFirstSrcBand->GetMaskFlags();
+        const int nMaskFlags = poFirstSrcBand->GetMaskFlags();
 
-        bool bUseNoDataMask = ((nMaskFlags & GMF_ALL_VALID) == 0);
+        const bool bUseNoDataMask = ((nMaskFlags & GMF_ALL_VALID) == 0);
         if (bUseNoDataMask)
         {
             pabyChunkNoDataMask = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
@@ -1783,20 +1777,17 @@ CPLErr GDALDataset::RasterIOResampled(
         for (int nDstYOff = 0; nDstYOff < nBufYSize && eErr == CE_None;
              nDstYOff += nDstBlockYSize)
         {
-            int nDstYCount;
-            if (nDstYOff + nDstBlockYSize <= nBufYSize)
-                nDstYCount = nDstBlockYSize;
-            else
-                nDstYCount = nBufYSize - nDstYOff;
+            const int nDstYCount =
+                std::min(nDstBlockYSize, nBufYSize - nDstYOff);
 
-            int nChunkYOff =
+            const int nChunkYOff =
                 nYOff + static_cast<int>(nDstYOff * dfYRatioDstToSrc);
-            int nChunkYOff2 = nYOff + 1 +
-                              static_cast<int>(ceil((nDstYOff + nDstYCount) *
-                                                    dfYRatioDstToSrc));
-            if (nChunkYOff2 > nRasterYSize)
-                nChunkYOff2 = nRasterYSize;
-            int nYCount = nChunkYOff2 - nChunkYOff;
+            const int nChunkYOff2 =
+                std::min(nYOff + 1 +
+                             static_cast<int>(ceil((nDstYOff + nDstYCount) *
+                                                   dfYRatioDstToSrc)),
+                         nRasterYSize);
+            const int nYCount = nChunkYOff2 - nChunkYOff;
             CPLAssert(nYCount <= nFullResYChunk);
 
             int nChunkYOffQueried = nChunkYOff - nKernelRadius * nOvrFactor;
@@ -1810,25 +1801,20 @@ CPLErr GDALDataset::RasterIOResampled(
                 nChunkYSizeQueried = nRasterYSize - nChunkYOffQueried;
             CPLAssert(nChunkYSizeQueried <= nFullResYSizeQueried);
 
-            int nDstXOff;
-            for (nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
+            for (int nDstXOff = 0; nDstXOff < nBufXSize && eErr == CE_None;
                  nDstXOff += nDstBlockXSize)
             {
-                int nDstXCount;
-                if (nDstXOff + nDstBlockXSize <= nBufXSize)
-                    nDstXCount = nDstBlockXSize;
-                else
-                    nDstXCount = nBufXSize - nDstXOff;
+                const int nDstXCount =
+                    std::min(nDstBlockXSize, nBufXSize - nDstXOff);
 
-                int nChunkXOff =
+                const int nChunkXOff =
                     nXOff + static_cast<int>(nDstXOff * dfXRatioDstToSrc);
-                int nChunkXOff2 =
-                    nXOff + 1 +
-                    static_cast<int>(
-                        ceil((nDstXOff + nDstXCount) * dfXRatioDstToSrc));
-                if (nChunkXOff2 > nRasterXSize)
-                    nChunkXOff2 = nRasterXSize;
-                int nXCount = nChunkXOff2 - nChunkXOff;
+                const int nChunkXOff2 =
+                    std::min(nXOff + 1 +
+                                 static_cast<int>(ceil((nDstXOff + nDstXCount) *
+                                                       dfXRatioDstToSrc)),
+                             nRasterXSize);
+                const int nXCount = nChunkXOff2 - nChunkXOff;
                 CPLAssert(nXCount <= nFullResXChunk);
 
                 int nChunkXOffQueried = nChunkXOff - nKernelRadius * nOvrFactor;
@@ -1854,9 +1840,11 @@ CPLErr GDALDataset::RasterIOResampled(
                         nChunkYSizeQueried, GDT_UInt8, 0, 0, nullptr);
 
                     /* Optimizations if mask if fully opaque or transparent */
-                    const int nPixels = nChunkXSizeQueried * nChunkYSizeQueried;
+                    const size_t nPixels =
+                        static_cast<size_t>(nChunkXSizeQueried) *
+                        nChunkYSizeQueried;
                     const GByte bVal = pabyChunkNoDataMask[0];
-                    int i = 1;  // Used after for.
+                    size_t i = 1;  // Used after for.
                     for (; i < nPixels; i++)
                     {
                         if (pabyChunkNoDataMask[i] != bVal)
@@ -1877,7 +1865,7 @@ CPLErr GDALDataset::RasterIOResampled(
                                             iBand * nBandSpaceMEM +
                                             nLSMem * (j + nDstYOff) +
                                             nDstXOff * nPSMem,
-                                        eBufType, static_cast<int>(nPSMem),
+                                        eDTMem, static_cast<int>(nPSMem),
                                         nDstXCount);
                                 }
                             }
@@ -1971,11 +1959,10 @@ CPLErr GDALDataset::RasterIOResampled(
                         args.poColorTable = nullptr;
                         args.bPropagateNoData = bPropagateNoData;
 
-                        eErr =
-                            pfnResampleFunc(args,
-                                            reinterpret_cast<GByte *>(pChunk) +
-                                                i * nChunkBandOffset,
-                                            &pDstBuffer, &eDstBufferDataType);
+                        eErr = pfnResampleFunc(
+                            args,
+                            static_cast<GByte *>(pChunk) + i * nChunkBandOffset,
+                            &pDstBuffer, &eDstBufferDataType);
                         if (eErr == CE_None)
                         {
                             eErr = poMEMBand->RasterIO(
@@ -3050,7 +3037,7 @@ CPL_NOINLINE void GDALCopyWordsT(const int16_t *const CPL_RESTRICT pSrcData,
 // ---- AVX2 helpers for int32 narrowing (runtime dispatch) ----
 
 #if defined(HAVE_AVX2_DISPATCH)
-#if !defined(_MSC_VER)
+#if !defined(_MSC_VER) || defined(__clang__)
 __attribute__((target("avx2")))
 #endif
 static void GDALCopyWordsInt32ToUInt8_AVX2(const int32_t *CPL_RESTRICT pSrc,
@@ -3086,7 +3073,7 @@ static void GDALCopyWordsInt32ToUInt8_AVX2(const int32_t *CPL_RESTRICT pSrc,
     }
 }
 
-#if !defined(_MSC_VER)
+#if !defined(_MSC_VER) || defined(__clang__)
 __attribute__((target("avx2")))
 #endif
 static void GDALCopyWordsInt32ToUInt16_AVX2(const int32_t *CPL_RESTRICT pSrc,
@@ -3351,6 +3338,66 @@ template <>
 CPL_NOINLINE void GDALCopyWordsT(const double *const CPL_RESTRICT pSrcData,
                                  int nSrcPixelStride,
                                  float *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 uint8_t *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 int8_t *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 uint16_t *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 int16_t *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 uint32_t *const CPL_RESTRICT pDstData,
+                                 int nDstPixelStride, GPtrDiff_t nWordCount)
+{
+    GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
+                            nDstPixelStride, nWordCount);
+}
+
+template <>
+CPL_NOINLINE void GDALCopyWordsT(const GFloat16 *const CPL_RESTRICT pSrcData,
+                                 int nSrcPixelStride,
+                                 int32_t *const CPL_RESTRICT pDstData,
                                  int nDstPixelStride, GPtrDiff_t nWordCount)
 {
     GDALCopyWordsT_8atatime(pSrcData, nSrcPixelStride, pDstData,
@@ -5373,7 +5420,7 @@ static void GDALCopyWholeRasterGetSwathSize(GDALRasterBand *poSrcPrototypeBand,
         nTargetSwathSize = static_cast<int>(
             std::min(GIntBig(INT_MAX), GDALGetCacheMax64() / 4));
 
-        // but if the minimum idal swath buf size is less, then go for it to
+        // but if the minimum ideal swath buf size is less, then go for it to
         // avoid unnecessarily abusing RAM usage.
         // but try to use 10 MB at least.
         GIntBig nIdealSwathBufSize =
@@ -5481,11 +5528,13 @@ static void GDALCopyWholeRasterGetSwathSize(GDALRasterBand *poSrcPrototypeBand,
             std::max(1, static_cast<int>(nTargetSwathSize / nMemoryPerCol)));
 
         /* If possible try to align to source and target block height */
-        if ((nSwathLines % nMaxBlockYSize) != 0 &&
+        if (nSwathLines < nYSize && (nSwathLines % nMaxBlockYSize) != 0 &&
             nSwathLines > nMaxBlockYSize &&
             IS_DIVIDER_OF(nBlockYSize, nMaxBlockYSize) &&
             IS_DIVIDER_OF(nSrcBlockYSize, nMaxBlockYSize))
+        {
             nSwathLines = ROUND_TO(nSwathLines, nMaxBlockYSize);
+        }
     }
 
     if (pszSrcCompression != nullptr && EQUAL(pszSrcCompression, "JPEG2000") &&
@@ -7259,6 +7308,8 @@ void GDALTranspose2D(const void *pSrc, GDALDataType eSrcType, void *pDst,
     GDALTranspose2D<DST_TYPE, DST_IS_COMPLEX>(                                 \
         pSrc, eSrcType, static_cast<DST_TYPE *>(pDst), nSrcWidth, nSrcHeight)
 
+    // instantiation of below templates cause crash in recent cppcheck
+#ifndef CPPCHECK
     // clang-format off
     switch (eDstType)
     {
@@ -7283,6 +7334,7 @@ void GDALTranspose2D(const void *pSrc, GDALDataType eSrcType, void *pDst,
             break;
     }
         // clang-format on
+#endif
 
 #undef CALL_GDALTranspose2D_internal
 }

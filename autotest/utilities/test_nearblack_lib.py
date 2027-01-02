@@ -116,6 +116,21 @@ def test_nearblack_lib_4(alg):
 
 
 ###############################################################################
+# Test -white
+
+
+@pytest.mark.parametrize("alg", ["twopasses", "floodfill"])
+def test_nearblack_lib_white(alg):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 3)
+    src_ds.GetRasterBand(1).Fill(254)
+    src_ds.GetRasterBand(2).Fill(254)
+    src_ds.GetRasterBand(3).Fill(254)
+    ds = gdal.Nearblack("", src_ds, format="MEM", white=True, alg=alg)
+    assert ds.GetRasterBand(1).ComputeStatistics(False) == [255, 255, 255, 0]
+
+
+###############################################################################
 # Add mask band
 
 

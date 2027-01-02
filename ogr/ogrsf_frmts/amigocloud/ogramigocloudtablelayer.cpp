@@ -27,7 +27,7 @@ CPLString OGRAMIGOCLOUDEscapeIdentifier(const char *pszStr)
 {
     CPLString osStr;
 
-    osStr += "\"";
+    osStr += '\"';
 
     char ch = '\0';
     for (int i = 0; (ch = pszStr[i]) != '\0'; i++)
@@ -37,7 +37,7 @@ CPLString OGRAMIGOCLOUDEscapeIdentifier(const char *pszStr)
         osStr.append(1, ch);
     }
 
-    osStr += "\"";
+    osStr += '\"';
 
     return osStr;
 }
@@ -229,8 +229,8 @@ json_object *OGRAmigoCloudTableLayer::FetchNewFeatures(GIntBig iNextIn)
             osSQL.Printf("%s", osSELECTWithoutWHERE.c_str());
         }
 
-        if (osSQL.ifind("SELECT") != std::string::npos &&
-            osSQL.ifind(" LIMIT ") == std::string::npos)
+        if (cpl::contains_ci(osSQL, "SELECT") &&
+            !cpl::contains_ci(osSQL, " LIMIT "))
         {
             osSQL += " LIMIT ";
             osSQL += CPLSPrintf("%d", GetFeaturesToFetch());
@@ -270,7 +270,7 @@ OGRErr OGRAmigoCloudTableLayer::SetAttributeFilter(const char *pszQuery)
     {
         osQuery = "(";
         osQuery += pszQuery;
-        osQuery += ")";
+        osQuery += ')';
     }
 
     BuildWhere();
@@ -480,11 +480,10 @@ OGRErr OGRAmigoCloudTableLayer::ICreateFeature(OGRFeature *poFeature)
             if (eType == OFTString || eType == OFTDateTime ||
                 eType == OFTDate || eType == OFTTime)
             {
-                record << "\"" << OGRAMIGOCLOUDJsonEncode(value.c_str())
-                       << "\"";
+                record << "\"" << OGRAMIGOCLOUDJsonEncode(value) << "\"";
             }
             else
-                record << OGRAMIGOCLOUDJsonEncode(value.c_str());
+                record << OGRAMIGOCLOUDJsonEncode(value);
         }
         else
             record << "null";
@@ -572,10 +571,10 @@ OGRErr OGRAmigoCloudTableLayer::ISetFeature(OGRFeature *poFeature)
                 if (eType == OFTString || eType == OFTDateTime ||
                     eType == OFTDate || eType == OFTTime)
                 {
-                    osSQL += "'";
+                    osSQL += '\'';
                     osSQL +=
                         OGRAMIGOCLOUDJsonEncode(poFeature->GetFieldAsString(i));
-                    osSQL += "'";
+                    osSQL += '\'';
                 }
                 else if ((eType == OFTInteger || eType == OFTInteger64) &&
                          poFeatureDefn->GetFieldDefn(i)->GetSubType() ==
@@ -613,9 +612,9 @@ OGRErr OGRAmigoCloudTableLayer::ISetFeature(OGRFeature *poFeature)
                 if (nSRID == 0)
                     nSRID = 4326;
                 char *pszEWKB = OGRGeometryToHexEWKB(poGeom, nSRID, 2, 1);
-                osSQL += "'";
+                osSQL += '\'';
                 osSQL += pszEWKB;
-                osSQL += "'";
+                osSQL += '\'';
                 CPLFree(pszEWKB);
             }
         }
@@ -1126,7 +1125,7 @@ OGRErr OGRAmigoCloudTableLayer::RunDeferredCreationIfNecessary()
     {
         CPLString osGeomType = OGRToOGCGeomType(eGType);
         if (wkbHasZ(eGType))
-            osGeomType += "Z";
+            osGeomType += 'Z';
 
         OGRAmigoCloudGeomFieldDefn *poFieldDefn =
             cpl::down_cast<OGRAmigoCloudGeomFieldDefn *>(

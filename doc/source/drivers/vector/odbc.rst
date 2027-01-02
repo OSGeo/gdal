@@ -103,6 +103,13 @@ Currently the ODBC OGR driver is read-only, so new features, tables and
 datasources cannot normally be created by OGR applications. This
 limitation may be removed in the future.
 
+Security
+--------
+
+Since GDAL 3.14.0, loading a ODBC driver by a filename specified in the ``DRIVER``
+option of the ODBC connection string is disabled by default, unless the
+``OGR_ODBC_ALLOW_DRIVER_FILENAME`` configuration option is set to YES.
+
 See Also
 ~~~~~~~~
 

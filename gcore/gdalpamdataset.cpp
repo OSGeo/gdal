@@ -165,7 +165,15 @@ CPLErr GDALPamDataset::Close(GDALProgressFunc, void *)
         if (IsMarkedSuppressOnClose())
         {
             if (psPam && psPam->pszPamFilename != nullptr)
-                VSIUnlink(psPam->pszPamFilename);
+            {
+                VSIStatBufL sStatBuf;
+                if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+                    VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                             psPam->pszPamFilename);
+                }
+            }
         }
         else if (nPamFlags & GPF_DIRTY)
         {
@@ -251,7 +259,7 @@ CPLXMLNode *GDALPamDataset::SerializeToXML(const char *pszUnused)
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",
@@ -261,7 +269,7 @@ CPLXMLNode *GDALPamDataset::SerializeToXML(const char *pszUnused)
         if (dfCoordinateEpoch > 0)
         {
             std::string osCoordinateEpoch = CPLSPrintf("%f", dfCoordinateEpoch);
-            if (osCoordinateEpoch.find('.') != std::string::npos)
+            if (cpl::contains(osCoordinateEpoch, '.'))
             {
                 while (osCoordinateEpoch.back() == '0')
                     osCoordinateEpoch.resize(osCoordinateEpoch.size() - 1);
@@ -1004,11 +1012,22 @@ CPLErr GDALPamDataset::TrySaveXML()
 
     if (psTree == nullptr)
     {
+        CPLErr eErr = CE_None;
         /* If we have unset all metadata, we have to delete the PAM file */
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(psPam->pszPamFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+            VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+        {
+            eErr = CE_Failure;
+        }
         CPLPopErrorHandler();
-        return CE_None;
+        if (eErr != CE_None)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     psPam->pszPamFilename);
+        }
+        return eErr;
     }
 
     /* -------------------------------------------------------------------- */

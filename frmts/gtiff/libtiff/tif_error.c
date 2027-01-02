@@ -25,6 +25,11 @@
 /*
  * TIFF Library.
  */
+/**
+ * @file tif_error.c
+ * @brief Dispatch errors through per-handle and global callbacks.
+ */
+
 #include "tiffiop.h"
 
 TIFFErrorHandlerExt _TIFFerrorHandlerExt = NULL;
@@ -88,7 +93,9 @@ void _TIFFErrorEarly(TIFFOpenOptions *opts, thandle_t clientdata,
                                       module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFerrorHandler)
     {
@@ -114,7 +121,9 @@ void TIFFErrorExtR(TIFF *tif, const char *module, const char *fmt, ...)
             tif, tif->tif_errorhandler_user_data, module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFerrorHandler)
     {

@@ -3631,7 +3631,7 @@ int CPLCheckForFile(char *pszFilename, CSLConstList papszSiblingFiles)
 
     for (int i = 0; papszSiblingFiles[i] != nullptr; i++)
     {
-        if (EQUAL(papszSiblingFiles[i], osFileOnly))
+        if (cpl::equals_ci(papszSiblingFiles[i], osFileOnly))
         {
             strcpy(pszFilename + strlen(pszFilename) - osFileOnly.size(),
                    papszSiblingFiles[i]);
@@ -3920,7 +3920,7 @@ CPLLockFileStatus CPLLockFileEx(const char *pszLockFileName,
         CPLCreateJoinableThread(KeepAliveLockFile::func, *phLockFileHandle);
     if ((*phLockFileHandle)->hThread == nullptr)
     {
-        VSIUnlink(pszLockFileName);
+        VSIUnlinkOrEmit(pszLockFileName, CE_Failure);
         delete *phLockFileHandle;
         *phLockFileHandle = nullptr;
         return CLFS_THREAD_CREATION_FAILED;
@@ -3949,8 +3949,7 @@ void CPLUnlockFileEx(CPLLockFileHandle hLockFileHandle)
         // Remove .lock file
         hLockFileHandle->bStop = true;
         CPLJoinThread(hLockFileHandle->hThread);
-        VSIUnlink(hLockFileHandle->osLockFilename.c_str());
-
+        VSIUnlinkOrEmit(hLockFileHandle->osLockFilename.c_str(), CE_Failure);
         delete hLockFileHandle;
     }
 }
@@ -4106,6 +4105,8 @@ int CPLGetRemainingFileDescriptorCount()
     return -1;
 #endif
 }
+
+#endif
 
 namespace cpl
 {
@@ -4275,5 +4276,3 @@ template <> std::optional<bool> CPL_DLL strict_parse<bool>(std::string_view str)
     return std::nullopt;
 }
 }  // namespace cpl
-
-#endif

@@ -87,7 +87,7 @@ CPLGetOSSHeaders(const std::string &osSecretAccessKey,
 
     std::string osAuthorization("OSS ");
     osAuthorization += osAccessKeyId;
-    osAuthorization += ":";
+    osAuthorization += ':';
     osAuthorization += GetSignature(osStringToSign, osSecretAccessKey);
 
 #ifdef DEBUG_VERBOSE
@@ -414,8 +414,8 @@ std::string VSIOSSHandleHelper::GetSignedURL(CSLConstList papszOptions)
 
     std::string osStringToSign;
     osStringToSign += osVerb + "\n";
-    osStringToSign += "\n";
-    osStringToSign += "\n";
+    osStringToSign += '\n';
+    osStringToSign += '\n';
     osStringToSign += osExpires + "\n";
     // osStringToSign += ; // osCanonicalizedHeaders;
     osStringToSign += osCanonicalizedResource;

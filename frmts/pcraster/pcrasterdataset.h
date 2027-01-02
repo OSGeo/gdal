@@ -84,6 +84,8 @@ class PCRasterDataset final : public GDALPamDataset
     //! Copy constructor. NOT IMPLEMENTED.
     PCRasterDataset(const PCRasterDataset &);
 
+    static PCRasterDataset *openInternal(GDALOpenInfo *info);
+
   public:
     //----------------------------------------------------------------------------
     // CREATORS

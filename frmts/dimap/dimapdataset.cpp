@@ -36,7 +36,7 @@ class DIMAPDataset final : public GDALPamDataset
     CPLXMLNode *psProductStrip{};  // DIMAP2, STRIP_<product_id>.XML
     CPLString osRPCFilename{};     // DIMAP2, RPC_<product_id>.XML
 
-    VRTDataset *poVRTDS{};
+    std::unique_ptr<VRTDataset> poVRTDS{};
 
     int nGCPCount{};
     GDAL_GCP *pasGCPList{};
@@ -144,8 +144,7 @@ int DIMAPDataset::CloseDependentDatasets()
 
     if (poVRTDS != nullptr)
     {
-        delete poVRTDS;
-        poVRTDS = nullptr;
+        poVRTDS.reset();
         bHasDroppedRef = TRUE;
     }
 
@@ -852,7 +851,7 @@ int DIMAPDataset::ReadImageInformation()
     /*      Create and initialize the corresponding VRT dataset used to     */
     /*      manage the tiled data access.                                   */
     /* -------------------------------------------------------------------- */
-    poVRTDS = new VRTDataset(nRasterXSize, nRasterYSize);
+    poVRTDS = std::make_unique<VRTDataset>(nRasterXSize, nRasterYSize);
 
     // Don't try to write a VRT file.
     poVRTDS->SetWritable(FALSE);
@@ -863,7 +862,7 @@ int DIMAPDataset::ReadImageInformation()
             poImageDS->GetRasterBand(iBand + 1)->GetRasterDataType(), nullptr);
 
         VRTSourcedRasterBand *poVRTBand =
-            reinterpret_cast<VRTSourcedRasterBand *>(
+            cpl::down_cast<VRTSourcedRasterBand *>(
                 poVRTDS->GetRasterBand(iBand + 1));
 
         poVRTBand->AddSimpleSource(osImageFilename, iBand + 1, 0, 0,
@@ -1294,7 +1293,7 @@ int DIMAPDataset::ReadImageInformation2()
     /*      Create and initialize the corresponding VRT dataset used to     */
     /*      manage the tiled data access.                                   */
     /* -------------------------------------------------------------------- */
-    poVRTDS = new VRTDataset(nRasterXSize, nRasterYSize);
+    poVRTDS = std::make_unique<VRTDataset>(nRasterXSize, nRasterYSize);
 
     // Don't try to write a VRT file.
     poVRTDS->SetWritable(FALSE);
@@ -1319,7 +1318,7 @@ int DIMAPDataset::ReadImageInformation2()
                          aosAddBandOptions.List());
 
         VRTSourcedRasterBand *poVRTBand =
-            reinterpret_cast<VRTSourcedRasterBand *>(
+            cpl::down_cast<VRTSourcedRasterBand *>(
                 poVRTDS->GetRasterBand(iBand + 1));
         if (nBits > 0 && nBits != 8 && nBits != 16)
         {

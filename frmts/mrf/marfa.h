@@ -361,14 +361,14 @@ enum
     SAMPLING_Near
 };
 
-MRFRasterBand *newMRFRasterBand(MRFDataset *, const ILImage &, int,
-                                int level = 0);
+std::unique_ptr<MRFRasterBand> newMRFRasterBand(MRFDataset *, const ILImage &,
+                                                int, int level = 0);
 
 class MRFDataset final : public GDALPamDataset
 {
     friend class MRFRasterBand;
-    friend MRFRasterBand *newMRFRasterBand(MRFDataset *, const ILImage &, int,
-                                           int level);
+    friend std::unique_ptr<MRFRasterBand>
+    newMRFRasterBand(MRFDataset *, const ILImage &, int, int level);
 
   public:
     MRFDataset();
@@ -781,9 +781,9 @@ class MRFRasterBand CPL_NON_FINAL : public GDALPamRasterBand
     int GetOverviewCount() override;
     GDALRasterBand *GetOverview(int n) override;
 
-    void AddOverview(MRFRasterBand *b)
+    void AddOverview(std::unique_ptr<MRFRasterBand> b)
     {
-        overviews.push_back(b);
+        overviews.push_back(b.release());
     }
 };
 

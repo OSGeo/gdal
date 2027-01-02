@@ -2117,7 +2117,13 @@ CPLErr VRTSourcedRasterBand::ComputeStatistics(int bApproxOK, double *pdfMin,
         }
         else if (!m_bNoDataValueSet)
         {
-            sContext.nGlobalValidPixels = nTotalPixels;
+            // Pixels not covered by any source read as 0
+            const uint64_t nUncoveredPixels =
+                nTotalPixels - sContext.nTotalPixelsOfSources;
+            if (nUncoveredPixels > 0)
+            {
+                UpdateStatsWithConstantValue(sContext, 0.0, nUncoveredPixels);
+            }
         }
 
 #ifdef naive_update_not_used
@@ -2241,10 +2247,30 @@ CPLErr VRTSourcedRasterBand::GetHistogram(double dfMin, double dfMax,
         }
     }
 
-    if (m_papoSources.size() != 1)
+    if (m_papoSources.size() != 1 ||
+        !IsMosaicOfNonOverlappingSimpleSourcesOfFullRasterNoResAndTypeChange(
+            /*bAllowMaxValAdjustment = */ false) ||
+        GetMaskFlags() != GMF_ALL_VALID)
+    {
         return VRTRasterBand::GetHistogram(dfMin, dfMax, nBuckets, panHistogram,
                                            bIncludeOutOfRange, bApproxOK,
                                            pfnProgress, pProgressData);
+    }
+
+    auto poSimpleSource =
+        dynamic_cast<VRTSimpleSource *>(m_papoSources[0].get());
+    if (poSimpleSource)
+    {
+        if (auto poBand = poSimpleSource->GetRasterBand())
+        {
+            if (poBand->GetMaskFlags() != GMF_ALL_VALID)
+            {
+                return VRTRasterBand::GetHistogram(
+                    dfMin, dfMax, nBuckets, panHistogram, bIncludeOutOfRange,
+                    bApproxOK, pfnProgress, pProgressData);
+            }
+        }
+    }
 
     if (pfnProgress == nullptr)
         pfnProgress = GDALDummyProgress;
@@ -2308,10 +2334,10 @@ CPLErr VRTSourcedRasterBand::AddSource(std::unique_ptr<VRTSource> poNewSource)
     {
         VRTSimpleSource *poSS =
             static_cast<VRTSimpleSource *>(poNewSource.get());
-        if (GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE) != nullptr)
+        if (const char *pszNBits =
+                GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE))
         {
-            int nBits =
-                atoi(GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE));
+            const int nBits = atoi(pszNBits);
             if (nBits >= 1 && nBits <= 31)
             {
                 poSS->SetMaxValue(static_cast<int>((1U << nBits) - 1));

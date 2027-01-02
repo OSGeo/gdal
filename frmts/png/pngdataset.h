@@ -98,6 +98,10 @@ class PNGDataset final : public GDALPamDataset
     int bGeoTransformValid{};
     GDALGeoTransform m_gt{};
 
+    int nGCPCount = 0;
+    GDAL_GCP *pasGCPList = nullptr;
+    mutable OGRSpatialReference m_oSRS{};
+
     void CollectMetadata();
 
     int bHasReadXMPMetadata{};
@@ -120,7 +124,9 @@ class PNGDataset final : public GDALPamDataset
     static void WriteMetadataAsText(jmp_buf sSetJmpContext, png_structp hPNG,
                                     png_infop psPNGInfo, const char *pszKey,
                                     const char *pszValue);
-    static GDALDataset *OpenStage2(GDALOpenInfo *, PNGDataset *&);
+    static PNGDataset *OpenInternal(GDALOpenInfo *);
+    static std::unique_ptr<PNGDataset> OpenStage2(GDALOpenInfo *,
+                                                  std::unique_ptr<PNGDataset>);
 
     CPL_DISALLOW_COPY_ASSIGN(PNGDataset)
 
@@ -140,6 +146,10 @@ class PNGDataset final : public GDALPamDataset
     char **GetFileList(void) override;
 
     CPLErr GetGeoTransform(GDALGeoTransform &gt) const override;
+    int GetGCPCount() override;
+    const OGRSpatialReference *GetGCPSpatialRef() const override;
+    const GDAL_GCP *GetGCPs() override;
+    const OGRSpatialReference *GetSpatialRef() const override;
     CPLErr FlushCache(bool bAtClosing) override;
 
     char **GetMetadataDomainList() override;
@@ -209,7 +219,7 @@ class PNGRasterBand final : public GDALPamRasterBand
 
     void reset_band_provision_flags()
     {
-        PNGDataset &ds = *reinterpret_cast<PNGDataset *>(poDS);
+        PNGDataset &ds = *cpl::down_cast<PNGDataset *>(poDS);
 
         for (size_t i = 0; i < static_cast<size_t>(ds.nBands); i++)
             m_bBandProvided[i] = FALSE;

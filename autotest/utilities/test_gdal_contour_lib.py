@@ -232,3 +232,48 @@ cellsize     1
             for xy in expected_contour[12:-1].split(","):
                 expected_xy.extend([float(k) for k in xy.split(" ")])
             assert pytest.approx(actual_xy, rel=1e-8) == expected_xy
+
+
+def test_contour_band(tmp_vsimem):
+
+    np = pytest.importorskip("numpy")
+    gdaltest.importorskip_gdal_array()
+
+    # Band 1 is flat, band 2 is a ramp
+    src_ds = gdal.GetDriverByName("MEM").Create("", 10, 10, 2)
+    src_ds.SetGeoTransform([0, 1, 0, 10, 0, -1])
+    src_ds.GetRasterBand(2).WriteArray(np.tile(np.arange(10.0) * 10, (10, 1)))
+
+    ds = gdal.Contour(tmp_vsimem / "out.shp", src_ds, band=2, interval=20)
+    assert ds.GetLayer(0).GetFeatureCount() == 4
+
+
+@pytest.mark.require_driver("GPKG")
+def test_contour_format(tmp_vsimem):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1)
+    src_ds.SetGeoTransform([0, 1, 0, 1, 0, -1])
+
+    ds = gdal.Contour(tmp_vsimem / "out.shp", src_ds, format="GPKG", interval=20)
+    assert ds.GetDriver().ShortName == "GPKG"
+
+
+@pytest.mark.require_driver("GPKG")
+def test_contour_creation_options(tmp_vsimem):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1)
+    src_ds.SetGeoTransform([0, 1, 0, 1, 0, -1])
+
+    ds = gdal.Contour(
+        tmp_vsimem / "out.gpkg",
+        src_ds,
+        interval=20,
+        layerCreationOptions=["FID=myfid"],
+        datasetCreationOptions=["VERSION=1.2"],
+    )
+    assert ds.GetLayer(0).GetFIDColumn() == "myfid"
+    ds.Close()
+
+    ds = gdal.OpenEx(tmp_vsimem / "out.gpkg")
+    with ds.ExecuteSQL("PRAGMA user_version") as sql_lyr:
+        assert sql_lyr.GetNextFeature().GetField(0) == 10200

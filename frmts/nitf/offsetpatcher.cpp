@@ -352,7 +352,7 @@ bool OffsetPatcher::Finalize(VSILFILE *fp)
     for (const auto &[bufferName, declaration] : m_sizes)
     {
         size_t nBufferSize = 0;
-        if (bufferName.find('+') == std::string::npos)
+        if (!cpl::contains(bufferName, '+'))
         {
             auto oReferencedBufferIter = m_buffers.find(bufferName);
             if (oReferencedBufferIter == m_buffers.end())

@@ -1105,6 +1105,54 @@ def test_ogr_mem_arrow_write_with_datetime_as_string():
 
 
 ###############################################################################
+# Test CreateFieldFromArrowSchema() when there is GDAL:OGR:xxxxx
+# Arrow schema metadata.
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_mem_arrow_read_write_field_defn_properties():
+
+    src_ds = ogr.GetDriverByName("MEM").CreateDataSource("")
+    src_lyr = src_ds.CreateLayer("src_lyr", geom_type=ogr.wkbNone)
+
+    field = ogr.FieldDefn("numeric", ogr.OFTReal)
+    field.SetWidth(20)
+    field.SetPrecision(10)
+    field.SetUnique(True)
+    field.SetDomainName("domain")
+    field.SetComment("comment")
+    field.SetAlternativeName("alias")
+    field.SetDefault("3.4")
+    src_lyr.CreateField(field)
+
+    ds = ogr.GetDriverByName("MEM").CreateDataSource("")
+    dst_lyr = ds.CreateLayer("dst_lyr")
+
+    ds.AddFieldDomain(
+        ogr.CreateRangeFieldDomain(
+            "domain", "desc", ogr.OFTInteger, ogr.OFSTNone, 1, True, 2, True
+        )
+    )
+
+    stream = src_lyr.GetArrowStream()
+    schema = stream.GetSchema()
+
+    for i in range(schema.GetChildrenCount()):
+        dst_lyr.CreateFieldFromArrowSchema(schema.GetChild(i))
+
+    field = dst_lyr.GetLayerDefn().GetFieldDefn(
+        dst_lyr.GetLayerDefn().GetFieldIndex("numeric")
+    )
+    assert field.GetWidth() == 20
+    assert field.GetPrecision() == 10
+    assert field.IsUnique()
+    assert field.GetDomainName() == "domain"
+    assert field.GetComment() == "comment"
+    assert field.GetAlternativeName() == "alias"
+    assert field.GetDefault() == "3.4"
+
+
+###############################################################################
 
 
 @pytest.mark.parametrize(
@@ -1221,18 +1269,22 @@ def test_ogr_mem_arrow_stream_numpy_memlimit(limited_field):
     lyr.CreateFeature(f)
 
     f = ogr.Feature(lyr.GetLayerDefn())
+    multfactor = 1
     if limited_field == "str":
         f["str"] = "x" * 100
     elif limited_field == "strlist":
         f["strlist"] = ["x" * 100]
     elif limited_field == "int32list":
+        multfactor = 4
         f["int32list"] = [0] * 100
     elif limited_field == "int64list":
+        multfactor = 8
         f["int64list"] = [0] * 100
     elif limited_field == "float64list":
+        multfactor = 8
         f["float64list"] = [0] * 100
     elif limited_field == "boollist":
-        f["boollist"] = [False] * 100
+        f["boollist"] = [False] * 800
     elif limited_field == "binary":
         f["binary"] = b"x" * 100
     elif limited_field == "binary_fixed_width":
@@ -1251,7 +1303,9 @@ def test_ogr_mem_arrow_stream_numpy_memlimit(limited_field):
         f.SetGeometry(g)
     lyr.CreateFeature(f)
 
-    with gdaltest.config_option("OGR_ARROW_MEM_LIMIT", "100", thread_local=False):
+    with gdaltest.config_option(
+        "OGR_ARROW_MEM_LIMIT", str(100 * multfactor), thread_local=False
+    ):
         stream = lyr.GetArrowStreamAsNumPy(options=["USE_MASKED_ARRAYS=NO"])
         batches = [batch for batch in stream]
     assert len(batches) == 2

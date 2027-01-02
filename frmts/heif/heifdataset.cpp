@@ -494,7 +494,7 @@ void GDALHEIFDataset::ReadMetadata()
             }
 
             VSIFCloseL(fpTemp);
-            VSIUnlink(osTempFile);
+            VSIUnlinkOrEmit(osTempFile, CE_Warning);
         }
         else if (pszType && EQUAL(pszType, "mime"))
         {
@@ -511,7 +511,7 @@ void GDALHEIFDataset::ReadMetadata()
                 std::string osXMP;
                 osXMP.resize(nCount);
                 heif_image_handle_get_metadata(m_hImageHandle, id, &osXMP[0]);
-                if (osXMP.find("<?xpacket") != std::string::npos)
+                if (cpl::contains(osXMP, "<?xpacket"))
                 {
                     char *apszMDList[2] = {&osXMP[0], nullptr};
                     GDALDataset::SetMetadata(apszMDList, "xml:XMP");
@@ -624,7 +624,7 @@ void GDALHEIFDataset::ReadUserDescription()
             std::string domain = "DESCRIPTION";
             if (strlen(user_description->lang) != 0)
             {
-                domain += "_";
+                domain += '_';
                 domain += user_description->lang;
             }
             SetMetadataItem("NAME", user_description->name, domain.c_str());

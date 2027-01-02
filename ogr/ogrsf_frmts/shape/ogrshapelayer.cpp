@@ -1444,8 +1444,16 @@ int OGRShapeLayer::GetFeatureCountWithSpatialFilterOnly()
 
         // Read full shape for point layers.
         SHPObject *psShape = nullptr;
-        if (bExpectPoints ||
-            m_hSHP->panRecOffset[iShape] == 0 /* lazy shx loading case */)
+        if (iShape < 0 || iShape >= m_hSHP->nRecords)
+        {
+            CPLDebug(
+                "SHAPE",
+                "GetFeatureCountWithSpatialFilterOnly(): invalid iShape = %d",
+                iShape);
+            continue;
+        }
+        else if (bExpectPoints ||
+                 m_hSHP->panRecOffset[iShape] == 0 /* lazy shx loading case */)
             psShape = SHPReadObject(m_hSHP, iShape);
 
         /* --------------------------------------------------------------------
@@ -1456,8 +1464,7 @@ int OGRShapeLayer::GetFeatureCountWithSpatialFilterOnly()
         /*      shape later. */
         /* --------------------------------------------------------------------
          */
-        else if (iShape >= 0 && iShape < m_hSHP->nRecords &&
-                 m_hSHP->panRecSize[iShape] > 4 + 8 * 4)
+        else if (m_hSHP->panRecSize[iShape] > 4 + 8 * 4)
         {
             GByte abyBuf[4 + 8 * 4] = {};
             if (m_hSHP->sHooks.FSeek(
@@ -2000,7 +2007,8 @@ OGRErr OGRShapeLayer::CreateField(const OGRFieldDefn *poFieldDefn,
     bool bFoundFieldName =
         m_oSetUCFieldName.find(osNewFieldNameUC) != m_oSetUCFieldName.end();
 
-    if (!bApproxOK && (bFoundFieldName || !EQUAL(osFieldName, szNewFieldName)))
+    if (!bApproxOK &&
+        (bFoundFieldName || !cpl::equals_ci(osFieldName, szNewFieldName)))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "Failed to add field named '%s'", poFieldDefn->GetNameRef());
@@ -2047,7 +2055,7 @@ OGRErr OGRShapeLayer::CreateField(const OGRFieldDefn *poFieldDefn,
 
     OGRFieldDefn oModFieldDefn(poFieldDefn);
 
-    if (!EQUAL(osFieldName, szNewFieldName))
+    if (!cpl::equals_ci(osFieldName, szNewFieldName))
     {
         CPLError(CE_Warning, CPLE_NotSupported,
                  "Normalized/laundered field name: '%s' to '%s'",
@@ -2460,8 +2468,8 @@ const OGRSpatialReference *OGRShapeGeomFieldDefn::GetSpatialRef() const
     std::string l_osPrjFile =
         CPLResetExtensionSafe(m_osFullName.c_str(), "prj");
 
-    char *apszOptions[] = {
-        const_cast<char *>("EMIT_ERROR_IF_CANNOT_OPEN_FILE=FALSE"), nullptr};
+    const char *const apszOptions[] = {"EMIT_ERROR_IF_CANNOT_OPEN_FILE=FALSE",
+                                       nullptr};
     char **papszLines = CSLLoad2(l_osPrjFile.c_str(), -1, -1, apszOptions);
     if (papszLines == nullptr)
     {
@@ -2780,7 +2788,7 @@ OGRErr OGRShapeLayer::CreateSpatialIndex(int nMaxDepth)
 /*                         CheckFileDeletion()                          */
 /************************************************************************/
 
-static void CheckFileDeletion(const CPLString &osFilename)
+static bool CheckFileDeletion(const CPLString &osFilename)
 {
     // On Windows, sometimes the file is still triansiently reported
     // as existing although being deleted, which makes QGIS things that
@@ -2792,14 +2800,16 @@ static void CheckFileDeletion(const CPLString &osFilename)
                  "File %s is still reported as existing whereas "
                  "it should have been deleted",
                  osFilename.c_str());
+        return false;
     }
+    return true;
 }
 
 /************************************************************************/
 /*                          ForceDeleteFile()                           */
 /************************************************************************/
 
-static void ForceDeleteFile(const CPLString &osFilename)
+static bool ForceDeleteFile(const CPLString &osFilename)
 {
     if (VSIUnlink(osFilename) != 0)
     {
@@ -2811,7 +2821,7 @@ static void ForceDeleteFile(const CPLString &osFilename)
                      VSIStrerror(errno));
         }
     }
-    CheckFileDeletion(osFilename);
+    return CheckFileDeletion(osFilename);
 }
 
 /************************************************************************/
@@ -2896,21 +2906,21 @@ OGRErr OGRShapeLayer::Repack()
 #ifdef _WIN32
         // On Windows, as filenames are case insensitive, a shapefile layer can
         // be made of foo.shp and FOO.DBF, so use case insensitive comparison.
-        if (EQUAL(osCandidateBasename, osBasename))
+        if (cpl::equals_ci(osCandidateBasename, osBasename))
 #else
-        if (osCandidateBasename.compare(osBasename) == 0)
+        if (osCandidateBasename == osBasename)
 #endif
         {
-            if (EQUAL(osCandidateExtension, "dbf"))
+            if (cpl::equals_ci(osCandidateExtension, "dbf"))
                 osDBFName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shp"))
+            else if (cpl::equals_ci(osCandidateExtension, "shp"))
                 osSHPName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "shx"))
+            else if (cpl::equals_ci(osCandidateExtension, "shx"))
                 osSHXName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
-            else if (EQUAL(osCandidateExtension, "cpg"))
+            else if (cpl::equals_ci(osCandidateExtension, "cpg"))
                 osCPGName =
                     CPLFormFilenameSafe(osDirname, papszCandidates[i], nullptr);
         }
@@ -3020,7 +3030,7 @@ OGRErr OGRShapeLayer::Repack()
 
         if (eErr != OGRERR_NONE)
         {
-            VSIUnlink(oTempFileDBF);
+            ForceDeleteFile(oTempFileDBF);
             return eErr;
         }
     }
@@ -3062,7 +3072,7 @@ OGRErr OGRShapeLayer::Repack()
         if (hNewSHP == nullptr)
         {
             if (!oTempFileDBF.empty())
-                VSIUnlink(oTempFileDBF);
+                ForceDeleteFile(oTempFileDBF);
             return OGRERR_FAILURE;
         }
 
@@ -3127,10 +3137,10 @@ OGRErr OGRShapeLayer::Repack()
 
         if (eErr != OGRERR_NONE)
         {
-            VSIUnlink(oTempFileSHP);
-            VSIUnlink(oTempFileSHX);
+            ForceDeleteFile(oTempFileSHP);
+            ForceDeleteFile(oTempFileSHX);
             if (!oTempFileDBF.empty())
-                VSIUnlink(oTempFileDBF);
+                ForceDeleteFile(oTempFileDBF);
             free(panRecOffsetNew);
             free(panRecSizeNew);
             return eErr;
@@ -3268,7 +3278,7 @@ OGRErr OGRShapeLayer::Repack()
             DBFClose(m_hDBF);
             m_hDBF = nullptr;
 
-            if (VSIUnlink(osDBFName) != 0)
+            if (!ForceDeleteFile(osDBFName))
             {
                 CPLError(CE_Failure, CPLE_FileIO,
                          "Failed to delete old DBF file: %s",
@@ -3277,7 +3287,7 @@ OGRErr OGRShapeLayer::Repack()
                 m_hDBF =
                     m_poDS->DS_DBFOpen(osDBFName, m_bUpdateAccess ? "r+" : "r");
 
-                VSIUnlink(oTempFileDBF);
+                ForceDeleteFile(oTempFileDBF);
 
                 return OGRERR_FAILURE;
             }
@@ -3784,12 +3794,10 @@ void OGRShapeLayer::UpdateFollowingDeOrRecompression()
         OGRShapeGeomFieldDefn *poGeomFieldDefn =
             cpl::down_cast<OGRShapeGeomFieldDefn *>(
                 GetLayerDefn()->GetGeomFieldDefn(0));
-        poGeomFieldDefn->SetPrjFilename(
-            CPLFormFilenameSafe(
-                osDSDir.c_str(),
-                CPLGetFilename(poGeomFieldDefn->GetPrjFilename().c_str()),
-                nullptr)
-                .c_str());
+        poGeomFieldDefn->SetPrjFilename(CPLFormFilenameSafe(
+            osDSDir.c_str(),
+            CPLGetFilename(poGeomFieldDefn->GetPrjFilename().c_str()),
+            nullptr));
     }
 
     m_osFullName = CPLFormFilenameSafe(
@@ -3862,12 +3870,10 @@ OGRErr OGRShapeLayer::Rename(const char *pszNewName)
         OGRShapeGeomFieldDefn *poGeomFieldDefn =
             cpl::down_cast<OGRShapeGeomFieldDefn *>(
                 GetLayerDefn()->GetGeomFieldDefn(0));
-        poGeomFieldDefn->SetPrjFilename(
-            CPLFormFilenameSafe(
-                osDirname.c_str(), pszNewName,
-                CPLGetExtensionSafe(poGeomFieldDefn->GetPrjFilename().c_str())
-                    .c_str())
-                .c_str());
+        poGeomFieldDefn->SetPrjFilename(CPLFormFilenameSafe(
+            osDirname.c_str(), pszNewName,
+            CPLGetExtensionSafe(poGeomFieldDefn->GetPrjFilename().c_str())
+                .c_str()));
     }
 
     m_osFullName =

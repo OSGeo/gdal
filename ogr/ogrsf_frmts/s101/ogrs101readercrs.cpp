@@ -53,7 +53,7 @@ bool OGRS101Reader::ReadCSID(const DDFRecord *poRecord)
         return false;
 
     // Record identifier
-    const int nRCID = poRecord->GetIntSubfield(poField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID = poRecord->GetUIntSubfield(poField, RCID_SUBFIELD, 0);
     // Only one CRS record expected
     if (nRCID != 1 &&
         !EMIT_ERROR_OR_WARNING("Invalid value for RCID subfield of CSID."))

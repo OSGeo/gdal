@@ -465,7 +465,7 @@ void OGRLVBAGLayer::StartElementCbk(const char *pszName, const char **ppszAttr)
         StartDataCollect();
     else if (nGeometryElementDepth > 0 && STARTS_WITH_CI(pszName, "gml"))
     {
-        osElementString += "<";
+        osElementString += '<';
         osElementString += pszName;
 
         const char **papszIter = ppszAttr;
@@ -481,15 +481,15 @@ void OGRLVBAGLayer::StartElementCbk(const char *pszName, const char **ppszAttr)
                 poSRS->Release();
             }
 
-            osElementString += " ";
+            osElementString += ' ';
             osElementString += papszIter[0];
             osElementString += "=\"";
             osElementString += papszIter[1];
-            osElementString += "\"";
+            osElementString += '\"';
             papszIter += 2;
         }
 
-        osElementString += ">";
+        osElementString += '>';
     }
     else if (nFeatureCollectionDepth > 0 && nFeatureElementDepth == 0 &&
              EQUAL("sl-bag-extract:bagObject", pszName) && bHasReadSchema)
@@ -633,7 +633,7 @@ void OGRLVBAGLayer::EndElementCbk(const char *pszName)
     {
         osElementString += "</";
         osElementString += pszName;
-        osElementString += ">";
+        osElementString += '>';
     }
     else if (nGeometryElementDepth == nCurrentDepth)
     {

@@ -1439,9 +1439,8 @@ int VSIADLSFSHandler::MkdirInternal(const char *pszDirname, long nMode,
         return -1;
     }
 
-    InvalidateCachedData(GetURLFromFilename(osDirname.c_str()).c_str());
-    InvalidateCachedData(
-        GetURLFromFilename(osDirnameWithoutEndSlash.c_str()).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirname).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirnameWithoutEndSlash).c_str());
     InvalidateDirContent(CPLGetDirnameSafe(osDirnameWithoutEndSlash.c_str()));
 
     int nRet = 0;
@@ -1536,8 +1535,7 @@ int VSIADLSFSHandler::Mkdir(const char *pszDirname, long nMode)
 int VSIADLSFSHandler::RmdirInternal(const char *pszDirname, bool bRecursive)
 {
     const std::string osDirname(pszDirname);
-    const std::string osDirnameWithoutEndSlash(
-        RemoveTrailingSlash(osDirname.c_str()));
+    const std::string osDirnameWithoutEndSlash(RemoveTrailingSlash(osDirname));
 
     const bool bIsFileSystem =
         osDirnameWithoutEndSlash.find('/', GetFSPrefix().size()) ==
@@ -1586,9 +1584,8 @@ int VSIADLSFSHandler::RmdirInternal(const char *pszDirname, bool bRecursive)
         return -1;
     }
 
-    InvalidateCachedData(GetURLFromFilename(osDirname.c_str()).c_str());
-    InvalidateCachedData(
-        GetURLFromFilename(osDirnameWithoutEndSlash.c_str()).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirname).c_str());
+    InvalidateCachedData(GetURLFromFilename(osDirnameWithoutEndSlash).c_str());
     InvalidateDirContent(CPLGetDirnameSafe(osDirnameWithoutEndSlash.c_str()));
     if (bRecursive)
     {

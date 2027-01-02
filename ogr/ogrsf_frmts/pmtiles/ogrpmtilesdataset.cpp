@@ -27,9 +27,13 @@
 OGRPMTilesDataset::~OGRPMTilesDataset()
 {
     if (!m_osMetadataFilename.empty())
-        VSIUnlink(m_osMetadataFilename.c_str());
+    {
+        VSIUnlinkOrEmit(m_osMetadataFilename.c_str(), CE_Warning);
+    }
     if (!m_osTmpGPKGFilename.empty())
-        VSIUnlink(m_osTmpGPKGFilename.c_str());
+    {
+        VSIUnlinkOrEmit(m_osTmpGPKGFilename.c_str(), CE_Warning);
+    }
 }
 
 /************************************************************************/
@@ -620,7 +624,7 @@ CPLErr OGRPMTilesDataset::IRasterIO(
 
     // Create a GTI GeoPackage file with the tiles that intersect the window
     // of interest.
-    VSIUnlink(m_osTmpGPKGFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpGPKGFilename.c_str()));
     auto poGPKGDS = std::unique_ptr<GDALDataset>(m_poGPKGDriver->Create(
         m_osTmpGPKGFilename.c_str(), 0, 0, 0, GDT_Unknown, nullptr));
     auto poLayer = poGPKGDS ? poGPKGDS->CreateLayer("index") : nullptr;
@@ -669,19 +673,13 @@ CPLErr OGRPMTilesDataset::IRasterIO(
                                         GetDescription(), m_nZoomLevel, sTile.x,
                                         sTile.y,
                                         VSIPMTilesGetTileExtension(this)));
-        auto poLR = std::make_unique<OGRLinearRing>();
+
         const double dfTileMinX = -MAX_GM + sTile.x * dfTileDim;
         const double dfTileMaxX = -MAX_GM + (sTile.x + 1) * dfTileDim;
         const double dfTileMaxY = MAX_GM - sTile.y * dfTileDim;
         const double dfTileMinY = MAX_GM - (sTile.y + 1) * dfTileDim;
-        poLR->addPoint(dfTileMinX, dfTileMinY);
-        poLR->addPoint(dfTileMinX, dfTileMaxY);
-        poLR->addPoint(dfTileMaxX, dfTileMaxY);
-        poLR->addPoint(dfTileMaxX, dfTileMinY);
-        poLR->addPoint(dfTileMinX, dfTileMinY);
-        auto poPoly = std::make_unique<OGRPolygon>();
-        poPoly->addRing(std::move(poLR));
-        oFeature.SetGeometry(std::move(poPoly));
+        oFeature.SetGeometry(std::make_unique<OGRPolygon>(
+            dfTileMinX, dfTileMinY, dfTileMaxX, dfTileMaxY));
         CPL_IGNORE_RET_VAL(poLayer->CreateFeature(&oFeature));
     }
     poGPKGDS->CommitTransaction();

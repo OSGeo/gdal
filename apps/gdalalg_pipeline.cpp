@@ -500,7 +500,7 @@ bool GDALPipelineStepAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
 
         bool ret = false;
         if (!m_outputVRTCompatible &&
-            (EQUAL(m_format.c_str(), "VRT") ||
+            (cpl::equals_ci(m_format, "VRT") ||
              (m_format.empty() &&
               EQUAL(CPLGetExtensionSafe(m_outputDataset.GetName().c_str())
                         .c_str(),
@@ -760,12 +760,13 @@ bool GDALPipelineStepAlgorithm::CreateDatasetSingleOutputLayerIfNeeded(
     }
 
     if (poDstDriver && EQUAL(poDstDriver->GetDescription(), "ESRI Shapefile") &&
-        (EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(), "shp") ||
-         EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(),
-               "shz")) &&
         poDstDS->GetLayerCount() <= 1)
     {
-        outputLayerName = CPLGetBasenameSafe(poDstDS->GetDescription());
+        const auto osExt(CPLGetExtensionSafe(poDstDS->GetDescription()));
+        if (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "shz"))
+        {
+            outputLayerName = CPLGetBasenameSafe(poDstDS->GetDescription());
+        }
     }
     if (outputLayerName.empty())
         outputLayerName = defaultLayerName;
@@ -946,7 +947,7 @@ GDALPipelineAlgorithm::GetUsageForCLI(bool shortUsage,
         assert(alg);
         if (alg->CanBeFirstStep() && !alg->CanBeMiddleStep() &&
             !alg->IsHidden() &&
-            !STARTS_WITH(name.c_str(), GDALRasterReadAlgorithm::NAME))
+            !cpl::starts_with(name, GDALRasterReadAlgorithm::NAME))
         {
             ret += '\n';
             alg->SetCallPath({name});
@@ -972,7 +973,7 @@ GDALPipelineAlgorithm::GetUsageForCLI(bool shortUsage,
         assert(alg);
         if (alg->CanBeLastStep() && !alg->CanBeMiddleStep() &&
             !alg->IsHidden() &&
-            !STARTS_WITH(name.c_str(), GDALRasterWriteAlgorithm::NAME))
+            !cpl::starts_with(name, GDALRasterWriteAlgorithm::NAME))
         {
             ret += '\n';
             alg->SetCallPath({name});

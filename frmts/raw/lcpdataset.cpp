@@ -1163,10 +1163,10 @@ GDALDataset *LCPDataset::CreateCopy(const char *pszFilename,
     }
     bool bCalculateLatitude = true;
     int nLatitude = 0;
-    if (CSLFetchNameValue(papszOptions, "LATITUDE") != nullptr)
+    if (const char *pszLatitude = CSLFetchNameValue(papszOptions, "LATITUDE"))
     {
         bCalculateLatitude = false;
-        nLatitude = atoi(CSLFetchNameValue(papszOptions, "LATITUDE"));
+        nLatitude = atoi(pszLatitude);
         if (nLatitude > 90 || nLatitude < -90)
         {
             CPLError(CE_Failure, CPLE_OpenFailed,

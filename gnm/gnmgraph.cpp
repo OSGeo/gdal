@@ -580,10 +580,8 @@ void GNMGraph::TraceTargets(std::queue<GNMGFID> &vertexQueue,
 
         // There may be duplicate unmarked vertices in a current queue. Check
         // it.
-        if (markedVertIds.find(nCurVertID) == markedVertIds.end())
+        if (markedVertIds.insert(nCurVertID).second)
         {
-            markedVertIds.insert(nCurVertID);
-
             // See all outcome edges, add them to connected and than see the
             // target vertex of each edge. Add it to the queue, which will be
             // recursively seen the same way on the next iteration.

@@ -1310,7 +1310,7 @@ CPLErr MrSIDDataset::OpenZoomLevel(lt_int32 iZoom)
     /*      projection                                                      */
     /* -------------------------------------------------------------------- */
     if (iZoom == 0 && m_oSRS.IsEmpty() &&
-        EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "sid"))
+        cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "sid"))
     {
         const std::string l_osMETFilename =
             CPLResetExtensionSafe(GetDescription(), "met");

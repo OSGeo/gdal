@@ -15,35 +15,32 @@
 
 #include "ogropenfilegdbdrivercore.h"
 
-#define ENDS_WITH(str, strLen, end)                                            \
-    (strLen >= strlen(end) && EQUAL(str + strLen - strlen(end), end))
-
 /************************************************************************/
 /*                    OGROpenFileGDBDriverIdentify()                    */
 /************************************************************************/
 
 GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
-                                              const char *&pszFilename)
+                                              const char *pszFilename)
 {
-    if (STARTS_WITH(pszFilename, "OpenFileGDB:"))
+    const std::string_view osvFilename(pszFilename);
+    if (cpl::starts_with(osvFilename, "OpenFileGDB:"))
         return GDAL_IDENTIFY_TRUE;
 
     // First check if we have to do any work.
-    size_t nLen = strlen(pszFilename);
-    if (ENDS_WITH(pszFilename, nLen, ".gdb") ||
-        ENDS_WITH(pszFilename, nLen, ".gdb/"))
+    if (cpl::ends_with_ci(osvFilename, ".gdb") ||
+        cpl::ends_with_ci(osvFilename, ".gdb/"))
     {
         // Check that the filename is really a directory, to avoid confusion
         // with Garmin MapSource - gdb format which can be a problem when the
         // driver is loaded as a plugin, and loaded before the GPSBabel driver
         // (http://trac.osgeo.org/osgeo4w/ticket/245)
-        if (STARTS_WITH(pszFilename, "/vsicurl/https://github.com/") ||
+        if (cpl::starts_with(osvFilename, "/vsicurl/https://github.com/") ||
             !poOpenInfo->bStatOK || !poOpenInfo->bIsDirectory)
         {
             // In case we do not manage to list the directory, try to stat one
             // file.
             VSIStatBufL stat;
-            if (!(STARTS_WITH(pszFilename, "/vsicurl/") &&
+            if (!(cpl::starts_with(osvFilename, "/vsicurl/") &&
                   VSIStatL(
                       CPLFormFilenameSafe(pszFilename, "a00000001", "gdbtable")
                           .c_str(),
@@ -53,8 +50,8 @@ GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
             }
         }
         else if (poOpenInfo->nOpenFlags == GDAL_OF_RASTER &&
-                 (STARTS_WITH(pszFilename, "/vsimem/") ||
-                  !STARTS_WITH(pszFilename, "/vsi")))
+                 (cpl::starts_with(osvFilename, "/vsimem/") ||
+                  !cpl::starts_with(osvFilename, "/vsi")))
         {
             // If asked to identify only a raster dataset, and this is a
             // local dataset, query the file list to find extensions that
@@ -87,17 +84,17 @@ GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
         return GDAL_IDENTIFY_TRUE;
     }
     /* We also accept zipped GDB */
-    else if (ENDS_WITH(pszFilename, nLen, ".gdb.zip") ||
-             ENDS_WITH(pszFilename, nLen, ".gdb.tar") ||
+    else if (cpl::ends_with_ci(osvFilename, ".gdb.zip") ||
+             cpl::ends_with_ci(osvFilename, ".gdb.tar") ||
              /* Canvec GBs */
-             (ENDS_WITH(pszFilename, nLen, ".zip") &&
+             (cpl::ends_with_ci(osvFilename, ".zip") &&
               (strstr(pszFilename, "_gdb") != nullptr ||
                strstr(pszFilename, "_GDB") != nullptr)))
     {
         return GDAL_IDENTIFY_TRUE;
     }
     /* We also accept tables themselves */
-    else if (ENDS_WITH(pszFilename, nLen, ".gdbtable"))
+    else if (cpl::ends_with_ci(osvFilename, ".gdbtable"))
     {
         return GDAL_IDENTIFY_TRUE;
     }
@@ -112,7 +109,8 @@ GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
     }
 #endif
 
-    else if (STARTS_WITH(pszFilename, "/vsizip/") && poOpenInfo->bIsDirectory)
+    else if (cpl::starts_with(osvFilename, "/vsizip/") &&
+             poOpenInfo->bIsDirectory)
     {
         VSIStatBufL stat;
         return VSIStatL(
@@ -123,14 +121,13 @@ GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
                    : GDAL_IDENTIFY_FALSE;
     }
 
-    else if (EQUAL(pszFilename, "."))
+    else if (osvFilename == ".")
     {
         GDALIdentifyEnum eRet = GDAL_IDENTIFY_FALSE;
         char *pszCurrentDir = CPLGetCurrentDir();
         if (pszCurrentDir)
         {
-            const char *pszTmp = pszCurrentDir;
-            eRet = OGROpenFileGDBDriverIdentify(poOpenInfo, pszTmp);
+            eRet = OGROpenFileGDBDriverIdentify(poOpenInfo, pszCurrentDir);
             CPLFree(pszCurrentDir);
         }
         return eRet;

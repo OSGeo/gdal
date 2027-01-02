@@ -245,15 +245,10 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
         fields.emplace_back(arrow::field(m_osFIDColumn, arrow::int64(), false));
     }
 
-    if (!m_apoFieldsFromArrowSchema.empty())
+    const auto CreateArrowField =
+        [this, &bNeedGDALSchema](const OGRFieldDefn *poFieldDefn,
+                                 int &nTZFlagMod)
     {
-        fields.insert(fields.end(), m_apoFieldsFromArrowSchema.begin(),
-                      m_apoFieldsFromArrowSchema.end());
-    }
-
-    for (int i = 0; i < m_poFeatureDefn->GetFieldCount(); ++i)
-    {
-        const auto poFieldDefn = m_poFeatureDefn->GetFieldDefn(i);
         std::shared_ptr<arrow::DataType> dt;
         const auto eDT = poFieldDefn->GetType();
         const auto eSubDT = poFieldDefn->GetSubType();
@@ -382,7 +377,7 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
                      !EQUAL(pszTIMESTAMP_WITH_OFFSET, "NO")) ||
                     EQUAL(pszTIMESTAMP_WITH_OFFSET, "YES"))
                 {
-                    m_anTZFlag[i] = nTZFlag;
+                    nTZFlagMod = nTZFlag;
                     std::vector<std::shared_ptr<arrow::Field>>
                         tsWithOffsetFields{
                             arrow::field(
@@ -399,7 +394,7 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
                 {
                     if (nTZFlag >= OGR_TZFLAG_MIXED_TZ)
                     {
-                        m_anTZFlag[i] = nTZFlag;
+                        nTZFlagMod = nTZFlag;
                     }
                     dt = arrow::timestamp(arrow::TimeUnit::MILLI);
                 }
@@ -416,11 +411,48 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
             field = field->WithMetadata(kvMetadata);
         }
 
-        fields.emplace_back(std::move(field));
         if (poFieldDefn->GetAlternativeNameRef()[0])
             bNeedGDALSchema = true;
         if (!poFieldDefn->GetComment().empty())
             bNeedGDALSchema = true;
+
+        return field;
+    };
+
+    if (!m_apoFieldsFromArrowSchema.empty())
+    {
+        fields.insert(fields.end(), m_apoFieldsFromArrowSchema.begin(),
+                      m_apoFieldsFromArrowSchema.end());
+
+        CPLAssert(m_poFeatureDefn->GetFieldCount() == 0);
+        CPLAssert(m_apoFieldsFromArrowSchema.size() ==
+                  m_apoFieldDefnsFromArrowSchema.size());
+
+        // Just to set bNeedGDALSchema
+        for (size_t i = 0; i < m_apoFieldsFromArrowSchema.size(); ++i)
+        {
+            const auto &poFieldDefn = m_apoFieldDefnsFromArrowSchema[i];
+            if (poFieldDefn)
+            {
+                int nTZFlagMod = 0;
+                CPL_IGNORE_RET_VAL(
+                    CreateArrowField(poFieldDefn.get(), nTZFlagMod));
+                if (poFieldDefn->GetType() == OFTDateTime &&
+                    m_apoFieldsFromArrowSchema[i]->type()->id() ==
+                        arrow::Type::STRING)
+                {
+                    bNeedGDALSchema = true;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (int i = 0; i < m_poFeatureDefn->GetFieldCount(); ++i)
+        {
+            const auto poFieldDefn = m_poFeatureDefn->GetFieldDefn(i);
+            fields.emplace_back(CreateArrowField(poFieldDefn, m_anTZFlag[i]));
+        }
     }
 
     for (int i = 0; i < m_poFeatureDefn->GetGeomFieldCount(); ++i)
@@ -651,9 +683,9 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
             oRoot.Add("fid", m_osFIDColumn);
 
         oRoot.Add("columns", oColumns);
-        for (int i = 0; i < m_poFeatureDefn->GetFieldCount(); ++i)
+
+        const auto AddColumn = [&oColumns](const OGRFieldDefn *poFieldDefn)
         {
-            const auto poFieldDefn = m_poFeatureDefn->GetFieldDefn(i);
             CPLJSONObject oColumn;
             oColumns.Add(poFieldDefn->GetNameRef(), oColumn);
             oColumn.Add("type", OGR_GetFieldTypeName(poFieldDefn->GetType()));
@@ -671,6 +703,25 @@ inline void OGRArrowWriterLayer::CreateSchemaCommon()
                             poFieldDefn->GetAlternativeNameRef());
             if (!poFieldDefn->GetComment().empty())
                 oColumn.Add("comment", poFieldDefn->GetComment());
+        };
+
+        if (!m_apoFieldDefnsFromArrowSchema.empty())
+        {
+            for (const auto &poFieldDefn : m_apoFieldDefnsFromArrowSchema)
+            {
+                if (poFieldDefn)
+                {
+                    AddColumn(poFieldDefn.get());
+                }
+            }
+        }
+        else
+        {
+            for (int i = 0; i < m_poFeatureDefn->GetFieldCount(); ++i)
+            {
+                const auto poFieldDefn = m_poFeatureDefn->GetFieldDefn(i);
+                AddColumn(poFieldDefn);
+            }
         }
 
         auto kvMetadata = m_poSchema->metadata()
@@ -766,7 +817,14 @@ OGRArrowWriterLayer::AddFieldDomain(std::unique_ptr<OGRFieldDomain> &&domain,
         }
         for (int i = nLastCode + 1; i < nCode; ++i)
         {
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
+#endif
             OGR_ARROW_RETURN_FALSE_NOT_OK(poStringBuilder->AppendNull());
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
         }
         if (psIter->pszValue)
             OGR_ARROW_RETURN_FALSE_NOT_OK(
@@ -832,14 +890,22 @@ inline OGRErr OGRArrowWriterLayer::CreateField(const OGRFieldDefn *poField,
                  "Cannot add field after a first feature has been written");
         return OGRERR_FAILURE;
     }
-    if (!m_apoFieldsFromArrowSchema.empty())
+    if (m_bInCreateFieldFromArrowSchema)
     {
-        CPLError(CE_Failure, CPLE_NotSupported,
-                 "Cannot mix calls to CreateField() and "
-                 "CreateFieldFromArrowSchema()");
-        return OGRERR_FAILURE;
+        m_apoFieldDefnsFromArrowSchema.emplace_back(
+            std::make_unique<OGRFieldDefn>(*poField));
     }
-    m_poFeatureDefn->AddFieldDefn(poField);
+    else
+    {
+        if (!m_apoFieldsFromArrowSchema.empty())
+        {
+            CPLError(CE_Failure, CPLE_NotSupported,
+                     "Cannot mix calls to CreateField() and "
+                     "CreateFieldFromArrowSchema()");
+            return OGRERR_FAILURE;
+        }
+        m_poFeatureDefn->AddFieldDefn(poField);
+    }
     return OGRERR_NONE;
 }
 
@@ -848,7 +914,7 @@ inline OGRErr OGRArrowWriterLayer::CreateField(const OGRFieldDefn *poField,
 /************************************************************************/
 
 inline bool OGRArrowWriterLayer::CreateFieldFromArrowSchema(
-    const struct ArrowSchema *schema, CSLConstList /*papszOptions*/)
+    const struct ArrowSchema *schema, CSLConstList papszOptions)
 {
     if (m_poSchema)
     {
@@ -888,6 +954,19 @@ inline bool OGRArrowWriterLayer::CreateFieldFromArrowSchema(
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Geometry field of name %s already exists", schema->name);
         return false;
+    }
+
+    CPLAssert(!m_bInCreateFieldFromArrowSchema);
+    m_bInCreateFieldFromArrowSchema = true;
+    const size_t nFieldDefnsFromArrowSchemaCount =
+        m_apoFieldDefnsFromArrowSchema.size();
+    OGRLayer::CreateFieldFromArrowSchema(schema, papszOptions);
+    m_bInCreateFieldFromArrowSchema = false;
+    if (nFieldDefnsFromArrowSchemaCount + 1 !=
+        m_apoFieldDefnsFromArrowSchema.size())
+    {
+        m_apoFieldDefnsFromArrowSchema.resize(nFieldDefnsFromArrowSchemaCount);
+        m_apoFieldDefnsFromArrowSchema.push_back(nullptr);
     }
 
     // ImportField() would release the schema, but we don't want that
@@ -2679,6 +2758,12 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
                            BBOX_SUBFIELD_COUNT>>
         bboxBuffersPtr;
 
+    // Temporary arrays to hold modified geometry buffers
+    // Used if we need to change polygon orientation
+    std::vector<struct ArrowArray> modGeomArrays(nGeomFieldCount);
+    std::vector<std::vector<GByte>> modGeomData(nGeomFieldCount);
+    std::vector<std::array<const void *, 3>> modGeomBuffers(nGeomFieldCount);
+
     // Temporary arrays to hold the geometry bounding boxes.
     std::vector<struct ArrowArray> bboxStructArray;
     std::vector<struct ArrowSchema> bboxStructSchema;
@@ -2749,12 +2834,15 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
             bboxBuffersPtr.resize(nGeomFieldCount);
             bboxStructBuffersPtr.resize(nGeomFieldCount);
             aabyBboxStructValidity.resize(nGeomFieldCount);
-            memset(bboxStructArray.data(), 0,
-                   nGeomFieldCount * sizeof(bboxStructArray[0]));
-            memset(bboxStructSchema.data(), 0,
-                   nGeomFieldCount * sizeof(bboxStructSchema[0]));
-            memset(bboxArrays.data(), 0,
-                   nGeomFieldCount * sizeof(bboxArrays[0]));
+            if (nGeomFieldCount)
+            {
+                memset(bboxStructArray.data(), 0,
+                       nGeomFieldCount * sizeof(bboxStructArray[0]));
+                memset(bboxStructSchema.data(), 0,
+                       nGeomFieldCount * sizeof(bboxStructSchema[0]));
+                memset(bboxArrays.data(), 0,
+                       nGeomFieldCount * sizeof(bboxArrays[0]));
+            }
             aadfMinX.resize(nGeomFieldCount);
             aadfMinY.resize(nGeomFieldCount);
             aadfMaxX.resize(nGeomFieldCount);
@@ -2931,8 +3019,7 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
             }
         }
 
-        if (strcmp(lSchema.children[nIdx]->format, "z") != 0 &&
-            strcmp(lSchema.children[nIdx]->format, "Z") != 0)
+        if (!cpl::equals_ci(lSchema.children[nIdx]->format, "z"))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Type of geometry field '%s' is not binary, but '%s'",
@@ -2940,13 +3027,14 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
             return false;
         }
 
+        bool bInputModified = false;
         const auto psGeomArray = array->children[nIdx];
         const uint8_t *pabyValidity =
             psGeomArray->null_count != 0
                 ? static_cast<const uint8_t *>(psGeomArray->buffers[0])
                 : nullptr;
         const bool bUseOffsets32 =
-            (strcmp(lSchema.children[nIdx]->format, "z") == 0);
+            cpl::equals(lSchema.children[nIdx]->format, "z");
         const uint32_t *panOffsets32 =
             static_cast<const uint32_t *>(psGeomArray->buffers[1]) +
             psGeomArray->offset;
@@ -2972,12 +3060,55 @@ inline bool OGRArrowWriterLayer::WriteArrowBatchInternal(
                                                         panOffsets32[iRow])
                                   : static_cast<size_t>(panOffsets64[iRow + 1] -
                                                         panOffsets64[iRow]);
-                GByte *pabyWkb =
-                    pabyData + (bUseOffsets32
-                                    ? panOffsets32[iRow]
-                                    : static_cast<size_t>(panOffsets64[iRow]));
+                const size_t nOffset =
+                    (bUseOffsets32 ? panOffsets32[iRow]
+                                   : static_cast<size_t>(panOffsets64[iRow]));
+
+                GByte *pabyWkb = pabyData + nOffset;
                 if (m_aeGeomEncoding[i] == OGRArrowGeomEncoding::WKB)
                 {
+                    if (!bInputModified &&
+                        MustFixupWKBGeometryBeforeWriting(pabyWkb, nLen))
+                    {
+                        bInputModified = true;
+                        size_t nSize =
+                            bUseOffsets32
+                                ? panOffsets32[psGeomArray->length]
+                                : static_cast<size_t>(
+                                      panOffsets64[psGeomArray->length]);
+                        auto &geomData = modGeomData[i];
+                        try
+                        {
+                            geomData.assign(pabyData, pabyData + nSize);
+                        }
+                        catch (const std::bad_alloc &)
+                        {
+                            CPLError(CE_Failure, CPLE_OutOfMemory,
+                                     "Out of memory in "
+                                     "OGRArrowWriterLayer::"
+                                     "WriteArrowBatchInternal()");
+                            return false;
+                        }
+
+                        auto &geomArray = modGeomArrays[i];
+                        geomArray.release = DummyFreeArray;
+                        geomArray.n_buffers = psGeomArray->n_buffers;
+                        geomArray.length = psGeomArray->length;
+                        geomArray.buffers = modGeomBuffers[i].data();
+
+                        modGeomBuffers[i][0] =
+                            psGeomArray->buffers[0];  // validity
+                        modGeomBuffers[i][1] =
+                            psGeomArray->buffers[1];             // offsets
+                        modGeomBuffers[i][2] = geomData.data();  // wkb
+
+                        // cppcheck-suppress autoVariables
+                        array->children[nIdx] = &modGeomArrays[i];
+
+                        pabyData = geomData.data();
+                        pabyWkb = pabyData + nOffset;
+                    }
+
                     FixupWKBGeometryBeforeWriting(pabyWkb, nLen);
 
                     uint32_t nType = 0;

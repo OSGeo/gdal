@@ -252,15 +252,13 @@ int TSXDataset::Identify(GDALOpenInfo *poOpenInfo)
             const CPLString osFilename = CPLFormCIFilenameSafe(
                 poOpenInfo->pszFilename,
                 CPLGetFilename(poOpenInfo->pszFilename), "xml");
+            const std::string osBasename(CPLGetBasenameSafe(osFilename));
 
             /* Check if the filename contains TSX1_SAR (TerraSAR-X) or TDX1_SAR
              * (TanDEM-X) or PAZ1_SAR (PAZ) */
-            if (!(STARTS_WITH_CI(CPLGetBasenameSafe(osFilename).c_str(),
-                                 "TSX1_SAR") ||
-                  STARTS_WITH_CI(CPLGetBasenameSafe(osFilename).c_str(),
-                                 "TDX1_SAR") ||
-                  STARTS_WITH_CI(CPLGetBasenameSafe(osFilename).c_str(),
-                                 "PAZ1_SAR")))
+            if (!(cpl::starts_with_ci(osBasename, "TSX1_SAR") ||
+                  cpl::starts_with_ci(osBasename, "TDX1_SAR") ||
+                  cpl::starts_with_ci(osBasename, "PAZ1_SAR")))
                 return 0;
 
             VSIStatBufL sStat;
@@ -273,12 +271,10 @@ int TSXDataset::Identify(GDALOpenInfo *poOpenInfo)
 
     /* Check if the filename contains TSX1_SAR (TerraSAR-X) or TDX1_SAR
      * (TanDEM-X) or PAZ1_SAR (PAZ) */
-    if (!(STARTS_WITH_CI(CPLGetBasenameSafe(poOpenInfo->pszFilename).c_str(),
-                         "TSX1_SAR") ||
-          STARTS_WITH_CI(CPLGetBasenameSafe(poOpenInfo->pszFilename).c_str(),
-                         "TDX1_SAR") ||
-          STARTS_WITH_CI(CPLGetBasenameSafe(poOpenInfo->pszFilename).c_str(),
-                         "PAZ1_SAR")))
+    const std::string osBasename(CPLGetBasenameSafe(poOpenInfo->pszFilename));
+    if (!(cpl::starts_with_ci(osBasename, "TSX1_SAR") ||
+          cpl::starts_with_ci(osBasename, "TDX1_SAR") ||
+          cpl::starts_with_ci(osBasename, "PAZ1_SAR")))
         return 0;
 
     /* finally look for the <level1Product tag */
@@ -634,9 +630,9 @@ GDALDataset *TSXDataset::Open(GDALOpenInfo *poOpenInfo)
                 ePol = VV;
             }
 
-            GDALDataType eDataType =
-                STARTS_WITH_CI(osDataType.c_str(), "COMPLEX") ? GDT_CInt16
-                                                              : GDT_UInt16;
+            GDALDataType eDataType = cpl::starts_with_ci(osDataType, "COMPLEX")
+                                         ? GDT_CInt16
+                                         : GDT_UInt16;
 
             /* try opening the file that represents that band */
             GDALDataset *poBandData = GDALDataset::Open(

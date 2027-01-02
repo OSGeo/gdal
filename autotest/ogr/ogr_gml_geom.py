@@ -3163,3 +3163,31 @@ def test_gml_export_compound_crs():
         gml
         == '<gml:Point srsName="EPSG:9518" srsDimension="3" gml:id="TestPoint-1"><gml:pos>30 10 5</gml:pos></gml:Point>'
     )
+
+
+###############################################################################
+#
+
+
+def test_gml_ArcByCenterPoint_huge_endAngle():
+    gml = (
+        '<gml:ArcByCenterPoint xmlns:gml="http://www.opengis.net/gml">'
+        '<gml:radius uom="m">100</gml:radius><gml:startAngle>0</gml:startAngle>'
+        "<gml:endAngle>1e5</gml:endAngle><gml:pos>1 2</gml:pos></gml:ArcByCenterPoint>"
+    )
+    g = ogr.CreateGeometryFromGML(gml)
+    assert g.GetPointCount() == 3
+
+
+###############################################################################
+#
+
+
+def test_gml_ArcByCenterPoint_huge_startAngle():
+    gml = (
+        '<gml:ArcByCenterPoint xmlns:gml="http://www.opengis.net/gml">'
+        '<gml:radius uom="m">100</gml:radius><gml:startAngle>1e5</gml:startAngle>'
+        "<gml:endAngle>0</gml:endAngle><gml:pos>1 2</gml:pos></gml:ArcByCenterPoint>"
+    )
+    g = ogr.CreateGeometryFromGML(gml)
+    assert g.GetPointCount() == 3

@@ -15,6 +15,7 @@
 #include "vrtdataset.h"
 
 #include <cmath>
+#include <cinttypes>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
@@ -638,6 +639,14 @@ CPLString VRTSerializeNoData(double dfVal, GDALDataType eDataType,
     {
         // To avoid rounding out of the range of float
         return "3.4028234663852886e+38";
+    }
+    else if (eDataType == GDT_Int64 && GDALIsValueExactAs(dfVal, eDataType))
+    {
+        return CPLSPrintf("%" PRId64, static_cast<int64_t>(dfVal));
+    }
+    else if (eDataType == GDT_UInt64 && GDALIsValueExactAs(dfVal, eDataType))
+    {
+        return CPLSPrintf("%" PRIu64, static_cast<uint64_t>(dfVal));
     }
     else
     {

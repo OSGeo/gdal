@@ -2101,10 +2101,11 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     // How many layers?
     int layer_count = 12;
 
-    if (CSLFetchNameValue(papszOptions, "LAYERS") != nullptr)
-        layer_count = atoi(CSLFetchNameValue(papszOptions, "LAYERS"));
-    else if (CSLFetchNameValue(papszOptions, "Clayers") != nullptr)
-        layer_count = atoi(CSLFetchNameValue(papszOptions, "Clayers"));
+    if (const char *pszLayers = CSLFetchNameValue(papszOptions, "LAYERS"))
+        layer_count = atoi(pszLayers);
+    else if (const char *pszCLayers =
+                 CSLFetchNameValue(papszOptions, "Clayers"))
+        layer_count = atoi(pszCLayers);
 
     // Establish how many bytes of data we want for each layer.
     // We take the quality as a percentage, so if QUALITY of 50 is
@@ -2112,9 +2113,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     // We let the other layers be computed internally.
 
     const double dfQuality =
-        CSLFetchNameValue(papszOptions, "QUALITY") != nullptr
-            ? CPLAtof(CSLFetchNameValue(papszOptions, "QUALITY"))
-            : 20.0;
+        CPLAtof(CSLFetchNameValueDef(papszOptions, "QUALITY", "20"));
 
     if (dfQuality < 0.01 || dfQuality > 100.0)
     {
@@ -2301,11 +2300,14 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
         nTileYSize = 200 * TILE_CHUNK_SIZE;
     }
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKXSIZE") != nullptr)
-        nTileXSize = atoi(CSLFetchNameValue(papszOptions, "BLOCKXSIZE"));
+    if (const char *pszBlockXSize =
+            CSLFetchNameValue(papszOptions, "BLOCKXSIZE"))
+        nTileXSize = atoi(pszBlockXSize);
 
-    if (CSLFetchNameValue(papszOptions, "BLOCKYSIZE") != nullptr)
-        nTileYSize = atoi(CSLFetchNameValue(papszOptions, "BLOCKYSIZE"));
+    if (const char *pszBlockYSize =
+            CSLFetchNameValue(papszOptions, "BLOCKYSIZE"))
+        nTileYSize = atoi(pszBlockYSize);
+
     if (nTileXSize <= 0 || nTileYSize <= 0)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
@@ -2403,9 +2405,9 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     jpx_family_tgt jpx_family;
     jpx_target jpx_out;
     const bool bIsJPX =
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpf") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpc") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpf") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpc") &&
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k") &&
         !(pszCodec != NULL && EQUAL(pszCodec, "J2K"));
 #endif
 
@@ -2413,8 +2415,8 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     jp2_target jp2_out;
     const char *pszCodec = CSLFetchNameValueDef(papszOptions, "CODEC", nullptr);
     const bool bIsJP2 =
-        (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "jpc") &&
-         !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k") &&
+        (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "jpc") &&
+         !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k") &&
 #ifdef KAKADU_JPX
          !bIsJPX &&
 #endif
@@ -2663,17 +2665,17 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
         }
 
         // Resolution.
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") != nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes && pszYRes && pszResUnit)
         {
             jp2_resolution res = jp2_out.access_resolution();
-            double dfXRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-            double dfYRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-
-            if (atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT")) == 2)
+            double dfXRes = CPLAtof(pszXRes);
+            double dfYRes = CPLAtof(pszYRes);
+            int nResUnit = atoi(pszResUnit);
+            if (nResUnit == 2)
             {
                 // Convert pixels per inch to pixels per cm.
                 // TODO(schwehr): Change this to 1.0 / 2.54 if correct.
@@ -3139,7 +3141,7 @@ static GDALDataset *JP2KAKCreateCopy(const char *pszFilename,
     oVSILTarget.close();
     if (!bOK)
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
 

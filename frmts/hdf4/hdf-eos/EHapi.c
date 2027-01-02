@@ -743,7 +743,6 @@ EHstrwithin(const char *target, const char *search, const char delim)
     int32          *slen;	/* Pointer to string length array */
 
     char          **ptr;	/* Pointer to string pointer array */
-    char            buffer[128];/* Buffer to hold "test" string entry */
 
 
     /* Count number of entries in search string list */
@@ -786,15 +785,10 @@ EHstrwithin(const char *target, const char *search, const char delim)
     /* ----------------------------------------------- */
     for (indx = 0; indx < nentries; indx++)
     {
-	/* Copy string entry into buffer */
-	/* ----------------------------- */
-	memcpy(buffer, ptr[indx], slen[indx]);
-	buffer[slen[indx]] = 0;
-
-
 	/* Compare target string with string entry */
 	/* --------------------------------------- */
-	if (strcmp(target, buffer) == 0)
+	if (slen[indx] >= 0 && strlen(target) == (size_t)slen[indx] &&
+	    memcmp(target, ptr[indx], (size_t)slen[indx]) == 0)
 	{
 	    found = 1;
 	    break;
@@ -993,7 +987,7 @@ EHgetid(int32 fid, int32 vgid, const char *objectname, intn code,
 |  END_PROLOG                                                                 |
 -----------------------------------------------------------------------------*/
 intn
-EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr)
+EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr, size_t retStrSize)
 {
     intn            status = 0;	/* routine return status variable */
 
@@ -1029,7 +1023,7 @@ EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr)
 	/* Find newline "\n" character */
 	/* --------------------------- */
 	newline = strchr(metaptrs[0], '\n');
-	if (newline == NULL)
+	if (newline == NULL || (newline - metaptrs[0]) < slen)
 	{
 		retstr[0] = 0;
 		return -1;
@@ -1037,11 +1031,17 @@ EHgetmetavalue(char *metaptrs[], const char *parameter, char *retstr)
 
 	/* Copy from "=" to "\n" (exclusive) into return string */
 	/* ---------------------------------------------------- */
-	memcpy(retstr, metaptrs[0] + slen, newline - metaptrs[0] - slen);
+	size_t length = newline - metaptrs[0] - slen;
+	if (length >= retStrSize)
+	{
+		retstr[0] = 0;
+		return -1;
+	}
+	memcpy(retstr, metaptrs[0] + slen, length);
 
 	/* Terminate return string with null */
 	/* --------------------------------- */
-	retstr[newline - metaptrs[0] - slen] = 0;
+	retstr[length] = 0;
     } else
     {
 	/*
@@ -1118,35 +1118,35 @@ EHmetagroup(int32 sdInterfaceID, const char *structname, const char *structcode,
     /* Determine number of structural metadata "sections" */
     /* -------------------------------------------------- */
     nmeta = 0;
+    size_t totalmeta = 0;
     while (1)
     {
-	/* Search for "StructMetadata.x" attribute */
-	/* --------------------------------------- */
-	snprintf(utlstr, UTLSTR_MAX_SIZE, "%s%d", "StructMetadata.", (int)nmeta);
-	attrIndex = SDfindattr(sdInterfaceID, utlstr);
+        /* Search for "StructMetadata.x" attribute */
+        /* --------------------------------------- */
+        snprintf(utlstr, UTLSTR_MAX_SIZE, "%s%d", "StructMetadata.", (int)nmeta);
+        attrIndex = SDfindattr(sdInterfaceID, utlstr);
 
-
-	/* If found then increment metadata section counter else exit loop */
-	/* --------------------------------------------------------------- */
-	if (attrIndex != -1)
-	{
-	    nmeta++;
-	} else
-	{
-	    break;
-	}
+        /* If found then increment metadata section counter else exit loop */
+        /* --------------------------------------------------------------- */
+        int32 ntype = 0, ncount = 0;
+        char attrname[UTLSTR_MAX_SIZE];
+        if (attrIndex != -1 &&
+            SDattrinfo(sdInterfaceID, attrIndex, attrname, &ntype, &ncount) != -1 &&
+            ntype == DFNT_CHAR8 && ncount >= 0 &&
+            (size_t)ncount <= (size_t)INT_MAX - 1 - totalmeta)
+        {
+            nmeta++;
+            totalmeta += ncount;
+        } else
+        {
+            break;
+        }
     }
 
-    if (nmeta > INT_MAX / UTLSTRSIZE )
-    {
-        HEpush(DFE_NOSPACE,"EHEHmetagroup", __FILE__, __LINE__);
 
-        return( NULL);
-    }
-
-    /* Allocate space for metadata (in units of UTLSTRSIZE bytes) */
-    /* ----------------------------------------------------- */
-    metabuf = (char *) calloc(UTLSTRSIZE * nmeta, 1);
+    /* Allocate space for metadata */
+    /* --------------------------- */
+    metabuf = (char *) calloc(totalmeta + 1, 1);
 
     if(metabuf == NULL)
     {
@@ -1158,12 +1158,24 @@ EHmetagroup(int32 sdInterfaceID, const char *structname, const char *structcode,
 
     /* Read structural metadata */
     /* ------------------------ */
+    size_t metalen = 0;
     for (i = 0; i < nmeta; i++)
     {
-	snprintf(utlstr, UTLSTR_MAX_SIZE, "%s%d", "StructMetadata.", i);
-	attrIndex = SDfindattr(sdInterfaceID, utlstr);
-	int metalen = (int)strlen(metabuf);
-	SDreadattr(sdInterfaceID, attrIndex, metabuf + metalen);
+        char attrname[UTLSTR_MAX_SIZE];
+        int32 ntype = 0, ncount = 0;
+        snprintf(utlstr, UTLSTR_MAX_SIZE, "%s%d", "StructMetadata.", i);
+        attrIndex = SDfindattr(sdInterfaceID, utlstr);
+        if (attrIndex == -1 ||
+            SDattrinfo(sdInterfaceID, attrIndex, attrname, &ntype, &ncount) == -1 ||
+            ntype != DFNT_CHAR8 || ncount < 0 || (size_t)ncount > totalmeta - metalen)
+        {
+            HEpush(DFE_NOSPACE, "EHmetagroup", __FILE__, __LINE__);
+            free(metabuf);
+            free(utlstr);
+            return NULL;
+        }
+        SDreadattr(sdInterfaceID, attrIndex, metabuf + metalen);
+        metalen += ncount;
     }
 
     /* Find HDF-EOS structure "root" group in metadata */

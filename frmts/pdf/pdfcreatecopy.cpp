@@ -1230,6 +1230,7 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteColorTable(GDALDataset *poSrcDS)
             pabyLookup[3 * i + 1] = static_cast<GByte>(poEntry->c2);
             pabyLookup[3 * i + 2] = static_cast<GByte>(poEntry->c3);
         }
+        // cppcheck-suppress uninitvar
         VSIFWriteL(pabyLookup, 3 * nColors, 1, m_fp);
         VSIFPrintfL(m_fp, "\n");
         VSIFPrintfL(m_fp, "endstream\n");
@@ -1665,6 +1666,7 @@ int GDALPDFWriter::WriteOGRLayer(GDALDatasetH hDS, int iLayer,
         }
     }
 
+    // cppcheck-suppress knownConditionTrueFalse
     if (hCT == nullptr)
     {
         double dfXMin = gt.xorig;
@@ -1686,8 +1688,7 @@ int GDALPDFWriter::WriteOGRLayer(GDALDatasetH hDS, int iLayer,
 
     EndOGRLayer(osVectorDesc);
 
-    if (hCT != nullptr)
-        OCTDestroyCoordinateTransformation(hCT);
+    OCTDestroyCoordinateTransformation(hCT);
 
     return TRUE;
 }
@@ -1765,7 +1766,7 @@ static void DrawGeometry(CPLString &osDS, OGRGeometryH hGeom,
 /*                           CalculateText()                            */
 /************************************************************************/
 
-static void CalculateText(const CPLString &osText, CPLString &osFont,
+static void CalculateText(const CPLString &osText, std::string &osFont,
                           const double dfSize, const bool bBold,
                           const bool bItalic, double &dfWidth, double &dfHeight)
 {
@@ -1819,8 +1820,7 @@ static void CalculateText(const CPLString &osText, CPLString &osFont,
 
     const GUInt16 *panCharacterWidths = nullptr;
 
-    if (STARTS_WITH_CI(osFont, "times") ||
-        osFont.find("Serif", 0) != std::string::npos)
+    if (cpl::starts_with_ci(osFont, "times") || cpl::contains(osFont, "Serif"))
     {
         if (bBold && bItalic)
             osFont = "Times-BoldItalic";
@@ -1834,8 +1834,8 @@ static void CalculateText(const CPLString &osText, CPLString &osFont,
         panCharacterWidths = anTimesCharWidths;
         dfHeight = dfSize * 1356.0 / 2048;
     }
-    else if (STARTS_WITH_CI(osFont, "courier") ||
-             osFont.find("Mono", 0) != std::string::npos)
+    else if (cpl::starts_with_ci(osFont, "courier") ||
+             cpl::contains(osFont, "Mono"))
     {
         if (bBold && bItalic)
             osFont = "Courier-BoldOblique";
@@ -2604,7 +2604,8 @@ GDALPDFObjectNum GDALPDFBaseWriter::WriteLabel(
 
     GDALPDFDictionaryRW *poDictF1 = new GDALPDFDictionaryRW();
     poDictF1->Add("Type", GDALPDFObjectRW::CreateName("Font"));
-    poDictF1->Add("BaseFont", GDALPDFObjectRW::CreateName(os.osTextFont));
+    poDictF1->Add("BaseFont",
+                  GDALPDFObjectRW::CreateName(os.osTextFont.c_str()));
     poDictF1->Add("Encoding", GDALPDFObjectRW::CreateName("WinAnsiEncoding"));
     poDictF1->Add("Subtype", GDALPDFObjectRW::CreateName("Type1"));
 
@@ -4657,7 +4658,7 @@ GDALDataset *GDALPDFCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
 
     if (!bRet)
     {
-        VSIUnlink(pszFilename);
+        VSIUnlinkOrEmit(pszFilename, CE_Failure);
         return nullptr;
     }
     else

@@ -98,8 +98,7 @@ MAIN_START(argc, argv)
         Usage();
     int nRetCode = hRetDS ? 0 : 1;
 
-    if (GDALClose(hInDS) != CE_None)
-        nRetCode = 1;
+    CPL_IGNORE_RET_VAL(GDALClose(hInDS));
     if (bCloseRetDS)
     {
         if (GDALClose(hRetDS) != CE_None)

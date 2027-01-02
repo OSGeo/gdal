@@ -27,6 +27,12 @@
  *
  * Strip-organized Image Support Routines.
  */
+/**
+ * @file tif_strip.c
+ * @brief Compute strip and scanline geometry and default sizing
+ * recommendations.
+ */
+
 #include "tiffiop.h"
 
 /*
@@ -59,13 +65,19 @@ uint32_t TIFFComputeStrip(TIFF *tif, uint32_t row, uint16_t sample)
         sample_offset = _TIFFMultiply64(tif, sample, td->td_stripsperimage,
                                         "TIFFComputeStrip");
         if (sample_offset == 0 && sample != 0 && td->td_stripsperimage != 0)
+        {
             return (0);
+        }
         strip64 = _TIFFAdd64(tif, sample_offset, strip, "TIFFComputeStrip");
         if (strip64 == 0 && (sample_offset != 0 || strip != 0))
+        {
             return (0);
+        }
         strip = _TIFFCastUInt64ToUInt32(tif, strip64, "TIFFComputeStrip");
         if (strip == 0 && strip64 != 0)
+        {
             return (0);
+        }
     }
     return (strip);
 }
@@ -87,9 +99,11 @@ uint32_t TIFFNumberOfStrips(TIFF *tif)
                    ? 1
                    : TIFFhowmany_32(td->td_imagelength, td->td_rowsperstrip));
     if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+    {
         nstrips =
             _TIFFMultiply32(tif, nstrips, (uint32_t)td->td_samplesperpixel,
                             "TIFFNumberOfStrips");
+    }
     return (nstrips);
 }
 
@@ -104,13 +118,17 @@ uint64_t _TIFFStrileSize64(TIFF *tif, uint32_t nrows, int isStrip)
     if (isStrip)
     {
         if (nrows == (uint32_t)(-1))
+        {
             nrows = td->td_imagelength;
+        }
     }
     else
     {
         if (td->td_tilelength == 0 || td->td_tilewidth == 0 ||
             td->td_tiledepth == 0)
+        {
             return (0);
+        }
     }
     if ((td->td_planarconfig == PLANARCONFIG_CONTIG) &&
         (td->td_photometric == PHOTOMETRIC_YCBCR) && (!isUpSampled(tif)))
@@ -159,10 +177,12 @@ uint64_t _TIFFStrileSize64(TIFF *tif, uint32_t nrows, int isStrip)
             _TIFFMultiply64(tif, samplingrow_size, samplingblocks_ver, module));
     }
     else
+    {
         return (_TIFFMultiply64(tif, nrows,
                                 isStrip ? TIFFScanlineSize64(tif)
                                         : TIFFTileRowSize64(tif),
                                 module));
+    }
 }
 
 /*
@@ -193,7 +213,7 @@ uint64_t TIFFRawStripSize64(TIFF *tif, uint32_t strip)
     {
         TIFFErrorExtR(tif, module,
                       "%" PRIu64 ": Invalid strip byte count, strip %lu",
-                      (uint64_t)bytecount, (unsigned long)strip);
+                      bytecount, (unsigned long)strip);
         bytecount = (uint64_t)-1;
     }
 
@@ -206,7 +226,9 @@ tmsize_t TIFFRawStripSize(TIFF *tif, uint32_t strip)
     tmsize_t n;
     m = TIFFRawStripSize64(tif, strip);
     if (m == (uint64_t)(-1))
+    {
         n = (tmsize_t)(-1);
+    }
     else
     {
         n = (tmsize_t)m;
@@ -232,7 +254,9 @@ uint64_t TIFFStripSize64(TIFF *tif)
     TIFFDirectory *td = &tif->tif_dir;
     uint32_t rps = td->td_rowsperstrip;
     if (rps > td->td_imagelength)
+    {
         rps = td->td_imagelength;
+    }
     return (TIFFVStripSize64(tif, rps));
 }
 tmsize_t TIFFStripSize(TIFF *tif)
@@ -267,12 +291,18 @@ uint32_t _TIFFDefaultStripSize(TIFF *tif, uint32_t s)
         uint64_t rows;
         scanlinesize = TIFFScanlineSize64(tif);
         if (scanlinesize == 0)
+        {
             scanlinesize = 1;
+        }
         rows = (uint64_t)STRIP_SIZE_DEFAULT / scanlinesize;
         if (rows == 0)
+        {
             rows = 1;
+        }
         else if (rows > 0xFFFFFFFF)
+        {
             rows = 0xFFFFFFFF;
+        }
         s = (uint32_t)rows;
     }
     return (s);
@@ -336,21 +366,11 @@ uint64_t TIFFScanlineSize64(TIFF *tif)
             uint64_t scanline_samples;
             uint32_t scanline_width = td->td_imagewidth;
 
-#if 0
-            // Tries to fix https://gitlab.com/libtiff/libtiff/-/merge_requests/564
-            // but causes regression when decoding legit files with tiffcp -c none
-            // Cf https://gitlab.com/libtiff/libtiff/-/merge_requests/644
-            if (td->td_photometric == PHOTOMETRIC_YCBCR)
-            {
-                uint16_t subsampling_hor;
-                uint16_t ignored;
-                TIFFGetFieldDefaulted(tif, TIFFTAG_YCBCRSUBSAMPLING,
-                                      &subsampling_hor, &ignored);
-                if (subsampling_hor > 1) // roundup width for YCbCr
-                    scanline_width =
-                        TIFFroundup_32(scanline_width, subsampling_hor);
-            }
-#endif
+            /*
+             * The width is not rounded up to the YCbCr horizontal subsampling
+             * here. Merge request !564 did so, but it broke decoding valid
+             * files with tiffcp -c none, and was reverted (see !644).
+             */
 
             scanline_samples = _TIFFMultiply64(tif, scanline_width,
                                                td->td_samplesperpixel, module);
@@ -403,8 +423,10 @@ uint64_t TIFFRasterScanlineSize64(TIFF *tif)
         return (TIFFhowmany8_64(scanline));
     }
     else
+    {
         return (_TIFFMultiply64(tif, TIFFhowmany8_64(scanline),
                                 td->td_samplesperpixel, module));
+    }
 }
 tmsize_t TIFFRasterScanlineSize(TIFF *tif)
 {

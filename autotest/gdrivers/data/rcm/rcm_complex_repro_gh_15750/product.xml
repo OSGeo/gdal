@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<product xmlns="http://example.invalid/rcm">
+  <sceneAttributes><numberOfEntries>1</numberOfEntries><imageAttributes><samplesPerLine>2</samplesPerLine><numLines>2</numLines><ipdf pole="HH">image-hh.tif</ipdf></imageAttributes></sceneAttributes>
+  <imageReferenceAttributes>
+    <rasterAttributes><sampleType>Complex</sampleType><dataType>Integer</dataType><bitsPerSample>16</bitsPerSample></rasterAttributes>
+    <incidenceAngleFileName>angles.xml</incidenceAngleFileName>
+    <noiseLevelFileName pole="HH">noise.xml</noiseLevelFileName>
+    <lookupTableFileName pole="HH" sarCalibrationType="Beta Nought">lut.xml</lookupTableFileName>
+  </imageReferenceAttributes>
+  <imageGenerationParameters><generalProcessingInformation><productType>GRD</productType></generalProcessingInformation></imageGenerationParameters>
+  <sourceAttributes><radarParameters><polarizations>HH</polarizations></radarParameters></sourceAttributes>
+</product>

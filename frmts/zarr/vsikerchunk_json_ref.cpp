@@ -341,7 +341,7 @@ class VSIKerchunkJSONRefParser final : public CPLJSonStreamingParser
                     m_nOffset =
                         std::strtoull(m_osTmpForNumber.c_str(), nullptr, 10);
                     if (errno != 0 || m_osTmpForNumber[0] == '-' ||
-                        m_osTmpForNumber.find('.') != std::string::npos)
+                        cpl::contains(m_osTmpForNumber, '.'))
                     {
                         CPLError(
                             CE_Failure, CPLE_AppDefined,
@@ -360,7 +360,7 @@ class VSIKerchunkJSONRefParser final : public CPLJSonStreamingParser
                         std::strtoull(m_osTmpForNumber.c_str(), nullptr, 10);
                     if (errno != 0 || m_osTmpForNumber[0] == '-' ||
                         nSize > std::numeric_limits<uint32_t>::max() ||
-                        m_osTmpForNumber.find('.') != std::string::npos)
+                        cpl::contains(m_osTmpForNumber, '.'))
                     {
                         CPLError(
                             CE_Failure, CPLE_AppDefined,
@@ -793,22 +793,6 @@ VSIKerchunkJSONRefFileSystem::LoadInternal(const std::string &osJSONFilename,
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "VSIKerchunkJSONRefFileSystem: 'refs' key not found");
-            return nullptr;
-        }
-
-        if (oRoot.GetObj("templates").IsValid())
-        {
-            CPLError(CE_Failure, CPLE_NotSupported,
-                     "VSIKerchunkJSONRefFileSystem: 'templates' key found but "
-                     "not supported");
-            return nullptr;
-        }
-
-        if (oRoot.GetObj("templates").IsValid())
-        {
-            CPLError(CE_Failure, CPLE_NotSupported,
-                     "VSIKerchunkJSONRefFileSystem: 'templates' key found but "
-                     "not supported");
             return nullptr;
         }
     }
@@ -1248,7 +1232,7 @@ bool VSIKerchunkRefFile::ConvertToParquetRef(const std::string &osCacheDir,
     if (!bOK)
     {
         oWriter.clear();
-        VSIUnlink(osZMetadataTmpFilename.c_str());
+        VSIUnlinkOrEmit(osZMetadataTmpFilename.c_str(), CE_Failure);
         return false;
     }
 
@@ -1366,8 +1350,14 @@ bool VSIKerchunkRefFile::ConvertToParquetRef(const std::string &osCacheDir,
                     nullptr);
                 CPLDebugOnly("VSIKerchunkJSONRefFileSystem", "Creating %s",
                              osParqFilename.c_str());
-                VSIMkdirRecursive(
-                    CPLGetPathSafe(osParqFilename.c_str()).c_str(), 0755);
+                if (VSIMkdirRecursive(
+                        CPLGetPathSafe(osParqFilename.c_str()).c_str(), 0755) !=
+                    0)
+                {
+                    CPLError(CE_Failure, CPLE_FileIO, "Cannot create %s",
+                             osParqFilename.c_str());
+                    return false;
+                }
                 poDS.reset(poDrv->Create(osParqFilename.c_str(), 0, 0, 0,
                                          GDT_Unknown, nullptr));
                 if (!poDS)
@@ -1523,7 +1513,7 @@ bool VSIKerchunkConvertJSONToParquet(const char *pszSrcJSONFilename,
         return false;
     }
 
-    VSIMkdir(pszDstDirname, 0755);
+    CPL_IGNORE_RET_VAL(VSIMkdir(pszDstDirname, 0755));
 
     void *pScaledProgressData =
         GDALCreateScaledProgress(0.5, 1.0, pfnProgress, pProgressData);

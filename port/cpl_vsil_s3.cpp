@@ -1442,8 +1442,7 @@ bool VSIMultipartWriteHandle::DoSinglePartPUT()
                     oFileProp.bHasComputedFileSize = true;
                     oFileProp.ETag.assign(pzETag, pszEndOfETag - pzETag);
                     m_poFS->SetCachedFileProp(
-                        m_poFS->GetURLFromFilename(m_osFilename.c_str())
-                            .c_str(),
+                        m_poFS->GetURLFromFilename(m_osFilename).c_str(),
                         oFileProp);
                 }
             }
@@ -1931,6 +1930,9 @@ VSIVirtualHandleUniquePtr VSICurlFilesystemHandlerBaseWritable::Open(
     if (!STARTS_WITH_CI(pszFilename, GetFSPrefix().c_str()))
         return nullptr;
 
+    if (!CPLHTTPEnabledEmitError())
+        return nullptr;
+
     CPLString osFilename(pszFilename);
     NormalizeFilenameIfNeeded(osFilename);
     if (!STARTS_WITH_CI(osFilename.c_str(), GetFSPrefix().c_str()))
@@ -1970,14 +1972,22 @@ VSIVirtualHandleUniquePtr VSICurlFilesystemHandlerBaseWritable::Open(
                             poExistingFile.get(), static_cast<vsi_l_offset>(-1),
                             nullptr, nullptr, nullptr) != 0)
             {
-                VSIUnlink(osTmpFilename.c_str());
+                VSIStatBufL sStatBuf;
+                if (VSIUnlink(osTmpFilename.c_str()) != 0 &&
+                    VSIStatL(osTmpFilename.c_str(), &sStatBuf) == 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                             osTmpFilename.c_str());
+                }
                 return nullptr;
             }
         }
 
         auto fpTemp =
             VSIFilesystemHandler::OpenStatic(osTmpFilename.c_str(), pszAccess);
-        VSIUnlink(osTmpFilename.c_str());
+        // If we can't delete it right now (Windows), we'll delete it on
+        // close
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         if (!fpTemp)
         {
             return nullptr;
@@ -2818,7 +2828,7 @@ int IVSIS3LikeFSHandler::MkdirInternal(const char *pszDirname, long /*nMode*/,
     }
 
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     if (bDoStatCheck)
     {
@@ -2899,7 +2909,7 @@ int IVSIS3LikeFSHandler::Rmdir(const char *pszDirname)
     }
 
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
 
     VSIStatBufL sStat;
     if (VSIStatL(osDirname.c_str(), &sStat) != 0)
@@ -2940,7 +2950,7 @@ int IVSIS3LikeFSHandler::Rmdir(const char *pszDirname)
     int ret = DeleteObject(osDirname.c_str());
     if (ret == 0)
     {
-        InvalidateDirContent(osDirnameWithoutEndSlash.c_str());
+        InvalidateDirContent(osDirnameWithoutEndSlash);
     }
     return ret;
 }
@@ -2975,7 +2985,7 @@ int IVSIS3LikeFSHandler::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
     NetworkStatisticsAction oContextAction("Stat");
 
     if (osFilename.find('/', GetFSPrefix().size()) == std::string::npos)
-        osFilename += "/";
+        osFilename += '/';
 
     std::string osFilenameWithoutSlash(osFilename);
     if (osFilenameWithoutSlash.back() == '/')
@@ -4743,7 +4753,7 @@ bool IVSIS3LikeFSHandler::Sync(const char *pszSource, const char *pszTarget,
                     {
                         // Suppress target file as we're going to open in wb+
                         // mode for parallelized writing
-                        VSIUnlink(osSubTarget.c_str());
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osSubTarget.c_str()));
                     }
                     else if (bSupportsParallelMultipartUpload)
                     {
@@ -4954,7 +4964,7 @@ bool IVSIS3LikeFSHandler::Sync(const char *pszSource, const char *pszTarget,
                     {
                         // Suppress target file as we're going to open in wb+
                         // mode for parallelized writing
-                        VSIUnlink(osTarget.c_str());
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osTarget.c_str()));
                     }
                     else if (bSupportsParallelMultipartUpload)
                     {

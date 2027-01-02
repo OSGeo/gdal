@@ -44,22 +44,37 @@ class GTiffJPEGOverviewDS;
 class GTiffRasterBand;
 class GTiffRGBABand;
 
-typedef struct
+struct GTiffCompressionJob
 {
-    GTiffDataset *poDS;
-    char *pszTmpFilename;
-    GByte *pabyBuffer;
-    GByte *pabyCompressedBuffer;  // Owned by pszTmpFilename.
-    GPtrDiff_t nBufferSize;
-    GPtrDiff_t nCompressedBufferSize;
-    int nHeight;
-    int nStripOrTile;
-    uint16_t nPredictor;
-    bool bTIFFIsBigEndian;
-    bool bReady;
-    uint16_t *pExtraSamples;
-    uint16_t nExtraSampleCount;
-} GTiffCompressionJob;
+    GTiffDataset *poDS = nullptr;
+    std::string osTmpFilename{};
+    std::vector<GByte> abyBuffer{};
+    GByte *pabyCompressedBuffer = nullptr;  // Owned by osTmpFilename.
+    GPtrDiff_t nBufferSize = 0;
+    GPtrDiff_t nCompressedBufferSize = 0;
+    int nHeight = 0;
+    int nStripOrTile = 0;
+    uint16_t nPredictor = 0;
+    bool bTIFFIsBigEndian = false;
+    bool bReady = false;
+    const uint16_t *pExtraSamples = nullptr;
+    uint16_t nExtraSampleCount = 0;
+
+    GTiffCompressionJob() = default;
+
+    ~GTiffCompressionJob()
+    {
+        if (!osTmpFilename.empty())
+        {
+            // in-mem
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
+        }
+    }
+
+    CPL_DISALLOW_COPY_ASSIGN(GTiffCompressionJob)
+    GTiffCompressionJob(GTiffCompressionJob &&) = default;
+    GTiffCompressionJob &operator=(GTiffCompressionJob &&) = default;
+};
 
 typedef enum
 {
@@ -111,13 +126,12 @@ class GTiffDataset final : public GDALPamDataset
     friend void GTIFFSetZLevel(GDALDatasetH hGTIFFDS, int nZLevel);
     friend void GTIFFSetZSTDLevel(GDALDatasetH hGTIFFDS, int nZSTDLevel);
     friend void GTIFFSetMaxZError(GDALDatasetH hGTIFFDS, double dfMaxZError);
-#if HAVE_JXL
     friend void GTIFFSetJXLLossless(GDALDatasetH hGTIFFDS, bool bIsLossless);
     friend void GTIFFSetJXLEffort(GDALDatasetH hGTIFFDS, int nEffort);
     friend void GTIFFSetJXLDistance(GDALDatasetH hGTIFFDS, float fDistance);
     friend void GTIFFSetJXLAlphaDistance(GDALDatasetH hGTIFFDS,
                                          float fAlphaDistance);
-#endif
+    friend void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio);
 
     TIFF *m_hTIFF = nullptr;
     VSILFILE *m_fpL = nullptr;
@@ -145,6 +159,8 @@ class GTiffDataset final : public GDALPamDataset
     GByte *m_pTempBufferForCommonDirectIO = nullptr;
     CPLVirtualMem *m_psVirtualMemIOMapping = nullptr;
     CPLWorkerThreadPool *m_poThreadPool = nullptr;
+    // The pool is shared, and may have more threads than this dataset asked for
+    int m_nMaxThreads = 0;
     std::unique_ptr<CPLJobQueue> m_poCompressQueue{};
     std::mutex m_oCompressThreadPoolMutex{};
 
@@ -165,12 +181,12 @@ class GTiffDataset final : public GDALPamDataset
     double m_dfMaxZError = 0.0;
     double m_dfMaxZErrorOverview = 0.0;
     uint32_t m_anLercAddCompressionAndVersion[2]{0, 0};
-#if HAVE_JXL
     bool m_bJXLLossless = true;
     float m_fJXLDistance = 1.0f;
     float m_fJXLAlphaDistance = -1.0f;  // -1 = same as non-alpha channel
     uint32_t m_nJXLEffort = 5;
-#endif
+    double m_dfJPEG2000Ratio = 0;  // lossless
+
     double m_dfNoDataValue = DEFAULT_NODATA_VALUE;
     int64_t m_nNoDataValueInt64 = GDAL_PAM_DEFAULT_NODATA_VALUE_INT64;
     uint64_t m_nNoDataValueUInt64 = GDAL_PAM_DEFAULT_NODATA_VALUE_UINT64;
@@ -391,6 +407,7 @@ class GTiffDataset final : public GDALPamDataset
     void DiscardLsb(GByte *pabyBuffer, GPtrDiff_t nBytes, int iBand) const;
     void GetDiscardLsbOption(CSLConstList papszOptions);
     void InitCompressionThreads(bool bUpdateMode, CSLConstList papszOptions);
+    void InitFromCreationOptions();
     void InitCreationOrOpenOptions(bool bUpdateMode, CSLConstList papszOptions);
     static void ThreadCompressionFunc(void *pData);
     void WaitCompletionForJobIdx(int i);

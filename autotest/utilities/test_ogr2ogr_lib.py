@@ -2949,14 +2949,15 @@ def test_ogr2ogr_lib_reproject_arrow(tmp_vsimem, source_driver, force_reproj_thr
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(32631)
         srcLayer = srcDS.CreateLayer("test", srs=srs)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4500000)"))
-        srcLayer.CreateFeature(f)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        srcLayer.CreateFeature(f)
-        f = ogr.Feature(srcLayer.GetLayerDefn())
-        f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4000000)"))
-        srcLayer.CreateFeature(f)
+        for i in range(20):
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4500000)"))
+            srcLayer.CreateFeature(f)
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            srcLayer.CreateFeature(f)
+            f = ogr.Feature(srcLayer.GetLayerDefn())
+            f.SetGeometry(ogr.CreateGeometryFromWkt("POINT(500000 4000000)"))
+            srcLayer.CreateFeature(f)
 
     config_options = {"CPL_DEBUG": "ON", "OGR2OGR_USE_ARROW_API": "YES"}
     if force_reproj_threading:
@@ -2979,13 +2980,34 @@ def test_ogr2ogr_lib_reproject_arrow(tmp_vsimem, source_driver, force_reproj_thr
             assert "OGR2OGR: Using WriteArrowBatch()" in got_msg
 
             lyr = ds.GetLayer(0)
-            assert lyr.GetFeatureCount() == 3
-            f = lyr.GetNextFeature()
-            ogrtest.check_feature_geometry(f, "POINT(3 40.65085651557158)")
-            f = lyr.GetNextFeature()
-            assert f.GetGeometryRef() is None
-            f = lyr.GetNextFeature()
-            ogrtest.check_feature_geometry(f, "POINT(3 36.14471809881776)")
+            assert lyr.GetFeatureCount() == 3 * 20
+            for i in range(20):
+                f = lyr.GetNextFeature()
+                ogrtest.check_feature_geometry(f, "POINT(3 40.65085651557158)")
+                f = lyr.GetNextFeature()
+                assert f.GetGeometryRef() is None
+                f = lyr.GetNextFeature()
+                ogrtest.check_feature_geometry(f, "POINT(3 36.14471809881776)")
+
+
+###############################################################################
+# Test -t_srs in Arrow code path in a situation where SetupCT fails
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.require_driver("GPKG")
+def test_ogr2ogr_lib_reproject_arrow_optim_setup_ct(tmp_vsimem):
+
+    src_filename = str(tmp_vsimem / "empty.gpkg")
+    with gdal.GetDriverByName("GPKG").Create(
+        src_filename, 0, 0, 0, gdal.GDT_Unknown
+    ) as srcDS:
+        srcDS.CreateLayer("empty")
+
+    with pytest.raises(Exception):
+        gdal.VectorTranslate(
+            tmp_vsimem / "out.gpkg", src_filename, format="GPKG", dstSRS="EPSG:4326"
+        )
 
 
 ###############################################################################
@@ -3603,3 +3625,14 @@ def test_ogr2ogr_lib_warn_no_M_support(tmp_vsimem, quiet):
             gdal.CE_Warning, match="Attempt to write M geometries"
         ):
             gdal.VectorTranslate(tmp_vsimem / "out.geojson", src_ds)
+
+
+###############################################################################
+
+
+@pytest.mark.require_driver("DXF")
+def test_ogr2ogr_lib_create_field_failure_fixed_schema(tmp_vsimem):
+
+    gdal.VectorTranslate(tmp_vsimem / "out.dxf", "../ogr/data/poly.shp")
+    with ogr.Open(tmp_vsimem / "out.dxf") as ds:
+        assert ds.GetLayer(0).GetFeatureCount() == 10

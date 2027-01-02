@@ -141,7 +141,7 @@ std::string GDALSubdatasetInfo::unquote(const std::string &path)
             cleanedPath.at(cleanedPath.length() - 1) == '"')
         {
             cleanedPath = cleanedPath.substr(1, cleanedPath.length() - 2);
-            while (cleanedPath.find(R"(\")") != std::string::npos)
+            while (cpl::contains(cleanedPath, R"(\")"))
             {
                 const auto pos{cleanedPath.find(R"(\")")};
                 if (pos == 0 || cleanedPath.at(pos - 1) != '\\')

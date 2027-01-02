@@ -166,8 +166,8 @@ class OGRFlatGeobufLayer final : public OGRLayer,
 
     OGRFeature *GetFeature(GIntBig nFeatureId) override;
     OGRFeature *GetNextFeature() override;
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = true) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = true) override;
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
     bool TestCapability(const char *) const override;
 

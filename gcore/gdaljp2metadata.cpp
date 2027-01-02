@@ -1899,7 +1899,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                 json_object_get_type(poGCRTFPN) == json_type_string)
             {
                 CPLString osPredefinedName(json_object_get_string(poGCRTFPN));
-                if (EQUAL(osPredefinedName, "Color"))
+                if (cpl::equals_ci(osPredefinedName, "Color"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -1913,7 +1913,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         "</swe:field>"
                         "</swe:DataRecord>";
                 }
-                else if (EQUAL(osPredefinedName, "Elevation_meter"))
+                else if (cpl::equals_ci(osPredefinedName, "Elevation_meter"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -1930,7 +1930,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         "</swe:field>"
                         "</swe:DataRecord>";
                 }
-                else if (EQUAL(osPredefinedName, "Panchromatic"))
+                else if (cpl::equals_ci(osPredefinedName, "Panchromatic"))
                 {
                     osCoverageRangeTypeXML =
                         "<swe:DataRecord>"
@@ -2694,7 +2694,8 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
             {
                 const CPLString osExt =
                     CPLGetExtensionSafe(aoGMLFiles[i].osFile);
-                if (EQUAL(osExt, "gml") || EQUAL(osExt, "xml"))
+                if (cpl::equals_ci(osExt, "gml") ||
+                    cpl::equals_ci(osExt, "xml"))
                 {
                     psGMLFile =
                         CPLXMLTreeCloser(CPLParseXMLFile(aoGMLFiles[i].osFile));
@@ -2768,7 +2769,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                             psGMLFile =
                                 CPLXMLTreeCloser(CPLParseXMLFile(osTmpFile));
                             aoGMLFiles[i].osFile = osTmpFile;
-                            VSIUnlink(osTmpFile);
+                            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));
                         }
                         else
                         {
@@ -2889,7 +2890,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         !aoGMLFiles[i].osSchemaLocation.empty())
                     {
                         osSchemaLocation += papszTokens[0];
-                        osSchemaLocation += " ";
+                        osSchemaLocation += ' ';
                         osSchemaLocation += aoGMLFiles[i].osSchemaLocation;
                     }
 
@@ -2927,7 +2928,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                             oDesc.osFile = std::move(osXSD);
                             oDesc.osLabel = CPLGetFilename(oDesc.osFile);
                             osSchemaLocation += papszTokens[0];
-                            osSchemaLocation += " ";
+                            osSchemaLocation += ' ';
                             osSchemaLocation += "gmljp2://xml/";
                             osSchemaLocation += oDesc.osLabel;
                             int j = 0;  // Used after for.
@@ -2947,21 +2948,21 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                              papszIter += 2)
                         {
                             if (!osSchemaLocation.empty())
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                             if (!aoGMLFiles[i].osNamespace.empty() &&
                                 !aoGMLFiles[i].osSchemaLocation.empty() &&
                                 strcmp(papszIter[0],
                                        aoGMLFiles[i].osNamespace) == 0)
                             {
                                 osSchemaLocation += papszIter[0];
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                                 osSchemaLocation +=
                                     aoGMLFiles[i].osSchemaLocation;
                             }
                             else
                             {
                                 osSchemaLocation += papszIter[0];
-                                osSchemaLocation += " ";
+                                osSchemaLocation += ' ';
                                 osSchemaLocation += papszIter[1];
                             }
                         }
@@ -2983,8 +2984,8 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
         {
             // Is the file already a KML file?
             CPLXMLTreeCloser psKMLFile(nullptr);
-            if (EQUAL(CPLGetExtensionSafe(aoAnnotations[i].osFile).c_str(),
-                      "kml"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(aoAnnotations[i].osFile),
+                               "kml"))
                 psKMLFile =
                     CPLXMLTreeCloser(CPLParseXMLFile(aoAnnotations[i].osFile));
             GDALDriverH hDrv = nullptr;
@@ -3042,7 +3043,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
                         psKMLFile =
                             CPLXMLTreeCloser(CPLParseXMLFile(osTmpFile));
                         aoAnnotations[i].osFile = osTmpFile;
-                        VSIUnlink(osTmpFile);
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));
                     }
                     else
                     {
@@ -3239,7 +3240,7 @@ GDALJP2Box *GDALJP2Metadata::CreateGMLJP2V2(int nXSize, int nYSize,
     for (auto &poGMLBox : apoGMLBoxes)
         delete poGMLBox;
 
-    VSIRmdirRecursive(osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTmpDir.c_str()));
 
     return poGMLData;
 }

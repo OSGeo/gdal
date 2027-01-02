@@ -167,10 +167,10 @@ class OGRPGDumpLayer final : public OGRLayer
     OGRErr CreateFeatureViaInsert(OGRFeature *poFeature);
     OGRErr CreateFeatureViaCopy(OGRFeature *poFeature);
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
+                           int bApproxOK = TRUE) override;
 
     OGRFeature *GetNextFeature() override;
 

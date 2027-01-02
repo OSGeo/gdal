@@ -425,7 +425,7 @@ bool NASReader::IsAttributeElement(const char *pszElement,
     else
     {
         osElemPath = m_poState->osPath;
-        osElemPath += "|";
+        osElemPath += '|';
         osElemPath += pszElement;
     }
 
@@ -619,7 +619,7 @@ void NASReader::SetFeaturePropertyDirectly(const char *pszElement,
         // Does this conflict with an existing property name?
         while (poClass->GetProperty(osFieldName) != nullptr)
         {
-            osFieldName += "_";
+            osFieldName += '_';
         }
 
         GMLPropertyDefn *poPDefn = new GMLPropertyDefn(osFieldName, pszElement);

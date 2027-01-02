@@ -1923,8 +1923,8 @@ bool Lerc2::DecodeHuffman(const Byte** ppByte, size_t& nBytesRemainingInOut, T* 
 
     else if (m_imageEncodeMode == IEM_Huffman)
     {
-      for (int k = 0, m0 = 0, i = 0; i < height; i++)
-        for (int j = 0; j < width; j++, k++, m0 += nDim)
+      for (int m0 = 0, i = 0; i < height; i++)
+        for (int j = 0; j < width; j++, m0 += nDim)
           for (int m = 0; m < nDim; m++)
           {
             int val = 0;

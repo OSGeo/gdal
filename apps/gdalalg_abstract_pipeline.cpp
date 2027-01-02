@@ -423,7 +423,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
     {
         return GDALAlgorithm::ParseCommandLineArguments(args);
     }
-    else if (args.size() == 1 && STARTS_WITH(args[0].c_str(), "--help-doc="))
+    else if (args.size() == 1 && cpl::starts_with(args[0], "--help-doc="))
     {
         m_helpDocCategory = args[0].substr(strlen("--help-doc="));
         return GDALAlgorithm::ParseCommandLineArguments({"--help-doc"});
@@ -436,15 +436,14 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
         const auto &arg = args[i];
         if (arg == "--pipeline")
         {
-            if (i + 1 < args.size() &&
-                CPLString(args[i + 1]).ifind(".json") != std::string::npos)
+            if (i + 1 < args.size() && cpl::contains_ci(args[i + 1], ".json"))
                 break;
             return GDALAlgorithm::ParseCommandLineArguments(args);
         }
 
         else if (cpl::starts_with(arg, "--pipeline="))
         {
-            if (CPLString(arg).ifind(".json") != std::string::npos)
+            if (cpl::contains_ci(arg, ".json"))
                 break;
             return GDALAlgorithm::ParseCommandLineArguments(args);
         }
@@ -465,7 +464,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
         {
             if (((!arg.empty() && arg[0] != '-') ||
                  cpl::starts_with(arg, "--pipeline=")) &&
-                CPLString(arg).ifind(".json") != std::string::npos)
+                cpl::contains_ci(arg, ".json"))
             {
                 bool ret;
                 if (m_pipeline == arg)
@@ -516,7 +515,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                                 "relative_paths_relative_to_this_file", true))
                         {
                             SetReferencePathForRelativePaths(
-                                CPLGetPathSafe(m_pipeline.c_str()).c_str());
+                                CPLGetPathSafe(m_pipeline.c_str()));
                         }
 
                         runExistingPipeline = true;
@@ -718,7 +717,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                 steps.resize(steps.size() + 1);
             }
         }
-        else if (arg.find("+gdal=") == 0)
+        else if (cpl::starts_with(arg, "+gdal="))
         {
             const std::string algName = arg.substr(strlen("+gdal="));
             if (!SetCurStepAlg(curStep, algName, steps.size() == 1))
@@ -757,8 +756,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
             }
 
 #ifdef GDAL_PIPELINE_PROJ_NOSTALGIA
-            if (!arg.empty() && arg[0] == '+' &&
-                arg.find(' ') == std::string::npos)
+            if (!arg.empty() && arg[0] == '+' && !cpl::contains(arg, ' '))
             {
                 curStep.args.push_back("--" + arg.substr(1));
                 continue;
@@ -1308,7 +1306,7 @@ bool GDALAbstractPipelineAlgorithm::ParseCommandLineArguments(
                          forAutoComplete;
 
         if (!osTmpJSONFilename.empty())
-            VSIUnlink(osTmpJSONFilename.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpJSONFilename.c_str()));
 
         if (!bOK)
         {
@@ -1629,7 +1627,7 @@ GDALAbstractPipelineAlgorithm::GetAutoComplete(std::vector<std::string> &argsIn,
         std::vector<std::string> ret;
         const auto &lastArg = args.back();
         if (!lastArg.empty() && lastArg[0] == '-' &&
-            lastArg.find('=') == std::string::npos && !lastWordIsComplete)
+            !cpl::contains(lastArg, '=') && !lastWordIsComplete)
         {
             for (const auto &step : m_steps)
             {
@@ -1672,7 +1670,7 @@ GDALAbstractPipelineAlgorithm::GetAutoComplete(std::vector<std::string> &argsIn,
             }
         }
         else if (cpl::starts_with(lastArg, "--") &&
-                 lastArg.find('=') != std::string::npos && !lastWordIsComplete)
+                 cpl::contains(lastArg, '=') && !lastWordIsComplete)
         {
             const auto nDotPos = lastArg.find('.');
             std::string stepName;
@@ -2001,7 +1999,7 @@ GDALAbstractPipelineAlgorithm::RunStepDealWithGDALGJson()
                 outputFormatArg->IsExplicitlySet())
             {
                 const auto &val = outputFormatArg->Get<std::string>();
-                isVRTOutput = EQUAL(val.c_str(), "vrt");
+                isVRTOutput = cpl::equals_ci(val, "vrt");
             }
             else
             {
@@ -2045,7 +2043,7 @@ GDALAbstractPipelineAlgorithm::RunStepDealWithGDALGJson()
         {
             if (step->GetName() == GDALRasterWriteAlgorithm::NAME)
             {
-                if (!EQUAL(step->m_format.c_str(), "stream"))
+                if (!cpl::equals_ci(step->m_format, "stream"))
                 {
                     ReportError(CE_Failure, CPLE_AppDefined,
                                 "in streamed execution, --format "

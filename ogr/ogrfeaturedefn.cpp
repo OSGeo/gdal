@@ -1646,11 +1646,7 @@ OGRFeatureDefn::ComputeMapForSetFrom(const OGRFeatureDefn *poSrcFDefn,
 
         // In the insane case where there are several matches, arbitrarily
         // decide for the first one (preserve past behavior)
-        if (oMapNameToTargetFieldIndex.find(pszName) ==
-            oMapNameToTargetFieldIndex.end())
-        {
-            oMapNameToTargetFieldIndex[pszName] = i;
-        }
+        oMapNameToTargetFieldIndex.try_emplace(pszName, i);
     }
     std::vector<int> aoMapSrcToTargetIdx;
     const int nSrcFieldCount = poSrcFDefn->GetFieldCount();

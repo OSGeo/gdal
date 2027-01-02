@@ -468,6 +468,11 @@ def Calc(
 
     # use the block size of the first layer to read efficiently
     myBlockSize = myFiles[0].GetRasterBand(myBands[0]).GetBlockSize()
+    # strip layout: treat multiple strips to improve efficiency
+    MAX_READ_PIXELS = 2**18
+    if myBlockSize[0] >= DimensionsCheck[0]:
+        myBlockSize[1] *= max(1, MAX_READ_PIXELS // (myBlockSize[0] * myBlockSize[1]))
+
     # find total x and y blocks to be read
     nXBlocks = (int)((DimensionsCheck[0] + myBlockSize[0] - 1) / myBlockSize[0])
     nYBlocks = (int)((DimensionsCheck[1] + myBlockSize[1] - 1) / myBlockSize[1])
@@ -513,32 +518,32 @@ def Calc(
                             largest_datatype_per_alpha[Alpha], band.DataType
                         )
 
-        # loop through X-lines
-        for X in range(0, nXBlocks):
+        # loop through Y-lines
+        for Y in range(0, nYBlocks):
 
             # in case the blocks don't fit perfectly
             # change the block size of the final piece
-            if X == nXBlocks - 1:
-                nXValid = DimensionsCheck[0] - X * myBlockSize[0]
+            if Y == nYBlocks - 1:
+                nYValid = DimensionsCheck[1] - Y * myBlockSize[1]
 
-            # find X offset
-            myX = X * myBlockSize[0]
+            # find Y offset
+            myY = Y * myBlockSize[1]
 
             # reset buffer size for start of Y loop
-            nYValid = myBlockSize[1]
+            nXValid = myBlockSize[0]
 
-            # loop through Y lines
-            for Y in range(0, nYBlocks):
+            # loop through X lines
+            for X in range(0, nXBlocks):
                 ProgressCt += 1
                 if not quiet:
                     progress_callback(float(ProgressCt) / ProgressEnd, "", None)
 
                 # change the block size of the final piece
-                if Y == nYBlocks - 1:
-                    nYValid = DimensionsCheck[1] - Y * myBlockSize[1]
+                if X == nXBlocks - 1:
+                    nXValid = DimensionsCheck[0] - X * myBlockSize[0]
 
-                # find Y offset
-                myY = Y * myBlockSize[1]
+                # find X offset
+                myX = X * myBlockSize[0]
 
                 # create empty buffer to mark where nodata occurs
                 myNDVs = None
@@ -606,8 +611,8 @@ def Calc(
                         if myNDVs is None:
                             # this is the first band that has NDV set. we initializes myNDVs to a zero buffer
                             # as we didn't see any NDV value yet.
-                            myNDVs = numpy.zeros((nYValid, nXValid))
-                        myNDVs = 1 * numpy.logical_or(myNDVs == 1, myval == myNDV[i])
+                            myNDVs = numpy.zeros((nYValid, nXValid), dtype=bool)
+                        myNDVs |= myval == myNDV[i]
 
                     # add an array of values for this block to the eval namespace
                     if Alpha not in myAlphaFileLists:
@@ -625,10 +630,9 @@ def Calc(
                     print(f"evaluation of calculation {this_calc} failed")
                     raise
 
-                # Propagate nodata values (set nodata cells to zero
-                # then add nodata value to these cells).
+                # Propagate nodata values using myNDVs mask to fill myOutNDV
                 if myNDVs is not None and myOutNDV is not None:
-                    myResult = ((1 * (myNDVs == 0)) * myResult) + (myOutNDV * myNDVs)
+                    myResult = numpy.where(myNDVs, numpy.asarray(myOutNDV), myResult)
                 elif not isinstance(myResult, numpy.ndarray):
                     myResult = numpy.ones((nYValid, nXValid)) * myResult
 

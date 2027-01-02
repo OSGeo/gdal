@@ -305,6 +305,11 @@ class GDALVectorPipelinePassthroughLayer /* non final */
 
     const OGRFeatureDefn *GetLayerDefn() const override;
 
+    const char *GetFIDColumn() const override
+    {
+        return m_srcLayer.GetFIDColumn();
+    }
+
     bool TestCapability(const char *pszCap) const override
     {
         if (EQUAL(pszCap, OLCFastFeatureCount))

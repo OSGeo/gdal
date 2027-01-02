@@ -10,6 +10,9 @@ add_library(
   gdaldrivermanager.cpp
   gdaldataset.cpp
   gdalrasterband.cpp
+  gdalrasterband_algebra.cpp
+  gdalrasterband_multidim.cpp
+  gdalrasterband_stats.cpp
   gdalrasterblock.cpp
   gdalcolortable.cpp
   gdalmajorobject.cpp

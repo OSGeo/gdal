@@ -603,7 +603,7 @@ CPLErr OGRSQLiteTableLayer::EstablishFeatureDefn(const char *pszGeomCol,
                                 CPLEscapeString(pszDefault, -1, CPLES_SQL);
                             osDefault += pszTmp;
                             CPLFree(pszTmp);
-                            osDefault += "'";
+                            osDefault += '\'';
                             poFieldDefn->SetDefault(osDefault);
                         }
                         else if ((poFieldDefn->GetType() == OFTDate ||
@@ -619,7 +619,7 @@ CPLErr OGRSQLiteTableLayer::EstablishFeatureDefn(const char *pszGeomCol,
                         {
                             CPLString osDefault("(");
                             osDefault += pszDefault;
-                            osDefault += ")";
+                            osDefault += ')';
                             poFieldDefn->SetDefault(osDefault);
                         }
                         else
@@ -1150,7 +1150,7 @@ void OGRSQLiteTableLayer::BuildWhere()
         {
             m_osWHERE += " AND (";
             m_osWHERE += m_osQuery;
-            m_osWHERE += ")";
+            m_osWHERE += ')';
         }
     }
 }
@@ -1794,7 +1794,7 @@ OGRErr OGRSQLiteTableLayer::RunAddGeometryColumn(
                 OGRSQLiteDataSource::MakeSpatialiteVersionNumber(3, 0, 0) &&
             !poGeomFieldDefn->IsNullable())
             osCommand += ", 1";
-        osCommand += ")";
+        osCommand += ')';
     }
     else
     {
@@ -2946,9 +2946,9 @@ OGRErr OGRSQLiteTableLayer::ISetFeature(OGRFeature *poFeature)
         if (eGeomFormat == OSGF_FGF)
             continue;
         if (bNeedComma)
-            osCommand += ",";
+            osCommand += ',';
 
-        osCommand += "\"";
+        osCommand += '\"';
         osCommand += SQLEscapeName(
             m_poFeatureDefn->GetGeomFieldDefn(iField)->GetNameRef());
         osCommand += "\" = ?";
@@ -2967,9 +2967,9 @@ OGRErr OGRSQLiteTableLayer::ISetFeature(OGRFeature *poFeature)
         if (!poFeature->IsFieldSet(iField))
             continue;
         if (bNeedComma)
-            osCommand += ",";
+            osCommand += ',';
 
-        osCommand += "\"";
+        osCommand += '\"';
         osCommand +=
             SQLEscapeName(m_poFeatureDefn->GetFieldDefn(iField)->GetNameRef());
         osCommand += "\" = ?";
@@ -3120,7 +3120,8 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
         char *pszSQL3 =
             sqlite3_mprintf("SELECT name, sql FROM sqlite_master WHERE "
                             "tbl_name = '%q' AND type = 'trigger' AND (name "
-                            "LIKE 'ggi_%%' OR name LIKE 'tmi_%%')",
+                            "LIKE 'ggi\\_%%' ESCAPE '\\' "
+                            "OR name LIKE 'tmi\\_%%' ESCAPE '\\')",
                             m_pszTableName);
         sqlite3_get_table(m_poDS->GetDB(), pszSQL3, &papszResult, &nRowCount,
                           &nColCount, &pszErrMsg);
@@ -3333,9 +3334,9 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
          */
         if (m_pszFIDColumn != nullptr && poFeature->GetFID() != OGRNullFID)
         {
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(m_pszFIDColumn);
-            osCommand += "\"";
+            osCommand += '\"';
 
             osValues += CPLSPrintf(CPL_FRMT_GIB, poFeature->GetFID());
             bNeedComma = true;
@@ -3358,16 +3359,16 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
                 continue;
             if (bNeedComma)
             {
-                osCommand += ",";
-                osValues += ",";
+                osCommand += ',';
+                osValues += ',';
             }
 
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(
                 m_poFeatureDefn->GetGeomFieldDefn(iField)->GetNameRef());
-            osCommand += "\"";
+            osCommand += '\"';
 
-            osValues += "?";
+            osValues += '?';
 
             bNeedComma = true;
         }
@@ -3387,16 +3388,16 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
 
             if (bNeedComma)
             {
-                osCommand += ",";
-                osValues += ",";
+                osCommand += ',';
+                osValues += ',';
             }
 
-            osCommand += "\"";
+            osCommand += '\"';
             osCommand += SQLEscapeName(
                 m_poFeatureDefn->GetFieldDefn(iField)->GetNameRef());
-            osCommand += "\"";
+            osCommand += '\"';
 
-            osValues += "?";
+            osValues += '?';
 
             bNeedComma = true;
         }
@@ -3408,7 +3409,7 @@ OGRErr OGRSQLiteTableLayer::ICreateFeature(OGRFeature *poFeature)
          */
         osCommand += ") VALUES (";
         osCommand += osValues;
-        osCommand += ")";
+        osCommand += ')';
 
         if (bNeedComma == false)
             osCommand = CPLSPrintf("INSERT INTO '%s' DEFAULT VALUES",
@@ -3681,7 +3682,7 @@ OGRErr OGRSQLiteTableLayer::RunDeferredCreationIfNecessary()
             osCommand += poFieldDefn->GetDefault();
         }
     }
-    osCommand += ")";
+    osCommand += ')';
     if (m_bStrict)
         osCommand += " STRICT";
 

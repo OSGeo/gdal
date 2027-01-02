@@ -173,7 +173,7 @@ bool OGRShapeDataSource::OpenZip(GDALOpenInfo *poOpenInfo,
 
     m_bIsZip = true;
     m_bSingleLayerZip =
-        EQUAL(CPLGetExtensionSafe(pszOriFilename).c_str(), "shz");
+        cpl::equals_ci(CPLGetExtensionSafe(pszOriFilename), "shz");
 
     if (!m_bSingleLayerZip)
     {
@@ -184,7 +184,7 @@ bool OGRShapeDataSource::OpenZip(GDALOpenInfo *poOpenInfo,
             sStat.st_mtime < time(nullptr) - 2 * knREFRESH_LOCK_FILE_DELAY_SEC)
         {
             CPLDebug("Shape", "Deleting stalled %s", osLockFile.c_str());
-            VSIUnlink(osLockFile);
+            VSIUnlinkOrEmit(osLockFile, CE_Warning);
         }
     }
 
@@ -207,7 +207,7 @@ bool OGRShapeDataSource::CreateZip(const char *pszOriFilename)
     eAccess = GA_Update;
     m_bIsZip = true;
     m_bSingleLayerZip =
-        EQUAL(CPLGetExtensionSafe(pszOriFilename).c_str(), "shz");
+        cpl::equals_ci(CPLGetExtensionSafe(pszOriFilename), "shz");
     return true;
 }
 
@@ -349,9 +349,9 @@ bool OGRShapeDataSource::Open(GDALOpenInfo *poOpenInfo, bool bTestOpen,
             {
                 const char *pszCandidate2 = aosCandidates[iCan2];
 
-                if (EQUALN(pszCandidate2, osLayerNameOri.c_str(),
-                           osLayerNameOri.size()) &&
-                    EQUAL(pszCandidate2 + osLayerNameOri.size(), ".tab"))
+                if (cpl::starts_with_ci(pszCandidate2, osLayerNameOri) &&
+                    cpl::equals_ci(pszCandidate2 + osLayerNameOri.size(),
+                                   ".tab"))
                     bFoundTAB = true;
             }
 
@@ -399,9 +399,9 @@ bool OGRShapeDataSource::OpenFile(const char *pszNewName, bool bUpdate)
 {
     const std::string osExtension = CPLGetExtensionSafe(pszNewName);
 
-    if (!EQUAL(osExtension.c_str(), "shp") &&
-        !EQUAL(osExtension.c_str(), "shx") &&
-        !EQUAL(osExtension.c_str(), "dbf"))
+    if (!cpl::equals_ci(osExtension, "shp") &&
+        !cpl::equals_ci(osExtension, "shx") &&
+        !cpl::equals_ci(osExtension, "dbf"))
         return false;
 
     /* -------------------------------------------------------------------- */
@@ -423,7 +423,7 @@ bool OGRShapeDataSource::OpenFile(const char *pszNewName, bool bUpdate)
     CPLPopErrorHandler();
 
     const bool bTryOpenDBF =
-        EQUAL(CPLGetExtensionSafe(pszNewName).c_str(), "dbf");
+        cpl::equals_ci(CPLGetExtensionSafe(pszNewName), "dbf");
     const bool bRestoreSHX =
         CPLTestBool(CPLGetConfigOption("SHAPE_RESTORE_SHX", "FALSE"));
     if (bRestoreSHX && bTryOpenDBF && CPLGetLastErrorMsg()[0] != '\0')
@@ -1057,7 +1057,7 @@ OGRLayer *OGRShapeDataSource::GetLayerByName(const char *pszLayerNameIn)
                 }
                 else
                 {
-                    if (!EQUAL(osLayerName.c_str(), pszLayerNameIn))
+                    if (!cpl::equals_ci(osLayerName, pszLayerNameIn))
                         continue;
                 }
 
@@ -1324,16 +1324,22 @@ OGRErr OGRShapeDataSource::DeleteLayer(int iLayer)
 
     const char *const *papszExtensions =
         OGRShapeDataSource::GetExtensionsForDeletion();
+    OGRErr eErr = OGRERR_NONE;
     for (int iExt = 0; papszExtensions[iExt] != nullptr; iExt++)
     {
         const std::string osFile = CPLResetExtensionSafe(
             osLayerFilename.c_str(), papszExtensions[iExt]);
         VSIStatBufL sStatBuf;
         if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
-            VSIUnlink(osFile.c_str());
+        {
+            if (VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
+            {
+                eErr = OGRERR_FAILURE;
+            }
+        }
     }
 
-    return OGRERR_NONE;
+    return eErr;
 }
 
 /************************************************************************/
@@ -1436,7 +1442,7 @@ void OGRShapeDataSource::RemoveLockFile()
     m_psLockFile = nullptr;
     CPLString osLockFile(GetDescription());
     osLockFile += ".gdal.lock";
-    VSIUnlink(osLockFile);
+    VSIUnlinkOrEmit(osLockFile, CE_Warning);
 }
 
 /************************************************************************/
@@ -1505,7 +1511,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
         {
             VSIFCloseL(m_psLockFile);
             m_psLockFile = nullptr;
-            VSIUnlink(osLockFile);
+            VSIUnlinkOrEmit(osLockFile, CE_Warning);
         }
         else
         {
@@ -1550,7 +1556,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
     }
     CPLDebug("Shape", "Uncompressing to %s", osTemporaryDir.c_str());
 
-    VSIRmdirRecursive(osTemporaryDir);
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTemporaryDir));
     if (VSIMkdir(osTemporaryDir, 0755) != 0)
         return returnError();
     for (int i = 0; i < aosFiles.size(); i++)
@@ -1564,7 +1570,7 @@ bool OGRShapeDataSource::UncompressIfNeeded()
                 CPLFormFilenameSafe(osTemporaryDir, pszFilename, nullptr));
             if (CPLCopyFile(osDestFile, osSrcFile) != 0)
             {
-                VSIRmdirRecursive(osTemporaryDir);
+                CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTemporaryDir));
                 return returnError();
             }
         }
@@ -1600,7 +1606,7 @@ bool OGRShapeDataSource::RecompressIfNeeded(
 
     CPLStringList aosFiles(VSIReadDir(m_osTemporaryUnzipDir));
     CPLString osTmpZip(m_osTemporaryUnzipDir + ".zip");
-    VSIUnlink(osTmpZip);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpZip));
     CPLString osTmpZipWithVSIZip("/vsizip/{" + osTmpZip + '}');
 
     std::map<CPLString, int> oMapLayerOrder;
@@ -1642,9 +1648,9 @@ bool OGRShapeDataSource::RecompressIfNeeded(
                       return false;
                   if (iA != INT_MAX)
                   {
-                      if (EQUAL(CPLGetExtensionSafe(a).c_str(), "shp"))
+                      if (cpl::equals_ci(CPLGetExtensionSafe(a), "shp"))
                           return true;
-                      if (EQUAL(CPLGetExtensionSafe(b).c_str(), "shp"))
+                      if (cpl::equals_ci(CPLGetExtensionSafe(b), "shp"))
                           return false;
                   }
                   return a < b;
@@ -1704,7 +1710,8 @@ bool OGRShapeDataSource::RecompressIfNeeded(
             return returnError();
         bool bCopyOK = CopyInPlace(fpTarget, osTmpZip);
         VSIFCloseL(fpTarget);
-        VSIUnlink(osTmpZip);
+        if (VSIUnlink(osTmpZip) != 0)
+            bCopyOK = false;
         if (!bCopyOK)
         {
             return returnError();
@@ -1719,7 +1726,10 @@ bool OGRShapeDataSource::RecompressIfNeeded(
         }
     }
 
-    VSIRmdirRecursive(m_osTemporaryUnzipDir);
+    if (VSIRmdirRecursive(m_osTemporaryUnzipDir) != 0)
+    {
+        return returnError();
+    }
     m_osTemporaryUnzipDir.clear();
 
     for (auto &poLayer : m_apoLayers)

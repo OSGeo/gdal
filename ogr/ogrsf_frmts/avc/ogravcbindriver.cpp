@@ -31,8 +31,8 @@ static GDALDataset *OGRAVCBinDriverOpen(GDALOpenInfo *poOpenInfo)
             bool bFoundCandidateFile = false;
             for (int i = 0; papszSiblingFiles[i] != nullptr; i++)
             {
-                if (EQUAL(CPLGetExtensionSafe(papszSiblingFiles[i]).c_str(),
-                          "ADF"))
+                if (cpl::equals_ci(CPLGetExtensionSafe(papszSiblingFiles[i]),
+                                   "ADF"))
                 {
                     bFoundCandidateFile = true;
                     break;

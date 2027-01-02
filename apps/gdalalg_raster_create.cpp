@@ -382,7 +382,7 @@ bool GDALRasterCreateAlgorithm::RunStep(GDALPipelineStepRunContext &)
         if (m_bandCount > 0)
             poSrcDS->GetRasterBand(1)->GetBlockSize(&nBlockXSize, &nBlockYSize);
 
-        if (EQUAL(m_format.c_str(), "GTIFF") &&
+        if (cpl::equals_ci(m_format, "GTIFF") &&
             aosCreationOptions.FetchNameValue("TILED") == nullptr &&
             aosCreationOptions.FetchNameValue("BLOCKXSIZE") == nullptr &&
             aosCreationOptions.FetchNameValue("BLOCKYSIZE") == nullptr &&
@@ -398,7 +398,7 @@ bool GDALRasterCreateAlgorithm::RunStep(GDALPipelineStepRunContext &)
                                                 CPLSPrintf("%d", nBlockYSize));
             }
         }
-        else if (EQUAL(m_format.c_str(), "COG") &&
+        else if (cpl::equals_ci(m_format, "COG") &&
                  aosCreationOptions.FetchNameValue("BLOCKSIZE") == nullptr &&
                  m_bandCount > 0)
         {
@@ -410,7 +410,7 @@ bool GDALRasterCreateAlgorithm::RunStep(GDALPipelineStepRunContext &)
                                                 CPLSPrintf("%d", nBlockXSize));
             }
         }
-        else if (EQUAL(m_format.c_str(), "GPKG") &&
+        else if (cpl::equals_ci(m_format, "GPKG") &&
                  aosCreationOptions.FetchNameValue("BLOCKSIZE") == nullptr &&
                  aosCreationOptions.FetchNameValue("BLOCKXSIZE") == nullptr &&
                  aosCreationOptions.FetchNameValue("BLOCKYSIZE") == nullptr &&
@@ -626,7 +626,7 @@ bool GDALRasterCreateAlgorithm::RunStep(GDALPipelineStepRunContext &)
         }
     }
 
-    if (!m_nodata.empty() && !EQUAL(m_nodata.c_str(), "none"))
+    if (!m_nodata.empty() && !cpl::equals_ci(m_nodata, "none"))
     {
         for (int i = 0; i < poRetDS->GetRasterCount(); ++i)
         {

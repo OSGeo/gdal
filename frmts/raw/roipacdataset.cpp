@@ -215,14 +215,15 @@ GDALDataset *ROIPACDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Fetch required fields.                                          */
     /* -------------------------------------------------------------------- */
-    if (aosRSC.FetchNameValue("WIDTH") == nullptr ||
-        aosRSC.FetchNameValue("FILE_LENGTH") == nullptr)
+    const char *pszWidth = aosRSC.FetchNameValue("WIDTH");
+    const char *pszFileLength = aosRSC.FetchNameValue("FILE_LENGTH");
+    if (pszWidth == nullptr || pszFileLength == nullptr)
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpRsc));
         return nullptr;
     }
-    const int nWidth = atoi(aosRSC.FetchNameValue("WIDTH"));
-    const int nFileLength = atoi(aosRSC.FetchNameValue("FILE_LENGTH"));
+    const int nWidth = atoi(pszWidth);
+    const int nFileLength = atoi(pszFileLength);
 
     if (!GDALCheckDatasetDimensions(nWidth, nFileLength))
     {
@@ -383,17 +384,19 @@ GDALDataset *ROIPACDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Interpret georeferencing, if present.                           */
     /* -------------------------------------------------------------------- */
-    if (aosRSC.FetchNameValue("X_FIRST") != nullptr &&
-        aosRSC.FetchNameValue("X_STEP") != nullptr &&
-        aosRSC.FetchNameValue("Y_FIRST") != nullptr &&
-        aosRSC.FetchNameValue("Y_STEP") != nullptr)
+    const char *pszXFirst = aosRSC.FetchNameValue("X_FIRST");
+    const char *pszXStep = aosRSC.FetchNameValue("X_STEP");
+    const char *pszYFirst = aosRSC.FetchNameValue("Y_FIRST");
+    const char *pszYStep = aosRSC.FetchNameValue("Y_STEP");
+    if (pszXFirst != nullptr && pszXStep != nullptr && pszYFirst != nullptr &&
+        pszYStep != nullptr)
     {
-        poDS->m_gt.xorig = CPLAtof(aosRSC.FetchNameValue("X_FIRST"));
-        poDS->m_gt.xscale = CPLAtof(aosRSC.FetchNameValue("X_STEP"));
+        poDS->m_gt.xorig = CPLAtof(pszXFirst);
+        poDS->m_gt.xscale = CPLAtof(pszXStep);
         poDS->m_gt.xrot = 0.0;
-        poDS->m_gt.yorig = CPLAtof(aosRSC.FetchNameValue("Y_FIRST"));
+        poDS->m_gt.yorig = CPLAtof(pszYFirst);
         poDS->m_gt.yrot = 0.0;
-        poDS->m_gt.yscale = CPLAtof(aosRSC.FetchNameValue("Y_STEP"));
+        poDS->m_gt.yscale = CPLAtof(pszYStep);
         poDS->bValidGeoTransform = true;
     }
     if (aosRSC.FetchNameValue("PROJECTION") != nullptr)

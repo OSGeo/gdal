@@ -12,6 +12,7 @@
  ****************************************************************************/
 
 #include "ogr_mssqlspatial.h"
+#include "ogr_p.h"
 
 /************************************************************************/
 /*                     OGRMSSQLSpatialDataSource()                      */
@@ -320,8 +321,8 @@ OGRMSSQLSpatialDataSource::ICreateLayer(const char *pszLayerName,
     if (eType == wkbFlatten(eType))
         nCoordDimension = 2;
 
-    if (CSLFetchNameValue(papszOptions, "DIM") != nullptr)
-        nCoordDimension = atoi(CSLFetchNameValue(papszOptions, "DIM"));
+    if (const char *pszDIM = CSLFetchNameValue(papszOptions, "DIM"))
+        nCoordDimension = atoi(pszDIM);
 
     int bExtractSchemaFromLayerName = CPLTestBool(CSLFetchNameValueDef(
         papszOptions, "EXTRACT_SCHEMA_FROM_LAYER_NAME", "YES"));
@@ -443,10 +444,7 @@ OGRMSSQLSpatialDataSource::ICreateLayer(const char *pszLayerName,
     /*      Try to get the SRS Id of this spatial reference system,         */
     /*      adding to the srs table if needed.                              */
     /* -------------------------------------------------------------------- */
-    int nSRSId = 0;
-
-    if (CSLFetchNameValue(papszOptions, "SRID") != nullptr)
-        nSRSId = atoi(CSLFetchNameValue(papszOptions, "SRID"));
+    int nSRSId = atoi(CSLFetchNameValueDef(papszOptions, "SRID", "0"));
 
     if (nSRSId == 0 && poSRS != nullptr)
         nSRSId = FetchSRSId(poSRS);
@@ -714,6 +712,12 @@ int OGRMSSQLSpatialDataSource::Open(const char *pszNewName, bool bUpdate,
     char *pszPWD = nullptr;
     int nCurrent, nNext, nTerm;
     nCurrent = nNext = nTerm = static_cast<int>(strlen(pszConnectionName));
+
+    if (OGRHasODBCConnectionStringFileBasedDriver(pszConnectionName))
+    {
+        CPLFree(pszConnectionName);
+        return false;
+    }
 
     while (nCurrent > 0)
     {

@@ -1154,6 +1154,7 @@ def test_ComputeMinMaxLocation():
         and ret.maxX == 2
         and ret.maxY == 18
     )
+    assert ret == (74, 255, 9, 17, 2, 18)
 
 
 @pytest.mark.parametrize(
@@ -1215,6 +1216,17 @@ def test_basic_test_create_copy_band():
 
     out_ds = mem_driver.CreateCopy("", src_ds.GetRasterBand(1))
     assert out_ds.GetRasterBand(1).Checksum() == 1
+
+
+def test_basic_test_create_copy_band_of_multiband_dataset():
+    mem_driver = gdal.GetDriverByName("MEM")
+    src_ds = mem_driver.Create("", 1, 1, 3)
+    for i in range(3):
+        src_ds.GetRasterBand(i + 1).Fill(i + 1)
+
+    out_ds = mem_driver.CreateCopy("", src_ds.GetRasterBand(2))
+    assert out_ds.RasterCount == 1
+    assert out_ds.GetRasterBand(1).Checksum() == 2
 
 
 def test_basic_window_type():
@@ -1399,3 +1411,41 @@ def test_basic_config_option_null_override():
 
     with gdal.config_option("MY_ENV_VAR_GDAL_TEST", None, thread_local=False):
         assert gdal.GetConfigOption("MY_ENV_VAR_GDAL_TEST") is None
+
+
+@gdaltest.enable_exceptions()
+def test_basic_GDAL_ALLOWED_DRIVERS_ON_OPEN():
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "GTiff,x"):
+        gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "x"):
+        gdal.Open("data/byte.tif", allowed_drivers=["GTiff"])
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", ""):
+        with pytest.raises(Exception):
+            gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "x"):
+        with pytest.raises(Exception):
+            gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_BLOCKED_DRIVERS_ON_OPEN", "x"):
+        gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_BLOCKED_DRIVERS_ON_OPEN", "GTiff,LIBERTIFF,ENVI"):
+        with pytest.raises(Exception):
+            gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_BLOCKED_DRIVERS_ON_OPEN", "GTiff,LIBERTIFF,ENVI"):
+        with pytest.raises(Exception):
+            gdal.Open("data/byte.tif", allowed_drivers=["GTiff"])
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "GTiff"):
+        with gdal.config_option("GDAL_BLOCKED_DRIVERS_ON_OPEN", "HFA"):
+            gdal.Open("data/byte.tif")
+
+    with gdal.config_option("GDAL_ALLOWED_DRIVERS_ON_OPEN", "GTiff"):
+        with gdal.config_option("GDAL_BLOCKED_DRIVERS_ON_OPEN", "GTiff"):
+            with pytest.raises(Exception):
+                gdal.Open("data/byte.tif")

@@ -93,7 +93,7 @@ class IliClass
             CSLDestroy(papszTokens);
             return CPLStrdup(layername);
         }
-        else if (EQUAL(modelVersion, "2.4"))
+        else if (modelVersion == "2.4")
         {
             // Remove namespace
             const CPLStringList aosTokens(
@@ -740,7 +740,7 @@ void ImdReader::ReadModel(const char *pszFilename)
     {
         const char *className = it->second->GetIliName();
         FeatureDefnInfo oClassInfo = it->second->tableDefs();
-        bool include = EQUAL(modelVersion, "2.4")
+        bool include = modelVersion == "2.4"
                            ? STARTS_WITH(className, mainModelName.c_str())
                            : !STARTS_WITH_CI(className, "INTERLIS.");
         if (include && oClassInfo.GetTableDefnRef())

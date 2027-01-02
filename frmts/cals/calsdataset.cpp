@@ -222,9 +222,9 @@ CALSDataset::~CALSDataset()
 {
     delete poUnderlyingDS;
     if (!osTIFFHeaderFilename.empty())
-        VSIUnlink(osTIFFHeaderFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTIFFHeaderFilename));  // in-mem
     if (!osSparseFilename.empty())
-        VSIUnlink(osSparseFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osSparseFilename));  // in-mem
 }
 
 /************************************************************************/
@@ -499,7 +499,7 @@ GDALDataset *CALSDataset::CreateCopy(const char *pszFilename,
         return nullptr;
     }
     int nTIFFHeaderSize = static_cast<int>(sStat.st_size);
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
 
     // Redo the same thing, but this time write it to the output file
     // and use a variable TIFF tag (TIFFTAG_DOCUMENTNAME) to enlarge the

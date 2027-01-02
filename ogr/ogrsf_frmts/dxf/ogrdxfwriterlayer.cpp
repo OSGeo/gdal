@@ -117,7 +117,7 @@ int OGRDXFWriterLayer::WriteValue(int nCode, const char *pszValue)
     else
         osLinePair.append(pszValue, 255);
 
-    osLinePair += "\n";
+    osLinePair += '\n';
 
     return VSIFWriteL(osLinePair.c_str(), 1, osLinePair.size(), fp) ==
            osLinePair.size();

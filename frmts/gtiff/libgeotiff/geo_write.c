@@ -45,7 +45,7 @@ int GTIFWriteKeys(GTIF *gt)
     tempData.tk_asciiParamsOffset = 0;
 
     /*  Sort the Keys into numerical order */
-    int sortkeys[MAX_KEYS];
+    int sortkeys[MAX_FILE_KEYS];
     if (!SortKeys(gt,sortkeys))
     {
         /* XXX error: a key was not recognized */

@@ -55,8 +55,8 @@ struct HDF4DriverSubdatasetInfo final : public GDALSubdatasetInfo
 void HDF4DriverSubdatasetInfo::parseFileName()
 {
 
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "HDF4_SDS:") &&
-        !STARTS_WITH_CI(m_fileName.c_str(), "HDF4_EOS:"))
+    if (!cpl::starts_with_ci(m_fileName, "HDF4_SDS:") &&
+        !cpl::starts_with_ci(m_fileName, "HDF4_EOS:"))
     {
         return;
     }

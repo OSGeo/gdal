@@ -330,7 +330,7 @@ class GDALWMSDataset final : public GDALPamDataset
 
     GDALWMSRasterBand *mGetBand(int i)
     {
-        return reinterpret_cast<GDALWMSRasterBand *>(GetRasterBand(i));
+        return cpl::down_cast<GDALWMSRasterBand *>(GetRasterBand(i));
     }
 
     const GDALWMSDataWindow *WMSGetDataWindow() const

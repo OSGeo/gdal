@@ -74,7 +74,7 @@ OGRParquetDataset::CreateReaderLayer(const std::string &osFilename,
     try
     {
         std::shared_ptr<arrow::io::RandomAccessFile> infile;
-        if (STARTS_WITH(osFilename.c_str(), "/vsi") ||
+        if (cpl::starts_with(osFilename, "/vsi") ||
             CPLTestBool(CPLGetConfigOption("OGR_PARQUET_USE_VSI", "NO")))
         {
             VSIVirtualHandleUniquePtr fp(fpIn);

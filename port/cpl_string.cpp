@@ -3069,7 +3069,7 @@ CPLValueType CPLGetValueType(const char *pszValue)
 \verbatim
 char szDest[5] = {};
 if( CPLStrlcpy(szDest, "abcde", sizeof(szDest)) >= sizeof(szDest) )
-    fprintf(stderr, "truncation occurred !\n");
+    fprintf(stderr, "truncation occurred !\n"); // ok
 \endverbatim
 
  * @param pszDest   destination buffer
@@ -3121,7 +3121,7 @@ size_t CPLStrlcpy(char *pszDest, const char *pszSrc, size_t nDestSize)
 char szDest[5] = {};
 CPLStrlcpy(szDest, "ab", sizeof(szDest));
 if( CPLStrlcat(szDest, "cde", sizeof(szDest)) >= sizeof(szDest) )
-    fprintf(stderr, "truncation occurred !\n");
+    fprintf(stderr, "truncation occurred !\n"); // ok
 \endverbatim
 
  * @param pszDest   destination buffer. Must be NUL terminated before
@@ -3318,8 +3318,8 @@ bool starts_with(std::string_view str, std::string_view prefix)
 bool starts_with_ci(std::string_view str, std::string_view prefix)
 {
     return str.size() >= prefix.size() &&
-           std::search(str.begin(), str.end(), prefix.begin(), prefix.end(),
-                       CaseInsensitiveCompare) != str.end();
+           std::equal(prefix.begin(), prefix.end(), str.begin(),
+                      CaseInsensitiveCompare);
 }
 
 /** Check whether the end of one string is equivalent to another string,
@@ -3351,8 +3351,24 @@ bool ends_with_ci(std::string_view str, std::string_view suffix)
 {
     return str.size() >= suffix.size() &&
            (suffix.empty() ||
-            std::search(str.end() - suffix.size(), str.end(), suffix.begin(),
-                        suffix.end(), CaseInsensitiveCompare) != str.end());
+            std::equal(str.end() - suffix.size(), str.end(), suffix.begin(),
+                       CaseInsensitiveCompare));
+}
+
+/** Check whether a substring is found in a given string,
+ *  not considering case.
+ *
+ * @param str string to be searched ("haystack")
+ * @param substr string to be searched for ("needle")
+ * @return true if the substring is found within the string
+ *
+ * @since GDAL 3.14
+ */
+bool contains_ci(std::string_view str, std::string_view substr)
+{
+    return substr.empty() ||
+           std::search(str.begin(), str.end(), substr.begin(), substr.end(),
+                       CaseInsensitiveCompare) != str.end();
 }
 
 /** Check whether two strings are equal, considering case.

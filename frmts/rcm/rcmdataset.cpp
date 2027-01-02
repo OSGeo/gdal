@@ -24,6 +24,7 @@
 #include "rcmdataset.h"
 #include "rcmdrivercore.h"
 
+#include <algorithm>
 #include <limits>
 
 constexpr int max_space_for_string = 32;
@@ -78,11 +79,16 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
                                  int stepSize, int numberOfValues,
                                  int pixelFirstLutValue)
 {
+    if (stepSize == INT_MIN)
+        return nullptr;
+
     /* Allocate the right LUT size according to the product range pixel */
     double *table =
         static_cast<double *>(VSI_CALLOC_VERBOSE(sizeof(double), tableSize));
     if (!table)
         return nullptr;
+
+    const int nListSize = CSLCount(papszList);
 
     if (stepSize <= 0)
     {
@@ -95,6 +101,23 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
 
         if (positiveStepSize == 1)
         {
+            if (pixelFirstLutValue >= tableSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "pixelFirstLutValue (=%d) >= tableSize (=%d)",
+                         pixelFirstLutValue, tableSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (pixelFirstLutValue >= nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "pixelFirstLutValue (=%d) >= nListSize (=%d)",
+                         pixelFirstLutValue, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             // Be fast and just copy the values because all gain values
             // represent all image wide pixel
             /* Start at the end position and store in the opposite */
@@ -106,6 +129,24 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
         }
         else
         {
+            if (numberOfValues > tableSize / std::max(1, positiveStepSize))
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > tableSize (=%d) / std::max(1, "
+                         "positiveStepSize)(=%d)",
+                         numberOfValues, tableSize,
+                         std::max(1, positiveStepSize));
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
 
             /* Interpolation between 2 numbers */
             for (int i = numberOfValues - 1; i >= 0; i--)
@@ -146,6 +187,23 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
          * gains array */
         if (stepSize == 1)
         {
+            if (numberOfValues > tableSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > tableSize (=%d)",
+                         numberOfValues, tableSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             // Be fast and just copy the values because all gain values
             // represent all image wide pixel
             for (int i = 0; i < numberOfValues; i++)
@@ -156,6 +214,24 @@ static double *InterpolateValues(CSLConstList papszList, int tableSize,
         }
         else
         {
+            if (numberOfValues > tableSize / stepSize)
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "numberOfValues (=%d) > tableSize (=%d) / stepSize(=%d)",
+                    numberOfValues, tableSize, stepSize);
+                VSIFree(table);
+                return nullptr;
+            }
+            if (numberOfValues > nListSize)
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "numberOfValues (=%d) > nListSize (=%d)",
+                         numberOfValues, nListSize);
+                VSIFree(table);
+                return nullptr;
+            }
+
             /* Interpolation between 2 numbers */
             int k = 0;
             for (int i = 0; i < numberOfValues; i++)
@@ -419,7 +495,7 @@ void RCMCalibRasterBand::ReadLUT()
     {
         CPLError(
             CE_Failure, CPLE_NotSupported,
-            "ERROR: The RCM driver does not support the LUT Number Of Values  "
+            "ERROR: The RCM driver does not support the LUT Number Of Values "
             "equal or lower than zero.");
         return;
     }
@@ -518,6 +594,8 @@ void RCMCalibRasterBand::ReadLUT()
     snprintf(snum, sizeof(snum), "%f", this->m_nfOffset);
     poDS->SetMetadataItem(CPLString("LUT_OFFSET_").append(bandNumber).c_str(),
                           snum);
+
+    m_bIsValid = true;
 }
 
 /************************************************************************/
@@ -534,9 +612,6 @@ void RCMCalibRasterBand::ReadLUT()
 /************************************************************************/
 void RCMCalibRasterBand::ReadNoiseLevels()
 {
-
-    this->m_nfTableNoiseLevels = nullptr;
-
     if (this->m_pszNoiseLevelsFile == nullptr)
     {
         return;
@@ -651,7 +726,8 @@ RCMCalibRasterBand::RCMCalibRasterBand(
     poRasterBand->GetBlockSize(&nBlockXSize, &nBlockYSize);
 
     ReadLUT();
-    ReadNoiseLevels();
+    if (m_bIsValid)
+        ReadNoiseLevels();
 }
 
 /************************************************************************/
@@ -701,37 +777,16 @@ CPLErr RCMCalibRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff,
             eErr = m_poBandDataset->RasterIO(
                 GF_Read, nBlockXOff * nBlockXSize, nBlockYOff * nBlockYSize,
                 nRequestXSize, nRequestYSize, panImageTmp, nRequestXSize,
-                nRequestYSize, this->m_eOriginalType, 2, nullptr, 4,
-                nBlockXSize * 4, 4, nullptr);
-
-            /*
-            eErr = m_poBandDataset->RasterIO(GF_Read,
-                nBlockXOff * nBlockXSize,
-                nBlockYOff * nBlockYSize,
-                nRequestXSize, nRequestYSize,
-                panImageTmp, nRequestXSize, nRequestYSize,
-                GDT_Int32,
-                2, nullptr, 4, nBlockXSize * 4, 2, nullptr);
-            */
+                nRequestYSize, GDT_Int16, 2, nullptr, 4, nBlockXSize * 4, 2,
+                nullptr);
         }
         else
         {
             eErr = m_poBandDataset->RasterIO(
                 GF_Read, nBlockXOff * nBlockXSize, nBlockYOff * nBlockYSize,
                 nRequestXSize, nRequestYSize, panImageTmp, nRequestXSize,
-                nRequestYSize, this->m_eOriginalType, 1, nullptr, 4,
-                nBlockXSize * 4, 0, nullptr);
-
-            /*
-            eErr =
-                m_poBandDataset->RasterIO(GF_Read,
-                    nBlockXOff * nBlockXSize,
-                    nBlockYOff * nBlockYSize,
-                    nRequestXSize, nRequestYSize,
-                    panImageTmp, nRequestXSize, nRequestYSize,
-                    GDT_UInt32,
-                    1, nullptr, 4, nBlockXSize * 4, 0, nullptr);
-            */
+                nRequestYSize, GDT_CInt16, 1, nullptr, 4, nBlockXSize * 4, 0,
+                nullptr);
 
 #ifdef CPL_LSB
             /* First, undo the 32bit swap. */
@@ -1743,17 +1798,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("BETA_NOUGHT_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("BETA_NOUGHT_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
@@ -1781,17 +1830,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("SIGMA_NOUGHT_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("SIGMA_NOUGHT_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
@@ -1817,17 +1860,11 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                     }
                     else
                     {
-                        /* Keep adding LUT file for all bands, should be planty
-                         * of space */
-                        char *ptrConcatLut =
-                            static_cast<char *>(CPLMalloc(2048));
-                        ptrConcatLut[0] =
-                            '\0'; /* Just initialize the first byte */
-                        strcat(ptrConcatLut, oldLut);
-                        strcat(ptrConcatLut, ",");
-                        strcat(ptrConcatLut, osLUTFilePath);
-                        poDS->SetMetadataItem("GAMMA_LUT", ptrConcatLut);
-                        CPLFree(ptrConcatLut);
+                        poDS->SetMetadataItem("GAMMA_LUT",
+                                              std::string(oldLut)
+                                                  .append(",")
+                                                  .append(osLUTFilePath)
+                                                  .c_str());
                     }
 
                     poDS->papszSubDatasets = CSLSetNameValue(
@@ -1872,8 +1909,8 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
          */
         std::string osPathImage = osPath;
         std::string osBasedImage = pszBasedFilename;
-        if (STARTS_WITH(osBasedImage.c_str(), "../") ||
-            STARTS_WITH(osBasedImage.c_str(), "..\\"))
+        if (cpl::starts_with(osBasedImage, "../") ||
+            cpl::starts_with(osBasedImage, "..\\"))
         {
             osPathImage = CPLGetPathSafe(osPath);
             osBasedImage = osBasedImage.substr(strlen("../"));
@@ -1918,8 +1955,8 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
                      "data type.");
             return nullptr;
         }
-        bool twoBandComplex = b == TWOBANDCOMPLEX;
-        bool isOneFilePerPol = (imageBandCount == imageBandFileCount);
+        const bool twoBandComplex = b == TWOBANDCOMPLEX;
+        const bool isOneFilePerPol = (imageBandCount == imageBandFileCount);
 
         /* --------------------------------------------------------------------
          */
@@ -1929,6 +1966,14 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
         int bandNum = poDS->GetRasterCount() + 1;
         if (eCalib == None || eCalib == Uncalib)
         {
+            if (!isOneFilePerPol && bandNum > poBandFile->GetRasterCount())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "The underlying band files do not have an appropriate "
+                         "band count.");
+                return nullptr;
+            }
+
             RCMRasterBand *poBand = new RCMRasterBand(
                 poDS.get(), bandNum, eDataType, pszPole, poBandFile.release(),
                 twoBandComplex, isOneFilePerPol, bIsNITF);
@@ -1961,22 +2006,24 @@ GDALDataset *RCMDataset::Open(GDALOpenInfo *poOpenInfo)
 
             // The variable 'osNoiseLevelsValues' is always the same for a ban
             // name except the XML contains different calibration name
+            std::unique_ptr<RCMCalibRasterBand> poBand;
             if (poDS->isComplexData)
             {
                 // If Complex, always 32 bits
-                RCMCalibRasterBand *poBand = new RCMCalibRasterBand(
+                poBand = std::make_unique<RCMCalibRasterBand>(
                     poDS.get(), pszPole, GDT_Float32, poBandFile.release(),
                     eCalib, pszLUT, osNoiseLevelsValues.c_str(), eDataType);
-                poDS->SetBand(poDS->GetRasterCount() + 1, poBand);
             }
             else
             {
                 // Whatever the datatype was previously set
-                RCMCalibRasterBand *poBand = new RCMCalibRasterBand(
+                poBand = std::make_unique<RCMCalibRasterBand>(
                     poDS.get(), pszPole, eDataType, poBandFile.release(),
                     eCalib, pszLUT, osNoiseLevelsValues.c_str(), eDataType);
-                poDS->SetBand(poDS->GetRasterCount() + 1, poBand);
             }
+            if (!poBand->IsValid())
+                return nullptr;
+            poDS->SetBand(poDS->GetRasterCount() + 1, std::move(poBand));
         }
     }
 

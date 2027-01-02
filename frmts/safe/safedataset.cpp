@@ -848,21 +848,21 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString osCalibrationValue = osMDFilename;
         osCalibrationValue.resize(pszSelectionCalib - osMDFilename.c_str());
         osMDFilename = pszSelectionCalib + strlen(":");
-        if (EQUAL(osCalibrationValue.c_str(), "UNCALIB"))
+        if (cpl::equals_ci(osCalibrationValue, "UNCALIB"))
         {
             bCalibrated = false;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "SIGMA0"))
+        else if (cpl::equals_ci(osCalibrationValue, "SIGMA0"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::SIGMA_NOUGHT;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "BETA0"))
+        else if (cpl::equals_ci(osCalibrationValue, "BETA0"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::BETA_NOUGHT;
         }
-        else if (EQUAL(osCalibrationValue.c_str(), "GAMMA"))
+        else if (cpl::equals_ci(osCalibrationValue, "GAMMA"))
         {
             bCalibrated = true;
             eCalibrationType = SAFECalibratedRasterBand::GAMMA;
@@ -884,11 +884,11 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
 
         CPLString osUnitValue = osMDFilename.substr(nSelectionUnitPos + 1);
         osMDFilename.resize(nSelectionUnitPos);
-        if (EQUAL(osUnitValue.c_str(), "AMPLITUDE"))
+        if (cpl::equals_ci(osUnitValue, "AMPLITUDE"))
             eRequestType = AMPLITUDE;
-        else if (EQUAL(osUnitValue.c_str(), "COMPLEX"))
+        else if (cpl::equals_ci(osUnitValue, "COMPLEX"))
             eRequestType = COMPLEX;
-        else if (EQUAL(osUnitValue.c_str(), "INTENSITY"))
+        else if (cpl::equals_ci(osUnitValue, "INTENSITY"))
             eRequestType = INTENSITY;
         else
         {
@@ -932,26 +932,26 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             osSubdatasetName = "BETA0";
         else if (eCalibrationType == SAFECalibratedRasterBand::GAMMA)
             osSubdatasetName = "GAMMA";
-        osSubdatasetName += ":";
+        osSubdatasetName += ':';
         if (!osUnitValue.empty())
         {
             osSubdatasetName += osUnitValue;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS1.empty())
         {
             osSubdatasetName += osSelectedSubDS1;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS2.empty())
         {
             osSubdatasetName += osSelectedSubDS2;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSelectedSubDS3.empty())
         {
             osSubdatasetName += osSelectedSubDS3;
-            osSubdatasetName += ":";
+            osSubdatasetName += ':';
         }
         if (!osSubdatasetName.empty())
         {
@@ -1038,8 +1038,8 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
     /*      Look for "Measurement Data Unit" contentUnit elements.          */
     /* -------------------------------------------------------------------- */
     // Map with all measures aggregated by swath
-    std::map<CPLString, std::set<CPLString>> oMapSwaths2Pols;
-    std::vector<CPLString> oImageNumberSwPol;
+    std::map<std::string, std::set<std::string>> oMapSwaths2Pols;
+    std::vector<std::string> oImageNumberSwPol;
     bool isWave = false;
 
     for (CPLXMLNode *psContentUnit = psContentUnits->psChild;
@@ -1161,26 +1161,26 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
             /*      Get overall image information. */
             /* --------------------------------------------------------------------
              */
-            const CPLString osProductType = CPLGetXMLValue(
+            const std::string osProductType = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.productType", "UNK");
-            const CPLString osMissionId = CPLGetXMLValue(
+            const std::string osMissionId = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.missionId", "UNK");
-            const CPLString osPolarization = CPLGetXMLValue(
+            const std::string osPolarization = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.polarisation", "UNK");
-            const CPLString osMode = CPLGetXMLValue(
+            const std::string osMode = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.mode", "UNK");
-            const CPLString osSwath = CPLGetXMLValue(
+            const std::string osSwath = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.swath", "UNK");
-            const CPLString osImageNumber = CPLGetXMLValue(
+            const std::string osImageNumber = CPLGetXMLValue(
                 psAnnotation.get(), "=product.adsHeader.imageNumber", "UNK");
 
             oMapSwaths2Pols[osSwath].insert(osPolarization);
             oImageNumberSwPol.push_back(osImageNumber + " " + osSwath + " " +
                                         osPolarization);
-            if (EQUAL(osMode.c_str(), "WV"))
+            if (cpl::equals_ci(osMode, "WV"))
                 isWave = true;
 
-            if (EQUAL(osProductType.c_str(), "SLC"))
+            if (cpl::equals_ci(osProductType, "SLC"))
                 bIsSLC = true;
 
             // if the dataunit is amplitude or complex and there is calibration
@@ -1201,21 +1201,21 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 // open the first vignette in the dataset.
                 osSelectedSubDS3 = osImageNumber;
             }
-            if (!EQUAL(osSelectedSubDS1.c_str(), osSwath.c_str()))
+            if (!cpl::equals_ci(osSelectedSubDS1, osSwath))
             {
                 // do not mix swath, otherwise it does not work for SLC products
                 continue;
             }
 
             if (!osSelectedSubDS2.empty() &&
-                (osSelectedSubDS2.find(osPolarization) == std::string::npos))
+                (!cpl::contains(osSelectedSubDS2, osPolarization)))
             {
                 // Add only selected polarizations.
                 continue;
             }
 
             if (!osSelectedSubDS3.empty() &&
-                !EQUAL(osSelectedSubDS3.c_str(), osImageNumber.c_str()))
+                !cpl::equals_ci(osSelectedSubDS3, osImageNumber))
             {
                 // Add only selected image number (for Wave)
                 continue;
@@ -1434,7 +1434,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 }
 
                 // Create bands
-                if (EQUAL(osProductType.c_str(), "SLC"))
+                if (cpl::equals_ci(osProductType, "SLC"))
                 {
                     // only add bands if no subDS or uncalibrated subdataset
                     // with complex data. (Calibrated will always be intensity
@@ -1503,7 +1503,7 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
                 for (const auto &pol : iterSwath.second)
                 {
                     if (!osSubDS2.empty())
-                        osSubDS2 += "+";
+                        osSubDS2 += '+';
                     osSubDS2 += pol;
                     // Create single band or multiband complex SubDataset
                     int i = 0;
@@ -1629,11 +1629,11 @@ GDALDataset *SAFEDataset::Open(GDALOpenInfo *poOpenInfo)
         }
         else
         {
-            for (const CPLString &osImgSwPol : oImageNumberSwPol)
+            for (const auto &osImgSwPol : oImageNumberSwPol)
             {
-                CPLString osImgSwPolTmp = osImgSwPol;
+                std::string osImgSwPolTmp = osImgSwPol;
                 const char *pszImage = strchr(osImgSwPolTmp.c_str(), ' ');
-                CPLString osImage, osSwath, osPolarization;
+                std::string osImage, osSwath, osPolarization;
                 if (pszImage != nullptr)
                 {
                     osImage = osImgSwPolTmp;

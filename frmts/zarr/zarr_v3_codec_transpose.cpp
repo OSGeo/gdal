@@ -64,25 +64,8 @@ bool ZarrV3CodecTranspose::InitFromConfiguration(
     m_oInputArrayMetadata = oInputArrayMetadata;
     oOutputArrayMetadata = oInputArrayMetadata;
 
-    if (!configuration.IsValid() &&
-        configuration.GetType() != CPLJSONObject::Type::Object)
-    {
-        CPLError(CE_Failure, CPLE_AppDefined,
-                 "Codec transpose: configuration missing or not an object");
+    if (!CheckConfigurationIsValid(configuration, {"order"}))
         return false;
-    }
-
-    for (const auto &oChild : configuration.GetChildren())
-    {
-        if (oChild.GetName() != "order")
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec transpose: configuration contains a unhandled "
-                     "member: %s",
-                     oChild.GetName().c_str());
-            return false;
-        }
-    }
 
     const auto oOrder = configuration.GetObj("order");
     const int nDims = static_cast<int>(oInputArrayMetadata.anBlockSizes.size());

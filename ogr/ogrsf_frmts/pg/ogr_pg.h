@@ -377,13 +377,13 @@ class OGRPGTableLayer final : public OGRPGLayer
     OGRErr DeleteFeature(GIntBig nFID) override;
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomField,
+                           int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iField) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
     virtual OGRErr
     AlterGeomFieldDefn(int iGeomFieldToAlter,
                        const OGRGeomFieldDefn *poNewGeomFieldDefn,

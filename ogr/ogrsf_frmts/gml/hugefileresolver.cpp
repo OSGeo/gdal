@@ -1445,12 +1445,12 @@ static bool gmlHugeResolveEdges(CPL_UNUSED huge_helper *helper,
             osCommand += ", ";
         else
             bIsComma = true;
-        osCommand += "'";
+        osCommand += '\'';
         osCommand += pItem->gmlId->c_str();
-        osCommand += "'";
+        osCommand += '\'';
         pItem = pItem->pNext;
     }
-    osCommand += ")";
+    osCommand += ')';
     sqlite3_stmt *hStmtEdges = nullptr;
     {
         const int rc = sqlite3_prepare_v2(hDB, osCommand.c_str(), -1,
@@ -2009,7 +2009,9 @@ bool GMLReader::ParseXMLHugeFile(const char *pszOutputFilename,
 
     gmlHugeFileCleanUp(&helper);
     if (bSqliteIsTempFile)
-        VSIUnlink(pszSQLiteFilename);
+    {
+        VSIUnlinkOrEmit(pszSQLiteFilename, CE_Warning);
+    }
     return true;
 }
 

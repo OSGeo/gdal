@@ -306,7 +306,11 @@ def main(argv):
     )
     of.write("""
 
-if test "${SHELL:-}" = "/usr/bin/bash" -a "${OS:-}" = "Windows_NT"; then
+if [ -n "${BASH_VERSION:-}" ]; then
+  CURRENT_SHELL="bash"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  CURRENT_SHELL="zsh"
+elif test "${SHELL:-}" = "/usr/bin/bash" -a "${OS:-}" = "Windows_NT"; then
   # For msys2
   CURRENT_SHELL="bash"
 elif ! ps -p $$ >/dev/null 2>/dev/null; then

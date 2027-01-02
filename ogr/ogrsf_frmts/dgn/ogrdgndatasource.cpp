@@ -299,7 +299,7 @@ OGRDGNDataSource::ICreateLayer(const char *pszLayerName,
                      "Separate tuple values with comma.");
 #ifdef EMBED_RESOURCE_FILES
             if (!osTmpSeedFilename.empty())
-                VSIUnlink(osTmpSeedFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpSeedFilename.c_str()));
 #endif
             return nullptr;
         }
@@ -314,7 +314,7 @@ OGRDGNDataSource::ICreateLayer(const char *pszLayerName,
                      pszSubUnit);
 #ifdef EMBED_RESOURCE_FILES
     if (!osTmpSeedFilename.empty())
-        VSIUnlink(osTmpSeedFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpSeedFilename.c_str()));
 #endif
 
     if (hDGN == nullptr)

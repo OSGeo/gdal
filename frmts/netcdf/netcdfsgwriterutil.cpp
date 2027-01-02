@@ -1021,7 +1021,7 @@ WTransactionLog::~WTransactionLog()
     if (log != nullptr)
     {
         VSIFCloseL(log);
-        VSIUnlink(this->wlogName.c_str());
+        VSIUnlinkOrEmit(this->wlogName.c_str(), CE_Failure);
     }
 }
 
@@ -1084,7 +1084,7 @@ int write_Geometry_Container(
         ncoords_atr_str += node_coordinate_names[itr];
         if (itr < node_coordinate_names.size() - 1)
         {
-            ncoords_atr_str += " ";
+            ncoords_atr_str += ' ';
         }
     }
 

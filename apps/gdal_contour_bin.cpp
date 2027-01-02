@@ -94,10 +94,10 @@ MAIN_START(argc, argv)
                                      pfnProgress, nullptr);
     }
 
-    if (GDALClose(hSrcDS) != CE_None)
-        eErr = CE_Failure;
+    CPL_IGNORE_RET_VAL(GDALClose(hSrcDS));
 
-    GDALClose(hDstDS);
+    if (!hDstDS || GDALClose(hDstDS) != CE_None)
+        eErr = CE_Failure;
 
     CSLDestroy(papszStringOptions);
     GDALDestroyDriverManager();

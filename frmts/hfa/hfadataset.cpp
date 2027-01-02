@@ -2106,7 +2106,7 @@ void HFARasterBand::ReadAuxMetadata()
                                 "%.14g", dfValue);
 
                     if (iValue > 0)
-                        osValueList += ",";
+                        osValueList += ',';
                     osValueList += szValueAsString;
                 }
                 if (eErr == CE_None)
@@ -2140,7 +2140,7 @@ void HFARasterBand::ReadAuxMetadata()
                              nValue);
 
                     if (iValue > 0)
-                        osValueList += ",";
+                        osValueList += ',';
                     osValueList += szValueAsString;
                 }
                 if (eErr == CE_None)
@@ -2826,6 +2826,7 @@ CPLErr HFARasterBand::CleanOverviews()
         poChild = poNext;
     }
 
+    CPLErr eErr = CE_None;
     // Clean up dependent file if we are the last band under the
     // assumption there will be nothing else referencing it after
     // this.
@@ -2839,10 +2840,11 @@ CPLErr HFARasterBand::CleanOverviews()
         hHFA->psDependent = nullptr;
 
         CPLDebug("HFA", "Unlink(%s)", osFilename.c_str());
-        VSIUnlink(osFilename);
+        if (VSIUnlinkOrEmit(osFilename, CE_Failure) != 0)
+            eErr = CE_Failure;
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/
@@ -2954,14 +2956,13 @@ CPLErr HFARasterBand::GetDefaultHistogram(double *pdfMin, double *pdfMax,
                                           void *pProgressData)
 
 {
-    if (GetMetadataItem("STATISTICS_HISTOBINVALUES") != nullptr &&
-        GetMetadataItem("STATISTICS_HISTOMIN") != nullptr &&
-        GetMetadataItem("STATISTICS_HISTOMAX") != nullptr)
+    const char *pszBinValues = GetMetadataItem("STATISTICS_HISTOBINVALUES");
+    const char *pszMin = GetMetadataItem("STATISTICS_HISTOMIN");
+    const char *pszMax = GetMetadataItem("STATISTICS_HISTOMAX");
+    if (pszBinValues && pszMin && pszMax)
     {
-        const char *pszBinValues = GetMetadataItem("STATISTICS_HISTOBINVALUES");
-
-        *pdfMin = CPLAtof(GetMetadataItem("STATISTICS_HISTOMIN"));
-        *pdfMax = CPLAtof(GetMetadataItem("STATISTICS_HISTOMAX"));
+        *pdfMin = CPLAtof(pszMin);
+        *pdfMax = CPLAtof(pszMax);
 
         *pnBuckets = 0;
         for (int i = 0; pszBinValues[i] != '\0'; i++)
@@ -5028,9 +5029,7 @@ GDALDataset *HFADataset::Create(const char *pszFilenameIn, int nXSize,
 
 {
     const int nBits =
-        CSLFetchNameValue(papszParamList, GDALMD_NBITS) != nullptr
-            ? atoi(CSLFetchNameValue(papszParamList, GDALMD_NBITS))
-            : 0;
+        atoi(CSLFetchNameValueDef(papszParamList, GDALMD_NBITS, "0"));
 
     const char *pszPixelType = CSLFetchNameValue(papszParamList, "PIXELTYPE");
     if (pszPixelType == nullptr)
@@ -5402,21 +5401,16 @@ GDALDataset *HFADataset::CreateCopy(const char *pszFilename,
                     CSLSetNameValue(papszStatsMD, "STATISTICS_HISTONUMBINS",
                                     osValue.Printf("%d", nBuckets));
 
-                int nBinValuesLen = 0;
-                char *pszBinValues =
-                    static_cast<char *>(CPLCalloc(20, nBuckets + 1));
+                std::string osBinValues;
                 for (int iBin = 0; iBin < nBuckets; iBin++)
                 {
-
-                    strcat(pszBinValues + nBinValuesLen,
-                           osValue.Printf(CPL_FRMT_GUIB, panHistogram[iBin]));
-                    strcat(pszBinValues + nBinValuesLen, "|");
-                    nBinValuesLen +=
-                        static_cast<int>(strlen(pszBinValues + nBinValuesLen));
+                    osBinValues +=
+                        osValue.Printf(CPL_FRMT_GUIB, panHistogram[iBin]);
+                    osBinValues += '|';
                 }
-                papszStatsMD = CSLSetNameValue(
-                    papszStatsMD, "STATISTICS_HISTOBINVALUES", pszBinValues);
-                CPLFree(pszBinValues);
+                papszStatsMD =
+                    CSLSetNameValue(papszStatsMD, "STATISTICS_HISTOBINVALUES",
+                                    osBinValues.c_str());
             }
 
             CPLFree(panHistogram);

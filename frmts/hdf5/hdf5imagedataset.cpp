@@ -618,9 +618,30 @@ CPLErr HDF5ImageRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
             const int iBandChunk = (nBand - 1) / poGDS->m_nBandChunkSize;
             if (iBandChunk != poGDS->m_iCurrentBandChunk)
             {
-                poGDS->m_abyBandChunk.resize(
-                    static_cast<size_t>(poGDS->m_nBandChunkSize) *
-                    nRasterXSize * nRasterYSize * nDTSize);
+                const uint64_t nSize =
+                    static_cast<uint64_t>(poGDS->m_nBandChunkSize) *
+                    nRasterXSize * nRasterYSize * nDTSize;
+                if constexpr (sizeof(size_t) < sizeof(uint64_t))
+                {
+                    if (nSize >= std::numeric_limits<size_t>::max())
+                    {
+                        return GDALPamRasterBand::IRasterIO(
+                            eRWFlag, nXOff, nYOff, nXSize, nYSize, pData,
+                            nBufXSize, nBufYSize, eBufType, nPixelSpace,
+                            nLineSpace, psExtraArg);
+                    }
+                }
+                try
+                {
+                    poGDS->m_abyBandChunk.resize(static_cast<size_t>(nSize));
+                }
+                catch (std::exception &)
+                {
+                    return GDALPamRasterBand::IRasterIO(
+                        eRWFlag, nXOff, nYOff, nXSize, nYSize, pData, nBufXSize,
+                        nBufYSize, eBufType, nPixelSpace, nLineSpace,
+                        psExtraArg);
+                }
 
                 HDF5_GLOBAL_LOCK();
 
@@ -922,9 +943,8 @@ CPLErr HDF5ImageDataset::IRasterIO(
     {
         const char *const apszOptions[] = {
             bIsPixelInterleaveData ? "INTERLEAVE=PIXEL" : nullptr, nullptr};
-        auto poMemDS = std::unique_ptr<GDALDataset>(
-            MEMDataset::Create("", nXSize, nYSize, nBandCount, eDT,
-                               const_cast<char **>(apszOptions)));
+        auto poMemDS = std::unique_ptr<GDALDataset>(MEMDataset::Create(
+            "", nXSize, nYSize, nBandCount, eDT, apszOptions));
         if (poMemDS)
         {
             void *pMemData = poMemDS->GetInternalHandle("MEMORY1");
@@ -1000,7 +1020,7 @@ GDALDataset *HDF5ImageDataset::Open(GDALOpenInfo *poOpenInfo)
         (STARTS_WITH(aosFilenameTokens[1], "/vsicurl/http") &&
          aosFilenameTokens[3] != nullptr))
     {
-        osFilename += ":";
+        osFilename += ':';
         osFilename += aosFilenameTokens[2];
         osSubdatasetName = aosFilenameTokens[3];
     }
@@ -1274,15 +1294,17 @@ GDALDataset *HDF5ImageDataset::Open(GDALOpenInfo *poOpenInfo)
             const int nDimSize = H5Pget_chunk(listid, 3, panChunkDims);
             CPL_IGNORE_RET_VAL(nDimSize);
             CPLAssert(nDimSize == poDS->ndims);
-            poDS->m_nBlockXSize =
-                static_cast<int>(panChunkDims[poDS->GetXIndex()]);
+            poDS->m_nBlockXSize = static_cast<int>(
+                std::min<hsize_t>(panChunkDims[poDS->GetXIndex()], INT_MAX));
             if (poDS->GetYIndex() >= 0)
-                poDS->m_nBlockYSize =
-                    static_cast<int>(panChunkDims[poDS->GetYIndex()]);
+            {
+                poDS->m_nBlockYSize = static_cast<int>(std::min<hsize_t>(
+                    panChunkDims[poDS->GetYIndex()], INT_MAX));
+            }
             if (nBands > 1)
             {
-                poDS->m_nBandChunkSize =
-                    static_cast<int>(panChunkDims[poDS->m_nOtherDimIndex]);
+                poDS->m_nBandChunkSize = static_cast<int>(std::min<hsize_t>(
+                    panChunkDims[poDS->m_nOtherDimIndex], INT_MAX));
 
                 if (poDS->m_nBandChunkSize > 1)
                     poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
@@ -1500,19 +1522,19 @@ CPLErr HDF5ImageDataset::CreateProjections()
                 const char *osMissionLevel =
                     HDF5Dataset::GetMetadataItem("Product_Type");
 
-                if (STARTS_WITH_CI(osMissionLevel, "RAW"))
+                if (cpl::starts_with_ci(osMissionLevel, "RAW"))
                     productType = PROD_CSK_L0;
 
-                if (STARTS_WITH_CI(osMissionLevel, "SSC"))
+                if (cpl::starts_with_ci(osMissionLevel, "SSC"))
                     productType = PROD_CSK_L1A;
 
-                if (STARTS_WITH_CI(osMissionLevel, "DGM"))
+                if (cpl::starts_with_ci(osMissionLevel, "DGM"))
                     productType = PROD_CSK_L1B;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GEC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GEC"))
                     productType = PROD_CSK_L1C;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GTC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GTC"))
                     productType = PROD_CSK_L1D;
             }
 
@@ -1960,19 +1982,19 @@ void HDF5ImageDataset::IdentifyProductType()
                 const char *osMissionLevel =
                     HDF5Dataset::GetMetadataItem("Product_Type");
 
-                if (STARTS_WITH_CI(osMissionLevel, "RAW"))
+                if (cpl::starts_with_ci(osMissionLevel, "RAW"))
                     iCSKProductType = PROD_CSK_L0;
 
-                if (STARTS_WITH_CI(osMissionLevel, "SCS"))
+                if (cpl::starts_with_ci(osMissionLevel, "SCS"))
                     iCSKProductType = PROD_CSK_L1A;
 
-                if (STARTS_WITH_CI(osMissionLevel, "DGM"))
+                if (cpl::starts_with_ci(osMissionLevel, "DGM"))
                     iCSKProductType = PROD_CSK_L1B;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GEC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GEC"))
                     iCSKProductType = PROD_CSK_L1C;
 
-                if (STARTS_WITH_CI(osMissionLevel, "GTC"))
+                if (cpl::starts_with_ci(osMissionLevel, "GTC"))
                     iCSKProductType = PROD_CSK_L1D;
             }
         }
@@ -2023,7 +2045,7 @@ void HDF5ImageDataset::CaptureCSKGeolocation(int iProductType)
             CPLString osProjectionID = GetMetadataItem("Projection_ID");
 
             // If the projection is UTM.
-            if (EQUAL(osProjectionID, "UTM"))
+            if (cpl::equals_ci(osProjectionID, "UTM"))
             {
                 // @TODO: use SetUTM
                 m_oSRS.SetProjCS(SRS_PT_TRANSVERSE_MERCATOR);
@@ -2035,7 +2057,7 @@ void HDF5ImageDataset::CaptureCSKGeolocation(int iProductType)
             {
                 // TODO: No UPS projected files to test!
                 // If the projection is UPS.
-                if (EQUAL(osProjectionID, "UPS"))
+                if (cpl::equals_ci(osProjectionID, "UPS"))
                 {
                     m_oSRS.SetProjCS(SRS_PT_POLAR_STEREOGRAPHIC);
                     m_oSRS.SetPS(dfCenterCoord[0], dfCenterCoord[1],

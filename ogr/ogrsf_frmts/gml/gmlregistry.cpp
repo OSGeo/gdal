@@ -141,8 +141,8 @@ bool GMLRegistryFeatureType::Parse(const char *pszRegistryFilename,
     if (!osSchemaLocation.empty())
     {
         if (pszRegistryFilename[0] &&
-            !STARTS_WITH(osSchemaLocation.c_str(), "http://") &&
-            !STARTS_WITH(osSchemaLocation.c_str(), "https://") &&
+            !cpl::starts_with(osSchemaLocation, "http://") &&
+            !cpl::starts_with(osSchemaLocation, "https://") &&
             CPLIsFilenameRelative(osSchemaLocation.c_str()))
         {
             osSchemaLocation =
@@ -153,8 +153,8 @@ bool GMLRegistryFeatureType::Parse(const char *pszRegistryFilename,
     else if (!osGFSSchemaLocation.empty())
     {
         if (pszRegistryFilename[0] &&
-            !STARTS_WITH(osGFSSchemaLocation.c_str(), "http://") &&
-            !STARTS_WITH(osGFSSchemaLocation.c_str(), "https://") &&
+            !cpl::starts_with(osGFSSchemaLocation, "http://") &&
+            !cpl::starts_with(osGFSSchemaLocation, "https://") &&
             CPLIsFilenameRelative(osGFSSchemaLocation.c_str()))
         {
             osGFSSchemaLocation =

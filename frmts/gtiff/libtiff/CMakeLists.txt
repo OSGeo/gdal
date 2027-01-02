@@ -12,7 +12,6 @@ add_library(
   tif_dir.h
   tif_fax3.h
   tif_lzw.c
-  tif_print.c
   tif_warning.c
   tiffvers.h
   tif_aux.c
@@ -34,6 +33,8 @@ add_library(
   tif_swab.c
   tif_zstd.c
   tif_webp.c
+  tif_jpeg2000.c
+  tif_jxl.c
   tif_color.c
   tif_dumpmode.c
   tif_packbits.c
@@ -143,6 +144,49 @@ endif ()
 if (GDAL_USE_WEBP)
   target_compile_definitions(libtiff PRIVATE -DWEBP_SUPPORT)
   gdal_target_link_libraries(libtiff PRIVATE WEBP::WebP)
+endif ()
+
+if (GDAL_USE_OPENJPEG)
+  if (OpenJPEG_VERSION VERSION_GREATER_EQUAL 2.5)
+      target_compile_definitions(libtiff PRIVATE -DJPEG2000_SUPPORT)
+      gdal_target_link_libraries(libtiff PRIVATE ${OpenJPEG_TARGET})
+  endif()
+endif ()
+
+if (GDAL_USE_JXL)
+    target_compile_definitions(libtiff PRIVATE -DJXL_SUPPORT)
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_LIBRARIES ${JXL_LIBRARIES})
+    check_function_exists(JxlEncoderFrameSettingsSetOption HAVE_JxlEncoderFrameSettingsSetOption)
+    check_function_exists(JxlEncoderFrameSettingsCreate HAVE_JxlEncoderFrameSettingsCreate)
+    check_function_exists(JxlEncoderSetFrameLossless HAVE_JxlEncoderSetFrameLossless)
+    check_function_exists(JxlEncoderSetFrameDistance HAVE_JxlEncoderSetFrameDistance)
+    check_function_exists(JxlEncoderSetCodestreamLevel HAVE_JxlEncoderSetCodestreamLevel)
+    check_function_exists(JxlEncoderInitExtraChannelInfo HAVE_JxlEncoderInitExtraChannelInfo)
+    check_function_exists(JxlEncoderSetExtraChannelDistance HAVE_JxlEncoderSetExtraChannelDistance)
+    cmake_pop_check_state()
+    if (HAVE_JxlEncoderFrameSettingsSetOption)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderFrameSettingsSetOption)
+    endif ()
+    if (HAVE_JxlEncoderFrameSettingsCreate)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderFrameSettingsCreate)
+    endif ()
+    if (HAVE_JxlEncoderSetFrameLossless)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderSetFrameLossless)
+    endif ()
+    if (HAVE_JxlEncoderSetFrameDistance)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderSetFrameDistance)
+    endif ()
+    if (HAVE_JxlEncoderSetCodestreamLevel)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderSetCodestreamLevel)
+    endif ()
+    if (HAVE_JxlEncoderInitExtraChannelInfo)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderInitExtraChannelInfo)
+    endif ()
+    if (HAVE_JxlEncoderSetExtraChannelDistance)
+      target_compile_definitions(libtiff PRIVATE -DHAVE_JxlEncoderSetExtraChannelDistance)
+    endif ()
+    gdal_target_link_libraries(libtiff PRIVATE JXL::JXL)
 endif ()
 
 if (NOT GDAL_USE_LERC_INTERNAL AND GDAL_USE_LERC)

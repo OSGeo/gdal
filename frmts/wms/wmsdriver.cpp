@@ -714,7 +714,7 @@ static CPLXMLNode *GDALWMSDatasetGetConfigFromArcGISJSON(const char *pszURL,
 
 GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
 {
-    CPLXMLNode *config = nullptr;
+    CPLXMLTreeCloser config(nullptr);
     CPLErr ret = CE_None;
 
     const char *pszFilename = poOpenInfo->pszFilename;
@@ -727,12 +727,12 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
     if (poOpenInfo->nHeaderBytes == 0 &&
         STARTS_WITH_CI(pszFilename, "<GDAL_WMS>"))
     {
-        config = CPLParseXMLString(pszFilename);
+        config.reset(CPLParseXMLString(pszFilename));
     }
     else if (poOpenInfo->nHeaderBytes >= 10 &&
              STARTS_WITH_CI(pabyHeader, "<GDAL_WMS>"))
     {
-        config = CPLParseXMLFile(pszFilename);
+        config.reset(CPLParseXMLFile(pszFilename));
     }
     else if (poOpenInfo->nHeaderBytes == 0 &&
              (STARTS_WITH_CI(pszFilename, "WMS:http") ||
@@ -747,17 +747,15 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString osURL(pszFilename);
         if (strstr(pszFilename, "&pretty=true") == nullptr)
             osURL += "&pretty=true";
-        CPLHTTPResult *psResult = CPLHTTPFetch(osURL.c_str(), nullptr);
-        if (psResult == nullptr)
-            return nullptr;
-        if (psResult->pabyData == nullptr)
+        std::unique_ptr<CPLHTTPResult, decltype(&CPLHTTPDestroyResult)>
+            psResult(CPLHTTPFetch(osURL.c_str(), nullptr),
+                     CPLHTTPDestroyResult);
+        if (!psResult || !psResult->pabyData)
         {
-            CPLHTTPDestroyResult(psResult);
             return nullptr;
         }
-        config = GDALWMSDatasetGetConfigFromArcGISJSON(
-            osURL, reinterpret_cast<const char *>(psResult->pabyData));
-        CPLHTTPDestroyResult(psResult);
+        config.reset(GDALWMSDatasetGetConfigFromArcGISJSON(
+            osURL, reinterpret_cast<const char *>(psResult->pabyData)));
     }
 
     else if (poOpenInfo->nHeaderBytes == 0 &&
@@ -771,56 +769,54 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLString osLayers = CPLURLGetValue(pszFilename, "LAYERS");
         CPLString osRequest = CPLURLGetValue(pszFilename, "REQUEST");
         if (!osLayers.empty())
-            config = GDALWMSDatasetGetConfigFromURL(poOpenInfo);
-        else if (EQUAL(osRequest, "GetTileService"))
-            return GDALWMSMetaDataset::DownloadGetTileService(poOpenInfo);
+            config.reset(GDALWMSDatasetGetConfigFromURL(poOpenInfo));
+        else if (cpl::equals_ci(osRequest, "GetTileService"))
+            return GDALWMSMetaDataset::DownloadGetTileService(poOpenInfo)
+                .release();
         else
-            return GDALWMSMetaDataset::DownloadGetCapabilities(poOpenInfo);
+            return GDALWMSMetaDataset::DownloadGetCapabilities(poOpenInfo)
+                .release();
     }
     else if (poOpenInfo->nHeaderBytes != 0 &&
              (strstr(pabyHeader, "<WMT_MS_Capabilities") != nullptr ||
               strstr(pabyHeader, "<WMS_Capabilities") != nullptr ||
               strstr(pabyHeader, "<!DOCTYPE WMT_MS_Capabilities") != nullptr))
     {
-        CPLXMLNode *psXML = CPLParseXMLFile(pszFilename);
+        CPLXMLTreeCloser psXML(CPLParseXMLFile(pszFilename));
         if (psXML == nullptr)
             return nullptr;
-        GDALDataset *poRet = GDALWMSMetaDataset::AnalyzeGetCapabilities(psXML);
-        CPLDestroyXMLNode(psXML);
-        return poRet;
+        return GDALWMSMetaDataset::AnalyzeGetCapabilities(psXML.get())
+            .release();
     }
     else if (poOpenInfo->nHeaderBytes != 0 &&
              strstr(pabyHeader, "<WMS_Tile_Service") != nullptr)
     {
-        CPLXMLNode *psXML = CPLParseXMLFile(pszFilename);
+        CPLXMLTreeCloser psXML(CPLParseXMLFile(pszFilename));
         if (psXML == nullptr)
             return nullptr;
-        GDALDataset *poRet =
-            GDALWMSMetaDataset::AnalyzeGetTileService(psXML, poOpenInfo);
-        CPLDestroyXMLNode(psXML);
-        return poRet;
+        return GDALWMSMetaDataset::AnalyzeGetTileService(psXML.get(),
+                                                         poOpenInfo)
+            .release();
     }
     else if (poOpenInfo->nHeaderBytes != 0 &&
              strstr(pabyHeader, "<TileMap version=\"1.0.0\"") != nullptr)
     {
-        CPLXMLNode *psXML = CPLParseXMLFile(pszFilename);
+        CPLXMLTreeCloser psXML(CPLParseXMLFile(pszFilename));
         if (psXML == nullptr)
             return nullptr;
-        config = GDALWMSDatasetGetConfigFromTileMap(psXML);
-        CPLDestroyXMLNode(psXML);
+        config.reset(GDALWMSDatasetGetConfigFromTileMap(psXML.get()));
     }
     else if (poOpenInfo->nHeaderBytes != 0 &&
              strstr(pabyHeader, "<Services") != nullptr &&
              strstr(pabyHeader, "<TileMapService version=\"1.0") != nullptr)
     {
-        CPLXMLNode *psXML = CPLParseXMLFile(pszFilename);
+        CPLXMLTreeCloser psXML(CPLParseXMLFile(pszFilename));
         if (psXML == nullptr)
             return nullptr;
-        CPLXMLNode *psRoot = CPLGetXMLNode(psXML, "=Services");
-        GDALDataset *poRet = nullptr;
+        const CPLXMLNode *psRoot = CPLGetXMLNode(psXML.get(), "=Services");
         if (psRoot)
         {
-            CPLXMLNode *psTileMapService =
+            const CPLXMLNode *psTileMapService =
                 CPLGetXMLNode(psRoot, "TileMapService");
             if (psTileMapService)
             {
@@ -828,23 +824,20 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
                     CPLGetXMLValue(psTileMapService, "href", nullptr);
                 if (pszHref)
                 {
-                    poRet = GDALDataset::Open(
+                    return GDALDataset::Open(
                         pszHref, GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR);
                 }
             }
         }
-        CPLDestroyXMLNode(psXML);
-        return poRet;
+        return nullptr;
     }
     else if (poOpenInfo->nHeaderBytes != 0 &&
              strstr(pabyHeader, "<TileMapService version=\"1.0.0\"") != nullptr)
     {
-        CPLXMLNode *psXML = CPLParseXMLFile(pszFilename);
+        CPLXMLTreeCloser psXML(CPLParseXMLFile(pszFilename));
         if (psXML == nullptr)
             return nullptr;
-        GDALDataset *poRet = GDALWMSMetaDataset::AnalyzeTileMapService(psXML);
-        CPLDestroyXMLNode(psXML);
-        return poRet;
+        return GDALWMSMetaDataset::AnalyzeTileMapService(psXML.get()).release();
     }
     else if (poOpenInfo->nHeaderBytes == 0 &&
              STARTS_WITH_CI(pszFilename, "AGS:"))
@@ -856,12 +849,11 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         CPLString osURL(pszFilename + 4);
         osURL += "&obj=Basic-Info";
-        CPLHTTPResult *psResult = CPLHTTPFetch(osURL.c_str(), nullptr);
-        if (psResult == nullptr)
-            return nullptr;
-        if (psResult->pabyData == nullptr)
+        std::unique_ptr<CPLHTTPResult, decltype(&CPLHTTPDestroyResult)>
+            psResult(CPLHTTPFetch(osURL.c_str(), nullptr),
+                     CPLHTTPDestroyResult);
+        if (!psResult || !psResult->pabyData)
         {
-            CPLHTTPDestroyResult(psResult);
             return nullptr;
         }
         int nXSize, nYSize;
@@ -877,28 +869,26 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             int nResolutions =
                 atoi(pszResolutionNumber + strlen("Resolution-number:"));
-            char *pszEscapedURL =
-                CPLEscapeString(pszFilename + 4, -1, CPLES_XML);
-            CPLString osXML =
-                CPLSPrintf("<GDAL_WMS>"
-                           "    <Service name=\"IIP\">"
-                           "        <ServerUrl>%s</ServerUrl>"
-                           "    </Service>"
-                           "    <DataWindow>"
-                           "        <SizeX>%d</SizeX>"
-                           "        <SizeY>%d</SizeY>"
-                           "        <TileLevel>%d</TileLevel>"
-                           "    </DataWindow>"
-                           "    <BlockSizeX>256</BlockSizeX>"
-                           "    <BlockSizeY>256</BlockSizeY>"
-                           "    <BandsCount>3</BandsCount>"
-                           "    <Cache />"
-                           "</GDAL_WMS>",
-                           pszEscapedURL, nXSize, nYSize, nResolutions - 1);
-            config = CPLParseXMLString(osXML);
-            CPLFree(pszEscapedURL);
+            std::unique_ptr<char, VSIFreeReleaser> pszEscapedURL(
+                CPLEscapeString(pszFilename + 4, -1, CPLES_XML));
+            const std::string osXML = CPLSPrintf(
+                "<GDAL_WMS>"
+                "    <Service name=\"IIP\">"
+                "        <ServerUrl>%s</ServerUrl>"
+                "    </Service>"
+                "    <DataWindow>"
+                "        <SizeX>%d</SizeX>"
+                "        <SizeY>%d</SizeY>"
+                "        <TileLevel>%d</TileLevel>"
+                "    </DataWindow>"
+                "    <BlockSizeX>256</BlockSizeX>"
+                "    <BlockSizeY>256</BlockSizeY>"
+                "    <BandsCount>3</BandsCount>"
+                "    <Cache />"
+                "</GDAL_WMS>",
+                pszEscapedURL.get(), nXSize, nYSize, nResolutions - 1);
+            config.reset(CPLParseXMLString(osXML.c_str()));
         }
-        CPLHTTPDestroyResult(psResult);
     }
     else if (poOpenInfo->nHeaderBytes == 0 &&
              STARTS_WITH_CI(pszFilename, "IIIF:"))
@@ -963,8 +953,9 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
             }
         }
 
-        char *pszEscapedURL = CPLEscapeString(osURL.c_str(), -1, CPLES_XML);
-        const CPLString osXML =
+        std::unique_ptr<char, VSIFreeReleaser> pszEscapedURL(
+            CPLEscapeString(osURL.c_str(), -1, CPLES_XML));
+        const std::string osXML =
             CPLSPrintf("<GDAL_WMS>"
                        "    <Service name=\"IIIFImage\">"
                        "        <ServerUrl>%s</ServerUrl>"
@@ -980,10 +971,9 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
                        "    <BandsCount>3</BandsCount>"
                        "    <Cache />"
                        "</GDAL_WMS>",
-                       pszEscapedURL, nWidth, nHeight, nLevelCount, nBlockSizeX,
-                       nBlockSizeY);
-        config = CPLParseXMLString(osXML);
-        CPLFree(pszEscapedURL);
+                       pszEscapedURL.get(), nWidth, nHeight, nLevelCount,
+                       nBlockSizeX, nBlockSizeY);
+        config.reset(CPLParseXMLString(osXML.c_str()));
     }
     else
         return nullptr;
@@ -995,19 +985,16 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     if (poOpenInfo->eAccess == GA_Update)
     {
-        CPLDestroyXMLNode(config);
         ReportUpdateNotSupportedByDriver("WMS");
         return nullptr;
     }
 
-    GDALWMSDataset *ds = new GDALWMSDataset();
-    ret = ds->Initialize(config, poOpenInfo->papszOpenOptions);
+    auto ds = std::make_unique<GDALWMSDataset>();
+    ret = ds->Initialize(config.get(), poOpenInfo->papszOpenOptions);
     if (ret != CE_None)
     {
-        delete ds;
-        ds = nullptr;
+        ds.reset();
     }
-    CPLDestroyXMLNode(config);
 
     /* -------------------------------------------------------------------- */
     /*      Initialize any PAM information.                                 */
@@ -1027,7 +1014,7 @@ GDALDataset *GDALWMSDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    return ds;
+    return ds.release();
 }
 
 /************************************************************************/
@@ -1040,10 +1027,12 @@ const char *GDALWMSDataset::GetServerConfig(const char *URI,
     CPLMutexHolder oHolder(&cfgmtx);
 
     // Might have it cached already
-    if (cfg.end() != cfg.find(URI))
-        return cfg.find(URI)->second;
+    auto iter = cfg.find(URI);
+    if (cfg.end() != iter)
+        return iter->second;
 
-    CPLHTTPResult *psResult = CPLHTTPFetch(URI, papszHTTPOptions);
+    std::unique_ptr<CPLHTTPResult, decltype(&CPLHTTPDestroyResult)> psResult(
+        CPLHTTPFetch(URI, papszHTTPOptions), CPLHTTPDestroyResult);
 
     if (nullptr == psResult)
         return nullptr;
@@ -1051,16 +1040,14 @@ const char *GDALWMSDataset::GetServerConfig(const char *URI,
     // Capture the result in buffer, get rid of http result
     if ((psResult->nStatus == 0) && (nullptr != psResult->pabyData) &&
         ('\0' != psResult->pabyData[0]))
-        cfg.insert(make_pair(
-            URI, static_cast<CPLString>(
-                     reinterpret_cast<const char *>(psResult->pabyData))));
-
-    CPLHTTPDestroyResult(psResult);
-
-    if (cfg.end() != cfg.find(URI))
-        return cfg.find(URI)->second;
-    else
-        return nullptr;
+    {
+        return cfg
+            .insert(make_pair(
+                URI, static_cast<CPLString>(
+                         reinterpret_cast<const char *>(psResult->pabyData))))
+            .first->second;
+    }
+    return nullptr;
 }
 
 // Empties the server configuration cache and removes the mutex

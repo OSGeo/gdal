@@ -65,27 +65,9 @@ bool ZarrV3CodecBlosc::InitFromConfiguration(
     // byte->byte codec
     oOutputArrayMetadata = oInputArrayMetadata;
 
-    if (!configuration.IsValid() ||
-        configuration.GetType() != CPLJSONObject::Type::Object)
-    {
-        CPLError(CE_Failure, CPLE_AppDefined,
-                 "Codec blosc: configuration missing or not an object");
+    if (!CheckConfigurationIsValid(configuration, {"cname", "clevel", "shuffle",
+                                                   "typesize", "blocksize"}))
         return false;
-    }
-
-    for (const auto &oChild : configuration.GetChildren())
-    {
-        const auto osName = oChild.GetName();
-        if (osName != "cname" && osName != "clevel" && osName != "shuffle" &&
-            osName != "typesize" && osName != "blocksize")
-        {
-            CPLError(
-                CE_Failure, CPLE_AppDefined,
-                "Codec blosc: configuration contains a unhandled member: %s",
-                osName.c_str());
-            return false;
-        }
-    }
 
     const auto oCname = configuration.GetObj("cname");
     if (oCname.GetType() != CPLJSONObject::Type::String)

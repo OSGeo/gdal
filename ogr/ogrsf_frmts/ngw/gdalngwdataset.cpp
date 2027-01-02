@@ -1158,7 +1158,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
     CPLString osStatement(pszStatement);
     osStatement = osStatement.Trim().replaceAll("  ", " ");
 
-    if (STARTS_WITH_CI(osStatement, "DELLAYER:"))
+    if (cpl::starts_with_ci(osStatement, "DELLAYER:"))
     {
         CPLString osLayerName = osStatement.substr(strlen("DELLAYER:"));
         if (osLayerName.endsWith(";"))
@@ -1171,7 +1171,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
 
         for (int iLayer = 0; iLayer < GetLayerCount(); ++iLayer)
         {
-            if (EQUAL(aoLayers[iLayer]->GetName(), osLayerName))
+            if (cpl::equals_ci(aoLayers[iLayer]->GetName(), osLayerName))
             {
                 DeleteLayer(iLayer);
                 return nullptr;
@@ -1183,7 +1183,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
         return nullptr;
     }
 
-    if (STARTS_WITH_CI(osStatement, "DELETE FROM"))
+    if (cpl::starts_with_ci(osStatement, "DELETE FROM"))
     {
         osStatement = osStatement.substr(strlen("DELETE FROM "));
         if (osStatement.endsWith(";"))
@@ -1265,7 +1265,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
         return nullptr;
     }
 
-    if (STARTS_WITH_CI(osStatement, "DROP TABLE"))
+    if (cpl::starts_with_ci(osStatement, "DROP TABLE"))
     {
         // Get layer name from pszStatement DELETE FROM layer;.
         CPLString osLayerName = osStatement.substr(strlen("DROP TABLE "));
@@ -1279,7 +1279,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
 
         for (int iLayer = 0; iLayer < GetLayerCount(); ++iLayer)
         {
-            if (EQUAL(aoLayers[iLayer]->GetName(), osLayerName))
+            if (cpl::equals_ci(aoLayers[iLayer]->GetName(), osLayerName))
             {
                 DeleteLayer(iLayer);
                 return nullptr;
@@ -1292,7 +1292,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
         return nullptr;
     }
 
-    if (STARTS_WITH_CI(osStatement, "ALTER TABLE "))
+    if (cpl::starts_with_ci(osStatement, "ALTER TABLE "))
     {
         if (osStatement.endsWith(";"))
         {
@@ -1329,7 +1329,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
     }
 
     // SELECT xxxxx FROM yyyy WHERE zzzzzz;
-    if (STARTS_WITH_CI(osStatement, "SELECT "))
+    if (cpl::starts_with_ci(osStatement, "SELECT "))
     {
         swq_select oSelect;
         CPLDebug("NGW", "Select statement: %s", osStatement.c_str());
@@ -1391,7 +1391,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
                 swq_order_def *psKeyDef = oSelect.order_defs + iKey;
                 if (iKey > 0)
                 {
-                    osNgwSelect += ",";
+                    osNgwSelect += ',';
                 }
 
                 if (psKeyDef->ascending_flag == TRUE)
@@ -1408,7 +1408,7 @@ OGRLayer *OGRNGWDataset::ExecuteSQL(const char *pszStatement,
             {
                 if (!osNgwSelect.empty())
                 {
-                    osNgwSelect += "&";
+                    osNgwSelect += '&';
                 }
                 osNgwSelect +=
                     OGRNGWLayer::TranslateSQLToFilter(oSelect.where_expr);

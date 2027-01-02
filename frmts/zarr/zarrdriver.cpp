@@ -66,7 +66,7 @@ GDALDataset *ZarrDataset::OpenMultidim(const char *pszFilename,
                                 papszOpenOptionsIn);
         return nullptr;
     }
-    return new ZarrDataset(poRG);
+    return std::make_unique<ZarrDataset>(poRG).release();
 }
 
 /************************************************************************/
@@ -423,8 +423,8 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
             osErrorMsg = "There is likely a quoting error of the whole "
                          "connection string.";
         }
-        else if (STARTS_WITH(osFilename.c_str(), "http://") ||
-                 STARTS_WITH(osFilename.c_str(), "https://"))
+        else if (cpl::starts_with(osFilename, "http://") ||
+                 cpl::starts_with(osFilename, "https://"))
         {
             osErrorMsg =
                 "The filename should likely be prefixed with /vsicurl/";
@@ -561,7 +561,7 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
                 {
                     auto poArray = poRG->OpenMDArrayFromFullname(osArrayName);
                     if (poArray && poArray->GetDimensionCount() >= 2 &&
-                        osArrayName.find("/ovr_") == std::string::npos)
+                        !cpl::contains(osArrayName, "/ovr_"))
                     {
                         if (osMainArray.empty())
                         {
@@ -679,7 +679,7 @@ GDALDataset *ZarrDataset::Open(GDALOpenInfo *poOpenInfo)
                         for (const auto &poDim : apoDims)
                         {
                             if (!osDim.empty())
-                                osDim += "x";
+                                osDim += 'x';
                             osDim += CPLSPrintf(
                                 "%" PRIu64,
                                 static_cast<uint64_t>(poDim->GetSize()));
@@ -1262,9 +1262,9 @@ ZarrDataset::CreateMultiDimensional(const char *pszFilename,
     if (!poRG)
         return nullptr;
 
-    auto poDS = new ZarrDataset(poRG);
+    auto poDS = std::make_unique<ZarrDataset>(poRG);
     poDS->SetDescription(pszFilename);
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
@@ -1371,8 +1371,9 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
 
         if (bAppendSubDS)
         {
-            VSIRmdir(
-                CPLFormFilenameSafe(pszName, pszArrayName, nullptr).c_str());
+            const std::string osFilename =
+                CPLFormFilenameSafe(pszName, pszArrayName, nullptr);
+            CPL_IGNORE_RET_VAL(VSIRmdir(osFilename.c_str()));
         }
         else
         {
@@ -1385,27 +1386,38 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
             {
                 for (const char *pszFile : aosFiles)
                 {
+                    const std::string osFilename =
+                        CPLFormFilenameSafe(pszName, pszFile, nullptr);
                     if (pszArrayName && strcmp(pszFile, pszArrayName) == 0)
                     {
-                        VSIRmdir(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                     .c_str());
+                        if (VSIRmdir(osFilename.c_str()) != 0)
+                        {
+                            CPLError(CE_Warning, CPLE_FileIO,
+                                     "Cannot remove %s", osFilename.c_str());
+                        }
                     }
                     else if (!pszArrayName &&
                              strcmp(pszFile,
                                     CPLGetBasenameSafe(pszName).c_str()) == 0)
                     {
-                        VSIRmdir(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                     .c_str());
+                        if (VSIRmdir(osFilename.c_str()) != 0)
+                        {
+                            CPLError(CE_Warning, CPLE_FileIO,
+                                     "Cannot remove %s", osFilename.c_str());
+                        }
                     }
                     else if (strcmp(pszFile, ".zgroup") == 0 ||
                              strcmp(pszFile, ".zmetadata") == 0 ||
                              strcmp(pszFile, "zarr.json") == 0)
                     {
-                        VSIUnlink(CPLFormFilenameSafe(pszName, pszFile, nullptr)
-                                      .c_str());
+                        VSIUnlinkOrEmit(osFilename.c_str(), CE_Warning);
                     }
                 }
-                VSIRmdir(pszName);
+                if (VSIRmdir(pszName) != 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot remove %s",
+                             pszName);
+                }
             }
         }
     };
@@ -1491,7 +1503,7 @@ GDALDataset *ZarrDataset::Create(const char *pszName, int nXSize, int nYSize,
         CPL_IGNORE_RET_VAL(poBandDim);
         poDS->m_poSingleArray =
             std::dynamic_pointer_cast<ZarrArray>(poRG->CreateMDArray(
-                osNonNullArrayName.c_str(), apoDims,
+                osNonNullArrayName, apoDims,
                 GDALExtendedDataType::Create(eType), papszOptions));
         if (!poDS->m_poSingleArray)
         {

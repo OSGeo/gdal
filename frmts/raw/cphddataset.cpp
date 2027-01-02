@@ -32,16 +32,16 @@ static GDALDataType ParseComplexDataType(const char *pszFormat,
                                          const char *pszFileName)
 {
     GDALDataType dt = GDT_Unknown;
-    if EQUAL (pszFormat, "CI4")
+    if (EQUAL(pszFormat, "CI4"))
         dt = GDT_CInt16;
-    else if EQUAL (pszFormat, "CI8")
+    else if (EQUAL(pszFormat, "CI8"))
         dt = GDT_CInt32;
     else if (EQUAL(pszFormat, "CI2") || EQUAL(pszFormat, "CI16"))
         CPLError(CE_Failure, CPLE_AppDefined, "Format %s not supported : %s.",
                  pszFormat, pszFileName);
-    else if EQUAL (pszFormat, "CF8")
+    else if (EQUAL(pszFormat, "CF8"))
         dt = GDT_CFloat32;
-    else if EQUAL (pszFormat, "CF16")
+    else if (EQUAL(pszFormat, "CF16"))
         dt = GDT_CFloat64;
     else
         CPLError(CE_Failure, CPLE_AppDefined, "Format %s not recognized : %s.",
@@ -120,7 +120,7 @@ static GDALExtendedDataType ParsePVPDataType(const CPLXMLNode *psPvpXML,
             else
                 nLastOffset = nOffset;
 
-            if EQUAL (pszFormat, "X=F8;Y=F8;Z=F8;")
+            if (EQUAL(pszFormat, "X=F8;Y=F8;Z=F8;"))
             {
                 std::vector<std::unique_ptr<GDALEDTComponent>> xyzComps;
                 xyzComps.emplace_back(
@@ -138,7 +138,7 @@ static GDALExtendedDataType ParsePVPDataType(const CPLXMLNode *psPvpXML,
                     new GDALEDTComponent(osElementName, nOffset, dtXYZ)));
                 nSize += 24;
             }
-            else if EQUAL (pszFormat, "DCX=F8;DCY=F8;")
+            else if (EQUAL(pszFormat, "DCX=F8;DCY=F8;"))
             {
                 std::vector<std::unique_ptr<GDALEDTComponent>> xyComps;
                 xyComps.emplace_back(
@@ -153,7 +153,7 @@ static GDALExtendedDataType ParsePVPDataType(const CPLXMLNode *psPvpXML,
                     new GDALEDTComponent(osElementName, nOffset, dtXY)));
                 nSize += 16;
             }
-            else if EQUAL (pszFormat, "F8")
+            else if (EQUAL(pszFormat, "F8"))
             {
                 comps.emplace_back(
                     std::unique_ptr<GDALEDTComponent>(new GDALEDTComponent(
@@ -161,7 +161,7 @@ static GDALExtendedDataType ParsePVPDataType(const CPLXMLNode *psPvpXML,
                         GDALExtendedDataType::Create(GDT_Float64))));
                 nSize += 8;
             }
-            else if EQUAL (pszFormat, "I8")
+            else if (EQUAL(pszFormat, "I8"))
             {
                 comps.emplace_back(
                     std::unique_ptr<GDALEDTComponent>(new GDALEDTComponent(
@@ -492,43 +492,43 @@ GDALDataset *CPHDDataset::OpenMultiDim(GDALOpenInfo *poOpenInfo)
     while ((pszLine = CPLReadLineL(poShared->m_fp.get())) != nullptr)
     {
         // header section terminator (required)
-        if EQUAL (pszLine, "\f")
+        if (EQUAL(pszLine, "\f"))
             break;
 
         const CPLStringList aosTokens(CSLTokenizeString2(pszLine, " := /", 0));
 
         if (aosTokens.size() == 2)
         {
-            if EQUAL (aosTokens[0], "CPHD")
+            if (EQUAL(aosTokens[0], "CPHD"))
                 poRootGroup->m_apoAttributes.emplace_back(
                     std::make_shared<GDALAttributeString>("/", "cphd_version",
                                                           aosTokens[1]));
-            else if EQUAL (aosTokens[0], "RELEASE_INFO")
+            else if (EQUAL(aosTokens[0], "RELEASE_INFO"))
                 poRootGroup->m_apoAttributes.emplace_back(
                     std::make_shared<GDALAttributeString>("/", "release_info",
                                                           aosTokens[1]));
-            else if EQUAL (aosTokens[0], "CLASSIFICATION")
+            else if (EQUAL(aosTokens[0], "CLASSIFICATION"))
                 poRootGroup->m_apoAttributes.emplace_back(
                     std::make_shared<GDALAttributeString>("/", "classification",
                                                           aosTokens[1]));
-            else if EQUAL (aosTokens[0], "XML_BLOCK_SIZE")
+            else if (EQUAL(aosTokens[0], "XML_BLOCK_SIZE"))
                 poShared->nXmlBlockSize = CPLAtoGIntBig(aosTokens[1]);
-            else if EQUAL (aosTokens[0], "XML_BLOCK_BYTE_OFFSET")
+            else if (EQUAL(aosTokens[0], "XML_BLOCK_BYTE_OFFSET"))
                 poShared->nXmlBlockByteOffset =
                     static_cast<GUIntBig>(CPLAtoGIntBig(aosTokens[1]));
-            else if EQUAL (aosTokens[0], "SUPPORT_BLOCK_SIZE")
+            else if (EQUAL(aosTokens[0], "SUPPORT_BLOCK_SIZE"))
                 poShared->nSupportBlockSize = CPLAtoGIntBig(aosTokens[1]);
-            else if EQUAL (aosTokens[0], "SUPPORT_BLOCK_BYTE_OFFSET")
+            else if (EQUAL(aosTokens[0], "SUPPORT_BLOCK_BYTE_OFFSET"))
                 poShared->nSupportBlockByteOffset =
                     static_cast<GUIntBig>(CPLAtoGIntBig(aosTokens[1]));
-            else if EQUAL (aosTokens[0], "PVP_BLOCK_SIZE")
+            else if (EQUAL(aosTokens[0], "PVP_BLOCK_SIZE"))
                 poShared->nPVPBlockSize = CPLAtoGIntBig(aosTokens[1]);
-            else if EQUAL (aosTokens[0], "PVP_BLOCK_BYTE_OFFSET")
+            else if (EQUAL(aosTokens[0], "PVP_BLOCK_BYTE_OFFSET"))
                 poShared->nPVPBlockByteOffset =
                     static_cast<GUIntBig>(CPLAtoGIntBig(aosTokens[1]));
-            else if EQUAL (aosTokens[0], "SIGNAL_BLOCK_SIZE")
+            else if (EQUAL(aosTokens[0], "SIGNAL_BLOCK_SIZE"))
                 poShared->nSignalBlockSize = CPLAtoGIntBig(aosTokens[1]);
-            else if EQUAL (aosTokens[0], "SIGNAL_BLOCK_BYTE_OFFSET")
+            else if (EQUAL(aosTokens[0], "SIGNAL_BLOCK_BYTE_OFFSET"))
                 poShared->nSignalBlockByteOffset =
                     static_cast<GUIntBig>(CPLAtoGIntBig(aosTokens[1]));
             else
@@ -784,8 +784,8 @@ bool CPHDGroup::AddSupportArray(const CPLXMLNode *psDataSupportArray)
     // process only known support arrays for now
     for (; psSupportChild != nullptr; psSupportChild = psSupportChild->psNext)
     {
-        if EQUAL (pszArrayName,
-                  CPLGetXMLValue(psSupportChild, "Identifier", ""))
+        if (EQUAL(pszArrayName,
+                  CPLGetXMLValue(psSupportChild, "Identifier", "")))
         {
             const auto pszElementName = psSupportChild->pszValue;
             std::unique_ptr<CPHDInternalBand> poBand;
@@ -834,7 +834,7 @@ bool CPHDGroup::AddSupportArray(const CPLXMLNode *psDataSupportArray)
                     GDALGetDataTypeSizeBytes(GDT_CFloat64) *
                         poSupportDS->nRasterXSize,
                     GDT_CFloat64);
-            else if EQUAL (pszElementName, "IAZArray")
+            else if (EQUAL(pszElementName, "IAZArray"))
                 // DataType: IAZ=F4
                 poBand = std::make_unique<CPHDInternalBand>(
                     poSupportDS.get(), 1, m_poShared->m_fp.get(),
@@ -906,13 +906,13 @@ bool CPHDGroup::Init()
 
     for (; psChild != nullptr; psChild = psChild->psNext)
     {
-        if EQUAL (psChild->pszValue, "Channel")
+        if (EQUAL(psChild->pszValue, "Channel"))
         {
             std::shared_ptr<CPHDGroup> poSubGroup = AddChannel(psChild);
             if (!poSubGroup)
                 return false;
         }
-        else if EQUAL (psChild->pszValue, "SupportArray")
+        else if (EQUAL(psChild->pszValue, "SupportArray"))
         {
             if (!AddSupportArray(psChild))
                 return false;

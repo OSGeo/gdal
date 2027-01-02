@@ -528,10 +528,11 @@ bool STACITDataset::SetupDataset(
         [&osSTACITFilename, &collection](const std::string &osFilename)
     {
         std::string osRet;
-        if (STARTS_WITH(osFilename.c_str(), "http"))
+        if (cpl::starts_with(osFilename, "http"))
         {
-            if (STARTS_WITH(osSTACITFilename.c_str(),
-                            "https://planetarycomputer.microsoft.com/api/"))
+            if (cpl::starts_with(
+                    osSTACITFilename,
+                    "https://planetarycomputer.microsoft.com/api/"))
             {
                 osRet = "/vsicurl?pc_url_signing=yes&pc_collection=";
                 osRet += collection.osName;
@@ -801,8 +802,8 @@ bool STACITDataset::Open(GDALOpenInfo *poOpenInfo)
 
         CPLJSONDocument oDoc;
 
-        if (STARTS_WITH(osCurFilename, "http://") ||
-            STARTS_WITH(osCurFilename, "https://"))
+        if (cpl::starts_with(osCurFilename, "http://") ||
+            cpl::starts_with(osCurFilename, "https://"))
         {
             // Cf https://github.com/radiantearth/stac-api-spec/tree/release/v1.0.0/item-search#pagination
             CPLStringList aosOptions;

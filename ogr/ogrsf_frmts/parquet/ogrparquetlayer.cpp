@@ -493,11 +493,19 @@ bool OGRParquetLayerBase::DealWithArrow21GeometryGeographyNativeTypes(
         // Cf https://github.com/apache/parquet-format/blob/master/Geospatial.md#crs-customization
         // "srid: Spatial reference identifier, identifier is the SRID itself.."
         constexpr const char *SRID_PREFIX = "srid:";
+        constexpr const char *PROJJSON_EPSG_PREFIX = "projjson:projjson_epsg_";
         if (cpl::starts_with(crs, SRID_PREFIX))
         {
             // When getting the value from the GeometryLogicalType::crs() method
             crs = crs.substr(strlen(SRID_PREFIX));
         }
+        else if (cpl::starts_with(crs, PROJJSON_EPSG_PREFIX))
+        {
+            // Hack needed for PARQUET:autotest/ogr/data/parquet/parquet_testing_geospatial/crs-projjson.parquet
+            // starting since https://github.com/apache/arrow/commit/70b1081297ed060531990852c778a00cec0f2064
+            crs = crs.substr(strlen(PROJJSON_EPSG_PREFIX));
+        }
+
         if (CPLGetValueType(crs.c_str()) == CPL_VALUE_INTEGER)
         {
             // Getting here from above if, or if reading the ArrowWkb
@@ -599,8 +607,8 @@ bool OGRParquetLayerBase::DealWithGeometryColumn(
     auto oIter = m_oMapGeometryColumns.find(field->name());
     // cppcheck-suppress knownConditionTrueFalse
     if (bRegularField && (oIter != m_oMapGeometryColumns.end() ||
-                          STARTS_WITH(osExtensionName.c_str(), "ogc.") ||
-                          STARTS_WITH(osExtensionName.c_str(), "geoarrow.")))
+                          cpl::starts_with(osExtensionName, "ogc.") ||
+                          cpl::starts_with(osExtensionName, "geoarrow.")))
     {
         CPLJSONObject oJSONDef;
         if (oIter != m_oMapGeometryColumns.end())
@@ -650,7 +658,7 @@ bool OGRParquetLayerBase::DealWithGeometryColumn(
                     oType.GetType() == CPLJSONObject::Type::String)
                 {
                     const auto osType = oType.ToString();
-                    if (osType.find("CRS") != std::string::npos)
+                    if (cpl::contains(osType, "CRS"))
                     {
                         poSRS = new OGRSpatialReference();
                         poSRS->SetAxisMappingStrategy(
@@ -856,7 +864,7 @@ bool OGRParquetLayerBase::TestCapability(const char *pszCap) const
         return true;
 
     if (EQUAL(pszCap, OLCFastSetNextByIndex))
-        return true;
+        return m_poAttrQuery == nullptr && m_poFilterGeom == nullptr;
 
     if (EQUAL(pszCap, OLCFastSpatialFilter))
     {
@@ -1409,7 +1417,7 @@ bool OGRParquetLayer::CheckMatchArrowParquetColumnNames(
         const auto parquetColumnName = parquetColumn->path()->ToDotString();
         if (fieldName == parquetColumnName ||
             (parquetColumnName.size() > fieldName.size() &&
-             STARTS_WITH(parquetColumnName.c_str(), fieldName.c_str()) &&
+             cpl::starts_with(parquetColumnName, fieldName.c_str()) &&
              parquetColumnName[fieldName.size()] == '.'))
         {
             return true;
@@ -1548,7 +1556,7 @@ OGRParquetLayer::BuildDomain(const std::string &osDomainName,
     CPLAssert(m_poSchema->fields()[iArrowCol]->type()->id() ==
               arrow::Type::DICTIONARY);
     const auto anParquetColsForField =
-        GetParquetColumnIndicesForArrowField(osArrowColName.c_str());
+        GetParquetColumnIndicesForArrowField(osArrowColName);
     CPLAssert(!anParquetColsForField.empty());
     const auto oldBatchSize = m_poArrowReader->properties().batch_size();
     m_poArrowReader->set_batch_size(1);
@@ -2113,8 +2121,12 @@ bool OGRParquetLayer::ReadNextBatch()
                 auto poRowGroup =
                     GetReader()->parquet_reader()->RowGroup(iRowGroup);
 
-                if (iXMinField >= 0 && iYMinField >= 0 && iXMaxField >= 0 &&
-                    iYMaxField >= 0)
+                if (!m_sFilterEnvelope.IsInit())
+                {
+                    // do nothing
+                }
+                else if (iXMinField >= 0 && iYMinField >= 0 &&
+                         iXMaxField >= 0 && iYMaxField >= 0)
                 {
                     if (GetMinMaxForParquetCol(iRowGroup, iXMinField, nullptr,
                                                true, sMin, bFoundMin, false,
@@ -2539,7 +2551,7 @@ OGRErr OGRParquetLayer::SetIgnoredFields(CSLConstList papszFields)
                                 m_poSchema->fields()[iArrowCol]->name();
                             const auto anParquetColsForField =
                                 GetParquetColumnIndicesForArrowField(
-                                    osArrowColName.c_str());
+                                    osArrowColName);
                             m_anRequestedParquetColumns.insert(
                                 m_anRequestedParquetColumns.end(),
                                 anParquetColsForField.begin(),
@@ -2938,6 +2950,9 @@ bool OGRParquetLayer::GetArrowStream(struct ArrowArrayStream *out_stream,
 
 OGRErr OGRParquetLayer::SetNextByIndex(GIntBig nIndex)
 {
+    if (m_poAttrQuery || m_poFilterGeom)
+        return OGRLayer::SetNextByIndex(nIndex);
+
     if (nIndex < 0)
     {
         m_bEOF = true;
@@ -3119,6 +3134,11 @@ template <> struct GetStats<parquet::ByteArrayStatistics>
                     v = std::move(rowGroupVal);
                 }
             }
+            else if (columnChunk->num_values() > 0)
+            {
+                bFound = false;
+                break;
+            }
         }
         return v;
     }
@@ -3151,7 +3171,7 @@ template <> struct GetStats<parquet::ByteArrayStatistics>
                     v = std::move(rowGroupVal);
                 }
             }
-            else
+            else if (columnChunk->num_values() > 0)
             {
                 bFound = false;
                 break;

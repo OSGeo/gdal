@@ -14,6 +14,8 @@
 
 import random
 
+import pytest
+
 from osgeo import ogr
 
 ###############################################################################
@@ -259,3 +261,17 @@ def test_ogr_shape_qix_4():
     check_qix_random_geoms(lyr)
 
     shape_drv.DeleteDataSource("/vsimem/ogr_shape_qix.shp")
+
+
+###############################################################################
+# Test https://github.com/OSGeo/gdal/issues/15593
+
+
+def test_ogr_shape_qix_fix_15593():
+
+    ds = ogr.Open("data/shp/invalid_id_in_qix_issue_15593/square.shp")
+    lyr = ds.GetLayer(0)
+    lyr.SetSpatialFilterRect(-0.5, -0.5, 0.5, 0.5)
+    assert lyr.GetFeatureCount() == 0
+    with pytest.raises(Exception):
+        lyr.GetNextFeature()

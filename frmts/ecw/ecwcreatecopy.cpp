@@ -117,7 +117,6 @@ class GDALECWCompressor final : public CNCSFile
     GByte *m_pabySwathBuf;
     JP2UserBox **papoJP2UserBox;
     int nJP2UserBox;
-    std::vector<int> m_anBandMap{};
 
   private:
     NCSFileViewFileInfoEx sFileInfo;
@@ -150,9 +149,6 @@ GDALECWCompressor::GDALECWCompressor()
 #else
     NCSInitFileInfoEx(&sFileInfo);
 #endif
-    m_anBandMap.resize(sFileInfo.nBands);
-    for (int iBand = 0; iBand < sFileInfo.nBands; iBand++)
-        m_anBandMap[iBand] = iBand + 1;
 }
 
 /************************************************************************/
@@ -236,11 +232,11 @@ CNCSError GDALECWCompressor::WriteReadLine(UINT32 nNextLine,
         {
             nSwathLines = sFileInfo.nSizeY - nNextLine;
         }
-        eErr = m_poSrcDS->RasterIO(
-            GF_Read, 0, nNextLine, sFileInfo.nSizeX, nSwathLines,
-            m_pabySwathBuf, sFileInfo.nSizeX, nSwathLines, eWorkDT,
-            sFileInfo.nBands, &m_anBandMap[0], nPixelSpace, nLineSpace,
-            nBandSpace, nullptr);
+        eErr =
+            m_poSrcDS->RasterIO(GF_Read, 0, nNextLine, sFileInfo.nSizeX,
+                                nSwathLines, m_pabySwathBuf, sFileInfo.nSizeX,
+                                nSwathLines, eWorkDT, sFileInfo.nBands, nullptr,
+                                nPixelSpace, nLineSpace, nBandSpace, nullptr);
         m_nSwathOffset = nNextLine;
         UINT32 nNextSwathLine = nNextLine + nSwathLines;
         if (nNextSwathLine < sFileInfo.nSizeY)
@@ -251,8 +247,7 @@ CNCSError GDALECWCompressor::WriteReadLine(UINT32 nNextLine,
             }
             m_poSrcDS->AdviseRead(0, nNextSwathLine, sFileInfo.nSizeX,
                                   nSwathLines, sFileInfo.nSizeX, nSwathLines,
-                                  eWorkDT, sFileInfo.nBands, &m_anBandMap[0],
-                                  nullptr);
+                                  eWorkDT, sFileInfo.nBands, nullptr, nullptr);
         }
     }
     else
@@ -444,10 +439,9 @@ CPLErr GDALECWCompressor::Initialize(
     else
         fTargetCompression = 90.0;
 
-    if (CSLFetchNameValue(papszOptions, "TARGET") != nullptr)
+    if (const char *pszTarget = CSLFetchNameValue(papszOptions, "TARGET"))
     {
-        fTargetCompression =
-            (float)CPLAtof(CSLFetchNameValue(papszOptions, "TARGET"));
+        fTargetCompression = (float)CPLAtof(pszTarget);
 
         /* The max allowed value should be 100 - 100 / 65535 = 99.9984740978 */
         /* so that nCompressionRate fits on a uint16 (see below) */
@@ -623,7 +617,7 @@ CPLErr GDALECWCompressor::Initialize(
 
         pszOption = CSLFetchNameValue(papszOptions, "CODESTREAM_ONLY");
         if (pszOption == nullptr &&
-            EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "j2k"))
+            cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "j2k"))
             pszOption = "YES";
         if (pszOption != nullptr)
             SetParameter(CNCSJP2FileView::JP2_COMPRESS_CODESTREAM_ONLY,
@@ -882,7 +876,7 @@ CPLErr GDALECWCompressor::Initialize(
                 return CE_Failure;
             }
             VSIFCloseL(fpVSIL);
-            VSIUnlink(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
             fpVSIL = nullptr;
         }
     }
@@ -1304,7 +1298,7 @@ GDALDataset *ECWCreateCopyECW(const char *pszFilename, GDALDataset *poSrcDS,
         return nullptr;
     }
 
-    if (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ecw"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ecw"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "ECW driver does not support creating ECW files\n"
@@ -1399,7 +1393,7 @@ GDALDataset *ECWCreateCopyJPEG2000(const char *pszFilename,
         return nullptr;
     }
 
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "ecw"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "ecw"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "JP2ECW driver does not support creating JPEG2000 files\n"

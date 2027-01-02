@@ -924,7 +924,7 @@ GDALMDArray::GetCacheRootGroup(bool bCanCreate,
     }
 
     osCacheFilenameOut = osFilename + ".gmac";
-    if (STARTS_WITH(osFilename.c_str(), "/vsicurl/http"))
+    if (cpl::starts_with(osFilename, "/vsicurl/http"))
     {
         const auto nPosQuestionMark = osFilename.find('?');
         if (nPosQuestionMark != std::string::npos)
@@ -1124,7 +1124,8 @@ bool GDALMDArray::Read(const GUInt64 *arrayStartIdx, const size_t *count,
         {
             const auto &osFilename = GetFilename();
             if (!osFilename.empty() &&
-                !EQUAL(CPLGetExtensionSafe(osFilename.c_str()).c_str(), "gmac"))
+                !cpl::equals_ci(CPLGetExtensionSafe(osFilename.c_str()),
+                                "gmac"))
             {
                 std::string osCacheFilename;
                 auto poRG = GetCacheRootGroup(false, osCacheFilename);
@@ -1783,14 +1784,14 @@ void GDALMDArray::CopyContiguousBufferToBuffer(
 
     // +1 just to make some gcc versions not emit -Wnull-dereference false positives
     std::vector<GByte *> dstPtrStack(nDims + 1);
-    std::vector<size_t> dstStrideBytes(nDims + 1);
-    std::vector<size_t> anCurCount(nDims + 1);
+    std::vector<size_t> dstStrideBytes;
+    std::vector<size_t> anCurCount;
     const size_t nSrcDTSize = srcType.GetSize();
     const size_t nDstDTSize = dstType.GetSize();
     for (size_t i = 0; i < nDims; ++i)
     {
-        anCurCount[i] = count[i];
-        dstStrideBytes[i] = dstStride[i] * nDstDTSize;
+        anCurCount.push_back(count[i]);
+        dstStrideBytes.push_back(dstStride[i] * nDstDTSize);
     }
 
     const GByte *pabySrc = static_cast<const GByte *>(pSrcBuffer);

@@ -266,7 +266,7 @@ void OGRDWGLayer::TranslateGenericProperties(OGRFeature *poFeature,
         }
 
         if (!osFullXData.empty())
-            osFullXData += " ";
+            osFullXData += ' ';
         osFullXData += (const char *)osXDataItem;
     }
 
@@ -373,10 +373,10 @@ void OGRDWGLayer::PrepareLineStyle(OGRFeature *poFeature)
     {
         osStyle += ",p:\"";
         osStyle += pszPattern;
-        osStyle += "\"";
+        osStyle += '\"';
     }
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 }
@@ -494,7 +494,7 @@ OGRFeature *OGRDWGLayer::TranslateMTEXT(OdDbEntityPtr poEntity)
             pabyDWGColors[nColor * 3 + 1], pabyDWGColors[nColor * 3 + 2]);
     }
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 
@@ -616,7 +616,7 @@ OGRFeature *OGRDWGLayer::TranslateTEXT(OdDbEntityPtr poEntity)
     if (bHidden)
         osStyle += "00";
 
-    osStyle += ")";
+    osStyle += ')';
 
     poFeature->SetStyleString(osStyle);
 
@@ -1280,7 +1280,7 @@ OGRFeature *OGRDWGLayer::TranslateINSERT(OdDbEntityPtr poEntity)
 
 #ifdef notdef
         osCompEntityId = poSubFeature->GetFieldAsString("EntityHandle");
-        osCompEntityId += ":";
+        osCompEntityId += ':';
 #endif
         osCompEntityId += poFeature->GetFieldAsString("EntityHandle");
 
@@ -1450,9 +1450,8 @@ OGRFeature *OGRDWGLayer::GetNextUnfilteredFeature()
         }
         else
         {
-            if (oIgnoredEntities.count(pszEntityClassName) == 0)
+            if (oIgnoredEntities.insert(pszEntityClassName).second)
             {
-                oIgnoredEntities.insert(pszEntityClassName);
                 CPLDebug("DWG", "Ignoring one or more of entity '%s'.",
                          pszEntityClassName);
             }

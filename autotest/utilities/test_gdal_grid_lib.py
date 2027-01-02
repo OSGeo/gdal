@@ -1399,3 +1399,18 @@ def test_gdal_grid_lib_average_distance_rotated_per_quadrant():
     val90 = struct.unpack("f", ds90.ReadRaster(buf_type=gdal.GDT_Float32))[0]
     # angle=90: B(dist=1.5), D(dist=2.5), C(dist=0) -> avg = 4/3
     assert val90 == pytest.approx(4.0 / 3.0, rel=1e-5)
+
+
+@pytest.mark.require_driver("GeoJSON")
+def test_gdal_grid_lib_nodata():
+
+    ds = gdal.Grid(
+        "",
+        ogr.CreateGeometryFromWkt("MULTIPOINT(0 0 10)").ExportToJson(),
+        width=1,
+        height=1,
+        outputBounds=[0, 0, 1, 1],
+        format="MEM",
+        noData=-9999,
+    )
+    assert ds.GetRasterBand(1).GetNoDataValue() == -9999

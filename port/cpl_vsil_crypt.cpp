@@ -1504,7 +1504,7 @@ static CPLString GetArgument(const char *pszFilename, const char *pszParamName,
                              const char *pszDefault = "")
 {
     CPLString osParamName(pszParamName);
-    osParamName += "=";
+    osParamName += '=';
 
     const char *pszNeedle = strstr(pszFilename, osParamName);
     if (pszNeedle == nullptr)
@@ -1533,7 +1533,7 @@ static CPLString GetKey(const char *pszFilename)
         // coverity [tainted_data_transitive]
         osKey = pszKey;
     }
-    if (osKey.empty() || EQUAL(osKey, "GENERATE_IT"))
+    if (osKey.empty() || cpl::equals_ci(osKey, "GENERATE_IT"))
     {
         CPLString osKeyB64(GetArgument(pszFilename, "key_b64"));
         if (osKeyB64.empty())
@@ -1584,7 +1584,7 @@ VSICryptFilesystemHandler::Open(const char *pszFilename, const char *pszAccess,
 
     CPLString osAccess(pszAccess);
     if (strchr(pszAccess, 'b') == nullptr)
-        osAccess += "b";
+        osAccess += 'b';
     if (strchr(pszAccess, 'r'))
     {
         auto fpBase = VSIFilesystemHandler::OpenStatic(osFilename, osAccess);
@@ -1672,7 +1672,7 @@ VSICryptFilesystemHandler::Open(const char *pszFilename, const char *pszAccess,
                 reinterpret_cast<cryptopp_byte *>(osIV.data()), osIV.size());
         }
 
-        if (EQUAL(osKey, "GENERATE_IT"))
+        if (cpl::equals_ci(osKey, "GENERATE_IT"))
         {
             osKey.resize(nMaxKeySize);
             CPLDebug("VSICRYPT",

@@ -29,6 +29,11 @@
  * application extension capabilities.
  */
 
+/**
+ * @file tif_extension.c
+ * @brief Implement named client information and tag-extension queries.
+ */
+
 #include "tiffiop.h"
 
 int TIFFGetTagListCount(TIFF *tif)
@@ -45,9 +50,13 @@ uint32_t TIFFGetTagListEntry(TIFF *tif, int tag_index)
     TIFFDirectory *td = &tif->tif_dir;
 
     if (tag_index < 0 || tag_index >= td->td_customValueCount)
+    {
         return (uint32_t)(-1);
+    }
     else
+    {
         return td->td_customValues[tag_index].info->field_tag;
+    }
 }
 
 /*
@@ -67,25 +76,34 @@ void *TIFFGetClientInfo(TIFF *tif, const char *name)
     TIFFClientInfoLink *psLink = tif->tif_clientinfo;
 
     while (psLink != NULL && strcmp(psLink->name, name) != 0)
+    {
         psLink = psLink->next;
+    }
 
     if (psLink != NULL)
+    {
         return psLink->data;
+    }
     else
+    {
         return NULL;
+    }
 }
 
 void TIFFSetClientInfo(TIFF *tif, void *data, const char *name)
 
 {
     TIFFClientInfoLink *psLink = tif->tif_clientinfo;
+    size_t name_len = strlen(name) + 1;
 
     /*
     ** Do we have an existing link with this name?  If so, just
     ** set it.
     */
     while (psLink != NULL && strcmp(psLink->name, name) != 0)
+    {
         psLink = psLink->next;
+    }
 
     if (psLink != NULL)
     {
@@ -100,16 +118,18 @@ void TIFFSetClientInfo(TIFF *tif, void *data, const char *name)
     psLink = (TIFFClientInfoLink *)_TIFFCheckMalloc(
         tif, 1, sizeof(TIFFClientInfoLink), "client info link");
     if (psLink == NULL)
+    {
         return;
+    }
     psLink->next = tif->tif_clientinfo;
-    psLink->name = (char *)_TIFFCheckMalloc(tif, (tmsize_t)(strlen(name) + 1),
+    psLink->name = (char *)_TIFFCheckMalloc(tif, (tmsize_t)name_len,
                                             sizeof(char), "client info name");
     if (psLink->name == NULL)
     {
         _TIFFfreeExt(tif, psLink);
         return;
     }
-    strcpy(psLink->name, name);
+    _TIFFmemcpy(psLink->name, name, (tmsize_t)name_len);
     psLink->data = data;
 
     tif->tif_clientinfo = psLink;

@@ -93,7 +93,7 @@ int NITFUncompressBILEVEL(NITFImage *psImage, GByte *pabyInputData,
     TIFFClose(hTIFF);
     CPL_IGNORE_RET_VAL(VSIFCloseL(fpL));
 
-    VSIUnlink(osFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFilename));  // in-mem
 
     return bResult;
 }

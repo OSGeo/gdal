@@ -166,12 +166,12 @@ MAIN_START(argc, argv)
         }
         if (!bDeleteOK && nLayerCount == 1)
         {
-            GDALClose(hDstDS);
+            CPL_IGNORE_RET_VAL(GDALClose(hDstDS));
             hDstDS = nullptr;
             CPLPushErrorHandler(CPLQuietErrorHandler);
             GDALDeleteDataset(nullptr, sOptionsForBinary.osDest.c_str());
             CPLPopErrorHandler();
-            VSIUnlink(sOptionsForBinary.osDest.c_str());
+            CPL_IGNORE_RET_VAL(VSIUnlink(sOptionsForBinary.osDest.c_str()));
         }
     }
     else if (sOptionsForBinary.bOverwrite)
@@ -179,7 +179,7 @@ MAIN_START(argc, argv)
         CPLPushErrorHandler(CPLQuietErrorHandler);
         GDALDeleteDataset(nullptr, sOptionsForBinary.osDest.c_str());
         CPLPopErrorHandler();
-        VSIUnlink(sOptionsForBinary.osDest.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(sOptionsForBinary.osDest.c_str()));
     }
 
     int bUsageError = FALSE;
@@ -189,11 +189,8 @@ MAIN_START(argc, argv)
     if (bUsageError == TRUE)
         Usage();
 
-    int nRetCode = hRetDS ? 0 : 1;
-
-    GDALClose(hInDS);
-    if (GDALClose(hRetDS) != CE_None)
-        nRetCode = 1;
+    CPL_IGNORE_RET_VAL(GDALClose(hInDS));
+    const int nRetCode = (hRetDS && GDALClose(hRetDS) == CE_None) ? 0 : 1;
 
     GDALDestroyDriverManager();
 

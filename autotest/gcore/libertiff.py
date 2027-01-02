@@ -1017,3 +1017,58 @@ def test_libertiff_read_uint16_nodata_65535_bigtiff():
 
     ds = libertiff_open("data/gtiff/uint16_nodata_65535_bigtiff.tif")
     assert ds.GetRasterBand(1).GetNoDataValue() == 65535
+
+
+###############################################################################
+# Test JPEG2000 compression
+
+
+@pytest.mark.require_driver("JP2OpenJPEG")
+def test_libertiff_read_jpeg2000():
+
+    ds = libertiff_open("data/gtiff/byte_jpeg2000.tif")
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+    ds = libertiff_open("data/gtiff/rgbsmall_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+
+    ds = libertiff_open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+
+
+###############################################################################
+# Test reading subpages with different compression
+
+
+def test_libertiff_read_second_page_zlib():
+
+    ds = libertiff_open("GTIFF_DIR:1:data/gtiff/second_page_zlib.tif")
+    assert ds.GetRasterBand(1).Checksum() == 35614
+
+    ds = libertiff_open("GTIFF_DIR:2:data/gtiff/second_page_zlib.tif")
+    assert ds.GetRasterBand(1).Checksum() == 36380
+
+
+###############################################################################
+# Test scenario of https://github.com/OSGeo/gdal/issues/15850
+
+
+def test_libertiff_read_image_not_multiple_tile_size_downscale(tmp_vsimem):
+
+    filename = tmp_vsimem / "test.tif"
+    with gdal.GetDriverByName("GTiff").Create(
+        filename, 256, 257, options=["TILED=YES", "BLOCKXSIZE=256", "BLOCKYSIZE=256"]
+    ) as ds:
+        ds.GetRasterBand(1).Fill(255)
+
+    assert gdal.Translate(
+        "", libertiff_open(filename), format="MEM", width=128, height=128
+    ).ReadRaster() == b"\xff" * (128 * 128)

@@ -1,6 +1,7 @@
 /* Get the common system configuration switches from the main file. */
 #include "cpl_port.h"
 #include <inttypes.h>
+#include <stddef.h>
 
 /* Libtiff specific switches. */
 

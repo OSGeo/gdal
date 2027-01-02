@@ -535,7 +535,7 @@ void GDALJP2AbstractDataset::LoadVectorLayers(int bOpenRemoteResources)
                          "No GML driver found to read feature collection");
             }
 
-            VSIRmdirRecursive(osTmpDir.c_str());
+            CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osTmpDir.c_str()));
         }
     }
 
@@ -600,7 +600,7 @@ void GDALJP2AbstractDataset::LoadVectorLayers(int bOpenRemoteResources)
                          "No KML/LIBKML driver found to read annotation");
             }
 
-            VSIUnlink(osKMLTmpFile);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osKMLTmpFile));
         }
     }
 

@@ -147,7 +147,7 @@ static void test2()
     CPLSetConfigOption("GDAL_RB_INTERNALIZE_SLEEP_AFTER_DETACH_BEFORE_WRITE",
                        nullptr);
     delete poDS;
-    VSIUnlink("/vsimem/foo.tif");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/foo.tif"));
     printf("End test2\n");
 }
 

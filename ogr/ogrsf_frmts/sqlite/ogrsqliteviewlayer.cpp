@@ -497,7 +497,7 @@ void OGRSQLiteViewLayer::BuildWhere()
         {
             m_osWHERE += " AND (";
             m_osWHERE += m_osQuery;
-            m_osWHERE += ")";
+            m_osWHERE += ')';
         }
     }
 }

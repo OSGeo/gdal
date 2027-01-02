@@ -1622,7 +1622,8 @@ struct sPolyExtended
 static bool OGRGeometryFactoryCompareAreaDescending(const sPolyExtended &sPoly1,
                                                     const sPolyExtended &sPoly2)
 {
-    return sPoly1.dfArea > sPoly2.dfArea;
+    return (!std::isnan(sPoly1.dfArea) && std::isnan(sPoly2.dfArea)) ||
+           sPoly1.dfArea > sPoly2.dfArea;
 }
 
 static bool OGRGeometryFactoryCompareByIndex(const sPolyExtended &sPoly1,
@@ -2386,7 +2387,11 @@ std::unique_ptr<OGRGeometry> OGRGeometryFactory::organizePolygons(
                 aphCandidateShells.get(),
                 aphCandidateShells.get() + nCandidates,
                 [](const sPolyExtended *psPoly1, const sPolyExtended *psPoly2)
-                { return psPoly1->dfArea < psPoly2->dfArea; });
+                {
+                    return (std::isnan(psPoly1->dfArea) &&
+                            !std::isnan(psPoly2->dfArea)) ||
+                           psPoly1->dfArea < psPoly2->dfArea;
+                });
         }
 
         int j = 0;
@@ -3515,6 +3520,7 @@ static void CutGeometryOnDateLineAndAddToMulti(OGRGeometryCollection *poMulti,
                 }
             }
 
+            // cppcheck-suppress knownConditionTrueFalse
             if (bSplitLineStringAtDateline)
             {
                 SplitLineStringAtDateline(poMulti, poGeom->toLineString(),
@@ -3525,6 +3531,7 @@ static void CutGeometryOnDateLineAndAddToMulti(OGRGeometryCollection *poMulti,
             else if (bWrapDateline)
             {
                 const OGRGeometry *poWorkGeom =
+                    // cppcheck-suppress knownConditionTrueFalse
                     poDupGeom ? poDupGeom.get() : poGeom;
                 assert(poWorkGeom);
                 OGRGeometry *poRectangle1 = nullptr;
@@ -4158,7 +4165,7 @@ struct SortPointsByAscendingY
 {
     bool operator()(const OGRRawPoint &a, const OGRRawPoint &b)
     {
-        return a.y < b.y;
+        return (std::isnan(a.y) && !std::isnan(b.y)) || a.y < b.y;
     }
 };
 

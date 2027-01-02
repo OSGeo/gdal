@@ -304,10 +304,9 @@ GDALArgumentParser::find_argument(const std::string &name)
     if (arg_map_it == m_argument_map.end())
     {
         // Attempt case insensitive lookup
-        arg_map_it =
-            std::find_if(m_argument_map.begin(), m_argument_map.end(),
-                         [&name](const auto &oArg)
-                         { return EQUAL(name.c_str(), oArg.first.c_str()); });
+        arg_map_it = std::find_if(m_argument_map.begin(), m_argument_map.end(),
+                                  [&name](const auto &oArg)
+                                  { return cpl::equals_ci(name, oArg.first); });
     }
     return arg_map_it;
 }
@@ -417,7 +416,7 @@ GDALArgumentParser *GDALArgumentParser::get_subparser(const std::string &name)
 {
     auto it = std::find_if(
         aoSubparsers.begin(), aoSubparsers.end(), [&name](const auto &parser)
-        { return EQUAL(name.c_str(), parser->m_program_name.c_str()); });
+        { return cpl::equals_ci(name, parser->m_program_name); });
     return it != aoSubparsers.end() ? it->get() : nullptr;
 }
 

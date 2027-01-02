@@ -108,8 +108,8 @@ CPLErr WMSMiniDriver_AGS::TiledImageRequest(
     url = m_base_url;
 
     // Assume map service if exportImage is not explicitly requested.
-    if ((url.ifind("/export?") == std::string::npos) &&
-        (url.ifind("/exportImage?") == std::string::npos))
+    if ((!cpl::contains_ci(url, "/export?")) &&
+        (!cpl::contains_ci(url, "/exportImage?")))
     {
         url += "/export?";
     }
@@ -159,7 +159,7 @@ void WMSMiniDriver_AGS::GetTiledImageInfo(
 {
     url = m_base_url;
 
-    if (m_base_url.ifind("/identify?") == std::string::npos)
+    if (!cpl::contains_ci(m_base_url, "/identify?"))
     {
         url += "/identify?";
     }
@@ -181,15 +181,14 @@ void WMSMiniDriver_AGS::GetTiledImageInfo(
            "&sr=" + m_irs;
 
     CPLString layers("visible");
-    if (m_layers.find("show") != std::string::npos)
+    if (cpl::contains(m_layers, "show"))
     {
         layers = m_layers;
         layers.replace(layers.find("show"), 4, "all");
     }
 
-    if (m_layers.find("hide") != std::string::npos ||
-        m_layers.find("include") != std::string::npos ||
-        m_layers.find("exclude") != std::string::npos)
+    if (cpl::contains(m_layers, "hide") || cpl::contains(m_layers, "include") ||
+        cpl::contains(m_layers, "exclude"))
     {
         layers = "top";
     }

@@ -68,14 +68,14 @@ int dec_jpeg2000(const void *injpc,g2int bufsize,g2int **outfld,g2int outpixels)
     {
         fprintf(stderr, "dec_jpeg2000: Unable to open JPEG2000 image within GRIB file.\n"
                   "Is the JPEG2000 driver available?" );
-        VSIUnlink( osFileName );
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
         return -3;
     }
 
     if( poJ2KDataset->GetRasterCount() != 1 )
     {
        fprintf(stderr, "dec_jpeg2000: Found color image.  Grayscale expected.\n");
-       VSIUnlink( osFileName );
+       CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
        return (-5);
     }
 
@@ -88,7 +88,7 @@ int dec_jpeg2000(const void *injpc,g2int bufsize,g2int **outfld,g2int outpixels)
     {
         fprintf(stderr, "dec_jpeg2000: Image contains %ld pixels > %d.\n",
                 (long)nXSize * nYSize, outpixels);
-       VSIUnlink( osFileName );
+       CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
        return (-5);
     }
     // But on the other side if the image is much smaller than it is suspicious
@@ -96,14 +96,14 @@ int dec_jpeg2000(const void *injpc,g2int bufsize,g2int **outfld,g2int outpixels)
     {
         fprintf(stderr, "dec_jpeg2000: Image contains %ld pixels << %d.\n",
                 (long)nXSize * nYSize, outpixels);
-       VSIUnlink( osFileName );
+       CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
        return (-5);
     }
     *outfld=(g2int *)calloc(outpixels,sizeof(g2int));
     if ( *outfld == nullptr ) {
         fprintf(stderr, "Could not allocate space in jpcunpack.\n"
                 "Data field NOT unpacked.\n");
-        VSIUnlink( osFileName );
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
         return(-5);
     }
     int nXOff = 0;
@@ -125,7 +125,7 @@ int dec_jpeg2000(const void *injpc,g2int bufsize,g2int **outfld,g2int outpixels)
 
     // close source file, and "unlink" it.
     poJ2KDataset.reset();
-    VSIUnlink( osFileName );
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFileName)); // in-mem
 
     return (eErr == CE_None) ? 0 : -3;
 }

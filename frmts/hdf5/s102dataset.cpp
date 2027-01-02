@@ -1371,8 +1371,7 @@ bool S102Creator::WriteFeatureAttributeTable(
                 {
                     uint8_t val;
                     val = 1;
-                    bRet = bRet &&
-                           H5_CHECK(H5Tenum_insert(
+                    bRet = H5_CHECK(H5Tenum_insert(
                                hEnumType, "rawStandardDeviation", &val)) >= 0;
                     val = 2;
                     bRet = bRet &&

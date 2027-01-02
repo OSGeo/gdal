@@ -2330,7 +2330,7 @@ OGRLayer *OGRMongoDBv3Dataset::GetLayerByName(const char *pszLayerName)
             auto aosCollections = db.list_collection_names();
             for (const auto &osCollection : aosCollections)
             {
-                if (EQUAL(osCollection.c_str(), pszLayerName))
+                if (cpl::equals_ci(osCollection, pszLayerName))
                 {
                     m_apoLayers.emplace_back(new OGRMongoDBv3Layer(
                         this, osDatabase, osCollection.c_str()));
@@ -2372,7 +2372,7 @@ void OGRMongoDBv3Dataset::CreateLayers(mongocxx::database &db)
         if (osCollection != "_ogr_metadata")
         {
             m_apoLayers.emplace_back(
-                new OGRMongoDBv3Layer(this, dbName.c_str(), osCollection));
+                new OGRMongoDBv3Layer(this, dbName, osCollection));
         }
     }
 }

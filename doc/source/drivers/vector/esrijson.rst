@@ -26,6 +26,15 @@ add a sort clause on a field, typically the OBJECTID with a
 "&orderByFields=OBJECTID+ASC" parameter in the URL, so that the server
 returns the results in a reliable way.
 
+.. versionadded:: 3.14
+
+ArcGIS servers may report an error, such as a timeout, in the body of an
+otherwise successful (HTTP 200) response. While paging, the
+:config:`GDAL_HTTP_MAX_RETRY`, :config:`GDAL_HTTP_RETRY_DELAY` and
+:config:`GDAL_HTTP_RETRY_CODES` configuration options also apply to such
+responses, using the error code found in the body. This does not apply to the
+request of the first page, done when opening the dataset.
+
 Driver capabilities
 -------------------
 
@@ -51,6 +60,26 @@ with GDAL 3.10, specifying the ``-if ESRIJSON`` option to command line utilities
 accepting it, or ``ESRIJSON`` as the only value of the ``papszAllowedDrivers`` of
 :cpp:func:`GDALOpenEx`, also forces the driver to recognize the passed
 URL/filename/text.
+
+.. versionadded:: 3.14
+
+If the JSON object has a top-level ``layers`` array, as in ArcGIS ``query``
+responses on a map or feature service, each object entry is read as a separate
+layer named ``<basename>_<id>``, where ``<id>`` is the entry's ``id`` member (or
+its array position when absent) and ``<basename>`` is the file name without
+extension, or ``ESRIJSON`` for URLs and inline text. Automatic paging does not
+apply to such responses.
+
+.. versionadded:: 3.14
+
+The URL of a layer of a feature service, such as
+``https://example.com/arcgis/rest/services/my_service/FeatureServer/0``, can be
+passed directly. The driver turns it into a ``/query`` request that returns all
+the features of the layer, by adding the ``where=1%3D1``, ``outFields=*`` and
+``f=json`` parameters. Parameters already present in the URL, such as ``token``
+or ``orderByFields``, are kept, and ``where`` and ``outFields`` are only added
+when they are missing. The OGR layer is named ``ESRIJSON``, and not after the
+name of the layer on the server.
 
 
 Open options
@@ -82,11 +111,16 @@ Examples
 .. example::
    :title: Read the result of a FeatureService request against a GeoServices REST server
 
-   Note that this server does not support paging.
-
    .. code-block:: bash
 
       ogrinfo -ro -al "https://sampleserver6.arcgisonline.com/arcgis/rest/services/PoolPermits/FeatureServer/0/query?resultRecordCount=10&f=pjson"
+
+.. example::
+   :title: Read all the features of a layer of a feature service, from its URL (GDAL >= 3.14)
+
+   .. code-block:: bash
+
+      ogrinfo -ro -al "https://sampleserver6.arcgisonline.com/arcgis/rest/services/PoolPermits/FeatureServer/0"
 
 See Also
 --------

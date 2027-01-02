@@ -100,7 +100,7 @@ CPLErr GTiffSplitBitmapBand::IReadBlock(int /* nBlockXOff */, int nBlockYOff,
             // catch it so as to turn on error when attempting to read
             // following lines, to avoid performance issues.
             if (!m_poGDS->m_bIgnoreReadErrors &&
-                oError.msg.find("Premature EOF") != std::string::npos)
+                cpl::contains(oError.msg, "Premature EOF"))
             {
                 m_nLastLineValid = nBlockYOff;
                 nRet = -1;

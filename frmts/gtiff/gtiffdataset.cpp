@@ -31,7 +31,6 @@
 #include "cpl_worker_thread_pool.h"
 #include "gdal_priv.h"
 #include "ogr_proj_p.h"  // OSRGetProjTLSContext()
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -142,7 +141,7 @@ CPLErr GTiffDataset::Close(GDALProgressFunc, void *)
 
         if (m_pszTmpFilename)
         {
-            VSIUnlink(m_pszTmpFilename);
+            VSIUnlinkOrEmit(m_pszTmpFilename, CE_Warning);
             CPLFree(m_pszTmpFilename);
         }
 
@@ -229,15 +228,7 @@ std::tuple<CPLErr, bool> GTiffDataset::Finalize()
     {
         m_poCompressQueue->WaitCompletion();
 
-        for (int i = 0; i < static_cast<int>(m_asCompressionJobs.size()); ++i)
-        {
-            CPLFree(m_asCompressionJobs[i].pabyBuffer);
-            if (m_asCompressionJobs[i].pszTmpFilename)
-            {
-                VSIUnlink(m_asCompressionJobs[i].pszTmpFilename);
-                CPLFree(m_asCompressionJobs[i].pszTmpFilename);
-            }
-        }
+        m_asCompressionJobs.clear();
         m_poCompressQueue.reset();
     }
 
@@ -288,6 +279,13 @@ std::tuple<CPLErr, bool> GTiffDataset::Finalize()
 
     if (m_hTIFF)
     {
+        // tifvsi.cpp reports buffered writes as done before they reach the
+        // file, so check that none failed (overviews and mask are closed now)
+        if (!VSI_TIFFFlushBufferedWrite(TIFFClientdata(m_hTIFF)) ||
+            VSI_TIFFHasWriteError(TIFFClientdata(m_hTIFF)))
+        {
+            eErr = CE_Failure;
+        }
         XTIFFClose(m_hTIFF);
         m_hTIFF = nullptr;
     }
@@ -485,7 +483,19 @@ CPLErr GTiffDataset::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
             (m_nPlanarConfig == PLANARCONFIG_CONTIG ? 1 : nBandCount);
         if (nBlocks > 1)
         {
-            bCanUseMultiThreadedRead = true;
+            if (psExtraArg->bFloatingPointWindowValidity &&
+                (psExtraArg->dfXOff != nXOff || psExtraArg->dfYOff != nYOff ||
+                 psExtraArg->dfXSize != nXSize ||
+                 psExtraArg->dfYSize != nYSize))
+            {
+                CPLDebug("GTiff",
+                         "Multi-threaded reading is disabled because a "
+                         "floating point window is requested.");
+            }
+            else
+            {
+                bCanUseMultiThreadedRead = true;
+            }
         }
     }
 
@@ -986,7 +996,6 @@ void GTiffDataset::RestoreVolatileParameters(TIFF *hTIFF)
             TIFFSetField(hTIFF, TIFFTAG_WEBP_LEVEL, m_nWebPLevel);
         if (m_bWebPLossless && m_nCompression == COMPRESSION_WEBP)
             TIFFSetField(hTIFF, TIFFTAG_WEBP_LOSSLESS, 1);
-#ifdef HAVE_JXL
         if (m_nCompression == COMPRESSION_JXL ||
             m_nCompression == COMPRESSION_JXL_DNG_1_7)
         {
@@ -997,6 +1006,11 @@ void GTiffDataset::RestoreVolatileParameters(TIFF *hTIFF)
                          static_cast<double>(m_fJXLDistance));
             TIFFSetField(hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
                          static_cast<double>(m_fJXLAlphaDistance));
+        }
+#ifdef TIFFTAG_JPEG2000_RATIO
+        if (m_nCompression == COMPRESSION_JP2000)
+        {
+            TIFFSetField(hTIFF, TIFFTAG_JPEG2000_RATIO, m_dfJPEG2000Ratio);
         }
 #endif
     }
@@ -1077,7 +1091,7 @@ void GTiffDataset::ScanDirectories()
     CPLStringList aosSubdatasets;
     int iDirIndex = 0;
 
-    FlushDirectory();
+    CPL_IGNORE_RET_VAL(FlushDirectory());
 
     bool bIsOverviewFile = false;
 
@@ -1182,12 +1196,12 @@ void GTiffDataset::ScanDirectories()
                     // m_dfMaxZError of the overview
                     poODS->m_dfMaxZError = m_dfMaxZErrorOverview;
                     poODS->m_dfMaxZErrorOverview = m_dfMaxZErrorOverview;
-#if HAVE_JXL
                     poODS->m_bJXLLossless = m_bJXLLossless;
                     poODS->m_fJXLDistance = m_fJXLDistance;
                     poODS->m_fJXLAlphaDistance = m_fJXLAlphaDistance;
                     poODS->m_nJXLEffort = m_nJXLEffort;
-#endif
+                    poODS->m_dfJPEG2000Ratio = m_dfJPEG2000Ratio;
+
                     // Those ones are not serialized currently..
                     // poODS->m_nZLevel = m_nZLevel;
                     // poODS->m_nLZMAPreset = m_nLZMAPreset;

@@ -397,23 +397,26 @@ static KmlPtr OGRLIBKMLCreateOGCKml22(KmlFactory *poFactory,
 
 bool OGRLIBKMLDataSource::WriteKmz()
 {
+    const std::string osKmzFilename = GetDescription();
     std::string osTmpFilename;
-    if (!VSISupportsRandomWrite(GetDescription(), false) ||
+    VSIStatBufL sStatBuf;
+    const bool bExists = (VSIStatL(osKmzFilename.c_str(), &sStatBuf) == 0);
+    if (bExists || !VSISupportsRandomWrite(osKmzFilename.c_str(), false) ||
         EQUAL(CPLGetConfigOption("CPL_VSIL_USE_TEMP_FILE_FOR_RANDOM_WRITE", ""),
               "FORCED"))
     {
         osTmpFilename = CPLGenerateTempFilenameSafe(
-            CPLGetBasenameSafe(GetDescription()).c_str());
+            CPLGetBasenameSafe(osKmzFilename.c_str()).c_str());
     }
 
-    void *hZIP = CPLCreateZip(osTmpFilename.empty() ? GetDescription()
+    void *hZIP = CPLCreateZip(osTmpFilename.empty() ? osKmzFilename.c_str()
                                                     : osTmpFilename.c_str(),
                               nullptr);
 
     if (!hZIP)
     {
         CPLError(CE_Failure, CPLE_NoWriteAccess, "Error creating %s: %s",
-                 GetDescription(), VSIGetLastErrorMsg());
+                 osKmzFilename.c_str(), VSIGetLastErrorMsg());
         return false;
     }
 
@@ -452,7 +455,7 @@ bool OGRLIBKMLDataSource::WriteKmz()
         {
             bRet = false;
             CPLError(CE_Failure, CPLE_FileIO, "ERROR adding %s to %s",
-                     "doc.kml", GetDescription());
+                     "doc.kml", osKmzFilename.c_str());
         }
         CPLCloseFileInZip(hZIP);
     }
@@ -497,8 +500,8 @@ bool OGRLIBKMLDataSource::WriteKmz()
 
         const char *pszLayerFileName = nullptr;
         if (CPLTestBool(pszUseDocKml))
-            pszLayerFileName =
-                CPLSPrintf("layers/%s", papoLayers[iLayer]->GetFileName());
+            pszLayerFileName = CPLSPrintf(
+                "layers/%s", CPLGetFilename(papoLayers[iLayer]->GetFileName()));
         else
             pszLayerFileName = papoLayers[iLayer]->GetFileName();
 
@@ -506,7 +509,7 @@ bool OGRLIBKMLDataSource::WriteKmz()
             CPLWriteFileInZip(hZIP, oKmlOut.data(),
                               static_cast<int>(oKmlOut.size())) != CE_None)
             CPLError(CE_Failure, CPLE_FileIO, "ERROR adding %s to %s",
-                     papoLayers[iLayer]->GetFileName(), GetDescription());
+                     papoLayers[iLayer]->GetFileName(), osKmzFilename.c_str());
         CPLCloseFileInZip(hZIP);
     }
 
@@ -526,7 +529,7 @@ bool OGRLIBKMLDataSource::WriteKmz()
         {
             bRet = false;
             CPLError(CE_Failure, CPLE_FileIO, "ERROR adding %s to %s",
-                     "style/style.kml", GetDescription());
+                     "style/style.kml", osKmzFilename.c_str());
         }
         CPLCloseFileInZip(hZIP);
     }
@@ -537,12 +540,30 @@ bool OGRLIBKMLDataSource::WriteKmz()
     {
         if (bRet)
         {
-            bRet = CPLCopyFile(GetDescription(), osTmpFilename.c_str()) == 0;
+            if (bExists)
+            {
+                const std::string osBakFilename =
+                    std::string(osKmzFilename).append(".bak");
+                bRet = (VSIRename(osKmzFilename.c_str(),
+                                  osBakFilename.c_str()) == 0) &&
+                       (VSIMove(osTmpFilename.c_str(), osKmzFilename.c_str(),
+                                nullptr, nullptr, nullptr) == 0) &&
+                       (VSIUnlink(osBakFilename.c_str()) == 0);
+            }
+            else
+            {
+                bRet = (VSIMove(osTmpFilename.c_str(), osKmzFilename.c_str(),
+                                nullptr, nullptr, nullptr) == 0);
+            }
             if (!bRet)
                 CPLError(CE_Failure, CPLE_FileIO,
-                         "Cannot copy temporary file to %s", GetDescription());
+                         "Cannot copy temporary file to %s",
+                         osKmzFilename.c_str());
         }
-        VSIUnlink(osTmpFilename.c_str());
+        else
+        {
+            VSIUnlinkOrEmit(osTmpFilename.c_str(), CE_Warning);
+        }
     }
 
     return bRet;
@@ -559,6 +580,28 @@ bool OGRLIBKMLDataSource::WriteKmz()
 
 bool OGRLIBKMLDataSource::WriteDir()
 {
+    std::string osBaseDir = GetDescription();
+    const CPLStringList aosFiles(VSIReadDir(osBaseDir.c_str()));
+    bool bExists = false;
+    for (const char *pszFilename : cpl::Iterate(aosFiles))
+    {
+        if (strcmp(pszFilename, ".") != 0 && strcmp(pszFilename, "..") != 0)
+        {
+            bExists = true;
+            break;
+        }
+    }
+    if (bExists)
+    {
+        osBaseDir += ".tmp";
+        if (VSIMkdir(osBaseDir.c_str(), 0755) != 0)
+        {
+            CPLError(CE_Failure, CPLE_AppDefined, "Cannot create directory %s",
+                     osBaseDir.c_str());
+            return false;
+        }
+    }
+
     /***** write out the doc.kml ****/
     const char *pszUseDocKml = CPLGetConfigOption("LIBKML_USE_DOC.KML", "yes");
 
@@ -585,13 +628,13 @@ bool OGRLIBKMLDataSource::WriteDir()
         OGRLIBKMLPostProcessOutput(oKmlOut);
 
         const std::string osOutfile =
-            CPLFormFilenameSafe(GetDescription(), "doc.kml", nullptr);
+            CPLFormFilenameSafe(osBaseDir.c_str(), "doc.kml", nullptr);
 
         VSILFILE *fp = VSIFOpenExL(osOutfile.c_str(), "wb", true);
         if (fp == nullptr)
         {
             CPLError(CE_Failure, CPLE_FileIO, "Error writing %s to %s: %s",
-                     "doc.kml", GetDescription(), VSIGetLastErrorMsg());
+                     "doc.kml", osBaseDir.c_str(), VSIGetLastErrorMsg());
             return false;
         }
 
@@ -635,13 +678,14 @@ bool OGRLIBKMLDataSource::WriteDir()
         OGRLIBKMLPostProcessOutput(oKmlOut);
 
         const std::string osOutfile = CPLFormFilenameSafe(
-            GetDescription(), papoLayers[iLayer]->GetFileName(), nullptr);
+            osBaseDir.c_str(),
+            CPLGetFilename(papoLayers[iLayer]->GetFileName()), nullptr);
 
         VSILFILE *fp = VSIFOpenL(osOutfile.c_str(), "wb");
         if (fp == nullptr)
         {
             CPLError(CE_Failure, CPLE_FileIO, "ERROR Writing %s to %s",
-                     papoLayers[iLayer]->GetFileName(), GetDescription());
+                     papoLayers[iLayer]->GetFileName(), osBaseDir.c_str());
             return false;
         }
 
@@ -661,13 +705,13 @@ bool OGRLIBKMLDataSource::WriteDir()
         OGRLIBKMLPostProcessOutput(oKmlOut);
 
         const std::string osOutfile =
-            CPLFormFilenameSafe(GetDescription(), "style.kml", nullptr);
+            CPLFormFilenameSafe(osBaseDir.c_str(), "style.kml", nullptr);
 
         VSILFILE *fp = VSIFOpenL(osOutfile.c_str(), "wb");
         if (fp == nullptr)
         {
             CPLError(CE_Failure, CPLE_FileIO, "ERROR Writing %s to %s",
-                     "style.kml", GetDescription());
+                     "style.kml", osBaseDir.c_str());
             return false;
         }
 
@@ -676,6 +720,23 @@ bool OGRLIBKMLDataSource::WriteDir()
         if (VSIFCloseL(fp) != 0)
             bRet = false;
     }
+
+    if (osBaseDir != GetDescription())
+    {
+        if (bRet)
+        {
+            const std::string osBakFilename =
+                std::string(GetDescription()).append(".bak");
+            bRet = VSIRename(GetDescription(), osBakFilename.c_str()) == 0 &&
+                   VSIRename(osBaseDir.c_str(), GetDescription()) == 0 &&
+                   VSIRmdirRecursive(osBakFilename.c_str()) == 0;
+        }
+        else
+        {
+            CPL_IGNORE_RET_VAL(VSIRmdirRecursive(osBaseDir.c_str()));
+        }
+    }
+
     return bRet;
 }
 
@@ -1375,7 +1436,7 @@ int OGRLIBKMLDataSource::OpenDir(const char *pszFilename, int bUpdateIn)
     for (int iFile = 0; iFile < nFiles; iFile++)
     {
         /***** make sure its a .kml file *****/
-        if (!EQUAL(CPLGetExtensionSafe(papszDirList[iFile]).c_str(), "kml"))
+        if (!cpl::equals_ci(CPLGetExtensionSafe(papszDirList[iFile]), "kml"))
             continue;
 
         /***** read the file *****/
@@ -1492,7 +1553,7 @@ static bool CheckIsKMZ(const char *pszFilename)
     bool bFoundKML = false;
     while (papszIter && *papszIter)
     {
-        if (EQUAL(CPLGetExtensionSafe(*papszIter).c_str(), "kml"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(*papszIter), "kml"))
         {
             bFoundKML = true;
             break;
@@ -1500,7 +1561,7 @@ static bool CheckIsKMZ(const char *pszFilename)
         else
         {
             CPLString osFilename(pszFilename);
-            osFilename += "/";
+            osFilename += '/';
             osFilename += *papszIter;
             if (CheckIsKMZ(osFilename))
             {
@@ -1527,13 +1588,13 @@ int OGRLIBKMLDataSource::Open(const char *pszFilename, bool bUpdateIn)
     }
 
     /***** kml *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kml"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kml"))
     {
         return OpenKml(pszFilename, bUpdate);
     }
 
     /***** kmz *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kmz"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kmz"))
     {
         return OpenKmz(pszFilename, bUpdate);
     }
@@ -1949,11 +2010,11 @@ int OGRLIBKMLDataSource::Create(const char *pszFilename,
     /***** kml *****/
     if (strcmp(pszFilename, "/vsistdout/") == 0 ||
         STARTS_WITH(pszFilename, "/vsigzip/") ||
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kml"))
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kml"))
         return CreateKml(pszFilename, papszOptions);
 
     /***** kmz *****/
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kmz"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kmz"))
         return CreateKmz(pszFilename, papszOptions);
 
     /***** dir *****/
@@ -2069,8 +2130,8 @@ OGRErr OGRLIBKMLDataSource::DeleteLayerKmz(int iLayer)
                         /***** is the link relative? *****/
                         if (oKmlHref.IsRelativePath())
                         {
-                            if (EQUAL(oKmlHref.get_path().c_str(),
-                                      poOgrLayer->GetFileName()))
+                            if (cpl::equals_ci(oKmlHref.get_path(),
+                                               poOgrLayer->GetFileName()))
                             {
                                 m_poKmlDocKml->DeleteFeatureAt(iKmlFeature);
                                 break;

@@ -231,19 +231,19 @@ GDALVectorSetGeomTypeAlgorithmLayer::ConvertType(OGRwkbGeometryType eType) const
         eRetType = OGR_GT_GetCurve(eRetType);
     }
 
-    if (EQUAL(m_opts.m_dim.c_str(), "XY"))
+    if (cpl::equals_ci(m_opts.m_dim, "XY"))
     {
         eRetType = OGR_GT_Flatten(eRetType);
     }
-    else if (EQUAL(m_opts.m_dim.c_str(), "XYZ"))
+    else if (cpl::equals_ci(m_opts.m_dim, "XYZ"))
     {
         eRetType = OGR_GT_SetZ(OGR_GT_Flatten(eRetType));
     }
-    else if (EQUAL(m_opts.m_dim.c_str(), "XYM"))
+    else if (cpl::equals_ci(m_opts.m_dim, "XYM"))
     {
         eRetType = OGR_GT_SetM(OGR_GT_Flatten(eRetType));
     }
-    else if (EQUAL(m_opts.m_dim.c_str(), "XYZM"))
+    else if (cpl::equals_ci(m_opts.m_dim, "XYZM"))
     {
         eRetType = OGR_GT_SetZ(OGR_GT_SetM(OGR_GT_Flatten(eRetType)));
     }

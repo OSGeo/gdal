@@ -329,12 +329,10 @@ OGRLIBKMLLayer::OGRLIBKMLLayer(
                             {
                                 std::string oKmlSchemaUrl =
                                     poKmlSchemaData->get_schemaurl();
-                                if (oSetSchemaAlreadyVisited.find(
-                                        oKmlSchemaUrl) ==
-                                    oSetSchemaAlreadyVisited.end())
+                                if (oSetSchemaAlreadyVisited
+                                        .insert(oKmlSchemaUrl)
+                                        .second)
                                 {
-                                    oSetSchemaAlreadyVisited.insert(
-                                        oKmlSchemaUrl);
                                     auto schema = m_poOgrDS->FindSchema(
                                         oKmlSchemaUrl.c_str());
                                     if (schema)
@@ -496,7 +494,7 @@ OGRFeature *OGRLIBKMLLayer::GetNextRawFeature()
         // If KML id is of the form "layername.number", use number as the FID
         if (!id.empty() && id.size() > m_osSanitizedNCName.size() &&
             id[m_osSanitizedNCName.size()] == '.' &&
-            STARTS_WITH(id.c_str(), m_osSanitizedNCName.c_str()))
+            cpl::starts_with(id, m_osSanitizedNCName))
         {
             auto iFID =
                 CPLAtoGIntBig(id.c_str() + m_osSanitizedNCName.size() + 1);
@@ -1069,7 +1067,7 @@ CPLString OGRLIBKMLLayer::LaunderFieldNames(CPLString osName)
             (ch >= 'A' && ch <= 'Z') || (ch == '_'))
             osLaunderedName += ch;
         else
-            osLaunderedName += "_";
+            osLaunderedName += '_';
     }
     return osLaunderedName;
 }

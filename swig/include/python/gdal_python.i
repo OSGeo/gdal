@@ -1752,7 +1752,8 @@ CPLErr ReadRaster1( double xoff, double yoff, double xsize, double ysize,
 
         arr = self.ReadAsArray(xoff=xoff, yoff=yoff, xsize=xsize, ysize=ysize,
                                buf_xsize=buf_xsize, buf_ysize=buf_ysize, buf_type=buf_type,
-                               resample_alg=resample_alg, band_list=band_list)
+                               resample_alg=resample_alg, band_list=band_list,
+                               callback=callback, callback_data=callback_data)
 
         if band_list is None:
             band_list = [i+1 for i in range(self.RasterCount)]
@@ -3407,8 +3408,11 @@ def _WarnIfUserHasNotSpecifiedIfUsingOgrExceptions():
     _WarnIfUserHasNotSpecifiedIfUsingExceptions()
 
     if len(args) >= 2 and isinstance(args[1], Band):
-        ds = args[1].GetDataset()
+        band = args[1]
+        ds = band.GetDataset()
         if ds:
+            if ds.RasterCount > 1 and band.GetBand() >= 1:
+                ds = Translate("", ds, format="VRT", bandList=[band.GetBand()])
             args = [arg for arg in args]
             args[1] = ds
             args = tuple(args)
@@ -3629,7 +3633,6 @@ def VectorInfoOptions(options=None,
     """
 
     options = [] if options is None else options
-    deserialize=True
 
     if isinstance(options, str):
         new_options = ParseCommandLine(options)
@@ -3751,6 +3754,8 @@ def MultiDimInfo(ds, **kwargs):
     else:
         opts = kwargs['options']
         as_text = True
+        if isinstance(opts, tuple):
+            opts, as_text = opts
 
     if isinstance(ds, (str, os.PathLike)):
         ds = Open(ds, OF_VERBOSE_ERROR | OF_MULTIDIM_RASTER, allowed_drivers = allowed_drivers, open_options = open_options)
@@ -5123,6 +5128,8 @@ def GridOptions(options=None, format=None,
             new_options += ['-txe', _strHighPrec(outputBounds[0]), _strHighPrec(outputBounds[2]), '-tye', _strHighPrec(outputBounds[1]), _strHighPrec(outputBounds[3])]
         if outputSRS is not None:
             new_options += ['-a_srs', str(outputSRS)]
+        if noData is not None:
+            algorithm = (algorithm or 'invdist') + ':nodata=' + _strHighPrec(noData)
         if algorithm is not None:
             new_options += ['-a', algorithm]
         if layers is not None:
@@ -5265,6 +5272,8 @@ def ContourOptions(
 
         if format is not None:
             new_options += ['-of', format]
+        if band is not None:
+            new_options += ['-b', str(band)]
         if elevationName is not None:
             new_options += ['-a', elevationName]
         if minName is not None:
@@ -6518,11 +6527,8 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
 %feature("pythonappend") IsLineOfSightVisible %{
     is_visible, col_intersection, row_intersection = val
     import collections
-    tuple = collections.namedtuple('IsLineOfSightVisibleResult', ['is_visible', 'col_intersection', 'row_intersection'])
-    tuple.is_visible = is_visible
-    tuple.col_intersection = col_intersection
-    tuple.row_intersection = row_intersection
-    val = tuple
+    IsLineOfSightVisibleResult = collections.namedtuple('IsLineOfSightVisibleResult', ['is_visible', 'col_intersection', 'row_intersection'])
+    val = IsLineOfSightVisibleResult(is_visible, col_intersection, row_intersection)
 %}
 
 
@@ -6530,7 +6536,7 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
     if val:
         non_sequential_upload_supported, parallel_upload_supported, abort_supported, min_part_size, max_part_size, max_part_count = val
         import collections
-        tuple = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
+        MultipartUploadGetCapabilitiesResult = collections.namedtuple('MultipartUploadGetCapabilitiesResult',
             ['non_sequential_upload_supported',
              'parallel_upload_supported',
              'abort_supported',
@@ -6538,13 +6544,12 @@ def Run(*alg, arguments={}, progress=None, **kwargs):
              'max_part_size',
              'max_part_count',
              ])
-        tuple.non_sequential_upload_supported = non_sequential_upload_supported
-        tuple.parallel_upload_supported = parallel_upload_supported
-        tuple.abort_supported = abort_supported
-        tuple.min_part_size = min_part_size
-        tuple.max_part_size = max_part_size
-        tuple.max_part_count = max_part_count
-        val = tuple
+        val = MultipartUploadGetCapabilitiesResult(non_sequential_upload_supported,
+                                                   parallel_upload_supported,
+                                                   abort_supported,
+                                                   min_part_size,
+                                                   max_part_size,
+                                                   max_part_count)
 %}
 
 %feature("shadow") InterpolateAtPoint %{
@@ -6682,7 +6687,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
         return None
 
     import collections
-    tuple = collections.namedtuple('ComputeMinMaxLocationResult',
+    ComputeMinMaxLocationResult = collections.namedtuple('ComputeMinMaxLocationResult',
             ['min',
              'max',
              'minX',
@@ -6690,13 +6695,7 @@ def ComputeMinMaxLocation(self, *args, **kwargs):
              'maxX',
              'maxY',
              ])
-    tuple.min = ret[1]
-    tuple.max = ret[2]
-    tuple.minX = ret[3]
-    tuple.minY = ret[4]
-    tuple.maxX = ret[5]
-    tuple.maxY = ret[6]
-    return tuple
+    return ComputeMinMaxLocationResult(*ret[1:7])
 %}
 
 %pythoncode %{

@@ -57,7 +57,8 @@ void DDFRecordIndex::Clear()
 /*      record first.                                                   */
 /************************************************************************/
 
-void DDFRecordIndex::AddRecord(int nKey, std::unique_ptr<DDFRecord> poRecord)
+void DDFRecordIndex::AddRecord(int64_t nKey,
+                               std::unique_ptr<DDFRecord> poRecord)
 
 {
     DDFIndexedRecord indexRec;
@@ -75,7 +76,7 @@ void DDFRecordIndex::AddRecord(int nKey, std::unique_ptr<DDFRecord> poRecord)
 /*      be freed by application code.                                   */
 /************************************************************************/
 
-DDFRecord *DDFRecordIndex::FindRecord(int nKey) const
+DDFRecord *DDFRecordIndex::FindRecord(int64_t nKey) const
 
 {
     auto oIter = oMapKeyToRecord.find(nKey);
@@ -88,7 +89,7 @@ DDFRecord *DDFRecordIndex::FindRecord(int nKey) const
 /*                            RemoveRecord()                            */
 /************************************************************************/
 
-bool DDFRecordIndex::RemoveRecord(int nKey)
+bool DDFRecordIndex::RemoveRecord(int64_t nKey)
 
 {
     if (!bSorted)

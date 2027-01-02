@@ -34,11 +34,13 @@ bool GMLASResourceCache::RecursivelyCreateDirectoryIfNeeded(
     const std::string &osDirname)
 {
     VSIStatBufL sStat;
+    // cppcheck-suppress danglingLifetime
     if (VSIStatL(osDirname.c_str(), &sStat) == 0)
     {
         return true;
     }
 
+    // cppcheck-suppress danglingLifetime
     std::string osParent = CPLGetDirnameSafe(osDirname.c_str());
     if (!osParent.empty() && osParent != ".")
     {
@@ -71,9 +73,9 @@ bool GMLASResourceCache::RecursivelyCreateDirectoryIfNeeded()
 std::string GMLASResourceCache::GetCachedFilename(const std::string &osResource)
 {
     std::string osLaunderedName(osResource);
-    if (STARTS_WITH(osLaunderedName.c_str(), "http://"))
+    if (cpl::starts_with(osLaunderedName, "http://"))
         osLaunderedName = osLaunderedName.substr(strlen("http://"));
-    else if (STARTS_WITH(osLaunderedName.c_str(), "https://"))
+    else if (cpl::starts_with(osLaunderedName, "https://"))
         osLaunderedName = osLaunderedName.substr(strlen("https://"));
     for (size_t i = 0; i < osLaunderedName.size(); i++)
     {
@@ -156,7 +158,7 @@ bool GMLASXSDCache::CacheAllGML321()
                         std::string("https://schemas.opengis.net/gml/3.2.1/") +
                         CPLGetFilename(aosFiles[i]));
                     const std::string osCachedFileName(
-                        GetCachedFilename(osFilename.c_str()));
+                        GetCachedFilename(osFilename));
 
                     std::string osTmpfilename(osCachedFileName + ".tmp");
                     if (CPLCopyFile(
@@ -164,14 +166,23 @@ bool GMLASXSDCache::CacheAllGML321()
                             (osVSIZIPFilename + "/" + aosFiles[i]).c_str()) ==
                         0)
                     {
-                        VSIRename(osTmpfilename.c_str(),
-                                  osCachedFileName.c_str());
-                        bSuccess = true;
+                        if (VSIRename(osTmpfilename.c_str(),
+                                      osCachedFileName.c_str()) == 0)
+                        {
+                            bSuccess = true;
+                        }
+                        else
+                        {
+                            CPLError(CE_Failure, CPLE_FileIO,
+                                     "Cannot rename %s to %s",
+                                     osTmpfilename.c_str(),
+                                     osCachedFileName.c_str());
+                        }
                     }
                 }
             }
         }
-        VSIUnlink(osZIPFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osZIPFilename.c_str()));
     }
     CPLHTTPDestroyResult(psResult);
     if (!bSuccess)
@@ -223,7 +234,7 @@ bool GMLASXSDCache::CacheAllISO20070417()
                         std::string("https://schemas.opengis.net/") +
                         aosFiles[i]);
                     const std::string osCachedFileName(
-                        GetCachedFilename(osFilename.c_str()));
+                        GetCachedFilename(osFilename));
 
                     std::string osTmpfilename(osCachedFileName + ".tmp");
                     if (CPLCopyFile(
@@ -231,14 +242,23 @@ bool GMLASXSDCache::CacheAllISO20070417()
                             (osVSIZIPFilename + "/" + aosFiles[i]).c_str()) ==
                         0)
                     {
-                        VSIRename(osTmpfilename.c_str(),
-                                  osCachedFileName.c_str());
-                        bSuccess = true;
+                        if (VSIRename(osTmpfilename.c_str(),
+                                      osCachedFileName.c_str()) == 0)
+                        {
+                            bSuccess = true;
+                        }
+                        else
+                        {
+                            CPLError(CE_Failure, CPLE_FileIO,
+                                     "Cannot rename %s to %s",
+                                     osTmpfilename.c_str(),
+                                     osCachedFileName.c_str());
+                        }
                     }
                 }
             }
         }
-        VSIUnlink(osZIPFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osZIPFilename.c_str()));
     }
     CPLHTTPDestroyResult(psResult);
     if (!bSuccess)
@@ -257,15 +277,15 @@ VSILFILE *GMLASXSDCache::Open(const std::string &osResource,
                               std::string &osOutFilename)
 {
     osOutFilename = osResource;
-    if (!STARTS_WITH(osResource.c_str(), "http://") &&
-        !STARTS_WITH(osResource.c_str(), "https://") &&
+    if (!cpl::starts_with(osResource, "http://") &&
+        !cpl::starts_with(osResource, "https://") &&
         CPLIsFilenameRelative(osResource.c_str()) && !osResource.empty())
     {
         /* Transform a/b + ../c --> a/c */
         std::string osResourceModified(osResource);
         std::string osBasePathModified(osBasePath);
-        while ((STARTS_WITH(osResourceModified.c_str(), "../") ||
-                STARTS_WITH(osResourceModified.c_str(), "..\\")) &&
+        while ((cpl::starts_with(osResourceModified, "../") ||
+                cpl::starts_with(osResourceModified, "..\\")) &&
                !osBasePathModified.empty())
         {
             osBasePathModified = CPLGetDirnameSafe(osBasePathModified.c_str());
@@ -283,12 +303,11 @@ VSILFILE *GMLASXSDCache::Open(const std::string &osResource,
     bool bHasTriedZIPArchive = false;
 retry:
     if (!m_osCacheDirectory.empty() &&
-        (STARTS_WITH(osOutFilename.c_str(), "http://") ||
-         STARTS_WITH(osOutFilename.c_str(), "https://")) &&
+        (cpl::starts_with(osOutFilename, "http://") ||
+         cpl::starts_with(osOutFilename, "https://")) &&
         RecursivelyCreateDirectoryIfNeeded())
     {
-        const std::string osCachedFileName(
-            GetCachedFilename(osOutFilename.c_str()));
+        const std::string osCachedFileName(GetCachedFilename(osOutFilename));
         if (!m_bRefresh || m_aoSetRefreshedFiles.find(osCachedFileName) !=
                                m_aoSetRefreshedFiles.end())
         {
@@ -344,7 +363,13 @@ retry:
                 VSIFCloseL(fpTmp);
                 if (nRet == 1)
                 {
-                    VSIRename(osTmpfilename.c_str(), osCachedFileName.c_str());
+                    if (VSIRename(osTmpfilename.c_str(),
+                                  osCachedFileName.c_str()) != 0)
+                    {
+                        CPLError(
+                            CE_Failure, CPLE_FileIO, "Cannot rename %s to %s",
+                            osTmpfilename.c_str(), osCachedFileName.c_str());
+                    }
                     fp = VSIFOpenL(osCachedFileName.c_str(), "rb");
                 }
             }
@@ -354,8 +379,8 @@ retry:
     }
     else
     {
-        if (STARTS_WITH(osOutFilename.c_str(), "http://") ||
-            STARTS_WITH(osOutFilename.c_str(), "https://"))
+        if (cpl::starts_with(osOutFilename, "http://") ||
+            cpl::starts_with(osOutFilename, "https://"))
         {
             if (m_bAllowDownload)
             {

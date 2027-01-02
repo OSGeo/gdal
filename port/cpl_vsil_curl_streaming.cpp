@@ -1609,6 +1609,9 @@ VSICurlStreamingFSHandler::Open(const char *pszFilename, const char *pszAccess,
     if (!STARTS_WITH_CI(pszFilename, GetFSPrefix()))
         return nullptr;
 
+    if (!CPLHTTPEnabledEmitError())
+        return nullptr;
+
     if (strchr(pszAccess, 'w') != nullptr || strchr(pszAccess, '+') != nullptr)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
@@ -1672,6 +1675,9 @@ int VSICurlStreamingFSHandler::Stat(const char *pszFilename,
                                     VSIStatBufL *pStatBuf, int nFlags)
 {
     if (!STARTS_WITH_CI(pszFilename, GetFSPrefix()))
+        return -1;
+
+    if (!CPLHTTPEnabledEmitError())
         return -1;
 
     if ((nFlags & VSI_STAT_CACHE_ONLY) != 0)

@@ -335,8 +335,8 @@ void GDALCompareCommon::MetadataComparison(std::vector<std::string> &aosReport,
             if (sKeyValuePair.first == "NITF_FDT")
                 continue;
 
-            std::string ref = oIter->second;
-            std::string input = sKeyValuePair.second;
+            std::string ref = sKeyValuePair.second;
+            std::string input = oIter->second;
             if (metadataDomain == GDAL_MDD_RPC)
             {
                 // _RPC.TXT files and in-file have a difference

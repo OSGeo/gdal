@@ -202,7 +202,7 @@ void GMLASErrorHandler::handle(const SAXParseException &e, CPLErr eErr)
                       "=NO open option";
     }
     else if (!m_bHandleMultipleImports &&
-             osErrorMsg.find("not found") != std::string::npos)
+             cpl::contains(osErrorMsg, "not found"))
     {
         osErrorMsg += ". You may retry with the " +
                       CPLString(szHANDLE_MULTIPLE_IMPORTS_OPTION) +
@@ -303,11 +303,11 @@ GMLASBaseEntityResolver::resolveEntity(const XMLCh *const /*publicId*/,
 
     CPLString osSystemId(transcode(systemId));
 
-    if (osSystemId.find("/gml/2.1.2/") != std::string::npos)
+    if (cpl::contains(osSystemId, "/gml/2.1.2/"))
         m_osGMLVersionFound = "2.1.2";
-    else if (osSystemId.find("/gml/3.1.1/") != std::string::npos)
+    else if (cpl::contains(osSystemId, "/gml/3.1.1/"))
         m_osGMLVersionFound = "3.1.1";
-    else if (osSystemId.find("/gml/3.2.1/") != std::string::npos)
+    else if (cpl::contains(osSystemId, "/gml/3.2.1/"))
         m_osGMLVersionFound = "3.2.1";
 
     constexpr const char *GML_321_LOC_SUFFIX = "/gml/3.2.1/gml.xsd";
@@ -711,18 +711,18 @@ bool GMLASReader::Init(const char *pszFilename,
         const bool bIsGroup = poLayer->GetFeatureClass().IsGroup();
         if (!bIsGroup)
         {
-            if (m_oMapXPathToLayer.find(*posLayerXPath) ==
-                m_oMapXPathToLayer.end())
-                m_oMapXPathToLayer[*posLayerXPath] = poLayer.get();
+            m_oMapXPathToLayer.try_emplace(*posLayerXPath, poLayer.get());
         }
         else
         {
             for (const auto &[xpath, idx] :
                  poLayer->GetMapFieldXPathToOGRFieldIdx())
             {
-                if (idx != -1 && m_oMapFieldXPathToGroupLayer.find(xpath) ==
-                                     m_oMapFieldXPathToGroupLayer.end())
-                    m_oMapFieldXPathToGroupLayer[xpath] = poLayer.get();
+                if (idx != -1)
+                {
+                    m_oMapFieldXPathToGroupLayer.try_emplace(xpath,
+                                                             poLayer.get());
+                }
             }
         }
 
@@ -1021,7 +1021,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
 {
     if (FillTextContent())
     {
-        m_osTextContent += "<";
+        m_osTextContent += '<';
         m_osTextContent += osXPath;
     }
 
@@ -1052,7 +1052,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
             osAttrXPath.reserve(osAttrNSPrefix.size() + 1 +
                                 osAttrLocalname.size());
             osAttrXPath = osAttrNSPrefix;
-            osAttrXPath += ":";
+            osAttrXPath += ':';
             osAttrXPath += osAttrLocalname;
         }
         else
@@ -1079,7 +1079,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
 
         if (FillTextContent())
         {
-            m_osTextContent += " ";
+            m_osTextContent += ' ';
             m_osTextContent += osAttrXPath;
             m_osTextContent += "=\"";
             char *pszEscaped = CPLEscapeString(
@@ -1091,7 +1091,7 @@ void GMLASReader::BuildXMLBlobStartElement(const CPLString &osXPath,
         }
     }
     if (FillTextContent())
-        m_osTextContent += ">";
+        m_osTextContent += '>';
 
     if (psNode != nullptr)
     {
@@ -1241,7 +1241,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
     {
         m_osXPath.reserve(osNSPrefix.size() + 1 + osLocalname.size());
         m_osXPath = osNSPrefix;
-        m_osXPath += ":";
+        m_osXPath += ':';
         m_osXPath += osLocalname;
     }
     const CPLString &osXPath(m_osXPath);
@@ -1251,7 +1251,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
 #endif
     m_anStackXPathLength.push_back(osXPath.size());
     if (!m_osCurXPath.empty())
-        m_osCurXPath += "/";
+        m_osCurXPath += '/';
     m_osCurXPath += osXPath;
 
 #if 0
@@ -1259,7 +1259,7 @@ void GMLASReader::startElement(const XMLCh *const uri,
 #endif
     if (!m_osCurSubXPath.empty())
     {
-        m_osCurSubXPath += "/";
+        m_osCurSubXPath += '/';
         m_osCurSubXPath += osXPath;
     }
 
@@ -2047,7 +2047,7 @@ void GMLASReader::ProcessAttributes(const Attributes &attrs)
             osAttrXPath = m_osCurSubXPath;
             osAttrXPath += "/@";
             osAttrXPath += osAttrNSPrefix;
-            osAttrXPath += ":";
+            osAttrXPath += ':';
             osAttrXPath += osAttrLocalname;
         }
         else
@@ -2524,7 +2524,7 @@ void GMLASReader::endElement(const XMLCh *const uri,
         {
             m_osXPath.reserve(osNSPrefix.size() + 1 + osLocalname.size());
             m_osXPath = osNSPrefix;
-            m_osXPath += ":";
+            m_osXPath += ':';
             m_osXPath += osLocalname;
         }
     }
@@ -2596,10 +2596,10 @@ void GMLASReader::endElement(const XMLCh *const uri,
                 if (!osNSPrefix.empty())
                 {
                     m_osTextContent += osNSPrefix;
-                    m_osTextContent += ":";
+                    m_osTextContent += ':';
                 }
                 m_osTextContent += osLocalname;
-                m_osTextContent += ">";
+                m_osTextContent += '>';
             }
 
             SetField(m_oCurCtxt.m_poFeature, m_oCurCtxt.m_poLayer,
@@ -2650,10 +2650,10 @@ void GMLASReader::endElement(const XMLCh *const uri,
             if (!osNSPrefix.empty())
             {
                 m_osTextContent += osNSPrefix;
-                m_osTextContent += ":";
+                m_osTextContent += ':';
             }
             m_osTextContent += osLocalname;
-            m_osTextContent += ">";
+            m_osTextContent += '>';
 
             if (m_osTextContent.size() > m_nMaxContentSize)
             {
@@ -2825,8 +2825,10 @@ static void SetSWEValue(OGRFeature *poFeature, int iField, CPLString &osValue)
             osValue.Trim();
             if (eSubType == OFSTBoolean)
             {
-                osValue =
-                    EQUAL(osValue, "1") || EQUAL(osValue, "True") ? "1" : "0";
+                osValue = cpl::equals_ci(osValue, "1") ||
+                                  cpl::equals_ci(osValue, "True")
+                              ? "1"
+                              : "0";
             }
         }
         poFeature->SetField(iField, osValue.c_str());
@@ -2883,7 +2885,7 @@ void GMLASReader::ProcessSWEDataArray(CPLXMLNode *psRoot)
             CPLGetXMLValue(psElementType, "name", nullptr);
         if (pszElementTypeName != nullptr)
         {
-            osLayerName += "_";
+            osLayerName += '_';
             osLayerName += pszElementTypeName;
         }
         osLayerName = osLayerName.tolower();

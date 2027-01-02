@@ -139,24 +139,30 @@ static CPLErr OGRTABDriverDelete(const char *pszDataSource)
     }
     if (poDS == nullptr)
         return CE_Failure;
-    char **papszFileList = poDS->GetFileList();
+    const CPLStringList aosFileList(poDS->GetFileList());
     delete poDS;
 
-    char **papszIter = papszFileList;
-    while (papszIter && *papszIter)
+    CPLErr eErr = CE_None;
+    for (const char *pszFilename : cpl::Iterate(aosFileList))
     {
-        VSIUnlink(*papszIter);
-        papszIter++;
+        if (VSIUnlinkOrEmit(pszFilename, CE_Failure) != 0)
+        {
+            eErr = CE_Failure;
+        }
     }
-    CSLDestroy(papszFileList);
 
     VSIStatBufL sStatBuf;
     if (VSIStatL(pszDataSource, &sStatBuf) == 0 && VSI_ISDIR(sStatBuf.st_mode))
     {
-        VSIRmdir(pszDataSource);
+        if (VSIRmdir(pszDataSource) != 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     pszDataSource);
+            eErr = CE_Failure;
+        }
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

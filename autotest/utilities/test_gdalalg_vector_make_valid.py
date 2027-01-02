@@ -65,16 +65,21 @@ def test_gdalalg_vector_make_valid():
     assert out_lyr.TestCapability(ogr.OLCFastFeatureCount) == 1
     assert out_lyr.TestCapability(ogr.OLCRandomWrite) == 0
     assert out_lyr.GetExtent() == (0.0, 1.0, 0.0, 2.0)
+    assert out_lyr.GetExtent3D() == (0.0, 1.0, 0.0, 2.0, float("inf"), float("-inf"))
     assert out_lyr.GetFeature(0).GetFID() == 0
     assert out_lyr.GetFeature(-1) is None
+
+
+3
 
 
 def test_gdalalg_vector_make_valid_active_layer():
 
     src_ds = gdal.GetDriverByName("MEM").Create("", 0, 0, 0, gdal.GDT_Unknown)
-    src_lyr = src_ds.CreateLayer("the_layer")
+    src_lyr = src_ds.CreateLayer("the_layer", options=["FID=my_fid"])
 
     f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetFID(100)
     f.SetGeometry(ogr.CreateGeometryFromWkt("POLYGON ((0 0,1 1,1 0,0 1,0 0))"))
     src_lyr.CreateFeature(f)
 
@@ -95,7 +100,9 @@ def test_gdalalg_vector_make_valid_active_layer():
     out_ds = alg["output"].GetDataset()
 
     out_lyr = out_ds.GetLayer(0)
+    assert out_lyr.GetFIDColumn() == "my_fid"
     out_f = out_lyr.GetNextFeature()
+    assert out_f.GetFID() == 100
     assert out_f.GetGeometryRef().GetGeometryType() == ogr.wkbMultiPolygon
 
     out_lyr = out_ds.GetLayer(1)

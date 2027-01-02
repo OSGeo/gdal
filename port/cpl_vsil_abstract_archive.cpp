@@ -179,20 +179,16 @@ VSIArchiveFilesystemHandler::GetContentOfArchive(const char *archiveFilename,
             continue;
         }
 
-        if (oSet.find(osStrippedFilename) == oSet.end())
+        if (oSet.insert(osStrippedFilename).second)
         {
-            oSet.insert(osStrippedFilename);
-
             // Add intermediate directory structure.
             for (size_t i = 0; i < osStrippedFilename.size(); ++i)
             {
                 if (osStrippedFilename[i] == '/')
                 {
                     std::string osSubdirName(osStrippedFilename, 0, i);
-                    if (oSet.find(osSubdirName) == oSet.end())
+                    if (oSet.insert(osSubdirName).second)
                     {
-                        oSet.insert(osSubdirName);
-
                         VSIArchiveEntry entry;
                         entry.fileName = std::move(osSubdirName);
                         entry.nModifiedTime = poReader->GetModifiedTime();

@@ -161,8 +161,8 @@ class IMapInfoFile CPL_NON_FINAL : public OGRLayer
                                int nWidth = 0, int nPrecision = 0,
                                GBool bIndexed = FALSE, GBool bUnique = FALSE,
                                int bApproxOK = TRUE) = 0;
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     virtual int SetSpatialRef(OGRSpatialReference *poSpatialRef) = 0;
 
@@ -292,8 +292,8 @@ class TABFile final : public IMapInfoFile
 
     OGRErr DeleteField(int iField) override;
     OGRErr ReorderFields(int *panMap) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
 
     OGRErr SyncToDisk() override;
 

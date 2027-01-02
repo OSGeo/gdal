@@ -600,7 +600,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
             if (hDriver)
                 GDALDeleteDataset(hDriver, pszDest);
             else
-                VSIUnlink(pszDest);
+                CPL_IGNORE_RET_VAL(VSIUnlink(pszDest));
             CPLPopErrorHandler();
         }
 
@@ -684,7 +684,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
     }
 
     const bool bIsSTACGeoParquet =
-        EQUAL(psOptions->osProfile.c_str(), "STAC-GeoParquet");
+        cpl::equals_ci(psOptions->osProfile, "STAC-GeoParquet");
 
     auto poOutDrv = poTileIndexDS->GetDriver();
     if (osFormat.empty() && poOutDrv)
@@ -730,7 +730,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
         if (psOptions->osIndexLayerName.empty())
         {
             VSIStatBuf sStat;
-            if (EQUAL(osFormat.c_str(), "ESRI Shapefile") ||
+            if (cpl::equals_ci(osFormat, "ESRI Shapefile") ||
                 VSIStat(pszDest, &sStat) == 0)
             {
                 osLayerName = CPLGetBasenameSafe(pszDest);
@@ -1814,7 +1814,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
         }
         else
         {
-            osFileNameToWrite = osSrcFilename.c_str();
+            osFileNameToWrite = osSrcFilename;
         }
 
         // Checks that file is not already in tileindex.
@@ -2214,19 +2214,19 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
                         osHref = "file://" + osHref;
                     }
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsicurl/"))
+                else if (cpl::starts_with(osHref, "/vsicurl/"))
                 {
                     osHref = osHref.substr(strlen("/vsicurl/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsis3/"))
+                else if (cpl::starts_with(osHref, "/vsis3/"))
                 {
                     osHref = "s3://" + osHref.substr(strlen("/vsis3/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsigs/"))
+                else if (cpl::starts_with(osHref, "/vsigs/"))
                 {
                     osHref = "gcs://" + osHref.substr(strlen("/vsigs/"));
                 }
-                else if (STARTS_WITH(osHref.c_str(), "/vsiaz/"))
+                else if (cpl::starts_with(osHref, "/vsiaz/"))
                 {
                     osHref = "azure://" + osHref.substr(strlen("/vsiaz/"));
                 }
@@ -2804,7 +2804,7 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
 
             for (const auto &oFetchMD : psOptions->aoFetchMD)
             {
-                if (EQUAL(oFetchMD.osRasterItemName.c_str(), "{PIXEL_SIZE}"))
+                if (cpl::equals_ci(oFetchMD.osRasterItemName, "{PIXEL_SIZE}"))
                 {
                     poFeature->SetField(oFetchMD.osFieldName.c_str(), dfRes);
                     continue;
@@ -2814,8 +2814,8 @@ GDALDatasetH GDALTileIndexInternal(const char *pszDest,
                     poSrcDS->GetMetadataItem(oFetchMD.osRasterItemName.c_str());
                 if (pszMD)
                 {
-                    if (EQUAL(oFetchMD.osRasterItemName.c_str(),
-                              "TIFFTAG_DATETIME"))
+                    if (cpl::equals_ci(oFetchMD.osRasterItemName,
+                                       "TIFFTAG_DATETIME"))
                     {
                         int nYear, nMonth, nDay, nHour, nMin, nSec;
                         if (sscanf(pszMD, "%04d:%02d:%02d %02d:%02d:%02d",

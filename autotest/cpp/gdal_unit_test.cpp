@@ -161,7 +161,7 @@ int main(int argc, char *argv[])
 #if defined(PROJ_GRIDS_PATH) && defined(PROJ_DB_TMPDIR)
     // Look for proj.db in PROJ search paths, copy it in PROJ_DB_TMPDIR, and restrict
     // PROJ search paths to PROJ_DB_TMPDIR and PROJ_GRIDS_PATH
-    VSIMkdir(PROJ_DB_TMPDIR, 0755);
+    CPL_IGNORE_RET_VAL(VSIMkdir(PROJ_DB_TMPDIR, 0755));
     static char szProjNetworkOff[] = "PROJ_NETWORK=OFF";
     putenv(szProjNetworkOff);
     const CPLStringList aosPathsOri(OSRGetPROJSearchPaths());

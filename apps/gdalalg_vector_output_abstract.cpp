@@ -105,7 +105,7 @@ GDALVectorOutputAbstractAlgorithm::SetupOutputDataset()
 
     auto poDstDriver = poDstDS->GetDriver();
     if (poDstDriver && EQUAL(poDstDriver->GetDescription(), "ESRI Shapefile") &&
-        EQUAL(CPLGetExtensionSafe(poDstDS->GetDescription()).c_str(), "shp") &&
+        cpl::equals_ci(CPLGetExtensionSafe(poDstDS->GetDescription()), "shp") &&
         poDstDS->GetLayerCount() <= 1)
     {
         m_outputLayerName = CPLGetBasenameSafe(poDstDS->GetDescription());

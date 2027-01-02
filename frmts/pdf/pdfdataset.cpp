@@ -355,7 +355,7 @@ void GDALPDFDumper::Dump(GDALPDFArray *poArray, int nDepth)
     int i;
     CPLString osIndent;
     for (i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     for (i = 0; i < nLength; i++)
     {
         fprintf(f, "%sItem[%d]:", osIndent.c_str(), i);
@@ -424,7 +424,7 @@ void GDALPDFDumper::Dump(GDALPDFObject *poObj, int nDepth)
     int i;
     CPLString osIndent;
     for (i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     fprintf(f, "%sType = %s", osIndent.c_str(), poObj->GetTypeName());
     int nRefNum = poObj->GetRefNum().toInt();
     if (nRefNum != 0)
@@ -483,7 +483,7 @@ void GDALPDFDumper::Dump(GDALPDFDictionary *poDict, int nDepth)
 
     CPLString osIndent;
     for (int i = 0; i < nDepth; i++)
-        osIndent += " ";
+        osIndent += ' ';
     int i = 0;
     const auto &oMap = poDict->GetValues();
     for (const auto &[osKey, poObj] : oMap)
@@ -548,28 +548,26 @@ void PDFRasterBand::SetSize(int nXSize, int nYSize)
     {
         nBlockXSize = 256;
         nBlockYSize = 256;
-        poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
-                              GDAL_MDD_IMAGE_STRUCTURE);
+        poDS->GDALDataset::SetMetadataItem("ARBITRARY_TILE_SIZE", "YES",
+                                           GDAL_MDD_IMAGE_STRUCTURE);
     }
     else if (poPDFDS->m_nBlockXSize)
     {
         nBlockXSize = poPDFDS->m_nBlockXSize;
         nBlockYSize = poPDFDS->m_nBlockYSize;
-        poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
-                              GDAL_MDD_IMAGE_STRUCTURE);
-    }
-    else if (nRasterXSize < 64 * 1024 * 1024 / nRasterYSize)
-    {
-        nBlockXSize = nRasterXSize;
-        nBlockYSize = 1;
     }
     else
     {
         nBlockXSize = std::min(1024, nRasterXSize);
         nBlockYSize = std::min(1024, nRasterYSize);
-        poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
-                              GDAL_MDD_IMAGE_STRUCTURE);
+        if (nBlockXSize != nRasterXSize || nBlockYSize != nRasterYSize)
+        {
+            poDS->GDALDataset::SetMetadataItem("ARBITRARY_TILE_SIZE", "YES",
+                                               GDAL_MDD_IMAGE_STRUCTURE);
+        }
     }
+    poDS->GDALDataset::SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",
+                                       GDAL_MDD_IMAGE_STRUCTURE);
 }
 
 /************************************************************************/
@@ -1002,7 +1000,7 @@ CPLErr PDFRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
                    static_cast<size_t>(nBand - 1) * nBlockXSize * nBlockYSize,
                static_cast<size_t>(nBlockXSize) * nBlockYSize);
 
-        if (poGDS->m_bCacheBlocksForOtherBands && nBand == 1)
+        if (poGDS->m_nCacheBlocksForOtherBands && nBand == 1)
         {
             for (int iBand = 2; iBand <= poGDS->nBands; ++iBand)
             {
@@ -2149,7 +2147,7 @@ CPLErr PDFDataset::ReadPixels(int nReqXOff, int nReqYOff, int nReqXSize,
             {
                 osCmd += " -upw \"";
                 osCmd += osUserPwd;
-                osCmd += "\"";
+                osCmd += '\"';
             }
 
             CPLString osTmpFilenamePrefix = CPLGenerateTempFilenameSafe("pdf");
@@ -2220,7 +2218,7 @@ CPLErr PDFDataset::ReadPixels(int nReqXOff, int nReqYOff, int nReqXSize,
             m_bPdfToPpmFailed = true;
             eErr = CE_Failure;
         }
-        VSIUnlink(osTmpFilename);
+        VSIUnlinkOrEmit(osTmpFilename, CE_Warning);
     }
 #endif  // HAVE_PODOFO
 #ifdef HAVE_PDFIUM
@@ -2773,15 +2771,20 @@ CPLErr PDFDataset::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
         return ReadPixels(nXOff, nYOff, nXSize, nYSize, nPixelSpace, nLineSpace,
                           nBandSpace, static_cast<GByte *>(pData));
 
-    if (nBufXSize != nXSize || nBufYSize != nYSize || eBufType != GDT_UInt8)
+    if (nBufXSize != nXSize || nBufYSize != nYSize || eBufType != GDT_UInt8 ||
+        nBandCount > 1)
     {
-        m_bCacheBlocksForOtherBands = true;
+        ++m_nCacheBlocksForOtherBands;
     }
     CPLErr eErr = GDALPamDataset::IRasterIO(
         eRWFlag, nXOff, nYOff, nXSize, nYSize, pData, nBufXSize, nBufYSize,
         eBufType, nBandCount, panBandMap, nPixelSpace, nLineSpace, nBandSpace,
         psExtraArg);
-    m_bCacheBlocksForOtherBands = false;
+    if (nBufXSize != nXSize || nBufYSize != nYSize || eBufType != GDT_UInt8 ||
+        nBandCount > 1)
+    {
+        --m_nCacheBlocksForOtherBands;
+    }
     return eErr;
 }
 
@@ -2811,12 +2814,15 @@ CPLErr PDFRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
 
     if (nBufXSize != nXSize || nBufYSize != nYSize || eBufType != GDT_UInt8)
     {
-        poGDS->m_bCacheBlocksForOtherBands = true;
+        ++poGDS->m_nCacheBlocksForOtherBands;
     }
     CPLErr eErr = GDALPamRasterBand::IRasterIO(
         eRWFlag, nXOff, nYOff, nXSize, nYSize, pData, nBufXSize, nBufYSize,
         eBufType, nPixelSpace, nLineSpace, psExtraArg);
-    poGDS->m_bCacheBlocksForOtherBands = false;
+    if (nBufXSize != nXSize || nBufYSize != nYSize || eBufType != GDT_UInt8)
+    {
+        --poGDS->m_nCacheBlocksForOtherBands;
+    }
     return eErr;
 }
 
@@ -5063,7 +5069,18 @@ PDFDataset *PDFDataset::Open(GDALOpenInfo *poOpenInfo)
         oDumper.Dump(poPageObj);
     }
 
+    if (!fp)
+    {
+        fp.reset(VSIFOpenL(pszFilename, "rb"));
+        if (!fp)
+            return nullptr;
+    }
+
     PDFDataset *poDS = new PDFDataset();
+    fp->Seek(0, SEEK_SET);
+    char szSignature[8 + 1] = {0};
+    fp->Read(szSignature, 8);
+    poDS->m_bIsPDF2 = STARTS_WITH(szSignature, "%PDF-2.");
     poDS->m_fp = std::move(fp);
     poDS->papszOpenOptions = CSLDuplicate(poOpenInfo->papszOpenOptions);
     poDS->m_bUseLib = bUseLib;
@@ -5990,7 +6007,7 @@ int PDFDataset::ParseLGIDictDictFirstPass(GDALPDFDictionary *poLGIDict,
             CPLDebug("PDF", "Description = %s",
                      poDescription->GetString().c_str());
 
-            if (EQUAL(poDescription->GetString().c_str(), pszNeatlineToSelect))
+            if (cpl::equals_ci(poDescription->GetString(), pszNeatlineToSelect))
             {
                 m_dfMaxArea = 1e300;
                 bIsAskedNeatline = true;
@@ -6458,20 +6475,20 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
 
     /* Unhandled: NONE, GEODETIC */
 
-    if (EQUAL(osProjectionType, "GEOGRAPHIC"))
+    if (cpl::equals_ci(osProjectionType, "GEOGRAPHIC"))
     {
         /* Nothing to do */
     }
 
     /* Unhandled: LOCAL CARTESIAN, MG (MGRS) */
 
-    else if (EQUAL(osProjectionType, "UT")) /* UTM */
+    else if (cpl::equals_ci(osProjectionType, "UT")) /* UTM */
     {
         const double dfZone = Get(poProjDict, "Zone");
         if (dfZone >= 1 && dfZone <= 60)
         {
             int nZone = static_cast<int>(dfZone);
-            int bNorth = EQUAL(osHemisphere, "N");
+            int bNorth = cpl::equals_ci(osHemisphere, "N");
             if (bIsWGS84)
                 oSRS.importFromEPSG(((bNorth) ? 32600 : 32700) + nZone);
             else
@@ -6479,17 +6496,17 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         }
     }
 
-    else if (EQUAL(osProjectionType,
-                   "UP")) /* Universal Polar Stereographic (UPS) */
+    /* Universal Polar Stereographic (UPS) */
+    else if (cpl::equals_ci(osProjectionType, "UP"))
     {
-        int bNorth = EQUAL(osHemisphere, "N");
+        int bNorth = cpl::equals_ci(osHemisphere, "N");
         if (bIsWGS84)
             oSRS.importFromEPSG((bNorth) ? 32661 : 32761);
         else
             oSRS.SetPS((bNorth) ? 90 : -90, 0, 0.994, 200000, 200000);
     }
 
-    else if (EQUAL(osProjectionType, "SPCS")) /* State Plane */
+    else if (cpl::equals_ci(osProjectionType, "SPCS")) /* State Plane */
     {
         const double dfZone = Get(poProjDict, "Zone");
         if (dfZone >= 0 && dfZone <= INT_MAX)
@@ -6499,7 +6516,8 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         }
     }
 
-    else if (EQUAL(osProjectionType, "AC")) /* Albers Equal Area Conic */
+    else if (cpl::equals_ci(osProjectionType,
+                            "AC")) /* Albers Equal Area Conic */
     {
         double dfStdP1 = Get(poProjDict, "StandardParallelOne");
         double dfStdP2 = Get(poProjDict, "StandardParallelTwo");
@@ -6511,7 +6529,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                      dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "AL")) /* Azimuthal Equidistant */
+    else if (cpl::equals_ci(osProjectionType, "AL")) /* Azimuthal Equidistant */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6520,7 +6538,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetAE(dfCenterLat, dfCenterLong, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "BF")) /* Bonne */
+    else if (cpl::equals_ci(osProjectionType, "BF")) /* Bonne */
     {
         double dfStdP1 = Get(poProjDict, "OriginLatitude");
         double dfCentralMeridian = Get(poProjDict, "CentralMeridian");
@@ -6530,7 +6548,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                       dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "CS")) /* Cassini */
+    else if (cpl::equals_ci(osProjectionType, "CS")) /* Cassini */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6539,7 +6557,8 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetCS(dfCenterLat, dfCenterLong, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "LI")) /* Cylindrical Equal Area */
+    else if (cpl::equals_ci(osProjectionType,
+                            "LI")) /* Cylindrical Equal Area */
     {
         double dfStdP1 = Get(poProjDict, "OriginLatitude");
         double dfCentralMeridian = Get(poProjDict, "CentralMeridian");
@@ -6549,7 +6568,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                     dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "EF")) /* Eckert IV */
+    else if (cpl::equals_ci(osProjectionType, "EF")) /* Eckert IV */
     {
         double dfCentralMeridian = Get(poProjDict, "CentralMeridian");
         double dfFalseEasting = Get(poProjDict, "FalseEasting");
@@ -6557,7 +6576,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetEckertIV(dfCentralMeridian, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "ED")) /* Eckert VI */
+    else if (cpl::equals_ci(osProjectionType, "ED")) /* Eckert VI */
     {
         double dfCentralMeridian = Get(poProjDict, "CentralMeridian");
         double dfFalseEasting = Get(poProjDict, "FalseEasting");
@@ -6565,7 +6584,8 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetEckertVI(dfCentralMeridian, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "CP")) /* Equidistant Cylindrical */
+    else if (cpl::equals_ci(osProjectionType,
+                            "CP")) /* Equidistant Cylindrical */
     {
         double dfCenterLat = Get(poProjDict, "StandardParallel");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6575,7 +6595,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                                 dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "GN")) /* Gnomonic */
+    else if (cpl::equals_ci(osProjectionType, "GN")) /* Gnomonic */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6585,7 +6605,8 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                          dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "LE")) /* Lambert Conformal Conic */
+    else if (cpl::equals_ci(osProjectionType,
+                            "LE")) /* Lambert Conformal Conic */
     {
         double dfStdP1 = Get(poProjDict, "StandardParallelOne");
         double dfStdP2 = Get(poProjDict, "StandardParallelTwo");
@@ -6597,7 +6618,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                     dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "MC")) /* Mercator */
+    else if (cpl::equals_ci(osProjectionType, "MC")) /* Mercator */
     {
 #ifdef not_supported
         if (poProjDict->Get("StandardParallelOne") == nullptr)
@@ -6627,7 +6648,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
 #endif
     }
 
-    else if (EQUAL(osProjectionType, "MH")) /* Miller Cylindrical */
+    else if (cpl::equals_ci(osProjectionType, "MH")) /* Miller Cylindrical */
     {
         double dfCenterLat = 0 /* ? */;
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6636,7 +6657,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetMC(dfCenterLat, dfCenterLong, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "MP")) /* Mollweide */
+    else if (cpl::equals_ci(osProjectionType, "MP")) /* Mollweide */
     {
         double dfCentralMeridian = Get(poProjDict, "CentralMeridian");
         double dfFalseEasting = Get(poProjDict, "FalseEasting");
@@ -6646,7 +6667,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
 
     /* Unhandled:  "NY" : Ney's (Modified Lambert Conformal Conic) */
 
-    else if (EQUAL(osProjectionType, "NT")) /* New Zealand Map Grid */
+    else if (cpl::equals_ci(osProjectionType, "NT")) /* New Zealand Map Grid */
     {
         /* No parameter specified in the PDF, so let's take the ones of
          * EPSG:27200 */
@@ -6658,7 +6679,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                      dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "OC")) /* Oblique Mercator */
+    else if (cpl::equals_ci(osProjectionType, "OC")) /* Oblique Mercator */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfLat1 = Get(poProjDict, "LatitudeOne");
@@ -6672,7 +6693,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                         dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "OD")) /* Orthographic */
+    else if (cpl::equals_ci(osProjectionType, "OD")) /* Orthographic */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6682,7 +6703,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                              dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "PG")) /* Polar Stereographic */
+    else if (cpl::equals_ci(osProjectionType, "PG")) /* Polar Stereographic */
     {
         double dfCenterLat = Get(poProjDict, "LatitudeTrueScale");
         double dfCenterLong = Get(poProjDict, "LongitudeDownFromPole");
@@ -6693,7 +6714,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                    dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "PH")) /* Polyconic */
+    else if (cpl::equals_ci(osProjectionType, "PH")) /* Polyconic */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6703,7 +6724,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                           dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "SA")) /* Sinusoidal */
+    else if (cpl::equals_ci(osProjectionType, "SA")) /* Sinusoidal */
     {
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
         double dfFalseEasting = Get(poProjDict, "FalseEasting");
@@ -6711,7 +6732,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         oSRS.SetSinusoidal(dfCenterLong, dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "SD")) /* Stereographic */
+    else if (cpl::equals_ci(osProjectionType, "SD")) /* Stereographic */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6722,7 +6743,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
                               dfFalseEasting, dfFalseNorthing);
     }
 
-    else if (EQUAL(osProjectionType, "TC")) /* Transverse Mercator */
+    else if (cpl::equals_ci(osProjectionType, "TC")) /* Transverse Mercator */
     {
         double dfCenterLat = Get(poProjDict, "OriginLatitude");
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
@@ -6752,7 +6773,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
 
     /* Unhandled TX : Transverse Cylindrical Equal Area */
 
-    else if (EQUAL(osProjectionType, "VA")) /* Van der Grinten */
+    else if (cpl::equals_ci(osProjectionType, "VA")) /* Van der Grinten */
     {
         double dfCenterLong = Get(poProjDict, "CentralMeridian");
         double dfFalseEasting = Get(poProjDict, "FalseEasting");
@@ -6774,7 +6795,7 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
     CPLString osUnits;
     GDALPDFObject *poUnits = poProjDict->Get("Units");
     if (poUnits != nullptr && poUnits->GetType() == PDFObjectType_String &&
-        !EQUAL(osProjectionType, "GEOGRAPHIC"))
+        !cpl::equals_ci(osProjectionType, "GEOGRAPHIC"))
     {
         osUnits = poUnits->GetString();
         CPLDebug("PDF", "Projection.Units = %s", osUnits.c_str());
@@ -6783,14 +6804,14 @@ int PDFDataset::ParseProjDict(GDALPDFDictionary *poProjDict)
         // are expressed in the unit, but the geotransform is expressed in
         // meters. Hence this hack to have an equivalent SRS definition, but
         // with linear units converted in meters.
-        if (EQUAL(osUnits, "M"))
+        if (cpl::equals_ci(osUnits, "M"))
             oSRS.SetLinearUnits("Meter", 1.0);
-        else if (EQUAL(osUnits, "FT"))
+        else if (cpl::equals_ci(osUnits, "FT"))
         {
             oSRS.SetLinearUnits("foot", 0.3048);
             oSRS.SetLinearUnitsAndUpdateParameters("Meter", 1.0);
         }
-        else if (EQUAL(osUnits, "USSF"))
+        else if (cpl::equals_ci(osUnits, "USSF"))
         {
             oSRS.SetLinearUnits(SRS_UL_US_FOOT, CPLAtof(SRS_UL_US_FOOT_CONV));
             oSRS.SetLinearUnitsAndUpdateParameters("Meter", 1.0);
@@ -6847,8 +6868,15 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         }
 
         GDALPDFDictionary *poVPEltDict = poVPElt->GetDictionary();
-
+        assert(poVPEltDict);
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wnull-dereference"
+#endif
         GDALPDFObject *poMeasure = poVPEltDict->Get("Measure");
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
         if (poMeasure == nullptr ||
             poMeasure->GetType() != PDFObjectType_Dictionary)
         {
@@ -6867,7 +6895,7 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         }
 
         CPLDebug("PDF", "Subtype = %s", poSubtype->GetName().c_str());
-        if (!EQUAL(poSubtype->GetName().c_str(), "GEO"))
+        if (!cpl::equals_ci(poSubtype->GetName(), "GEO"))
         {
             continue;
         }
@@ -6876,7 +6904,7 @@ int PDFDataset::ParseVP(GDALPDFObject *poVP, double dfMediaBoxWidth,
         if (poName != nullptr && poName->GetType() == PDFObjectType_String)
         {
             CPLDebug("PDF", "Name = %s", poName->GetString().c_str());
-            if (EQUAL(poName->GetString().c_str(), pszNeatlineToSelect))
+            if (cpl::equals_ci(poName->GetString(), pszNeatlineToSelect))
             {
                 iRequestedVP = i;
             }
@@ -7003,7 +7031,7 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
     }
 
     CPLDebug("PDF", "Subtype = %s", poSubtype->GetName().c_str());
-    if (!EQUAL(poSubtype->GetName().c_str(), "GEO"))
+    if (!cpl::equals_ci(poSubtype->GetName(), "GEO"))
         return FALSE;
 
     /* -------------------------------------------------------------------- */
@@ -7224,26 +7252,31 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
     /* -------------------------------------------------------------------- */
     OGRSpatialReference *poSRSGeog = m_oSRS.CloneGeogCS();
 
-    /* Files found at
-     * http://carto.iict.ch/blog/publications-cartographiques-au-format-geospatial-pdf/
-     */
-    /* are in a PROJCS. However the coordinates in GPTS array are not in (lat,
-     * long) as required by the */
-    /* ISO 32000 supplement spec, but in (northing, easting). Adobe reader is
-     * able to understand that, */
-    /* so let's also try to do it with a heuristics. */
-
     bool bReproject = true;
     if (m_oSRS.IsProjected())
     {
-        for (int i = 0; i < nGPTSLength / 2; i++)
+        if (m_bIsPDF2)
         {
-            if (fabs(adfGPTS[2 * i]) > 91 || fabs(adfGPTS[2 * i + 1]) > 361)
+            bReproject = false;
+        }
+        else
+        {
+            // Files found at
+            // http://carto.iict.ch/blog/publications-cartographiques-au-format-geospatial-pdf/
+            // are in a PROJCS. However the coordinates in GPTS array are not
+            // in (lat, long) as required by the ISO 32000 supplement spec, but
+            // in (northing, easting). Adobe reader is able to understand that,
+            // so let's also try to do it with a heuristics.
+            for (int i = 0; i < nGPTSLength / 2; i++)
             {
-                CPLDebug("PDF", "GPTS coordinates seems to be in (northing, "
-                                "easting), which is non-standard");
-                bReproject = false;
-                break;
+                if (fabs(adfGPTS[2 * i]) > 91 || fabs(adfGPTS[2 * i + 1]) > 361)
+                {
+                    CPLDebug("PDF",
+                             "GPTS coordinates seems to be in (northing, "
+                             "easting), which is non-standard");
+                    bReproject = false;
+                    break;
+                }
             }
         }
     }
@@ -7281,12 +7314,16 @@ int PDFDataset::ParseMeasure(GDALPDFObject *poMeasure, double dfMediaBoxWidth,
             (dfULY * (1 - adfLPTS[2 * i + 1]) + dfLRY * adfLPTS[2 * i + 1]) /
             dfMediaBoxHeight * nRasterYSize;
 
-        double lat = adfGPTS[2 * i];
-        double lon = adfGPTS[2 * i + 1];
-        double x = lon;
-        double y = lat;
-        if (bReproject)
+        double y = adfGPTS[2 * i];
+        double x = adfGPTS[2 * i + 1];
+        if (m_oSRS.IsProjected() && m_bIsPDF2)
         {
+            std::swap(x, y);
+        }
+        else if (bReproject)
+        {
+            const double lon = x;
+            const double lat = y;
             if (!poCT->Transform(1, &x, &y, nullptr))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
@@ -7777,7 +7814,7 @@ CPLString PDFSanitizeLayerName(const char *pszName)
     for (int i = 0; pszName[i] != '\0'; i++)
     {
         if (pszName[i] == ' ' || pszName[i] == '.' || pszName[i] == ',')
-            osName += "_";
+            osName += '_';
         else if (pszName[i] != '"')
             osName += pszName[i];
     }

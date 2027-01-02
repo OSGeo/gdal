@@ -124,7 +124,7 @@ void ZarrV3Group::ExploreDirectory() const
             if (VSIStatL(osZarrJsonFilename.c_str(), &sStat) == 0)
             {
                 CPLJSONDocument oDoc;
-                if (oDoc.Load(osZarrJsonFilename.c_str()))
+                if (oDoc.Load(osZarrJsonFilename))
                 {
                     const auto oRoot = oDoc.GetRoot();
                     if (oRoot.GetInteger("zarr_format") != 3)
@@ -711,7 +711,7 @@ ZarrV3Group::OpenZarrGroup(const std::string &osName, CSLConstList) const
     if (VSIStatL(osSubDirZarrJsonFilename.c_str(), &sStat) == 0)
     {
         CPLJSONDocument oDoc;
-        if (oDoc.Load(osSubDirZarrJsonFilename.c_str()))
+        if (oDoc.Load(osSubDirZarrJsonFilename))
         {
             const auto oRoot = oDoc.GetRoot();
             if (oRoot.GetInteger("zarr_format") != 3)

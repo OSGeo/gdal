@@ -121,11 +121,11 @@ class WCSDataset CPL_NON_FINAL : public GDALPamDataset
     WCSDataset(int version, const char *cache_dir);
     ~WCSDataset() override;
 
-    static WCSDataset *CreateFromMetadata(const std::string &,
-                                          const std::string &);
-    static WCSDataset *CreateFromCapabilities(const std::string &,
-                                              const std::string &,
-                                              const std::string &);
+    static std::unique_ptr<WCSDataset> CreateFromMetadata(const std::string &,
+                                                          const std::string &);
+    static std::unique_ptr<WCSDataset>
+    CreateFromCapabilities(const std::string &, const std::string &,
+                           const std::string &);
 
     static GDALDataset *Open(GDALOpenInfo *);
     static int Identify(GDALOpenInfo *);

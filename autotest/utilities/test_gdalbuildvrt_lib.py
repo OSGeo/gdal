@@ -1337,3 +1337,169 @@ def test_gdalbuildvrt_cadrg_frames_mixing_transparent_and_not():
     vrt_ds = gdal.BuildVRT("", [src2_ds, src_ds])
     assert vrt_ds.GetRasterBand(1).GetNoDataValue() == 216
     assert vrt_ds.GetRasterBand(1).GetColorTable().GetCount() == 217
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [-1, 1, -(1 << 63), (1 << 63) - 2048])
+@pytest.mark.parametrize("separate", [True, False])
+def test_gdalbuildvrt_lib_int64_nodata_exact_as_double(tmp_vsimem, val, separate):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_Int64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], srcNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{val}</NODATA>" in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], VRTNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert "<NODATA>" not in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(tmp_vsimem / "out.vrt", [src_ds], separate=separate)
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{val}</NODATA>" in data
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [-(1 << 63) + 1])
+@pytest.mark.parametrize("separate", [True, False])
+def test_gdalbuildvrt_lib_int64_nodata_inexact_as_double(tmp_vsimem, val, separate):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_Int64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Value {val} cannot be exactly represented as a double at the VRTComplexSource level. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], srcNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{int(float(val))}</NODATA>" in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Value {val} cannot be exactly represented as a double at the VRTComplexSource level. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.BuildVRT(tmp_vsimem / "out.vrt", [src_ds], separate=separate)
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{int(float(val))}</NODATA>" in data
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [1, (1 << 64) - 2048])
+@pytest.mark.parametrize("separate", [True, False])
+def test_gdalbuildvrt_lib_uint64_nodata_exact_as_double(tmp_vsimem, val, separate):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_UInt64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], srcNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{val}</NODATA>" in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], VRTNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert "<NODATA>" not in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.BuildVRT(tmp_vsimem / "out.vrt", [src_ds], separate=separate)
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+        assert f"<NODATA>{val}</NODATA>" in data
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [(1 << 64) - 2049])
+@pytest.mark.parametrize("separate", [True, False])
+def test_gdalbuildvrt_lib_uint64_nodata_inexact_as_double(tmp_vsimem, val, separate):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_UInt64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Value {val} cannot be exactly represented as a double at the VRTComplexSource level. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.BuildVRT(
+            tmp_vsimem / "out.vrt", [src_ds], srcNodata=val, separate=separate
+        )
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data
+
+    gdal.Unlink(tmp_vsimem / "out.vrt")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Value {val} cannot be exactly represented as a double at the VRTComplexSource level. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.BuildVRT(tmp_vsimem / "out.vrt", [src_ds], separate=separate)
+
+    with gdal.VSIFile(tmp_vsimem / "out.vrt", "rb") as f:
+        data = f.read().decode("ascii")
+        assert f"<NoDataValue>{val}</NoDataValue>" in data

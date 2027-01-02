@@ -184,11 +184,11 @@ CPLErr PNG_Codec::DecompressPNG(buf_mgr &dst, buf_mgr &src)
                     nullptr, poDS->GetRasterCount(), 0, 1, nullptr) == CE_None)
             {
                 png_destroy_read_struct(&pngp, &infop, nullptr);
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
                 return CE_None;
             }
         }
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
     }
 
     GInt32 height = static_cast<GInt32>(png_get_image_height(pngp, infop));

@@ -101,7 +101,6 @@ class IODSCellEvaluator;
 class ods_formula_node
 {
   private:
-    void FreeSubExpr();
     std::string TransformToString() const;
 
     bool EvaluateOR(IODSCellEvaluator *poEvaluator);
@@ -131,20 +130,24 @@ class ods_formula_node
 
     bool EvaluateCELL(IODSCellEvaluator *poEvaluator);
 
+    ods_formula_node(const ods_formula_node &) = delete;
+    ods_formula_node &operator=(const ods_formula_node &) = delete;
+    ods_formula_node &operator=(ods_formula_node &&) = delete;
+
   public:
     ods_formula_node();
 
     explicit ods_formula_node(
         const char *,
         ods_formula_field_type field_type_in = ODS_FIELD_TYPE_STRING);
-    // cppcheck-suppress noExplicitConstructor
+
     explicit ods_formula_node(int);
-    // cppcheck-suppress noExplicitConstructor
+
     explicit ods_formula_node(double);
-    // cppcheck-suppress noExplicitConstructor
+
     explicit ods_formula_node(ods_formula_op);
 
-    ods_formula_node(const ods_formula_node &other);
+    ods_formula_node(ods_formula_node &&other);
 
     ~ods_formula_node();
 
@@ -153,35 +156,33 @@ class ods_formula_node
 
     bool Evaluate(IODSCellEvaluator *poEvaluator);
 
-    ods_formula_node_type eNodeType;
-    ods_formula_field_type field_type;
+    ods_formula_node_type eNodeType = SNT_CONSTANT;
+    ods_formula_field_type field_type = ODS_FIELD_TYPE_EMPTY;
 
     /* only for SNT_OPERATION */
-    void PushSubExpression(ods_formula_node *);
+    void PushSubExpression(ods_formula_node *child);
     void ReverseSubExpressions();
-    ods_formula_op eOp;
-    int nSubExprCount;
-    ods_formula_node **papoSubExpr;
+    ods_formula_op eOp = ODS_INVALID;
+    std::vector<std::unique_ptr<ods_formula_node>> m_apoSubExpr{};
 
     /* only for SNT_CONSTANT */
-    char *string_value;
-    int int_value;
-    double float_value;
+    char *string_value = nullptr;
+    int int_value = 0;
+    double float_value = 0;
 };
 
 class ods_formula_parse_context
 {
+    CPL_DISALLOW_COPY_ASSIGN(ods_formula_parse_context)
+
   public:
-    ods_formula_parse_context()
-        : nStartToken(0), pszInput(nullptr), pszNext(nullptr), poRoot(nullptr)
-    {
-    }
+    ods_formula_parse_context() = default;
 
-    int nStartToken;
-    const char *pszInput;
-    const char *pszNext;
+    int nStartToken = 0;
+    const char *pszInput = nullptr;
+    const char *pszNext = nullptr;
 
-    ods_formula_node *poRoot;
+    ods_formula_node *poRoot = nullptr;
 };
 
 class IODSCellEvaluator /* non final */

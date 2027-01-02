@@ -819,9 +819,9 @@ bool GDALDAASDataset::GetImageMetadata()
     }
 
 #ifndef REMOVE_THAT_LEGACY_CODE
-    if (!STARTS_WITH_CI(m_osGetMetadataURL, "https://192.168.") &&
-        !STARTS_WITH_CI(m_osGetMetadataURL, "http://192.168.") &&
-        STARTS_WITH_CI(m_osGetBufferURL, "http://192.168."))
+    if (!cpl::starts_with_ci(m_osGetMetadataURL, "https://192.168.") &&
+        !cpl::starts_with_ci(m_osGetMetadataURL, "http://192.168.") &&
+        cpl::starts_with_ci(m_osGetBufferURL, "http://192.168."))
     {
         size_t nPosDaas = m_osGetMetadataURL.find("/daas/");
         size_t nPosImages = m_osGetMetadataURL.find("/images/");
@@ -1098,7 +1098,7 @@ void GDALDAASDataset::ReadRPCs(const CPLJSONObject &oProperties)
                 for (int j = 0; j < 20; j++)
                 {
                     if (j > 0)
-                        osVal += " ";
+                        osVal += ' ';
                     osVal += CPLSPrintf("%.17g", oRPCArray[j].ToDouble());
                 }
                 aoRPC.SetNameValue(asRPCArrayValues[i].pszGDALName,
@@ -1379,14 +1379,15 @@ GDALDAASRasterBand::GDALDAASRasterBand(GDALDAASDataset *poDSIn, int nBandIn,
 
     for (size_t i = 0; i < CPL_ARRAYSIZE(asColorInterpretations); ++i)
     {
-        if (EQUAL(oBandDesc.osColorInterp, asColorInterpretations[i].pszName))
+        if (cpl::equals_ci(oBandDesc.osColorInterp,
+                           asColorInterpretations[i].pszName))
         {
             m_eColorInterp = asColorInterpretations[i].eColorInterp;
             break;
         }
     }
     if (!oBandDesc.osColorInterp.empty() &&
-        !EQUAL(oBandDesc.osColorInterp, "UNDEFINED") &&
+        !cpl::equals_ci(oBandDesc.osColorInterp, "UNDEFINED") &&
         m_eColorInterp != GCI_Undefined)
     {
         SetMetadataItem("COLOR_INTERPRETATION", oBandDesc.osColorInterp);
@@ -1880,7 +1881,7 @@ GDALDAASRasterBand::PrefetchBlocks(int nXOff, int nYOff, int nXSize, int nYSize,
                 GDALRasterBlock *poBlock = nullptr;
                 GDALDAASRasterBand *poIterBand;
                 if (iBand > 0 && iBand <= poGDS->GetRasterCount())
-                    poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                    poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                         poGDS->GetRasterBand(iBand));
                 else
                     poIterBand = poGDS->m_poMaskBand;
@@ -2227,7 +2228,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
                     }
                     else
                     {
-                        poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                        poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                             poGDS->GetRasterBand(iBand));
                     }
 
@@ -2302,7 +2303,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
             {
                 iMetadataPart = i;
             }
-            else if (EQUAL(pszContentType, osDataContentType))
+            else if (cpl::equals_ci(pszContentType, osDataContentType))
             {
                 iDataPart = i;
             }
@@ -2426,7 +2427,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
         if (!poTileDS)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot decode image");
-            VSIUnlink(osTmpMemFile);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpMemFile));
             CPLHTTPDestroyResult(psResult);
             return CE_Failure;
         }
@@ -2468,6 +2469,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
         return CE_Failure;
     }
 
+    // cppcheck-suppress knownConditionTrueFalse
     for (int iYBlock = 0; eErr == CE_None && iYBlock < nYBlocks; iYBlock++)
     {
         int nBlockActualYSize = std::min(
@@ -2489,7 +2491,7 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
                 }
                 else
                 {
-                    poIterBand = reinterpret_cast<GDALDAASRasterBand *>(
+                    poIterBand = cpl::down_cast<GDALDAASRasterBand *>(
                         poGDS->GetRasterBand(iBand));
                 }
 
@@ -2529,8 +2531,6 @@ CPLErr GDALDAASRasterBand::GetBlocks(int nBlockXOff, int nBlockYOff,
 
                 if (poBlock)
                     poBlock->DropLock();
-                if (eErr != CE_None)
-                    break;
             }
         }
     }

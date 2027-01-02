@@ -184,6 +184,31 @@ def test_pct2rgb_no_color_table(script_path, tmp_path, rgb2pct1_tif):
 
 
 ###############################################################################
+# Test pct2rgb -pct with a raster file that has a color table
+
+
+def test_pct2rgb_pct_raster(script_path, tmp_path):
+    gdaltest.importorskip_gdal_array()
+
+    pct_filename = str(tmp_path / "pct.tif")
+    src_filename = str(tmp_path / "src.tif")
+    output_tif = str(tmp_path / "out.tif")
+
+    with gdal.GetDriverByName("GTiff").Create(pct_filename, 1, 1) as ds:
+        ct = gdal.ColorTable()
+        ct.SetColorEntry(0, (255, 0, 0, 255))
+        ds.GetRasterBand(1).SetRasterColorTable(ct)
+    gdal.GetDriverByName("GTiff").Create(src_filename, 1, 1).Close()
+
+    test_py_scripts.run_py_script(
+        script_path, "pct2rgb", f"-pct {pct_filename} {src_filename} {output_tif}"
+    )
+
+    with gdal.Open(output_tif) as ds:
+        assert ds.ReadRaster() == b"\xff\x00\x00"
+
+
+###############################################################################
 # Test rgb2pct -n option
 
 

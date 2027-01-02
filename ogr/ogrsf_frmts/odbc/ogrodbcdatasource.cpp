@@ -15,6 +15,7 @@
 #include "cpl_conv.h"
 #include "cpl_string.h"
 #include "ogrodbcdrivercore.h"
+#include "ogr_p.h"
 
 /************************************************************************/
 /*                         OGRODBCDataSource()                          */
@@ -124,7 +125,7 @@ int OGRODBCDataSource::OpenMDB(GDALOpenInfo *poOpenInfo)
                 if (pszSchema != nullptr && strlen(pszSchema) > 0)
                 {
                     osLayerName = pszSchema;
-                    osLayerName += ".";
+                    osLayerName += '.';
                 }
 
                 osLayerName += pszTableName;
@@ -199,6 +200,12 @@ int OGRODBCDataSource::Open(GDALOpenInfo *poOpenInfo)
     char *pszSRIDCol = nullptr;
     char *pszSRTextCol = nullptr;
     char *pszDelimiter = nullptr;
+
+    if (OGRHasODBCConnectionStringFileBasedDriver(pszWrkName))
+    {
+        CPLFree(pszWrkName);
+        return false;
+    }
 
     if ((pszDelimiter = strrchr(pszWrkName, ':')) != nullptr)
     {
@@ -354,7 +361,7 @@ int OGRODBCDataSource::Open(GDALOpenInfo *poOpenInfo)
                 if (pszSchema != nullptr && strlen(pszSchema) > 0)
                 {
                     osLayerName = pszSchema;
-                    osLayerName += ".";
+                    osLayerName += '.';
                 }
 
                 osLayerName += oTableList.GetColData(2);

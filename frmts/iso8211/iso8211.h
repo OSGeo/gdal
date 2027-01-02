@@ -646,6 +646,12 @@ class CPL_DLL DDFRecord
                        int * = nullptr) const;
     int GetIntSubfield(const char *, int, const char *, int,
                        int * = nullptr) const;
+
+    uint32_t GetUIntSubfield(const DDFField *, const char *, int,
+                             int * = nullptr) const;
+    uint32_t GetUIntSubfield(const char *, int, const char *, int,
+                             int * = nullptr) const;
+
     double GetFloatSubfield(const char *, int, const char *, int,
                             int * = nullptr) const;
     const char *GetStringSubfield(const DDFField *, const char *, int,

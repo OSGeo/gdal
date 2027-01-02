@@ -393,7 +393,7 @@ int64_t VFKReader::ReadDataRecords(IVFKDataBlock *poDataBlock)
                             nLength--;
                         pszLineTrim[nLength] = '\0';
                         /* append a space and the trimmed line */
-                        osMultiLine += " ";
+                        osMultiLine += ' ';
                         osMultiLine += pszLineTrim;
 
                         CPLFree(pszLine);
@@ -410,7 +410,7 @@ int64_t VFKReader::ReadDataRecords(IVFKDataBlock *poDataBlock)
                         while (*pszLineTrim == ' ')
                             pszLineTrim++;
                         /* append a space and the trimmed line */
-                        osMultiLine += " ";
+                        osMultiLine += ' ';
                         osMultiLine += pszLineTrim;
                     }
                     CPLFree(pszLine);
@@ -668,8 +668,11 @@ void VFKReader::AddInfo(const char *pszLine)
         {
             size_t iFound = i->first.find("_");
             if (iFound != std::string::npos &&
-                EQUALN(pszKey, i->first.c_str(), iFound))
+                cpl::starts_with_ci(
+                    pszKey, std::string_view(i->first).substr(0, iFound)))
+            {
                 nCount += 1;
+            }
         }
 
         snprintf(pszKeyUniq, nLen, "%s_%d", pszKey, nCount);

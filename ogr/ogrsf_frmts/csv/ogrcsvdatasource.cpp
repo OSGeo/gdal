@@ -249,8 +249,11 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Error while creating %s",
                  osTmpFilename.c_str());
-        VSIUnlink(osTmpFilename);
-        VSIUnlink(CPLResetExtensionSafe(osTmpFilename, "csvt").c_str());
+        VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
+        if (bHasCSVT)
+        {
+            VSIUnlinkOrEmit(osTmpCSVTFilename, CE_Failure);
+        }
         return eErr;
     }
 
@@ -271,9 +274,11 @@ OGRErr OGRCSVEditableLayerSynchronizer::EditableSyncToDisk(
             m_poCSVLayer = nullptr;
             return OGRERR_FAILURE;
         }
-        VSIUnlink(osTmpOriFilename);
+        VSIUnlinkOrEmit(osTmpOriFilename, CE_Warning);
         if (bHasCSVT)
-            VSIUnlink(osTmpOriCSVTFilename);
+        {
+            VSIUnlinkOrEmit(osTmpOriCSVTFilename, CE_Warning);
+        }
     }
 
     VSILFILE *fp = VSIFOpenL(osFilename, "rb+");
@@ -479,16 +484,17 @@ const OGRLayer *OGRCSVDataSource::GetLayer(int iLayer) const
 CPLString OGRCSVDataSource::GetRealExtension(CPLString osFilename)
 {
     CPLString osExt = CPLGetExtensionSafe(osFilename);
-    if (STARTS_WITH(osFilename, "/vsigzip/") && EQUAL(osExt, "gz"))
+    if (cpl::starts_with(osFilename, "/vsigzip/") &&
+        cpl::equals_ci(osExt, "gz"))
     {
         if (osFilename.size() > 7 &&
-            EQUAL(osFilename + osFilename.size() - 7, ".csv.gz"))
+            cpl::equals_ci(osFilename + osFilename.size() - 7, ".csv.gz"))
             return "csv";
         else if (osFilename.size() > 7 &&
-                 EQUAL(osFilename + osFilename.size() - 7, ".tsv.gz"))
+                 cpl::equals_ci(osFilename + osFilename.size() - 7, ".tsv.gz"))
             return "tsv";
         else if (osFilename.size() > 7 &&
-                 EQUAL(osFilename + osFilename.size() - 7, ".psv.gz"))
+                 cpl::equals_ci(osFilename + osFilename.size() - 7, ".psv.gz"))
             return "psv";
     }
     return osExt;
@@ -518,7 +524,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
     const CPLString osExt = GetRealExtension(osFilename);
 
     bool bUSGeonamesFile = false;
-    if (STARTS_WITH_CI(osFilename, "CSV:"))
+    if (cpl::starts_with_ci(osFilename, "CSV:"))
     {
         bSingleDriver = true;
         osFilename = osFilename.substr(strlen("CSV:"));
@@ -526,50 +532,53 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
 
     // Those are *not* real .XLS files, but text file with tab as column
     // separator.
-    if (EQUAL(osBaseFilename, "NfdcFacilities.xls") ||
-        EQUAL(osBaseFilename, "NfdcRunways.xls") ||
-        EQUAL(osBaseFilename, "NfdcRemarks.xls") ||
-        EQUAL(osBaseFilename, "NfdcSchedules.xls"))
+    if (cpl::equals_ci(osBaseFilename, "NfdcFacilities.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcRunways.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcRemarks.xls") ||
+        cpl::equals_ci(osBaseFilename, "NfdcSchedules.xls"))
     {
         if (bUpdate)
             return FALSE;
         bSingleDriver = true;
     }
-    else if ((STARTS_WITH_CI(osBaseFilename, "NationalFile_") ||
-              STARTS_WITH_CI(osBaseFilename, "POP_PLACES_") ||
-              STARTS_WITH_CI(osBaseFilename, "HIST_FEATURES_") ||
-              STARTS_WITH_CI(osBaseFilename, "US_CONCISE_") ||
-              STARTS_WITH_CI(osBaseFilename, "AllNames_") ||
-              STARTS_WITH_CI(osBaseFilename, "Feature_Description_History_") ||
-              STARTS_WITH_CI(osBaseFilename, "ANTARCTICA_") ||
-              STARTS_WITH_CI(osBaseFilename, "GOVT_UNITS_") ||
-              STARTS_WITH_CI(osBaseFilename, "NationalFedCodes_") ||
-              STARTS_WITH_CI(osBaseFilename, "AllStates_") ||
-              STARTS_WITH_CI(osBaseFilename, "AllStatesFedCodes_") ||
+    else if ((cpl::starts_with_ci(osBaseFilename, "NationalFile_") ||
+              cpl::starts_with_ci(osBaseFilename, "POP_PLACES_") ||
+              cpl::starts_with_ci(osBaseFilename, "HIST_FEATURES_") ||
+              cpl::starts_with_ci(osBaseFilename, "US_CONCISE_") ||
+              cpl::starts_with_ci(osBaseFilename, "AllNames_") ||
+              cpl::starts_with_ci(osBaseFilename,
+                                  "Feature_Description_History_") ||
+              cpl::starts_with_ci(osBaseFilename, "ANTARCTICA_") ||
+              cpl::starts_with_ci(osBaseFilename, "GOVT_UNITS_") ||
+              cpl::starts_with_ci(osBaseFilename, "NationalFedCodes_") ||
+              cpl::starts_with_ci(osBaseFilename, "AllStates_") ||
+              cpl::starts_with_ci(osBaseFilename, "AllStatesFedCodes_") ||
               (osBaseFilename.size() > 2 &&
-               STARTS_WITH_CI(osBaseFilename + 2, "_Features_")) ||
+               cpl::starts_with_ci(osBaseFilename + 2, "_Features_")) ||
               (osBaseFilename.size() > 2 &&
-               STARTS_WITH_CI(osBaseFilename + 2, "_FedCodes_"))) &&
-             (EQUAL(osExt, "txt") || EQUAL(osExt, "zip")))
+               cpl::starts_with_ci(osBaseFilename + 2, "_FedCodes_"))) &&
+             (cpl::equals_ci(osExt, "txt") || cpl::equals_ci(osExt, "zip")))
     {
         if (bUpdate)
             return FALSE;
         bSingleDriver = true;
         bUSGeonamesFile = true;
 
-        if (EQUAL(osExt, "zip") && strstr(osFilename, "/vsizip/") == nullptr)
+        if (cpl::equals_ci(osExt, "zip") &&
+            strstr(osFilename, "/vsizip/") == nullptr)
         {
             osFilename = "/vsizip/" + osFilename;
         }
     }
-    else if (EQUAL(osBaseFilename, "allCountries.txt") ||
-             EQUAL(osBaseFilename, "allCountries.zip"))
+    else if (cpl::equals_ci(osBaseFilename, "allCountries.txt") ||
+             cpl::equals_ci(osBaseFilename, "allCountries.zip"))
     {
         if (bUpdate)
             return FALSE;
         bSingleDriver = true;
 
-        if (EQUAL(osExt, "zip") && strstr(osFilename, "/vsizip/") == nullptr)
+        if (cpl::equals_ci(osExt, "zip") &&
+            strstr(osFilename, "/vsizip/") == nullptr)
         {
             osFilename = "/vsizip/" + osFilename;
         }
@@ -583,8 +592,8 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
 
     // Is this a single CSV file?
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (bSingleDriver || EQUAL(osExt, "csv") || EQUAL(osExt, "tsv") ||
-         EQUAL(osExt, "psv")))
+        (bSingleDriver || cpl::equals_ci(osExt, "csv") ||
+         cpl::equals_ci(osExt, "tsv") || cpl::equals_ci(osExt, "psv")))
     {
         if (EQUAL(CPLGetFilename(osFilename), "NfdcFacilities.xls"))
         {
@@ -601,17 +610,17 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
         else if (bUSGeonamesFile)
         {
             // GNIS specific.
-            if (STARTS_WITH_CI(osBaseFilename, "NationalFedCodes_") ||
-                STARTS_WITH_CI(osBaseFilename, "AllStatesFedCodes_") ||
-                STARTS_WITH_CI(osBaseFilename, "ANTARCTICA_") ||
+            if (cpl::starts_with_ci(osBaseFilename, "NationalFedCodes_") ||
+                cpl::starts_with_ci(osBaseFilename, "AllStatesFedCodes_") ||
+                cpl::starts_with_ci(osBaseFilename, "ANTARCTICA_") ||
                 (osBaseFilename.size() > 2 &&
-                 STARTS_WITH_CI(osBaseFilename + 2, "_FedCodes_")))
+                 cpl::starts_with_ci(osBaseFilename + 2, "_FedCodes_")))
             {
                 OpenTable(osFilename, papszOpenOptionsIn, nullptr, "PRIMARY");
             }
-            else if (STARTS_WITH_CI(osBaseFilename, "GOVT_UNITS_") ||
-                     STARTS_WITH_CI(osBaseFilename,
-                                    "Feature_Description_History_"))
+            else if (cpl::starts_with_ci(osBaseFilename, "GOVT_UNITS_") ||
+                     cpl::starts_with_ci(osBaseFilename,
+                                         "Feature_Description_History_"))
             {
                 OpenTable(osFilename, papszOpenOptionsIn, nullptr, "");
             }
@@ -627,12 +636,12 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
     }
 
     // Is this a single a ZIP file with only a CSV file inside?
-    if (STARTS_WITH(osFilename, "/vsizip/") && EQUAL(osExt, "zip") &&
-        VSI_ISREG(sStatBuf.st_mode))
+    if (cpl::starts_with(osFilename, "/vsizip/") &&
+        cpl::equals_ci(osExt, "zip") && VSI_ISREG(sStatBuf.st_mode))
     {
         char **papszFiles = VSIReadDir(osFilename);
         if (CSLCount(papszFiles) != 1 ||
-            !EQUAL(CPLGetExtensionSafe(papszFiles[0]).c_str(), "CSV"))
+            !cpl::equals_ci(CPLGetExtensionSafe(papszFiles[0]), "CSV"))
         {
             CSLDestroy(papszFiles);
             return FALSE;
@@ -656,7 +665,8 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
             continue;
 
         const std::string osThisExt = CPLGetExtensionSafe(aosFilenames[i]);
-        if (EQUAL(osThisExt.c_str(), "csvt") || EQUAL(osThisExt.c_str(), "prj"))
+        if (cpl::equals_ci(osThisExt, "csvt") ||
+            cpl::equals_ci(osThisExt, "prj"))
             continue;
 
         const CPLString oSubFilename =
@@ -668,7 +678,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
             continue;
         }
 
-        if (EQUAL(osThisExt.c_str(), "csv"))
+        if (cpl::equals_ci(osThisExt, "csv"))
         {
             if (!OpenTable(oSubFilename, papszOpenOptionsIn))
             {
@@ -680,7 +690,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
         // GNIS specific.
         else if (strlen(aosFilenames[i]) > 2 &&
                  STARTS_WITH_CI(aosFilenames[i] + 2, "_Features_") &&
-                 EQUAL(osThisExt.c_str(), "txt"))
+                 cpl::equals_ci(osThisExt, "txt"))
         {
             bool bRet =
                 OpenTable(oSubFilename, papszOpenOptionsIn, nullptr, "PRIM");
@@ -696,7 +706,7 @@ bool OGRCSVDataSource::Open(const char *pszFilename, bool bUpdateIn,
         // GNIS specific.
         else if (strlen(aosFilenames[i]) > 2 &&
                  STARTS_WITH_CI(aosFilenames[i] + 2, "_FedCodes_") &&
-                 EQUAL(osThisExt.c_str(), "txt"))
+                 cpl::equals_ci(osThisExt, "txt"))
         {
             if (!OpenTable(oSubFilename, papszOpenOptionsIn, nullptr,
                            "PRIMARY"))
@@ -796,7 +806,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
 
     CPLString osLayerName = CPLGetBasenameSafe(pszFilename);
     CPLString osExt = CPLGetExtensionSafe(pszFilename);
-    if (STARTS_WITH(pszFilename, "/vsigzip/") && EQUAL(osExt, "gz"))
+    if (STARTS_WITH(pszFilename, "/vsigzip/") && cpl::equals_ci(osExt, "gz"))
     {
         if (strlen(pszFilename) > 7 &&
             EQUAL(pszFilename + strlen(pszFilename) - 7, ".csv.gz"))
@@ -848,11 +858,11 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
     if (EQUAL(pszDelimiter, "AUTO"))
     {
         chDelimiter = CSVDetectSeperator(osLine.c_str());
-        if (chDelimiter != '\t' && osLine.find('\t') != std::string::npos)
+        if (chDelimiter != '\t' && cpl::contains(osLine, '\t'))
         {
             // Force the delimiter to be TAB for a .tsv file that has a tabulation
             // in its first line */
-            if (EQUAL(osExt, "tsv"))
+            if (cpl::equals_ci(osExt, "tsv"))
             {
                 chDelimiter = '\t';
             }
@@ -892,8 +902,7 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
         }
 
         // GNIS specific.
-        if (pszGeonamesGeomFieldPrefix != nullptr &&
-            osLine.find('|') != std::string::npos)
+        if (pszGeonamesGeomFieldPrefix != nullptr && cpl::contains(osLine, '|'))
             chDelimiter = '|';
     }
     else if (EQUAL(pszDelimiter, "COMMA"))
@@ -919,13 +928,13 @@ bool OGRCSVDataSource::OpenTable(const char *pszFilename,
     // Create a layer.
     if (pszNfdcRunwaysGeomField != nullptr)
     {
-        osLayerName += "_";
+        osLayerName += '_';
         osLayerName += pszNfdcRunwaysGeomField;
     }
     else if (pszGeonamesGeomFieldPrefix != nullptr &&
              !EQUAL(pszGeonamesGeomFieldPrefix, ""))
     {
-        osLayerName += "_";
+        osLayerName += '_';
         osLayerName += pszGeonamesGeomFieldPrefix;
     }
     if (EQUAL(pszFilename, "/vsistdin/"))
@@ -1233,14 +1242,20 @@ OGRErr OGRCSVDataSource::DeleteLayer(int iLayer)
         return OGRERR_FAILURE;
     }
 
-    for (const auto &osFilename : m_apoLayers[iLayer]->GetFileList())
-    {
-        VSIUnlink(osFilename.c_str());
-    }
+    const auto aoFileList = m_apoLayers[iLayer]->GetFileList();
 
     m_apoLayers.erase(m_apoLayers.begin() + iLayer);
 
-    return OGRERR_NONE;
+    OGRErr eErr = OGRERR_NONE;
+    for (const auto &osFilename : aoFileList)
+    {
+        if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
+        {
+            eErr = OGRERR_FAILURE;
+        }
+    }
+
+    return eErr;
 }
 
 /************************************************************************/

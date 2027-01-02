@@ -241,13 +241,12 @@ bool OGRAVCBinLayer::FormPolygonGeometry(OGRFeature *poFeature, AVCPal *psPAL)
     /* -------------------------------------------------------------------- */
     if (poArcLayer == nullptr)
     {
-        for (int i = 0; i < poDS->GetLayerCount(); i++)
+        for (auto *poLayer : poDS->GetLayers())
         {
-            OGRAVCBinLayer *poLayer =
-                static_cast<OGRAVCBinLayer *>(poDS->GetLayer(i));
+            auto *poAVCLayer = cpl::down_cast<OGRAVCBinLayer *>(poLayer);
 
-            if (poLayer->eSectionType == AVCFileARC)
-                poArcLayer = poLayer;
+            if (poAVCLayer->eSectionType == AVCFileARC)
+                poArcLayer = poAVCLayer;
         }
 
         if (poArcLayer == nullptr)
@@ -323,8 +322,9 @@ bool OGRAVCBinLayer::CheckSetupTable()
     AVCE00Section *l_psSection = nullptr;
     for (int iSection = 0; iSection < psInfo->numSections; iSection++)
     {
-        if (EQUAL(szTableName,
-                  CPLString(psInfo->pasSections[iSection].pszName).Trim()) &&
+        if (cpl::equals_ci(
+                szTableName,
+                CPLString(psInfo->pasSections[iSection].pszName).Trim()) &&
             psInfo->pasSections[iSection].eType == AVCFileTABLE)
             l_psSection = psInfo->pasSections + iSection;
     }

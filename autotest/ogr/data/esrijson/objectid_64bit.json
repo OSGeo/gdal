@@ -1,0 +1,4 @@
+{"objectIdFieldName":"OBJECTID","geometryType":"esriGeometryPoint","spatialReference":{"wkid":4326},
+"fields":[{"name":"OBJECTID","type":"esriFieldTypeOID","alias":"OBJECTID","length":8},{"name":"id","type":"esriFieldTypeString","length":64}],
+"features":[{"attributes":{"OBJECTID":2147483648,"id":"a"},"geometry":{"x":4.9,"y":52.37}},
+]}

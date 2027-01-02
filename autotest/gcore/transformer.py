@@ -1201,6 +1201,79 @@ def test_transformer_dem_overrride_srs(tmp_vsimem):
 
 
 ###############################################################################
+# Test that RPC_DEM_SRS is propagated when the RPC transformer is cloned for
+# the threads of the multithreaded warp kernel
+
+
+def test_transformer_rpc_dem_srs_multithreaded(tmp_vsimem):
+
+    gdaltest.importorskip_gdal_array()
+    np = pytest.importorskip("numpy")
+
+    # The DEM is in UTM 32N coordinates but has no SRS of its own, so it can
+    # only be located through RPC_DEM_SRS. A transformer clone used by a warp
+    # thread that loses that option finds no elevation and outputs nodata.
+    # See https://github.com/OSGeo/gdal/issues/15641
+    zeros16 = " 0" * 16
+    rpc = {
+        "LINE_OFF": "500",
+        "SAMP_OFF": "500",
+        "LINE_SCALE": "500",
+        "SAMP_SCALE": "500",
+        "LAT_OFF": "50",
+        "LONG_OFF": "10",
+        "LAT_SCALE": "0.05",
+        "LONG_SCALE": "0.05",
+        "HEIGHT_OFF": "0",
+        "HEIGHT_SCALE": "100",
+        "LINE_NUM_COEFF": "0 0 -1 0" + zeros16,
+        "LINE_DEN_COEFF": "1 0 0 0" + zeros16,
+        "SAMP_NUM_COEFF": "0 1 0 0" + zeros16,
+        "SAMP_DEN_COEFF": "1 0 0 0" + zeros16,
+    }
+    ds = gdal.GetDriverByName("MEM").Create("", 1000, 1000, 1, gdal.GDT_Float32)
+    ds.GetRasterBand(1).Fill(1)
+    ds.SetMetadata(rpc, "RPC")
+
+    # DEM centered on the UTM 32N coordinates of 10E 50N, without a SRS
+    dem_filename = tmp_vsimem / "utm_dem.tif"
+    dem_ds = gdal.GetDriverByName("GTiff").Create(
+        dem_filename, 200, 200, 1, gdal.GDT_Float32
+    )
+    dem_ds.SetGeoTransform((569666, 20, 0, 5541109, 0, -20))
+    dem_ds.GetRasterBand(1).Fill(40)
+    dem_ds = None
+
+    def warp(threads):
+        return gdal.Warp(
+            "",
+            ds,
+            format="MEM",
+            dstSRS="EPSG:4326",
+            dstNodata=-1,
+            outputBounds=(9.99, 49.99, 10.01, 50.01),
+            xRes=0.0002,
+            yRes=0.0002,
+            errorThreshold=0,
+            transformerOptions=[
+                "METHOD=RPC",
+                f"RPC_DEM={dem_filename}",
+                "RPC_DEM_SRS=EPSG:32632",
+            ],
+            warpOptions=[f"NUM_THREADS={threads}"],
+        ).ReadAsArray()
+
+    ref = warp(1)
+    # the DEM was found everywhere, otherwise the comparison below is trivial
+    assert np.all(ref != -1)
+
+    # WARP_THREAD_CHUNK_SIZE=0 disables the minimum pixel count per thread,
+    # so that exactly 2 threads are used despite the small raster
+    with gdal.config_option("WARP_THREAD_CHUNK_SIZE", "0"):
+        assert np.array_equal(ref, warp(2))
+
+
+###############################################################################
 # Test gdal.SuggestedWarpOutput
 
 

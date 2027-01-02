@@ -9,8 +9,6 @@ add_gdal_driver(
           ogr_ods.h
   PLUGIN_CAPABLE
   NO_DEPS
-  NO_CXX_WFLAGS_EFFCXX
-  NO_WFLAG_OLD_STYLE_CAST
 )
 gdal_standard_includes(ogr_ODS)
 target_include_directories(ogr_ODS PRIVATE $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)

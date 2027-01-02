@@ -4436,3 +4436,63 @@ def test_gpkg_multiband_band_metadata(tmp_vsimem):
         "2",
         "3",
     ]
+
+
+###############################################################################
+# Test for GH issue #15442: GPKG raster driver silently drops last column/row
+# when size is just above 256*2^k
+
+
+@pytest.mark.parametrize("w,h", [(50, 513), (1025, 50)])
+def test_gpkg_15442(tmp_path, w, h):
+
+    gdaltest.importorskip_gdal_array()
+    np = pytest.importorskip("numpy")
+
+    a = (np.arange(w * h).reshape(h, w) % 200 + 1).astype("uint8")
+    src = gdal.GetDriverByName("MEM").Create("", w, h, 1, gdal.GDT_Byte)
+    src.SetGeoTransform((500000, 30, 0, 9500000, 0, -30))
+    src.GetRasterBand(1).WriteArray(a)
+
+    path = str(tmp_path / f"edge_{w}x{h}.gpkg")
+    gdal.Translate(path, src, format="GPKG")
+    ds = gdal.Open(path)
+
+    b = ds.GetRasterBand(1).ReadAsArray()
+
+    bad = np.argwhere(a != b)
+    assert not len(bad), f"{len(bad)} pixels wrong, e.g. row/col {bad[0].tolist()}"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef() on mix of raster and vector
+
+
+def test_gpkg_getspatialref_mix(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").Create(tmp_vsimem / "tmp.gpkg", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_gpkg_getspatialref_raster(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").Create(tmp_vsimem / "tmp.gpkg", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_gpkg_getspatialref_vector(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("GPKG").CreateVector(tmp_vsimem / "tmp.gpkg")
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"

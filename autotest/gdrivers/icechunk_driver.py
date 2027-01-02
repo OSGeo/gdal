@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 
 import pytest
+import webserver
 
 from osgeo import gdal
 
@@ -292,6 +293,33 @@ def test_icechunk_open_tag():
     with pytest.raises(Exception, match="Invalid tag name"):
         gdal.Open(
             "ICECHUNK:data/icechunk/scalar_array_v1?tag=non_existing",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+
+def test_icechunk_open_snapshot_id():
+
+    with gdal.Open(
+        "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=4HY7Z2Z0STABHN4GKHZG",
+        gdal.OF_MULTIDIM_RASTER,
+    ) as ds:
+        assert ds.GetRootGroup().GetMDArrayNames() == ["my_array"]
+
+    with pytest.raises(
+        Exception,
+        match="Invalid snapshot id '/path/traversal'",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=/path/traversal",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+
+    with pytest.raises(
+        Exception,
+        match=r"Cannot open data/icechunk/scalar_array_v1.*non_existing",
+    ):
+        gdal.Open(
+            "ICECHUNK:data/icechunk/scalar_array_v1?snapshot=non_existing",
             gdal.OF_MULTIDIM_RASTER,
         )
 
@@ -979,7 +1007,7 @@ def test_icechunk_snapshot_invalid(tmp_path):
         with open(rootdirname / "snapshots" / "00000000000000000000", "wb") as f:
             f.write(b"invalid" * 10)
 
-    with pytest.raises(Exception, match="invalid Snapshot Flatbuffer"):
+    with pytest.raises(Exception, match="Icechunk signature not found"):
         gdal.Open(rootdirname / "repo")
 
 
@@ -1822,7 +1850,7 @@ def test_icechunk_manifest_invalid(tmp_path):
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
     assert ar
-    with pytest.raises(Exception, match="invalid Manifest Flatbuffer"):
+    with pytest.raises(Exception, match="Icechunk signature not found"):
         ar.Read()
 
 
@@ -2284,7 +2312,7 @@ def test_icechunk_manifest_chunk_ref_location_uncompressed_beyond_file_size(tmp_
 
     with pytest.raises(
         Exception,
-        match=r"\(offset,length\)=\(4,1\) beyond /vsicurl/https://s3-us-west-2.amazonaws.com/cdn.proj.org/test_dummy/foo size",
+        match="Could not read tile",
     ):
         ar.Read()
 
@@ -2328,7 +2356,59 @@ def test_icechunk_manifest_chunk_ref_invalid_location(tmp_path):
 
     with pytest.raises(
         Exception,
-        match="Access to non-network chunk location 'data/byte.tif' disabled by default",
+        match=r"Access to non-network chunk location '.*' disabled by default",
+    ):
+        ar.Read()
+
+    ds = gdal.Open(rootdirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    assert ar
+
+    with gdal.config_option("ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "YES"):
+        assert ar.Read() == b"I"
+
+
+def test_icechunk_manifest_chunk_ref_file_location(tmp_path):
+
+    rootdirname = Path(
+        "data/icechunk/test_icechunk_manifest_chunk_ref_invalid_location"
+    )
+
+    if FORCE_REGENERATE or not os.path.exists(rootdirname):
+
+        manifest = {
+            "id": {"bytes": [2] * 12},
+            "arrays": [
+                {
+                    "node_id": {"bytes": [0] * 8},
+                    "refs": [
+                        {
+                            "index": [0],
+                            "location": "file://data/byte.tif",
+                            "length": 1,
+                        },
+                    ],
+                },
+            ],
+        }
+
+        _create_simple_repo_and_snapshot_with_manifest_file(
+            tmp_path,
+            rootdirname,
+            "081040G2081040G20810",
+            manifest,
+            manifest_num_chunk_refs=1,
+        )
+
+    ds = gdal.Open(rootdirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    assert ar
+
+    with pytest.raises(
+        Exception,
+        match="Access to non-network chunk location 'file://data/byte.tif' disabled by default",
     ):
         ar.Read()
 
@@ -2586,7 +2666,7 @@ def test_icechunk_GetFileMetadata():
 
     with pytest.raises(
         Exception,
-        match="Access to non-network chunk location 'data/byte.tif' disabled by default",
+        match=r"Access to non-network chunk location '.*' disabled by default",
     ):
         gdal.GetFileMetadata(
             "/vsiicechunk/{data/icechunk/test_icechunk_manifest_chunk_ref_invalid_location}/my_array/c/0",
@@ -2866,8 +2946,77 @@ def test_icechunk_remote_missing_virtual_ref():
     ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
+    with pytest.raises(Exception, match="Could not read"):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_missing_virtual_ref_vcc():
+
+    dirname = "data/icechunk/missing_virtual_ref_vcc"
+    if FORCE_REGENERATE or not os.path.exists(dirname):
+
+        import icechunk as ic
+        import zarr
+
+        pfx = "s3://icechunk-public-data/"
+        cfg = ic.RepositoryConfig.default()
+        cfg.set_virtual_chunk_container(
+            ic.VirtualChunkContainer(
+                pfx, ic.s3_store(region="us-east-1", anonymous=True), name="my-data"
+            )
+        )
+        repo = ic.Repository.create(
+            ic.local_filesystem_storage(dirname),
+            config=cfg,
+            authorize_virtual_chunk_access={pfx: None},
+        )
+        s = repo.writable_session("main")
+        g = zarr.group(s.store)
+        g.create_array(
+            "my_array", shape=(4,), dtype="int32", chunks=(4,), dimension_names=["x"]
+        )
+        s.store.set_virtual_ref(
+            "my_array/c/0", "vcc://my-data/does-not-exist", offset=0, length=16
+        )
+        s.commit("c")
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    with pytest.raises(Exception, match="Could not read"):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_invalid_vcc_val():
+
+    dirname = "data/icechunk/invalid_vcc_val"
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
     with pytest.raises(
-        Exception, match="Cannot open /vsis3/icechunk-public-data/does-not-exist"
+        Exception,
+        match="'vcc://bad-vcc-does-not-exist' should be of the form vcc://vcc-name/path",
+    ):
+        ar.Read()
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_remote_invalid_vcc_name():
+
+    dirname = "data/icechunk/invalid_vcc_name"
+
+    ds = gdal.Open(dirname, gdal.OF_MULTIDIM_RASTER)
+    rg = ds.GetRootGroup()
+    ar = rg.OpenMDArray("my_array")
+    with pytest.raises(
+        Exception,
+        match="Virtual chunk container name 'bad-vcc' in 'vcc://bad-vcc/does-not-exist' is not registered",
     ):
         ar.Read()
 
@@ -2881,3 +3030,252 @@ def test_icechunk_repo_named_repo(tmp_vsimem):
     rg = ds.GetRootGroup()
     ar = rg.OpenMDArray("my_array")
     assert ar.Read() == array.array("i", [1])
+
+
+###############################################################################
+
+
+@pytest.fixture(scope="module")
+def server():
+
+    process, port = webserver.launch(handler=webserver.DispatcherHttpHandler)
+    if port == 0:
+        pytest.skip()
+
+    import collections
+
+    WebServer = collections.namedtuple("WebServer", "process port")
+
+    yield WebServer(process, port)
+
+    # Clearcache needed to close all connections, since the Python server
+    # can only handle one connection at a time
+    gdal.VSICurlClearCache()
+
+    webserver.server_stop(process, port)
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_403_on_head_manifest(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+        open("data/icechunk/scalar_array/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+        open("data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G", "rb").read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/scalar_array/repo",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add("HEAD", "/scalar_array/manifests/NMKV5N90188RFJSGTY7G", 403)
+    with webserver.install_http_handler(handler):
+        with pytest.raises(
+            Exception,
+            match=f"/vsicurl/http://localhost:{server.port}/scalar_array/manifests/NMKV5N90188RFJSGTY7G: cannot get file size: HTTP response code: 403",
+        ):
+            ar.Read()
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_403_on_get_manifest(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/scalar_array/repo").st_size},
+        open("data/icechunk/scalar_array/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G"
+            ).st_size
+        },
+        open("data/icechunk/scalar_array/snapshots/J94Y70GJKSQET0QDMA7G", "rb").read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/scalar_array/repo",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/scalar_array/manifests/NMKV5N90188RFJSGTY7G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/scalar_array/manifests/NMKV5N90188RFJSGTY7G"
+            ).st_size
+        },
+    )
+    handler.add("GET", "/scalar_array/manifests/NMKV5N90188RFJSGTY7G", 403)
+    with webserver.install_http_handler(handler):
+        with pytest.raises(
+            Exception,
+            match=f"/vsicurl/http://localhost:{server.port}/scalar_array/manifests/NMKV5N90188RFJSGTY7G: cannot ingest file: HTTP response code: 403",
+        ):
+            ar.Read()
+
+
+###############################################################################
+
+
+@pytest.mark.require_curl()
+@pytest.mark.network
+def test_icechunk_http_chunks(server):
+
+    gdal.VSICurlClearCache()
+
+    handler = webserver.SequentialHandler()
+    handler.add("HEAD", "/physical_chunks.icechunk", 404)
+    handler.add("GET", "/", 404)
+    handler.add(
+        "GET",
+        "/physical_chunks.icechunk/repo",
+        206,
+        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
+        open("data/icechunk/physical_chunks/repo", "rb").read(),
+    )
+    handler.add(
+        "HEAD",
+        "/physical_chunks.icechunk/repo",
+        200,
+        {"Content-Length": os.stat("data/icechunk/physical_chunks/repo").st_size},
+    )
+    handler.add(
+        "HEAD",
+        "/physical_chunks.icechunk/snapshots/8WH6451JVVCDX5FQE840",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks.icechunk/snapshots/8WH6451JVVCDX5FQE840",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840"
+            ).st_size
+        },
+        open(
+            "data/icechunk/physical_chunks/snapshots/8WH6451JVVCDX5FQE840", "rb"
+        ).read(),
+    )
+    with webserver.install_http_handler(handler):
+        ds = gdal.Open(
+            f"/vsicurl/http://localhost:{server.port}/physical_chunks.icechunk",
+            gdal.OF_MULTIDIM_RASTER,
+        )
+        rg = ds.GetRootGroup()
+        ar = rg.OpenMDArray("my_array")
+
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "HEAD",
+        "/physical_chunks.icechunk/manifests/667WNXPXNGZ9H6YYYV1G",
+        200,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G"
+            ).st_size
+        },
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks.icechunk/manifests/667WNXPXNGZ9H6YYYV1G",
+        206,
+        {
+            "Content-Length": os.stat(
+                "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G"
+            ).st_size
+        },
+        open(
+            "data/icechunk/physical_chunks/manifests/667WNXPXNGZ9H6YYYV1G", "rb"
+        ).read(),
+    )
+    handler.add(
+        "GET",
+        "/physical_chunks.icechunk/chunks/Q3FTWG07FG2G6Z0JJESG",
+        206,
+        {"Content-Length": "2", "Content-Range": "bytes 0-1/2"},
+        open("data/icechunk/physical_chunks/chunks/Q3FTWG07FG2G6Z0JJESG", "rb").read(),
+        expected_headers={"Range": "bytes=0-16383"},
+    )
+    with webserver.install_http_handler(handler):
+        ar.Read(array_start_idx=[0], count=[1])

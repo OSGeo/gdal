@@ -294,7 +294,7 @@ CPLSpawnAsync(CPL_UNUSED int (*pfnMain)(CPL_FILE_HANDLE, CPL_FILE_HANDLE),
     for (int i = 0; papszArgv[i] != nullptr; i++)
     {
         if (i > 0)
-            osCommandLine += " ";
+            osCommandLine += ' ';
         CPLString osArg(papszArgv[i]);
         // We need to quote arguments with spaces or double quotes in them (if not already done).
         if (osArg.find_first_of(" \"") != std::string::npos &&

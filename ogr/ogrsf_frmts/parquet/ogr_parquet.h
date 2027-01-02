@@ -397,8 +397,10 @@ class OGRParquetWriterLayer final : public OGRArrowWriterLayer
     virtual bool
     IsSupportedGeometryType(OGRwkbGeometryType eGType) const override;
 
-    virtual void FixupWKBGeometryBeforeWriting(GByte *pabyWKB,
-                                               size_t nLen) override;
+    bool MustFixupWKBGeometryBeforeWriting(const GByte *pabyWKB,
+                                           size_t nLen) const override;
+
+    void FixupWKBGeometryBeforeWriting(GByte *pabyWKB, size_t nLen) override;
     void FixupGeometryBeforeWriting(OGRGeometry *poGeom) override;
 
     bool IsSRSRequired() const override

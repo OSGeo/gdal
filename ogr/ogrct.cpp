@@ -3754,6 +3754,7 @@ CTCacheKey OGRProjCT::MakeCacheKey(
             {
                 ret += std::to_string(axis);
             }
+            ret += std::to_string(poSRS->GetCoordinateEpoch());
             return ret;
         }
         else

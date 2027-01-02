@@ -452,7 +452,7 @@ static int OGR2SQLITEDetectSuspiciousUsage(sqlite3 *hDB,
                        "WHERE (type = 'trigger' OR type = 'view') AND ("
                        "sql LIKE '%%%s%%' OR "
                        "sql LIKE '%%\"%s\"%%' OR "
-                       "sql LIKE '%%ogr_layer_%%' )",
+                       "sql LIKE '%%ogr\\_layer\\_%%' ESCAPE '\\')",
                        osDBName.c_str(), pszVirtualTableName,
                        SQLEscapeName(pszVirtualTableName).c_str());
 
@@ -565,7 +565,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         CPLString osDSName(SQLUnescape(argv[3]));
         CPLString osUpdate(SQLUnescape((argc >= 5) ? argv[4] : "0"));
 
-        if (!EQUAL(osUpdate, "1") && !EQUAL(osUpdate, "0"))
+        if (!cpl::equals_ci(osUpdate, "1") && !cpl::equals_ci(osUpdate, "0"))
         {
             *pzErr = sqlite3_mprintf("update_mode parameter should be 0 or 1");
             return SQLITE_ERROR;
@@ -649,10 +649,10 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
 
     CPLString osSQL;
     osSQL = "CREATE TABLE ";
-    osSQL += "\"";
+    osSQL += '\"';
     osSQL += SQLEscapeName(argv[2]);
-    osSQL += "\"";
-    osSQL += "(";
+    osSQL += '\"';
+    osSQL += '(';
 
     bool bAddComma = false;
 
@@ -662,7 +662,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     std::set<std::string> oSetNamesUC;
     if (pszFIDColumn[0])
     {
-        osSQL += "\"";
+        osSQL += '\"';
         osSQL += SQLEscapeName(pszFIDColumn);
         oSetNamesUC.insert(CPLString(pszFIDColumn).toupper());
         if (poFDefn->GetFieldIndex(pszFIDColumn) >= 0)
@@ -679,7 +679,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         const OGRFieldDefn *poFieldDefn = poFDefn->GetFieldDefn(i);
 
         if (bAddComma)
-            osSQL += ",";
+            osSQL += ',';
         bAddComma = true;
 
         if (EQUAL(poFieldDefn->GetNameRef(), "OGR_STYLE"))
@@ -698,10 +698,10 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         }
         oSetNamesUC.insert(CPLString(osFieldName).toupper());
 
-        osSQL += "\"";
+        osSQL += '\"';
         osSQL += SQLEscapeName(osFieldName);
-        osSQL += "\"";
-        osSQL += " ";
+        osSQL += '\"';
+        osSQL += ' ';
 
         std::string osType(OGRSQLiteFieldDefnToSQliteFieldDefn(
             poFieldDefn, bInternalUse, false));
@@ -730,7 +730,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     }
 
     if (bAddComma)
-        osSQL += ",";
+        osSQL += ',';
 
     if (bHasOGR_STYLEField)
     {
@@ -745,17 +745,17 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
 
     for (int i = 0; i < poFDefn->GetGeomFieldCount(); i++)
     {
-        osSQL += ",";
+        osSQL += ',';
 
         const OGRGeomFieldDefn *poFieldDefn = poFDefn->GetGeomFieldDefn(i);
 
-        osSQL += "\"";
+        osSQL += '\"';
         if (i == 0)
             osSQL +=
                 SQLEscapeName(OGR2SQLITE_GetNameForGeometryColumn(poLayer));
         else
             osSQL += SQLEscapeName(poFieldDefn->GetNameRef());
-        osSQL += "\"";
+        osSQL += '\"';
         osSQL += " BLOB";
 
         /* We use a special column type, e.g. BLOB_POINT_25D_4326 */
@@ -763,20 +763,20 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
         /* and thus for internal use only. */
         if (bInternalUse)
         {
-            osSQL += "_";
+            osSQL += '_';
             osSQL += OGRToOGCGeomType(poFieldDefn->GetType());
             osSQL += "_XY";
             if (wkbHasZ(poFieldDefn->GetType()))
-                osSQL += "Z";
+                osSQL += 'Z';
             if (wkbHasM(poFieldDefn->GetType()))
-                osSQL += "M";
+                osSQL += 'M';
             const OGRSpatialReference *poSRS = poFieldDefn->GetSpatialRef();
             if (poSRS == nullptr && i == 0)
                 poSRS = poLayer->GetSpatialRef();
             int nSRID = poModule->FetchSRSId(poSRS);
             if (nSRID >= 0)
             {
-                osSQL += "_";
+                osSQL += '_';
                 osSQL += CPLSPrintf("%d", nSRID);
             }
         }
@@ -789,7 +789,7 @@ static int OGR2SQLITE_ConnectCreate(sqlite3 *hDB, void *pAux, int argc,
     if (!bExposeOGRNativeData)
         osSQL += " HIDDEN";
 
-    osSQL += ")";
+    osSQL += ')';
 
     CPLDebug("OGR2SQLITE", "sqlite3_declare_vtab(%s)", osSQL.c_str());
     if (sqlite3_declare_vtab(hDB, osSQL.c_str()) != SQLITE_OK)
@@ -940,7 +940,7 @@ static int OGR2SQLITE_BestIndex(sqlite3_vtab *pVTab, sqlite3_index_info *pIndex)
                 osQueryPatternUsable += " AND ";
             osQueryPatternUsable += pszFieldName;
             osQueryPatternUsable += pszOp;
-            osQueryPatternUsable += "?";
+            osQueryPatternUsable += '?';
         }
         else
         {
@@ -948,7 +948,7 @@ static int OGR2SQLITE_BestIndex(sqlite3_vtab *pVTab, sqlite3_index_info *pIndex)
                 osQueryPatternNotUsable += " AND ";
             osQueryPatternNotUsable += pszFieldName;
             osQueryPatternNotUsable += pszOp;
-            osQueryPatternNotUsable += "?";
+            osQueryPatternNotUsable += '?';
         }
     }
     CPLDebug("OGR2SQLITE", "BestIndex, usable ( %s ), not usable ( %s )",
@@ -1325,11 +1325,11 @@ static int OGR2SQLITE_Filter(sqlite3_vtab_cursor *pCursor,
             else if (eSQLiteType == SQLITE_TEXT)
             {
                 osAttributeFilter += osOp;
-                osAttributeFilter += "'";
+                osAttributeFilter += '\'';
                 osAttributeFilter +=
                     SQLEscapeLiteral(reinterpret_cast<const char *>(
                         sqlite3_value_text(argv[i])));
-                osAttributeFilter += "'";
+                osAttributeFilter += '\'';
             }
             else if (eSQLiteConstraintOp == SQLITE_INDEX_CONSTRAINT_EQ &&
                      eSQLiteType == SQLITE_NULL)
@@ -1869,22 +1869,10 @@ static OGRFeature *OGR2SQLITE_FeatureFromArgs(OGR2SQLITE_vtab *pMyVTab,
             const GByte *pabyBlob = reinterpret_cast<const GByte *>(
                 sqlite3_value_blob(argv[iArgc]));
             int nLen = sqlite3_value_bytes(argv[iArgc]);
-            OGRGeometry *poGeom = nullptr;
-            if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(
-                    pabyBlob, nLen, &poGeom) == OGRERR_NONE)
+            if (auto poGeom =
+                    OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabyBlob, nLen))
             {
-                /*                OGRwkbGeometryType eGeomFieldType =
-                                    poFeature->GetDefnRef()->GetGeomFieldDefn(i)->GetType();
-                                if( OGR_GT_IsCurve(eGeomFieldType) &&
-                   !OGR_GT_IsCurve(poGeom->getGeometryType()) )
-                                {
-                                    OGRGeometry* poCurveGeom =
-                   poGeom->getCurveGeometry();
-                                    poFeature->SetGeomFieldDirectly(i,
-                   poCurveGeom); delete poCurveGeom;
-                                }
-                                else*/
-                poFeature->SetGeomFieldDirectly(i, poGeom);
+                poFeature->SetGeomField(i, std::move(poGeom));
             }
         }
     }
@@ -2072,14 +2060,7 @@ static void OGR2SQLITE_ogr_layer_Extent(sqlite3_context *pContext, int argc,
         return;
     }
 
-    OGRPolygon oPoly;
-    OGRLinearRing *poRing = new OGRLinearRing();
-    oPoly.addRingDirectly(poRing);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
+    OGRPolygon oPoly(sExtent);
 
     GByte *pabySLBLOB = nullptr;
     int nBLOBLen = 0;
@@ -2219,15 +2200,8 @@ OGR2SQLITE_GetGeom(sqlite3_context * /*pContext*/, int /* argc */,
     const GByte *pabySLBLOB =
         reinterpret_cast<const GByte *>(sqlite3_value_blob(argv[iGeomArg]));
     int nBLOBLen = sqlite3_value_bytes(argv[iGeomArg]);
-    OGRGeometry *poGeom = nullptr;
-    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen, &poGeom,
-                                                 pnSRSId) != OGRERR_NONE)
-    {
-        delete poGeom;
-        return nullptr;
-    }
-
-    return std::unique_ptr<OGRGeometry>(poGeom);
+    return OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen,
+                                                    pnSRSId);
 }
 
 /************************************************************************/
@@ -2452,27 +2426,27 @@ static int OGR2SQLITESpatialIndex_ConnectCreate(sqlite3 *hDB, void *pAux,
 
     CPLString osSQL;
     osSQL = "CREATE TABLE ";
-    osSQL += "\"";
+    osSQL += '\"';
     osSQL += SQLEscapeName(argv[2]);
-    osSQL += "\"";
-    osSQL += "(";
+    osSQL += '\"';
+    osSQL += '(';
 
     bool bAddComma = false;
 
     for (i = 0; i < 5; i++)
     {
         if (bAddComma)
-            osSQL += ",";
+            osSQL += ',';
         bAddComma = true;
 
-        osSQL += "\"";
+        osSQL += '\"';
         osSQL += SQLEscapeName(SQLUnescape(argv[5 + i]));
-        osSQL += "\"";
-        osSQL += " ";
+        osSQL += '\"';
+        osSQL += ' ';
         osSQL += (i == 0) ? "INTEGER" : "FLOAT";
     }
 
-    osSQL += ")";
+    osSQL += ')';
 
     CPLDebug("OGR2SQLITE", "sqlite3_declare_vtab(%s)", osSQL.c_str());
     if (sqlite3_declare_vtab(hDB, osSQL.c_str()) != SQLITE_OK)

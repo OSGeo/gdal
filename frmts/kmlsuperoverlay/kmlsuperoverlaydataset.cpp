@@ -646,7 +646,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlink(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }
@@ -760,7 +760,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         if (zipHandle != nullptr)
         {
             VSIFCloseL(zipHandle);
-            VSIUnlink(pszFilename);
+            VSIUnlinkOrEmit(pszFilename, CE_Failure);
         }
         return nullptr;
     }
@@ -841,7 +841,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
         std::string zoomDir = outDir;
         zoomDir += pszPathSep;
         zoomDir += zoomStr.str();
-        VSIMkdir(zoomDir.c_str(), 0775);
+        CPL_IGNORE_RET_VAL(VSIMkdir(zoomDir.c_str(), 0775));
 
         for (int ix = 0; ix < xloop; ix++)
         {
@@ -857,7 +857,7 @@ KmlSuperOverlayCreateCopy(const char *pszFilename, GDALDataset *poSrcDS,
             zoomDir += zoomStr.str();
             zoomDir += pszPathSep;
             zoomDir += ixStr.str();
-            VSIMkdir(zoomDir.c_str(), 0775);
+            CPL_IGNORE_RET_VAL(VSIMkdir(zoomDir.c_str(), 0775));
 
             for (int iy = 0; iy < yloop; iy++)
             {
@@ -1032,7 +1032,7 @@ int KmlSuperOverlayReadDataset::CloseDependentDatasets()
     {
         CPLString l_osFilename(poDSIcon->GetDescription());
         poDSIcon.reset();
-        VSIUnlink(l_osFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(l_osFilename));  // in-mem
         bRet = TRUE;
     }
 
@@ -1318,13 +1318,13 @@ CPLErr KmlSuperOverlayReadDataset::IRasterIO(
                     else
                     {
                         const char *pszBaseFilename = osFilename.c_str();
-                        if (EQUAL(CPLGetExtensionSafe(pszBaseFilename).c_str(),
-                                  "kmz") &&
+                        if (cpl::equals_ci(CPLGetExtensionSafe(pszBaseFilename),
+                                           "kmz") &&
                             !STARTS_WITH(pszBaseFilename, "/vsizip/"))
                         {
                             osSubFilename = "/vsizip/";
                             osSubFilename += CPLGetPathSafe(pszBaseFilename);
-                            osSubFilename += "/";
+                            osSubFilename += '/';
                             osSubFilename += pszHref;
                         }
                         else
@@ -1348,8 +1348,8 @@ CPLErr KmlSuperOverlayReadDataset::IRasterIO(
                     }
 
                     KmlSuperOverlayReadDataset *poSubImageDS = nullptr;
-                    if (EQUAL(CPLGetExtensionSafe(osSubFilename).c_str(),
-                              "kml"))
+                    if (cpl::equals_ci(CPLGetExtensionSafe(osSubFilename),
+                                       "kml"))
                     {
                         KmlSuperOverlayReadDataset *poRoot =
                             poParent ? poParent : this;
@@ -1809,7 +1809,7 @@ KmlSuperOverlayLoadIcon(const char *pszBaseFilename, const char *pszIcon)
         osSubFilename, GDAL_OF_RASTER | GDAL_OF_VERBOSE_ERROR));
     if (!poDSIcon)
     {
-        VSIUnlink(osSubFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osSubFilename));  // in-mem
         return nullptr;
     }
 
@@ -1832,7 +1832,7 @@ static bool KmlSuperOverlayComputeDepth(const std::string &osFilename,
             CPLGetXMLNode(psIter, "Region") != nullptr &&
             (pszHref = CPLGetXMLValue(psIter, "Link.href", nullptr)) != nullptr)
         {
-            if (EQUAL(CPLGetExtensionSafe(pszHref).c_str(), "kml"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(pszHref), "kml"))
             {
                 CPLString osSubFilename;
                 if (STARTS_WITH(pszHref, "http"))
@@ -2322,7 +2322,8 @@ KmlSingleDocCollectTiles(CPLXMLNode *psNode,
             osURLBase = CPLGetPathSafe(pszHref);
         }
         if (sscanf(CPLGetFilename(pszHref), "kml_image_L%d_%d_%d.%3s", &level,
-                   &j, &i, szExt) == 4)
+                   &j, &i, szExt) == 4 &&
+            level > 0)
         {
             if (level > static_cast<int>(aosDescs.size()))
             {
@@ -2620,7 +2621,7 @@ KmlSuperOverlayReadDataset::Open(const char *pszFilename,
     if (nRec == 2)
         return nullptr;
     CPLString osFilename(pszFilename);
-    if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "kmz"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "kmz"))
     {
         if (!STARTS_WITH(pszFilename, "/vsizip/"))
             osFilename = CPLSPrintf("/vsizip/%s", pszFilename);
@@ -2630,7 +2631,7 @@ KmlSuperOverlayReadDataset::Open(const char *pszFilename,
         char **papszIter = papszFiles;
         for (; *papszIter != nullptr; papszIter++)
         {
-            if (EQUAL(CPLGetExtensionSafe(*papszIter).c_str(), "kml"))
+            if (cpl::equals_ci(CPLGetExtensionSafe(*papszIter), "kml"))
             {
                 osFilename =
                     CPLFormFilenameSafe(osFilename, *papszIter, nullptr);
@@ -2692,7 +2693,7 @@ KmlSuperOverlayReadDataset::Open(const char *pszFilename,
     {
         const char *pszHref = CPLGetXMLValue(psLink, "href", nullptr);
         if (pszHref == nullptr ||
-            !EQUAL(CPLGetExtensionSafe(pszHref).c_str(), "kml"))
+            !cpl::equals_ci(CPLGetExtensionSafe(pszHref), "kml"))
         {
             CPLDestroyXMLNode(psNode);
             return nullptr;

@@ -325,6 +325,28 @@ def test_ogr_s101_update_featureType_spas_mask():
     }
 
 
+def test_ogr_s101_update_featureType_insert_attr_in_update():
+
+    ds = ogr.Open("data/s101/feature_insert_attr_in_update.000")
+    lyr = ds.GetLayer("FeatureType1_NoGeom")
+    assert lyr.GetFeatureCount() == 1
+
+    f = lyr.GetNextFeature()
+    assert f.ExportToJson(as_object=True) == {
+        "type": "Feature",
+        "geometry": None,
+        "properties": {
+            "recordId": 1,
+            "recordVersion": 2,
+            "producingAgency": 12345,
+            "featureIdentificationNumber": 11,
+            "featureIdentificationSubdivision": 1,
+            "text": "my text ATTR updated",
+        },
+        "id": 1,
+    }
+
+
 def test_ogr_s101_update_featureType_attr_inas_fasc():
 
     ds = ogr.Open("data/s101/feature_update_attr_inas_fasc.000")
@@ -409,7 +431,7 @@ test_ogr_s101_update_errors_params = [
         "point_2d_update.001.xml",
         "(//DDFSubfield[@name='RCID'])[2]",
         -1,
-        "Record index 1: invalid value -1 for RCID subfield of PRID",
+        "Record index 1: invalid value 4294967295 for RCID subfield of PRID",
         "dataset_opening",
         True,
     ),

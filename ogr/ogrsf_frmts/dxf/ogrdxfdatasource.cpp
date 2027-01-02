@@ -902,7 +902,7 @@ bool OGRDXFDataSource::ReadHeaderSection(CSLConstList papszOpenOptionsIn)
     // not strictly accurate but works even without iconv.
     if (osCodepage == "ANSI_1252")
         osEncoding = CPL_ENC_ISO8859_1;
-    else if (STARTS_WITH_CI(osCodepage, "ANSI_"))
+    else if (cpl::starts_with_ci(osCodepage, "ANSI_"))
     {
         osEncoding = "CP";
         osEncoding += osCodepage + 5;

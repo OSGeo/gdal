@@ -978,7 +978,7 @@ CPLErr GDALDriverManager::LoadPlugin(const char *name)
                     continue;
 
                 CPLString osFuncName;
-                if (EQUAL(prefix, "gdal_"))
+                if (cpl::equals_ci(prefix, "gdal_"))
                 {
                     osFuncName.Printf("GDALRegister_%s", name);
                 }
@@ -1104,8 +1104,9 @@ void GDALDriverManager::AutoLoadDrivers()
             const CPLString osExtension =
                 CPLGetExtensionSafe(papszFiles[iFile]);
 
-            if (!EQUAL(osExtension, "dll") && !EQUAL(osExtension, "so") &&
-                !EQUAL(osExtension, "dylib"))
+            if (!cpl::equals_ci(osExtension, "dll") &&
+                !cpl::equals_ci(osExtension, "so") &&
+                !cpl::equals_ci(osExtension, "dylib"))
             {
                 if (strcmp(papszFiles[iFile], "drivers.ini") == 0)
                 {
@@ -1468,7 +1469,7 @@ GDALDriver *GDALPluginDriverProxy::GetRealDriver()
         return nullptr;
 #else
         CPLString osFuncName;
-        if (STARTS_WITH(m_osPluginFileName.c_str(), "gdal_"))
+        if (cpl::starts_with(m_osPluginFileName, "gdal_"))
         {
             osFuncName = "GDALRegister_";
             osFuncName += m_osPluginFileName.substr(
@@ -1477,7 +1478,7 @@ GDALDriver *GDALPluginDriverProxy::GetRealDriver()
         }
         else
         {
-            CPLAssert(STARTS_WITH(m_osPluginFileName.c_str(), "ogr_"));
+            CPLAssert(cpl::starts_with(m_osPluginFileName, "ogr_"));
             osFuncName = "RegisterOGR";
             osFuncName += m_osPluginFileName.substr(
                 strlen("ogr_"), m_osPluginFileName.find('.') - strlen("ogr_"));

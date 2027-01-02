@@ -460,7 +460,7 @@ VRTGroup::CreateVRTGroup(const std::string &osName,
         return nullptr;
     }
     SetDirty();
-    auto newGroup(VRTGroup::Create(GetFullName(), osName.c_str()));
+    auto newGroup(VRTGroup::Create(GetFullName(), osName));
     newGroup->SetRootGroupRef(GetRootGroupRef());
     m_aosGroupNames.push_back(osName);
     m_oMapGroups[osName] = newGroup;
@@ -2163,7 +2163,7 @@ VRTMDArraySourceFromArray::GetSourceArray() const
     }
 
     std::string osViewExpr = m_osViewExpr;
-    if (STARTS_WITH(osViewExpr.c_str(), "resample=true,") ||
+    if (cpl::starts_with(osViewExpr, "resample=true,") ||
         osViewExpr == "resample=true")
     {
         poArray =
@@ -2819,7 +2819,7 @@ void VRTMDArray::Serialize(CPLXMLNode *psParent, const char *pszVRTPath) const
             break;
         }
         if (!osBlockSize.empty())
-            osBlockSize += ",";
+            osBlockSize += ',';
         osBlockSize += std::to_string(v);
     }
     if (!osBlockSize.empty())
@@ -2840,7 +2840,7 @@ void VRTMDArray::Serialize(CPLXMLNode *psParent, const char *pszVRTPath) const
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",

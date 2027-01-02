@@ -1024,6 +1024,7 @@ gdalmdimtranslate
 gdalmove
 gdalmultidiminfo
 gdalnodatamaskband
+GDALNoDataValue
 GDALOpenInfo
 gdalplugins
 gdalrasterband
@@ -1104,6 +1105,7 @@ georaster
 georef
 Georef
 georeference
+georeferences
 Georeference
 georeferenced
 georeferencing
@@ -2371,6 +2373,7 @@ papoBlocks
 papoGeometries
 papoGeomFieldDefn
 papoPolygons
+papszAllowedDrivers
 papszDirFiles
 papszFields
 papszFileList

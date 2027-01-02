@@ -500,7 +500,7 @@ CPLString CPLString::SQLQuotedLiteral() const
 CPLString CPLURLGetValue(const char *pszURL, const char *pszKey)
 {
     CPLString osKey(pszKey);
-    osKey += "=";
+    osKey += '=';
     size_t nKeyPos = CPLString(pszURL).ifind(osKey);
     if (nKeyPos != std::string::npos && nKeyPos > 0 &&
         (pszURL[nKeyPos - 1] == '?' || pszURL[nKeyPos - 1] == '&'))
@@ -537,7 +537,7 @@ CPLString CPLURLAddKVP(const char *pszURL, const char *pszKey,
                         : pszURL);
 
     CPLString osKey(pszKey);
-    osKey += "=";
+    osKey += '=';
     size_t nKeyPos = osURL.ifind(osKey);
     if (nKeyPos != std::string::npos && nKeyPos > 0 &&
         (osURL[nKeyPos - 1] == '?' || osURL[nKeyPos - 1] == '&'))

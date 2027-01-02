@@ -34,7 +34,6 @@
 #include "tiff.h"
 #include "tiffvers.h"
 #include "tifvsi.h"
-#include "tif_jxl.h"
 #include "xtiffio.h"
 
 // TODO(schwehr): Explain why 128 and not 127.
@@ -238,7 +237,7 @@ void GTIFFBuildOverviewMetadata(const char *pszResampling,
         osMetadata += osItem;
     }
 
-    if (!EQUAL(osMetadata, "<GDALMetadata>"))
+    if (!cpl::equals_ci(osMetadata, "<GDALMetadata>"))
         osMetadata += "</GDALMetadata>";
     else
         osMetadata = "";
@@ -853,15 +852,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     GTIFFGetOverviewBlockSize(papoBandList[0], &nOvrBlockXSize, &nOvrBlockYSize,
                               papszOptions, "BLOCKSIZE");
 
-    CPLString osNoData;  // don't move this in inner scope
-    const char *pszNoData = nullptr;
-    int bNoDataSet = FALSE;
-    const double dfNoDataValue = papoBandList[0]->GetNoDataValue(&bNoDataSet);
-    if (bNoDataSet)
-    {
-        osNoData = GTiffFormatGDALNoDataTagValue(dfNoDataValue);
-        pszNoData = osNoData.c_str();
-    }
+    const std::string osNoData = papoBandList[0]->GetNoDataValueAsString();
 
     std::vector<uint16_t> anExtraSamples;
     for (int i = GTIFFGetMaxColorChannels(nPhotometric) + 1; i <= nBands; i++)
@@ -924,7 +915,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                 osMetadata,
                 GetOptionValue("JPEG_QUALITY", "JPEG_QUALITY_OVERVIEW"),
                 GetOptionValue("JPEG_TABLESMODE", "JPEG_TABLESMODE_OVERVIEW"),
-                pszNoData, panLercAddCompressionAndVersion, false) == 0)
+                osNoData.empty() ? nullptr : osNoData.c_str(),
+                panLercAddCompressionAndVersion, false) == 0)
         {
             XTIFFClose(hOTIFF);
             VSIFCloseL(fpL);
@@ -942,9 +934,15 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         panBlue = nullptr;
     }
 
+    const auto hTIFFHandle = TIFFClientdata(hOTIFF);
+    const bool bWriteFailed = !VSI_TIFFFlushBufferedWrite(hTIFFHandle) ||
+                              VSI_TIFFHasWriteError(hTIFFHandle);
+
     XTIFFClose(hOTIFF);
-    if (VSIFCloseL(fpL) != 0)
+
+    if (VSIFCloseL(fpL) != 0 || bWriteFailed)
         return CE_Failure;
+
     fpL = nullptr;
 
     if (EQUAL(pszResampling, "NONE"))
@@ -964,16 +962,16 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     aosOpenOptions.SetNameValue(
         "@MASK_OVERVIEW_DATASET",
         CSLFetchNameValue(papszOptions, "MASK_OVERVIEW_DATASET"));
-    GDALDataset *hODS =
+    auto poODS = std::unique_ptr<GDALDataset>(
         GDALDataset::Open(pszFilename, GDAL_OF_RASTER | GDAL_OF_UPDATE, nullptr,
-                          aosOpenOptions.List());
-    if (hODS == nullptr)
+                          aosOpenOptions.List()));
+    if (poODS == nullptr)
         return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      Do we need to set the jpeg quality?                             */
     /* -------------------------------------------------------------------- */
-    TIFF *hTIFF = static_cast<TIFF *>(hODS->GetInternalHandle("TIFF_HANDLE"));
+    TIFF *hTIFF = static_cast<TIFF *>(poODS->GetInternalHandle("TIFF_HANDLE"));
 
     const char *pszJPEGQuality =
         GetOptionValue("JPEG_QUALITY", "JPEG_QUALITY_OVERVIEW");
@@ -981,7 +979,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     {
         const int nJpegQuality = atoi(pszJPEGQuality);
         TIFFSetField(hTIFF, TIFFTAG_JPEGQUALITY, nJpegQuality);
-        GTIFFSetJpegQuality(GDALDataset::ToHandle(hODS), nJpegQuality);
+        GTIFFSetJpegQuality(GDALDataset::ToHandle(poODS.get()), nJpegQuality);
     }
 
     const char *pszWebpLevel =
@@ -992,7 +990,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         if (nWebpLevel >= 1)
         {
             TIFFSetField(hTIFF, TIFFTAG_WEBP_LEVEL, nWebpLevel);
-            GTIFFSetWebPLevel(GDALDataset::ToHandle(hODS), nWebpLevel);
+            GTIFFSetWebPLevel(GDALDataset::ToHandle(poODS.get()), nWebpLevel);
         }
     }
 
@@ -1003,7 +1001,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         const bool bWebpLossless = CPLTestBool(pszWebpLossless);
         TIFFSetField(hTIFF, TIFFTAG_WEBP_LOSSLESS,
                      static_cast<int>(bWebpLossless));
-        GTIFFSetWebPLossless(GDALDataset::ToHandle(hODS), bWebpLossless);
+        GTIFFSetWebPLossless(GDALDataset::ToHandle(poODS.get()), bWebpLossless);
     }
 
     const char *pszJPEGTablesMode =
@@ -1012,7 +1010,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     {
         const int nJpegTablesMode = atoi(pszJPEGTablesMode);
         TIFFSetField(hTIFF, TIFFTAG_JPEGTABLESMODE, nJpegTablesMode);
-        GTIFFSetJpegTablesMode(GDALDataset::ToHandle(hODS), nJpegTablesMode);
+        GTIFFSetJpegTablesMode(GDALDataset::ToHandle(poODS.get()),
+                               nJpegTablesMode);
     }
 
     const char *pszZLevel = GetOptionValue("ZLEVEL", "ZLEVEL_OVERVIEW");
@@ -1024,7 +1023,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         if (nZLevel >= 1)
         {
             TIFFSetField(hTIFF, TIFFTAG_ZIPQUALITY, nZLevel);
-            GTIFFSetZLevel(GDALDataset::ToHandle(hODS), nZLevel);
+            GTIFFSetZLevel(GDALDataset::ToHandle(poODS.get()), nZLevel);
         }
     }
 
@@ -1038,7 +1037,7 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         if (nZSTDLevel >= 1)
         {
             TIFFSetField(hTIFF, TIFFTAG_ZSTD_LEVEL, nZSTDLevel);
-            GTIFFSetZSTDLevel(GDALDataset::ToHandle(hODS), nZSTDLevel);
+            GTIFFSetZSTDLevel(GDALDataset::ToHandle(poODS.get()), nZSTDLevel);
         }
     }
 
@@ -1050,11 +1049,10 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         if (dfMaxZError >= 0)
         {
             TIFFSetField(hTIFF, TIFFTAG_LERC_MAXZERROR, dfMaxZError);
-            GTIFFSetMaxZError(GDALDataset::ToHandle(hODS), dfMaxZError);
+            GTIFFSetMaxZError(GDALDataset::ToHandle(poODS.get()), dfMaxZError);
         }
     }
 
-#if HAVE_JXL
     if (nCompression == COMPRESSION_JXL ||
         nCompression == COMPRESSION_JXL_DNG_1_7)
     {
@@ -1064,14 +1062,15 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
             const bool bJXLLossless = CPLTestBool(pszJXLLossLess);
             TIFFSetField(hTIFF, TIFFTAG_JXL_LOSSYNESS,
                          bJXLLossless ? JXL_LOSSLESS : JXL_LOSSY);
-            GTIFFSetJXLLossless(GDALDataset::ToHandle(hODS), bJXLLossless);
+            GTIFFSetJXLLossless(GDALDataset::ToHandle(poODS.get()),
+                                bJXLLossless);
         }
         if (const char *pszJXLEffort =
                 GetOptionValue("JXL_EFFORT", "JXL_EFFORT_OVERVIEW"))
         {
             const int nJXLEffort = atoi(pszJXLEffort);
             TIFFSetField(hTIFF, TIFFTAG_JXL_EFFORT, nJXLEffort);
-            GTIFFSetJXLEffort(GDALDataset::ToHandle(hODS), nJXLEffort);
+            GTIFFSetJXLEffort(GDALDataset::ToHandle(poODS.get()), nJXLEffort);
         }
         if (const char *pszJXLDistance =
                 GetOptionValue("JXL_DISTANCE", "JXL_DISTANCE_OVERVIEW"))
@@ -1080,7 +1079,8 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                 static_cast<float>(CPLAtof(pszJXLDistance));
             TIFFSetField(hTIFF, TIFFTAG_JXL_DISTANCE,
                          static_cast<double>(fJXLDistance));
-            GTIFFSetJXLDistance(GDALDataset::ToHandle(hODS), fJXLDistance);
+            GTIFFSetJXLDistance(GDALDataset::ToHandle(poODS.get()),
+                                fJXLDistance);
         }
         if (const char *pszJXLAlphaDistance = GetOptionValue(
                 "JXL_ALPHA_DISTANCE", "JXL_ALPHA_DISTANCE_OVERVIEW"))
@@ -1089,8 +1089,25 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                 static_cast<float>(CPLAtof(pszJXLAlphaDistance));
             TIFFSetField(hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
                          static_cast<double>(fJXLAlphaDistance));
-            GTIFFSetJXLAlphaDistance(GDALDataset::ToHandle(hODS),
+            GTIFFSetJXLAlphaDistance(GDALDataset::ToHandle(poODS.get()),
                                      fJXLAlphaDistance);
+        }
+    }
+
+#ifdef TIFFTAG_JPEG2000_RATIO
+    if (nCompression == COMPRESSION_JP2000)
+    {
+        const char *pszJPEG2000Ratio =
+            GetOptionValue("JPEG2000_RATIO", "JPEG2000_RATIO_OVERVIEW");
+        if (pszJPEG2000Ratio != nullptr)
+        {
+            const double dfJPEG2000Ratio = CPLAtof(pszJPEG2000Ratio);
+            if (dfJPEG2000Ratio >= 0)
+            {
+                TIFFSetField(hTIFF, TIFFTAG_JPEG2000_RATIO, dfJPEG2000Ratio);
+                GTIFFSetJPEG2000Ratio(GDALDataset::ToHandle(poODS.get()),
+                                      dfJPEG2000Ratio);
+            }
         }
     }
 #endif
@@ -1099,17 +1116,30 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
     /*      Loop writing overview data.                                     */
     /* -------------------------------------------------------------------- */
 
-    int *panOverviewListSorted = nullptr;
+    std::vector<int> anOverviewListSorted;
+
     if (panOverviewList)
     {
-        panOverviewListSorted =
-            static_cast<int *>(CPLMalloc(sizeof(int) * nOverviews));
-        memcpy(panOverviewListSorted, panOverviewList,
-               sizeof(int) * nOverviews);
-        std::sort(panOverviewListSorted, panOverviewListSorted + nOverviews);
+        anOverviewListSorted.insert(anOverviewListSorted.end(), panOverviewList,
+                                    panOverviewList + nOverviews);
+        std::sort(anOverviewListSorted.begin(), anOverviewListSorted.end());
     }
 
-    GTIFFSetThreadLocalInExternalOvr(true);
+    struct GTIFFSetThreadLocalInExternalOvrSetter
+    {
+        GTIFFSetThreadLocalInExternalOvrSetter()
+        {
+            GTIFFSetThreadLocalInExternalOvr(true);
+        }
+
+        ~GTIFFSetThreadLocalInExternalOvrSetter()
+        {
+            GTIFFSetThreadLocalInExternalOvr(false);
+        }
+    };
+
+    GTIFFSetThreadLocalInExternalOvrSetter setThreadLocalInExternalOvr;
+    CPL_IGNORE_RET_VAL(setThreadLocalInExternalOvr);
 
     CPLErr eErr = CE_None;
 
@@ -1141,28 +1171,25 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
         // generate the overviews for all the bands block by block, and not
         // band after band, in order to write the block once and not loose
         // space in the TIFF file.
-        GDALRasterBand ***papapoOverviewBands =
-            static_cast<GDALRasterBand ***>(CPLCalloc(sizeof(void *), nBands));
+        std::vector<std::vector<GDALRasterBand *>> aapoOverviewBands(nBands);
         for (int iBand = 0; iBand < nBands && eErr == CE_None; iBand++)
         {
             GDALRasterBand *poSrcBand = papoBandList[iBand];
-            GDALRasterBand *poDstBand = hODS->GetRasterBand(iBand + 1);
-            papapoOverviewBands[iBand] = static_cast<GDALRasterBand **>(
-                CPLCalloc(sizeof(void *), nOverviews));
+            GDALRasterBand *poDstBand = poODS->GetRasterBand(iBand + 1);
+            aapoOverviewBands[iBand].resize(nOverviews);
 
-            int bHasNoData = FALSE;
-            const double noDataValue = poSrcBand->GetNoDataValue(&bHasNoData);
-            if (bHasNoData)
-                poDstBand->SetNoDataValue(noDataValue);
+            const auto noDataValue = poSrcBand->GetNoDataValueAsVariant();
+            if (noDataValue)
+                poDstBand->SetNoDataValue(*noDataValue);
             std::vector<bool> abDstOverviewAssigned(
                 1 + poDstBand->GetOverviewCount());
 
             for (int i = 0; i < nOverviews && eErr == CE_None; i++)
             {
                 const bool bDegenerateOverview =
-                    panOverviewListSorted != nullptr &&
-                    (poSrcBand->GetXSize() >> panOverviewListSorted[i]) == 0 &&
-                    (poSrcBand->GetYSize() >> panOverviewListSorted[i]) == 0;
+                    !anOverviewListSorted.empty() &&
+                    (poSrcBand->GetXSize() >> anOverviewListSorted[i]) == 0 &&
+                    (poSrcBand->GetYSize() >> anOverviewListSorted[i]) == 0;
 
                 for (int j = -1;
                      j < poDstBand->GetOverviewCount() && eErr == CE_None; j++)
@@ -1178,17 +1205,17 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                     }
 
                     bool bMatch;
-                    if (panOverviewListSorted)
+                    if (!anOverviewListSorted.empty())
                     {
                         const int nOvFactor = GDALComputeOvFactor(
                             poOverview->GetXSize(), poSrcBand->GetXSize(),
                             poOverview->GetYSize(), poSrcBand->GetYSize());
 
-                        bMatch = nOvFactor == panOverviewListSorted[i] ||
-                                 nOvFactor == GDALOvLevelAdjust2(
-                                                  panOverviewListSorted[i],
-                                                  poSrcBand->GetXSize(),
-                                                  poSrcBand->GetYSize())
+                        bMatch = nOvFactor == anOverviewListSorted[i] ||
+                                 nOvFactor ==
+                                     GDALOvLevelAdjust2(anOverviewListSorted[i],
+                                                        poSrcBand->GetXSize(),
+                                                        poSrcBand->GetYSize())
                                  // Deal with edge cases where overview levels
                                  // lead to degenerate 1x1 overviews
                                  || (bDegenerateOverview &&
@@ -1208,14 +1235,14 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
                     if (bMatch)
                     {
                         abDstOverviewAssigned[j + 1] = true;
-                        papapoOverviewBands[iBand][i] = poOverview;
-                        if (bHasNoData)
-                            poOverview->SetNoDataValue(noDataValue);
+                        aapoOverviewBands[iBand][i] = poOverview;
+                        if (noDataValue)
+                            poOverview->SetNoDataValue(*noDataValue);
                         break;
                     }
                 }
 
-                CPLAssert(papapoOverviewBands[iBand][i] != nullptr);
+                CPLAssert(aapoOverviewBands[iBand][i] != nullptr);
             }
         }
 
@@ -1226,58 +1253,55 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
 
             if (eErr == CE_None)
                 eErr = GDALRegenerateOverviewsMultiBand(
-                    nBands, papoBandList, nOverviews, papapoOverviewBands,
-                    pszResampling, pfnProgress, pProgressData, papszOptions);
+                    std::vector<GDALRasterBand *>(papoBandList,
+                                                  papoBandList + nBands),
+                    aapoOverviewBands, pszResampling, pfnProgress,
+                    pProgressData, papszOptions);
         }
-
-        for (int iBand = 0; iBand < nBands; iBand++)
-        {
-            CPLFree(papapoOverviewBands[iBand]);
-        }
-        CPLFree(papapoOverviewBands);
     }
     else
     {
-        GDALRasterBand **papoOverviews = static_cast<GDALRasterBand **>(
-            CPLCalloc(sizeof(void *), knMaxOverviews));
+        std::vector<GDALRasterBandH> apoOverviews(knMaxOverviews);
 
         for (int iBand = 0; iBand < nBands && eErr == CE_None; iBand++)
         {
-            GDALRasterBand *hSrcBand = papoBandList[iBand];
-            GDALRasterBand *hDstBand = hODS->GetRasterBand(iBand + 1);
+            GDALRasterBand *poSrcBand = papoBandList[iBand];
+            GDALRasterBand *poDstBand = poODS->GetRasterBand(iBand + 1);
 
-            int bHasNoData = FALSE;
-            const double noDataValue = hSrcBand->GetNoDataValue(&bHasNoData);
-            if (bHasNoData)
-                hDstBand->SetNoDataValue(noDataValue);
+            const auto noDataValue = poSrcBand->GetNoDataValueAsVariant();
+            if (noDataValue)
+                poDstBand->SetNoDataValue(*noDataValue);
 
             // FIXME: this logic regenerates all overview bands, not only the
             // ones requested.
 
-            papoOverviews[0] = hDstBand;
-            int nDstOverviews = hDstBand->GetOverviewCount() + 1;
+            apoOverviews[0] = GDALRasterBand::ToHandle(poDstBand);
+            int nDstOverviews = poDstBand->GetOverviewCount() + 1;
             CPLAssert(nDstOverviews < knMaxOverviews);
             nDstOverviews = std::min(knMaxOverviews, nDstOverviews);
 
-            // TODO(schwehr): Convert to starting with i = 1 and remove +1.
-            for (int i = 0; i < nDstOverviews - 1 && eErr == CE_None; i++)
+            for (int i = 1; i < nDstOverviews && eErr == CE_None; i++)
             {
-                papoOverviews[i + 1] = hDstBand->GetOverview(i);
-                if (papoOverviews[i + 1] == nullptr)
+                apoOverviews[i] =
+                    GDALRasterBand::ToHandle(poDstBand->GetOverview(i - 1));
+                if (apoOverviews[i] == nullptr)
                 {
                     eErr = CE_Failure;
                 }
-                else
+                else if (noDataValue)
                 {
-                    if (bHasNoData)
-                        papoOverviews[i + 1]->SetNoDataValue(noDataValue);
+                    GDALRasterBand::FromHandle(apoOverviews[i])
+                        ->SetNoDataValue(*noDataValue);
                 }
             }
 
-            void *pScaledProgressData = GDALCreateScaledProgress(
-                iBand / static_cast<double>(nBands),
-                (iBand + 1) / static_cast<double>(nBands), pfnProgress,
-                pProgressData);
+            std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+                pScaledProgressData(
+                    GDALCreateScaledProgress(
+                        iBand / static_cast<double>(nBands),
+                        (iBand + 1) / static_cast<double>(nBands), pfnProgress,
+                        pProgressData),
+                    GDALDestroyScaledProgress);
 
             {
                 CPLConfigOptionSetter oSetter(
@@ -1286,28 +1310,21 @@ CPLErr GTIFFBuildOverviewsEx(const char *pszFilename, int nBands,
 
                 if (eErr == CE_None)
                     eErr = GDALRegenerateOverviewsEx(
-                        hSrcBand, nDstOverviews,
-                        reinterpret_cast<GDALRasterBandH *>(papoOverviews),
-                        pszResampling, GDALScaledProgress, pScaledProgressData,
-                        papszOptions);
+                        GDALRasterBand::ToHandle(poSrcBand), nDstOverviews,
+                        apoOverviews.data(), pszResampling, GDALScaledProgress,
+                        pScaledProgressData.get(), papszOptions);
             }
-
-            GDALDestroyScaledProgress(pScaledProgressData);
         }
-
-        CPLFree(papoOverviews);
     }
 
     /* -------------------------------------------------------------------- */
     /*      Cleanup                                                         */
     /* -------------------------------------------------------------------- */
     if (eErr == CE_None)
-        hODS->FlushCache(true);
-    delete hODS;
+        eErr = poODS->FlushCache(true);
 
-    GTIFFSetThreadLocalInExternalOvr(false);
-
-    CPLFree(panOverviewListSorted);
+    if (GDALClose(GDALDataset::ToHandle(poODS.release())) != CE_None)
+        eErr = CE_Failure;
 
     pfnProgress(1.0, nullptr, pProgressData);
 

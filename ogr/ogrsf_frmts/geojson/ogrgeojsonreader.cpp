@@ -139,13 +139,7 @@ void OGRGeoJSONBaseReader::SetDateAsString(bool bDateAsString)
 /*                           OGRGeoJSONReader                           */
 /************************************************************************/
 
-OGRGeoJSONReader::OGRGeoJSONReader()
-    : poGJObject_(nullptr), poStreamingParser_(nullptr), bFirstSeg_(false),
-      bJSonPLikeWrapper_(false), fp_(nullptr), bCanEasilyAppend_(false),
-      bFCHasBBOX_(false), nBufferSize_(0), pabyBuffer_(nullptr),
-      nTotalFeatureCount_(0), nTotalOGRFeatureMemEstimate_(0)
-{
-}
+OGRGeoJSONReader::OGRGeoJSONReader() = default;
 
 /************************************************************************/
 /*                          ~OGRGeoJSONReader                           */
@@ -176,7 +170,7 @@ OGRErr OGRGeoJSONReader::Parse(const char *pszText)
     if (nullptr != pszText)
     {
         // Skip UTF-8 BOM (#5630).
-        const GByte *pabyData = (const GByte *)pszText;
+        const GByte *pabyData = reinterpret_cast<const GByte *>(pszText);
         if (pabyData[0] == 0xEF && pabyData[1] == 0xBB && pabyData[2] == 0xBF)
         {
             CPLDebug("GeoJSON", "Skip UTF-8 BOM");
@@ -417,7 +411,7 @@ bool OGRGeoJSONReader::FirstPassReadLayer(OGRGeoJSONDataSource *poDS,
     bFirstSeg_ = true;
 
     std::string osName = poDS->GetDescription();
-    if (STARTS_WITH_CI(osName.c_str(), "GeoJSON:"))
+    if (cpl::starts_with_ci(osName, "GeoJSON:"))
         osName = osName.substr(strlen("GeoJSON:"));
     osName = CPLGetBasenameSafe(osName.c_str());
     osName = OGRGeoJSONLayer::GetValidLayerName(osName.c_str());
@@ -1113,6 +1107,7 @@ bool OGRGeoJSONReader::GenerateLayerDefn(OGRGeoJSONLayer *poLayer,
         auto oTemporaryUnsealer(poDefn->GetTemporaryUnsealer());
         for (int idx : sortedFields)
         {
+            // cppcheck-suppress containerOutOfBounds
             poDefn->AddFieldDefn(apoFieldDefn[idx].get());
         }
     }
@@ -2049,7 +2044,8 @@ void OGRGeoJSONReaderSetField(OGRLayer *poLayer, OGRFeature *poFeature,
     }
     else if (OFTInteger64 == eType)
     {
-        poFeature->SetField(nField, (GIntBig)json_object_get_int64(poVal));
+        poFeature->SetField(nField,
+                            static_cast<GIntBig>(json_object_get_int64(poVal)));
 
         // Check if FID available and set correct value.
         if (EQUAL(poFieldDefn->GetNameRef(), poLayer->GetFIDColumn()))
@@ -2131,7 +2127,7 @@ void OGRGeoJSONReaderSetField(OGRLayer *poLayer, OGRFeature *poFeature,
         {
             auto nLength = json_object_array_length(poVal);
             char **papszVal =
-                (char **)CPLMalloc(sizeof(char *) * (nLength + 1));
+                static_cast<char **>(CPLMalloc(sizeof(char *) * (nLength + 1)));
             decltype(nLength) i = 0;  // Used after for.
             for (; i < nLength; i++)
             {

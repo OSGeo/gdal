@@ -57,7 +57,7 @@ size_t RMFDataset::JPEGDecompress(const GByte *pabyIn, GUInt32 nSizeIn,
         CPLError(CE_Failure, CPLE_AppDefined, "RMF JPEG: Can't open %s file",
                  osTmpFilename.c_str());
         VSIFCloseL(fp);
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return 0;
     }
 
@@ -68,7 +68,7 @@ size_t RMFDataset::JPEGDecompress(const GByte *pabyIn, GUInt32 nSizeIn,
                  GDALGetRasterCount(hTile), RMF_JPEG_BAND_COUNT);
         GDALClose(hTile);
         VSIFCloseL(fp);
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return 0;
     }
 
@@ -85,7 +85,7 @@ size_t RMFDataset::JPEGDecompress(const GByte *pabyIn, GUInt32 nSizeIn,
                  "RMF JPEG: Too small output buffer");
         GDALClose(hTile);
         VSIFCloseL(fp);
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return 0;
     }
 
@@ -109,7 +109,7 @@ size_t RMFDataset::JPEGDecompress(const GByte *pabyIn, GUInt32 nSizeIn,
 
     GDALClose(hTile);
     VSIFCloseL(fp);
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
 
     return nRet;
 }
@@ -171,7 +171,7 @@ size_t RMFDataset::JPEGCompress(const GByte *pabyIn, GUInt32 nSizeIn,
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "RMF JPEG: Error compress JPEG tile");
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return 0;
     }
 

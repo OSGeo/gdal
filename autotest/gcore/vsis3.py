@@ -3815,7 +3815,7 @@ def test_vsis3_sync_timestamp(tmp_vsimem, aws_test_config, webserver_port):
         {
             "Content-Length": "3",
             "Content-Range": "bytes 0-2/3",
-            "Last-Modified": "Mon, 01 Jan 2037 00:00:01 GMT",
+            "Last-Modified": "Mon, 01 Jan 9999 00:00:01 GMT",
         },
         "foo",
     )
@@ -5013,7 +5013,8 @@ def test_vsis3_random_write_gtiff_create_copy(
 
     gdal.VSICurlClearCache()
 
-    handler = webserver.SequentialHandler()
+    # The order differs on BSDs, where GDALOpenInfo() calls stat() before open()
+    handler = webserver.NonSequentialMockedHttpHandler()
     handler.add(
         "GET",
         "/random_write/?delimiter=%2F&list-type=2",
@@ -5856,14 +5857,7 @@ def test_vsis3_read_credentials_ec2_expiration(aws_test_config, webserver_port):
     handler.add(
         "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
     )
-    handler.add("PUT", "/invalid/latest/api/token", 404)
-    handler.add(
-        "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
-    )
-    handler.add("PUT", "/invalid/latest/api/token", 404)
-    handler.add(
-        "GET", "/invalid/latest/meta-data/iam/security-credentials/myprofile", 404
-    )
+
     with webserver.install_http_handler(handler):
         with gdaltest.config_options(options, thread_local=False):
             # Set a fake URL to demonstrate we try to re-fetch credentials
@@ -7781,3 +7775,20 @@ def test_vsis3_earthdata_credentials_from_netrc_no_entry(
                     "/vsis3/test_vsis3_earthdata_credentials/test.bin", "rb"
                 ):
                     pass
+
+
+###############################################################################
+# Test effect of GDAL_USE_CURL=NO
+
+
+def test_vsis3_GDAL_USE_CURL_disabled_runtime(aws_test_config, webserver_port):
+
+    gdal.VSICurlClearCache()
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert gdal.VSIStatL("/vsis3/bucket/x.tif") is None

@@ -33,7 +33,7 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
     osName += osLayerName;
     for (int i = 0; i < psSelectInfo->join_count; i++)
     {
-        osName += "_";
+        osName += '_';
         osLayerName =
             psSelectInfo->table_defs[psSelectInfo->join_defs[i].secondary_table]
                 .table_name;
@@ -46,10 +46,10 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
     for (size_t i = 0; i < apoLayers.size(); i++)
     {
         if (i > 0)
-            osFeatureTypes += ",";
+            osFeatureTypes += ',';
         osFeatureTypes += apoLayers[i]->GetName();
     }
-    osFeatureTypes += ")";
+    osFeatureTypes += ')';
 
     SetDescription(osName);
 
@@ -153,7 +153,7 @@ OGRWFSJoinLayer::OGRWFSJoinLayer(OGRWFSDataSource *poDSIn,
                                        ->GetFieldDefn(nFieldIndex)
                                        ->GetNameRef();
         if (!osSortBy.empty())
-            osSortBy += ",";
+            osSortBy += ',';
         osSortBy += pszFieldName;
         if (!psSelectInfo->order_defs[i].ascending_flag)
             osSortBy += " DESC";
@@ -202,7 +202,7 @@ OGRWFSJoinLayer::~OGRWFSJoinLayer()
     if (poBaseDS != nullptr)
         GDALClose(poBaseDS);
 
-    VSIRmdirRecursive(m_osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
 }
 
 /************************************************************************/
@@ -380,7 +380,7 @@ CPLString OGRWFSJoinLayer::MakeGetFeatureURL(int bRequestHits)
         osFilter += oIter->first;
         osFilter += "=\"";
         osFilter += oIter->second;
-        osFilter += "\"";
+        osFilter += '\"';
     }
     osFilter += " xmlns:gml=\"http://www.opengis.net/gml/3.2\">";
     osFilter += osGlobalFilter;
@@ -422,7 +422,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
     {
         const char *pszStreamingName =
             CPLSPrintf("/vsicurl_streaming/%s", osURL.c_str());
-        if (STARTS_WITH(osURL, "/vsimem/") &&
+        if (cpl::starts_with(osURL, "/vsimem/") &&
             CPLTestBool(CPLGetConfigOption("CPL_CURL_ENABLE_VSIMEM", "FALSE")))
         {
             pszStreamingName = osURL.c_str();
@@ -472,7 +472,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
         return nullptr;
     }
 
-    VSIMkdir(m_osTmpDir.c_str(), 0);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
 
     GByte *pabyData = psResult->pabyData;
     int nDataLen = psResult->nDataLen;
@@ -491,7 +491,7 @@ GDALDataset *OGRWFSJoinLayer::FetchGetFeature()
     CPLString osTmpFileName;
 
     osTmpFileName = m_osTmpDir + "/file.gfs";
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     osTmpFileName = m_osTmpDir + "/file.gml";
 
@@ -557,7 +557,8 @@ OGRFeature *OGRWFSJoinLayer::GetNextFeature()
             if (poBaseDS)
             {
                 poBaseLayer = poBaseDS->GetLayer(0);
-                poBaseLayer->ResetReading();
+                if (poBaseLayer)
+                    poBaseLayer->ResetReading();
             }
         }
         if (!poBaseLayer)

@@ -102,7 +102,9 @@ bool GDALVectorReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &)
         }
         else
         {
-            const auto *poLikeCRS = poLikeDS->GetSpatialRef();
+            const auto *poLikeCRS = poLikeDS->GetLayerCount() == 1
+                                        ? poLikeDS->GetLayer(0)->GetSpatialRef()
+                                        : poLikeDS->GetSpatialRef();
 
             if (!poLikeCRS)
             {

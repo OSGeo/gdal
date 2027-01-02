@@ -1850,6 +1850,27 @@ def test_gdalalg_raster_tile_raster_ungeoreferenced(tmp_vsimem):
         assert ds.GetSpatialRef() is None
 
 
+def test_gdalalg_raster_tile_raster_default_max_zoom(tmp_vsimem):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 300, 300)
+
+    alg = get_alg()
+    alg["input"] = src_ds
+    alg["output"] = tmp_vsimem
+    alg["tiling-scheme"] = "raster"
+    alg["min-zoom"] = 0
+    alg["webviewer"] = "none"
+    assert alg.Run()
+
+    assert [x for x in gdal.ReadDirRecursive(tmp_vsimem) if x.endswith(".png")] == [
+        "0/0/0.png",
+        "1/0/0.png",
+        "1/0/1.png",
+        "1/1/0.png",
+        "1/1/1.png",
+    ]
+
+
 def test_gdalalg_raster_tile_raster_min_max_zoom(tmp_vsimem):
 
     src_ds = gdal.Open("../gdrivers/data/small_world.tif")

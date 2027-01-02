@@ -13,7 +13,6 @@ add_library(
   geo_get.c
   geo_normalize.c
   geo_simpletags.c
-  geo_trans.c
   geotiff.h
   xtiff.c
   geo_config.h
@@ -21,11 +20,9 @@ add_library(
   geo_normalize.h
   geo_simpletags.h
   geo_write.c
-  geotiff_proj4.c
   xtiffio.h
   geo_extra.c
   geo_names.c
-  geo_print.c
   geo_tiffp.c
   geokeys.h
   geotiffio.h)

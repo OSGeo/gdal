@@ -4964,3 +4964,113 @@ def test_gdalwarp_lib_invalid_reset_dest_pixels(tmp_vsimem):
             "../gcore/data/byte.tif",
             warpOptions={"RESET_DEST_PIXELS": "POSSIBLY"},
         )
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [-1, 1, -(1 << 63), (1 << 63) - 2048])
+def test_gdalwarp_lib_int64_nodata_exact_as_double(tmp_vsimem, val):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_Int64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds, dstNodata=val)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
+
+    gdal.Unlink(tmp_vsimem / "out.tif")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [-(1 << 63) + 1])
+def test_gdalwarp_lib_int64_nodata_inexact_as_double(tmp_vsimem, val):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_Int64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with pytest.raises(
+        Exception,
+        match=f"dstnodata={val} for band 1 is a valid Int64 value but cannot be exactly represented as a double",
+    ):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds, dstNodata=val)
+
+    gdal.Unlink(tmp_vsimem / "out.tif")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Nodata value {val} cannot be exactly represented as double. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [1, (1 << 64) - 2048])
+def test_gdalwarp_lib_uint64_nodata_exact_as_double(tmp_vsimem, val):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_UInt64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds, dstNodata=val)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
+
+    gdal.Unlink(tmp_vsimem / "out.tif")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(gdal.CE_None):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
+
+
+###############################################################################
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("val", [(1 << 64) - 2049])
+def test_gdalwarp_lib_uint64_nodata_inexact_as_double(tmp_vsimem, val):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 1, 1, 1, gdal.GDT_UInt64)
+    src_ds.SetGeoTransform([0, 1, 0, 0, 0, -1])
+
+    with pytest.raises(
+        Exception,
+        match=f"dstnodata={val} for band 1 is a valid UInt64 value but cannot be exactly represented as a double",
+    ):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds, dstNodata=val)
+
+    gdal.Unlink(tmp_vsimem / "out.tif")
+
+    src_ds.GetRasterBand(1).SetNoDataValue(val)
+    with gdaltest.error_raised(
+        gdal.CE_Warning,
+        match=f"Nodata value {val} cannot be exactly represented as double. Inaccurate results for pixels close to that value might happen",
+    ):
+        gdal.Warp(tmp_vsimem / "out.tif", src_ds)
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val

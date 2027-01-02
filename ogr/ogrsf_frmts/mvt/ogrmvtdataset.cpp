@@ -407,13 +407,8 @@ OGRMVTLayer::OGRMVTLayer(OGRMVTDataset *poDS, const char *pszLayerName,
 
     GetXY(0, 0, m_dfTileMinX, m_dfTileMaxY);
     GetXY(m_nExtent, m_nExtent, m_dfTileMaxX, m_dfTileMinY);
-    OGRLinearRing *poLR = new OGRLinearRing();
-    poLR->addPoint(m_dfTileMinX, m_dfTileMinY);
-    poLR->addPoint(m_dfTileMinX, m_dfTileMaxY);
-    poLR->addPoint(m_dfTileMaxX, m_dfTileMaxY);
-    poLR->addPoint(m_dfTileMaxX, m_dfTileMinY);
-    poLR->addPoint(m_dfTileMinX, m_dfTileMinY);
-    m_oClipPoly.addRingDirectly(poLR);
+    m_oClipPoly =
+        OGRPolygon(m_dfTileMinX, m_dfTileMinY, m_dfTileMaxX, m_dfTileMaxY);
 
     // Config option only for tests for now. When set, it ensures that
     // the first ring (exterior ring) of a polygon is clockwise oriented,
@@ -1514,9 +1509,9 @@ OGRMVTDirectoryLayer::OGRMVTDirectoryLayer(
     m_nZ = atoi(CPLGetFilename(m_osDirName));
     SetMetadataItem("ZOOM_LEVEL", CPLSPrintf("%d", m_nZ));
     m_bUseReadDir = CPLTestBool(CPLGetConfigOption(
-        "MVT_USE_READDIR", (!STARTS_WITH(m_osDirName, "/vsicurl") &&
-                            !STARTS_WITH(m_osDirName, "http://") &&
-                            !STARTS_WITH(m_osDirName, "https://"))
+        "MVT_USE_READDIR", (!cpl::starts_with(m_osDirName, "/vsicurl") &&
+                            !cpl::starts_with(m_osDirName, "http://") &&
+                            !cpl::starts_with(m_osDirName, "https://"))
                                ? "YES"
                                : "NO"));
     if (m_bUseReadDir)
@@ -1980,7 +1975,7 @@ OGRMVTDataset::~OGRMVTDataset()
 {
     VSIFree(m_pabyData);
     if (!m_osMetadataMemFilename.empty())
-        VSIUnlink(m_osMetadataMemFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osMetadataMemFilename));
     if (m_poSRS)
         m_poSRS->Release();
 }
@@ -2032,8 +2027,8 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
                 osMetadataFile = pszMetadataFile;
             }
             if (!osMetadataFile.empty() &&
-                (STARTS_WITH(osMetadataFile, "http://") ||
-                 STARTS_WITH(osMetadataFile, "https://") ||
+                (cpl::starts_with(osMetadataFile, "http://") ||
+                 cpl::starts_with(osMetadataFile, "https://") ||
                  VSIStatL(osMetadataFile, &sStat) == 0))
             {
                 return TRUE;
@@ -2073,9 +2068,8 @@ static int OGRMVTDriverIdentify(GDALOpenInfo *poOpenInfo)
                     {
                         const std::string osExtension(
                             CPLGetExtensionSafe(aosSubDirContent[i]));
-                        if (EQUAL(osExtension.c_str(),
-                                  osTileExtension.c_str()) ||
-                            EQUAL(osExtension.c_str(), "mvt"))
+                        if (cpl::equals_ci(osExtension, osTileExtension) ||
+                            cpl::equals_ci(osExtension, "mvt"))
                         {
                             return TRUE;
                         }
@@ -2507,8 +2501,8 @@ static bool LoadMetadata(const CPLString &osMetadataFile,
     {
         bLoadOK = oDoc.LoadMemory(osMetadataContent);
     }
-    else if (STARTS_WITH(osMetadataFile, "http://") ||
-             STARTS_WITH(osMetadataFile, "https://"))
+    else if (cpl::starts_with(osMetadataFile, "http://") ||
+             cpl::starts_with(osMetadataFile, "https://"))
     {
         bLoadOK = oDoc.LoadUrl(osMetadataFile, nullptr);
     }
@@ -2652,8 +2646,8 @@ GDALDataset *OGRMVTDataset::OpenDirectory(GDALOpenInfo *poOpenInfo)
 
     bool bMetadataFileExists = false;
     CPLString osMetadataContent;
-    if (STARTS_WITH(osMetadataFile, "http://") ||
-        STARTS_WITH(osMetadataFile, "https://"))
+    if (cpl::starts_with(osMetadataFile, "http://") ||
+        cpl::starts_with(osMetadataFile, "https://"))
     {
         for (int i = 0; i < 2; i++)
         {
@@ -2985,8 +2979,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
     if (STARTS_WITH_CI(poOpenInfo->pszFilename, "MVT:"))
     {
         osFilename = poOpenInfo->pszFilename + strlen("MVT:");
-        if (STARTS_WITH(osFilename, "/vsigzip/http://") ||
-            STARTS_WITH(osFilename, "/vsigzip/https://"))
+        if (cpl::starts_with(osFilename, "/vsigzip/http://") ||
+            cpl::starts_with(osFilename, "/vsigzip/https://"))
         {
             osFilename = osFilename.substr(strlen("/vsigzip/"));
         }
@@ -2994,7 +2988,7 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
         // If the filename has no extension and is a directory, consider
         // we open a directory
         VSIStatBufL sStat;
-        if (bRecurseAllowed && !STARTS_WITH(osFilename, "/vsigzip/") &&
+        if (bRecurseAllowed && !cpl::starts_with(osFilename, "/vsigzip/") &&
             strchr((CPLGetFilename(osFilename)), '.') == nullptr &&
             VSIStatL(osFilename, &sStat) == 0 && VSI_ISDIR(sStat.st_mode))
         {
@@ -3009,9 +3003,9 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
         // For a network resource, if the filename is an integer, consider it
         // is a directory and open as such
         if (bRecurseAllowed &&
-            (STARTS_WITH(osFilename, "/vsicurl") ||
-             STARTS_WITH(osFilename, "http://") ||
-             STARTS_WITH(osFilename, "https://")) &&
+            (cpl::starts_with(osFilename, "/vsicurl") ||
+             cpl::starts_with(osFilename, "http://") ||
+             cpl::starts_with(osFilename, "https://")) &&
             CPLGetValueType(CPLGetFilename(osFilename)) == CPL_VALUE_INTEGER)
         {
             GDALOpenInfo oOpenInfo(osFilename, GA_ReadOnly);
@@ -3022,8 +3016,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
             return poDS;
         }
 
-        if (!STARTS_WITH(osFilename, "http://") &&
-            !STARTS_WITH(osFilename, "https://"))
+        if (!cpl::starts_with(osFilename, "http://") &&
+            !cpl::starts_with(osFilename, "https://"))
         {
             CPLConfigOptionSetter oSetter("CPL_VSIL_GZIP_WRITE_PROPERTIES",
                                           "NO", false);
@@ -3031,7 +3025,7 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
                                            false);
             fp = VSIFOpenL(osFilename, "rb");
             // Is it a gzipped file ?
-            if (fp && !STARTS_WITH(osFilename, "/vsigzip/"))
+            if (fp && !cpl::starts_with(osFilename, "/vsigzip/"))
             {
                 GByte abyHeaderBytes[2] = {0, 0};
                 VSIFReadL(abyHeaderBytes, 2, 1, fp);
@@ -3064,8 +3058,8 @@ GDALDataset *OGRMVTDataset::Open(GDALOpenInfo *poOpenInfo, bool bRecurseAllowed)
     {
         poOpenInfo->fpL = nullptr;
     }
-    if (fp == nullptr && !STARTS_WITH(osFilename, "http://") &&
-        !STARTS_WITH(osFilename, "https://"))
+    if (fp == nullptr && !cpl::starts_with(osFilename, "http://") &&
+        !cpl::starts_with(osFilename, "https://"))
     {
         return nullptr;
     }
@@ -3718,7 +3712,7 @@ CPLErr OGRMVTWriterDataset::Close(GDALProgressFunc, void *)
         if (!m_osTempDB.empty() && !m_bReuseTempFile &&
             CPLTestBool(CPLGetConfigOption("OGR_MVT_REMOVE_TEMP_FILE", "YES")))
         {
-            VSIUnlink(m_osTempDB);
+            CPL_IGNORE_RET_VAL(VSIUnlink(m_osTempDB));
         }
 
         if (GDALDataset::Close() != CE_None)
@@ -4660,7 +4654,7 @@ static void GZIPCompress(std::string &oTileBuffer)
             oTileBuffer.assign(reinterpret_cast<char *>(pabyCompressed),
                                static_cast<size_t>(nCompressedSize));
         }
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     }
 }
 
@@ -5459,13 +5453,13 @@ bool OGRMVTWriterDataset::CreateOutput()
                 osZDirname.c_str(), CPLSPrintf("%d", nX), nullptr));
             if (nZ != nLastZ)
             {
-                VSIMkdir(osZDirname.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osZDirname.c_str(), 0755));
                 nLastZ = nZ;
                 nLastX = -1;
             }
             if (nX != nLastX)
             {
-                VSIMkdir(osXDirname.c_str(), 0755);
+                CPL_IGNORE_RET_VAL(VSIMkdir(osXDirname.c_str(), 0755));
                 nLastX = nX;
             }
             const std::string osTileFilename(
@@ -6142,7 +6136,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
 
     const char *pszFormat = CSLFetchNameValue(papszOptions, "FORMAT");
     const bool bMBTILESExt =
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "mbtiles");
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "mbtiles");
     if (pszFormat == nullptr && bMBTILESExt)
     {
         pszFormat = "MBTILES";
@@ -6162,7 +6156,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
             return nullptr;
         }
 
-        VSIUnlink(pszFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFilename));
     }
     else
     {
@@ -6186,7 +6180,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     sqlite3_vfs_register(poDS->m_pMyVFS, 0);
 
     CPLString osTempDBDefault = CPLString(pszFilename) + ".temp.db";
-    if (STARTS_WITH(osTempDBDefault, "/vsizip/"))
+    if (cpl::starts_with(osTempDBDefault, "/vsizip/"))
     {
         osTempDBDefault =
             CPLString(pszFilename + strlen("/vsizip/")) + ".temp.db";
@@ -6194,7 +6188,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     CPLString osTempDB = CSLFetchNameValueDef(papszOptions, "TEMPORARY_DB",
                                               osTempDBDefault.c_str());
     if (!bReuseTempFile)
-        VSIUnlink(osTempDB);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTempDB));
 
     sqlite3 *hDB = nullptr;
     if (sqlite3_open_v2(osTempDB, &hDB,
@@ -6217,7 +6211,7 @@ GDALDataset *OGRMVTWriterDataset::Create(const char *pszFilename, int nXSize,
     if (!poDS->m_bReuseTempFile &&
         CPLTestBool(CPLGetConfigOption("OGR_MVT_REMOVE_TEMP_FILE", "YES")))
     {
-        VSIUnlink(osTempDB);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTempDB));
     }
 
     if (poDS->m_bReuseTempFile)

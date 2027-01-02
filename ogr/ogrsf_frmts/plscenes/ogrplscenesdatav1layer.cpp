@@ -1081,7 +1081,7 @@ OGRFeature *OGRPLScenesDataV1Layer::GetNextRawFeature()
             json_object_object_foreachC(poProperties, it)
             {
                 CPLString osPrefixedJSonFieldName(pszFeaturePart);
-                osPrefixedJSonFieldName += ".";
+                osPrefixedJSonFieldName += '.';
                 osPrefixedJSonFieldName += it.key;
                 if (!SetFieldFromPrefixedJSonFieldName(
                         poFeature, osPrefixedJSonFieldName, it.val))

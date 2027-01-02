@@ -110,18 +110,18 @@ int OGRMySQLDataSource::Open(const char *pszNewName, char **papszOpenOptionsIn,
         if (pszVal)
         {
             if (osNewName.back() != ':')
-                osNewName += ",";
+                osNewName += ',';
             if (i > 0)
             {
                 osNewName += apszOpenOptions[i];
-                osNewName += "=";
+                osNewName += '=';
             }
             if (EQUAL(apszOpenOptions[i], "tables"))
             {
                 for (; *pszVal; ++pszVal)
                 {
                     if (*pszVal == ',')
-                        osNewName += ";";
+                        osNewName += ';';
                     else
                         osNewName += *pszVal;
                 }

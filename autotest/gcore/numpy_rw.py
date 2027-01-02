@@ -604,6 +604,13 @@ def test_numpy_rw_14():
     )
     assert data is None and tab[0] >= 0.50
 
+    tab = [0.05, True]
+    data = ds.ReadAsMaskedArray(
+        callback=numpy_rw_14_progress_callback, callback_data=tab
+    )
+    assert data is not None
+    assert tab[0] == pytest.approx(1.05, abs=1e-5) and tab[1]
+
     # Test Dataset.ReadAsArray on a multi band file
     ds = None
     ds = gdal.Open("data/rgbsmall.tif")
@@ -861,6 +868,12 @@ def test_numpy_rw_dataset_writearray():
     # ar.shape[0] != 1
     with pytest.raises(Exception):
         ds.WriteArray(numpy.array([[[0, 1, 2], [3, 4, 5]], [[0, 1, 2], [3, 4, 5]]]))
+
+    # Write 3D array with interleave='pixel' in single-band dataset
+    ds = gdal.GetDriverByName("MEM").Create("", 1, 3)
+    ar = numpy.array([[[1]], [[2]], [[3]]], dtype=numpy.uint8)
+    assert ds.WriteArray(ar, interleave="pixel") == 0
+    assert numpy.array_equal(ds.ReadAsArray(), ar[:, :, 0])
 
     # Write 3D array in two-band dataset
     ds = gdal.GetDriverByName("MEM").Create("", 3, 2, 2)

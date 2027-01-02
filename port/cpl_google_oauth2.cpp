@@ -453,7 +453,7 @@ char **GOA2GetAccessTokenFromServiceAccount(const char *pszPrivateKey,
             CPLFree(pszKey);
         }
     }
-    osClaim += "}";
+    osClaim += '}';
 #ifdef DEBUG_VERBOSE
     CPLDebug("GOA2", "%s", osClaim.c_str());
 #endif

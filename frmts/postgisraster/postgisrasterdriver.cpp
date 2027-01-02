@@ -69,13 +69,13 @@ PGconn *PostGISRasterDriver::GetConnection(const char *pszConnectionString,
     if (pszUserIn == nullptr)
         pszUserIn = "(null)";
     CPLString osKey = (pszServiceIn == nullptr) ? pszDbnameIn : pszServiceIn;
-    osKey += "-";
+    osKey += '-';
     osKey += pszHostIn;
-    osKey += "-";
+    osKey += '-';
     osKey += pszPortIn;
-    osKey += "-";
+    osKey += '-';
     osKey += pszUserIn;
-    osKey += "-";
+    osKey += '-';
     osKey += CPLSPrintf(CPL_FRMT_GIB, CPLGetPID());
 
     /**

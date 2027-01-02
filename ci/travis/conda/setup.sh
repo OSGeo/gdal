@@ -31,7 +31,8 @@ build:
   number: 2112
 EOL
 
-patch -p1 < ../ci/travis/conda/rust.patch
+patch -p1 < ../ci/travis/conda/rust_unix.patch
+patch --binary -p1 < ../ci/travis/conda/rust_win.patch
 
 # single quote intended to avoid $base expansion
 # shellcheck disable=SC2016

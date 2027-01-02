@@ -51,7 +51,7 @@ void GDALWMSMetaDataset::AddSubDataset(const char *pszName, const char *pszDesc)
 /*                      DownloadGetCapabilities()                       */
 /************************************************************************/
 
-GDALDataset *
+std::unique_ptr<GDALDataset>
 GDALWMSMetaDataset::DownloadGetCapabilities(GDALOpenInfo *poOpenInfo)
 {
     const char *pszURL = poOpenInfo->pszFilename;
@@ -115,7 +115,7 @@ GDALWMSMetaDataset::DownloadGetCapabilities(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    GDALDataset *poRet =
+    auto poRet =
         AnalyzeGetCapabilities(psXML, osFormat, osTransparent, osPreferredSRS);
 
     CPLHTTPDestroyResult(psResult);
@@ -128,7 +128,7 @@ GDALWMSMetaDataset::DownloadGetCapabilities(GDALOpenInfo *poOpenInfo)
 /*                       DownloadGetTileService()                       */
 /************************************************************************/
 
-GDALDataset *
+std::unique_ptr<GDALDataset>
 GDALWMSMetaDataset::DownloadGetTileService(GDALOpenInfo *poOpenInfo)
 {
     const char *pszURL = poOpenInfo->pszFilename;
@@ -182,7 +182,7 @@ GDALWMSMetaDataset::DownloadGetTileService(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    GDALDataset *poRet = AnalyzeGetTileService(psXML, poOpenInfo);
+    auto poRet = AnalyzeGetTileService(psXML, poOpenInfo);
 
     CPLHTTPDestroyResult(psResult);
     CPLDestroyXMLNode(psXML);
@@ -408,7 +408,7 @@ void GDALWMSMetaDataset::ExploreLayer(CPLXMLNode *psXML,
             pszSRSLocal = GetCRS(psSRS);
             if (osPreferredSRS.empty() || pszSRSLocal == nullptr)
                 break;
-            if (EQUAL(osPreferredSRS, pszSRSLocal))
+            if (cpl::equals_ci(osPreferredSRS, pszSRSLocal))
                 break;
             psSRS = nullptr;
             pszSRSLocal = nullptr;
@@ -663,7 +663,7 @@ void GDALWMSMetaDataset::ParseWMSCTileSets(CPLXMLNode *psXML)
 /*                       AnalyzeGetCapabilities()                       */
 /************************************************************************/
 
-GDALDataset *GDALWMSMetaDataset::AnalyzeGetCapabilities(
+std::unique_ptr<GDALDataset> GDALWMSMetaDataset::AnalyzeGetCapabilities(
     CPLXMLNode *psXML, const std::string &osFormat,
     const std::string &osTransparent, const std::string &osPreferredSRS)
 {
@@ -696,7 +696,7 @@ GDALDataset *GDALWMSMetaDataset::AnalyzeGetCapabilities(
     CPLXMLNode *psVendorSpecificCapabilities =
         CPLGetXMLNode(psCapability, "VendorSpecificCapabilities");
 
-    GDALWMSMetaDataset *poDS = new GDALWMSMetaDataset();
+    auto poDS = std::make_unique<GDALWMSMetaDataset>();
     const char *pszVersion = CPLGetXMLValue(psRoot, "version", nullptr);
     if (pszVersion)
         poDS->osVersion = pszVersion;
@@ -817,8 +817,9 @@ void GDALWMSMetaDataset::AnalyzeGetTileServiceRecurse(CPLXMLNode *psXML,
 /*                       AnalyzeGetTileService()                        */
 /************************************************************************/
 // tiledWMS only
-GDALDataset *GDALWMSMetaDataset::AnalyzeGetTileService(CPLXMLNode *psXML,
-                                                       GDALOpenInfo *poOpenInfo)
+std::unique_ptr<GDALDataset>
+GDALWMSMetaDataset::AnalyzeGetTileService(CPLXMLNode *psXML,
+                                          GDALOpenInfo *poOpenInfo)
 {
     const char *pszEncoding = nullptr;
     if (psXML->eType == CXT_Element && strcmp(psXML->pszValue, "?xml") == 0)
@@ -836,7 +837,7 @@ GDALDataset *GDALWMSMetaDataset::AnalyzeGetTileService(CPLXMLNode *psXML,
     if (pszURL == nullptr)
         return nullptr;
 
-    GDALWMSMetaDataset *poDS = new GDALWMSMetaDataset();
+    auto poDS = std::make_unique<GDALWMSMetaDataset>();
     poDS->osGetURL = pszURL;
     poDS->osXMLEncoding = pszEncoding ? pszEncoding : "";
 
@@ -849,7 +850,8 @@ GDALDataset *GDALWMSMetaDataset::AnalyzeGetTileService(CPLXMLNode *psXML,
 /*                       AnalyzeTileMapService()                        */
 /************************************************************************/
 
-GDALDataset *GDALWMSMetaDataset::AnalyzeTileMapService(CPLXMLNode *psXML)
+std::unique_ptr<GDALDataset>
+GDALWMSMetaDataset::AnalyzeTileMapService(CPLXMLNode *psXML)
 {
     CPLXMLNode *psRoot = CPLGetXMLNode(psXML, "=TileMapService");
     if (psRoot == nullptr)
@@ -858,7 +860,7 @@ GDALDataset *GDALWMSMetaDataset::AnalyzeTileMapService(CPLXMLNode *psXML)
     if (psTileMaps == nullptr)
         return nullptr;
 
-    GDALWMSMetaDataset *poDS = new GDALWMSMetaDataset();
+    auto poDS = std::make_unique<GDALWMSMetaDataset>();
 
     CPLXMLNode *psIter = psTileMaps->psChild;
     for (; psIter != nullptr; psIter = psIter->psNext)

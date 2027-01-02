@@ -18,6 +18,9 @@
 #pragma GCC system_header
 #endif
 
+#ifdef __GNUC__
+#pragma GCC visibility push(default)
+#endif
 #include <xercesc/framework/XMLGrammarPoolImpl.hpp>
 #include <xercesc/framework/psvi/XSAnnotation.hpp>
 #include <xercesc/framework/psvi/XSAttributeDeclaration.hpp>
@@ -47,6 +50,9 @@
 #include <xercesc/util/TranscodingException.hpp>
 #include <xercesc/util/XMLException.hpp>
 #include <xercesc/dom/DOMException.hpp>
+#ifdef __GNUC__
+#pragma GCC visibility pop
+#endif
 
 using namespace XERCES_CPP_NAMESPACE;
 

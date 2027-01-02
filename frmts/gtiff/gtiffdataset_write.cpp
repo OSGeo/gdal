@@ -20,6 +20,7 @@
 #include <cerrno>
 
 #include <algorithm>
+#include <cinttypes>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -46,7 +47,6 @@
 #include "gt_overview.h"  // GTIFFBuildOverviewMetadata()
 #include "quant_table_md5sum.h"
 #include "quant_table_md5sum_jpeg9e.h"
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -60,13 +60,6 @@ static const int knGTIFFJpegTablesModeDefault = JPEGTABLESMODE_QUANT;
 static constexpr const char szPROFILE_BASELINE[] = "BASELINE";
 static constexpr const char szPROFILE_GeoTIFF[] = "GeoTIFF";
 static constexpr const char szPROFILE_GDALGeoTIFF[] = "GDALGeoTIFF";
-
-// Due to libgeotiff/xtiff.c declaring TIFFTAG_GEOTIEPOINTS with field_readcount
-// and field_writecount == -1 == TIFF_VARIABLE, we are limited to writing
-// 65535 values in that tag. That could potentially be overcome by changing the tag
-// declaration to using TIFF_VARIABLE2 where the count is a uint32_t.
-constexpr int knMAX_GCP_COUNT =
-    static_cast<int>(std::numeric_limits<uint16_t>::max() / 6);
 
 enum
 {
@@ -109,7 +102,6 @@ static double GTiffGetLERCMaxZErrorOverview(CSLConstList papszOptions)
         CSLFetchNameValueDef(papszOptions, "MAX_Z_ERROR", "0.0")));
 }
 
-#if HAVE_JXL
 static bool GTiffGetJXLLossless(CSLConstList papszOptions,
                                 bool *pbIsSpecified = nullptr)
 {
@@ -142,7 +134,10 @@ static float GTiffGetJXLAlphaDistance(CSLConstList papszOptions,
     return pszVal == nullptr ? -1.0f : static_cast<float>(CPLAtof(pszVal));
 }
 
-#endif
+static double GTiffGetJPEG2000Ratio(CSLConstList papszOptions)
+{
+    return CPLAtof(CSLFetchNameValueDef(papszOptions, "JPEG2000_RATIO", "0"));
+}
 
 /************************************************************************/
 /*                           FillEmptyTiles()                           */
@@ -920,6 +915,7 @@ void GTiffDataset::InitCompressionThreads(bool bUpdateMode,
                      nThreads);
 
             m_poThreadPool = GDALGetGlobalThreadPool(nThreads);
+            m_nMaxThreads = nThreads;
             if (bUpdateMode && m_poThreadPool)
                 m_poCompressQueue = m_poThreadPool->CreateJobQueue();
 
@@ -929,15 +925,12 @@ void GTiffDataset::InitCompressionThreads(bool bUpdateMode,
                 // so as to optimize compression time (enables the main
                 // thread to do boring I/O while all CPUs are working).
                 m_asCompressionJobs.resize(nThreads + 1);
-                memset(&m_asCompressionJobs[0], 0,
-                       m_asCompressionJobs.size() *
-                           sizeof(GTiffCompressionJob));
                 for (int i = 0;
                      i < static_cast<int>(m_asCompressionJobs.size()); ++i)
                 {
-                    m_asCompressionJobs[i].pszTmpFilename =
-                        CPLStrdup(VSIMemGenerateHiddenFilename(
-                            CPLSPrintf("thread_job_%d.tif", i)));
+                    m_asCompressionJobs[i].osTmpFilename =
+                        VSIMemGenerateHiddenFilename(
+                            CPLSPrintf("thread_job_%d.tif", i));
                     m_asCompressionJobs[i].nStripOrTile = -1;
                 }
 
@@ -968,9 +961,10 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
     GTiffCompressionJob *psJob = static_cast<GTiffCompressionJob *>(pData);
     GTiffDataset *poDS = psJob->poDS;
 
-    VSILFILE *fpTmp = VSIFOpenL(psJob->pszTmpFilename, "wb+");
-    TIFF *hTIFFTmp = VSI_TIFFOpen(
-        psJob->pszTmpFilename, psJob->bTIFFIsBigEndian ? "wb+" : "wl+", fpTmp);
+    VSILFILE *fpTmp = VSIFOpenL(psJob->osTmpFilename.c_str(), "wb+");
+    TIFF *hTIFFTmp =
+        VSI_TIFFOpen(psJob->osTmpFilename.c_str(),
+                     psJob->bTIFFIsBigEndian ? "wb+" : "wl+", fpTmp);
     CPLAssert(hTIFFTmp != nullptr);
     TIFFSetField(hTIFFTmp, TIFFTAG_IMAGEWIDTH, poDS->m_nBlockXSize);
     TIFFSetField(hTIFFTmp, TIFFTAG_IMAGELENGTH, psJob->nHeight);
@@ -996,7 +990,7 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
 
     poDS->RestoreVolatileParameters(hTIFFTmp);
 
-    bool bOK = TIFFWriteEncodedStrip(hTIFFTmp, 0, psJob->pabyBuffer,
+    bool bOK = TIFFWriteEncodedStrip(hTIFFTmp, 0, psJob->abyBuffer.data(),
                                      psJob->nBufferSize) == psJob->nBufferSize;
 
     toff_t nOffset = 0;
@@ -1032,8 +1026,8 @@ void GTiffDataset::ThreadCompressionFunc(void *pData)
     if (bOK)
     {
         vsi_l_offset nFileSize = 0;
-        GByte *pabyCompressedBuffer =
-            VSIGetMemFileBuffer(psJob->pszTmpFilename, &nFileSize, FALSE);
+        GByte *pabyCompressedBuffer = VSIGetMemFileBuffer(
+            psJob->osTmpFilename.c_str(), &nFileSize, FALSE);
         CPLAssert(static_cast<vsi_l_offset>(
                       nOffset + psJob->nCompressedBufferSize) <= nFileSize);
         psJob->pabyCompressedBuffer = pabyCompressedBuffer + nOffset;
@@ -1334,12 +1328,19 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
     {
         sJob.poDS = this;
         sJob.bTIFFIsBigEndian = CPL_TO_BOOL(TIFFIsBigEndian(m_hTIFF));
-        GByte *pabyBuffer =
-            static_cast<GByte *>(VSI_REALLOC_VERBOSE(sJob.pabyBuffer, cc));
-        if (!pabyBuffer)
-            return false;
-        sJob.pabyBuffer = pabyBuffer;
-        memcpy(sJob.pabyBuffer, pabyData, cc);
+        if (static_cast<size_t>(cc) > sJob.abyBuffer.size())
+        {
+            try
+            {
+                sJob.abyBuffer.resize(static_cast<size_t>(cc));
+            }
+            catch (const std::exception &)
+            {
+                CPLError(CE_Failure, CPLE_OutOfMemory, "Out of memory");
+                return false;
+            }
+        }
+        memcpy(sJob.abyBuffer.data(), pabyData, cc);
         sJob.nBufferSize = cc;
         sJob.nHeight = nHeight;
         sJob.nStripOrTile = nStripOrTile;
@@ -1365,17 +1366,16 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
                                 m_nCompression == COMPRESSION_JXL ||
                                 m_nCompression == COMPRESSION_JXL_DNG_1_7 ||
                                 m_nCompression == COMPRESSION_WEBP ||
-                                m_nCompression == COMPRESSION_JPEG))
+                                m_nCompression == COMPRESSION_JPEG ||
+                                m_nCompression == COMPRESSION_JP2000))
     {
         if (m_bBlockOrderRowMajor || m_bLeaderSizeAsUInt4 ||
             m_bTrailerRepeatedLast4BytesRepeated)
         {
             GTiffCompressionJob sJob;
-            memset(&sJob, 0, sizeof(sJob));
             if (SetupJob(sJob))
             {
-                sJob.pszTmpFilename =
-                    CPLStrdup(VSIMemGenerateHiddenFilename("temp.tif"));
+                sJob.osTmpFilename = VSIMemGenerateHiddenFilename("temp.tif");
 
                 ThreadCompressionFunc(&sJob);
 
@@ -1386,9 +1386,6 @@ bool GTiffDataset::SubmitCompressionJob(int nStripOrTile, GByte *pabyData,
                                                    sJob.nCompressedBufferSize);
                 }
 
-                CPLFree(sJob.pabyBuffer);
-                VSIUnlink(sJob.pszTmpFilename);
-                CPLFree(sJob.pszTmpFilename);
                 return sJob.nCompressedBufferSize > 0 && !m_bWriteError;
             }
         }
@@ -2009,7 +2006,7 @@ CPLErr GTiffDataset::FlushBlockBuf()
 /*                 GTiffFillStreamableOffsetAndCount()                  */
 /************************************************************************/
 
-static void GTiffFillStreamableOffsetAndCount(TIFF *hTIFF, int nSize)
+static void GTiffFillStreamableOffsetAndCount(TIFF *hTIFF, toff_t nSize)
 {
     uint32_t nXSize = 0;
     uint32_t nYSize = 0;
@@ -2113,7 +2110,7 @@ void GTiffDataset::Crystalize()
         {
             ReportError(CE_Failure, CPLE_FileIO, "Could not seek");
         }
-        const int nSize = static_cast<int>(VSIFTellL(m_fpL));
+        const toff_t nSize = static_cast<toff_t>(VSIFTellL(m_fpL));
 
         TIFFSetDirectory(m_hTIFF, 0);
         GTiffFillStreamableOffsetAndCount(m_hTIFF, nSize);
@@ -2122,12 +2119,12 @@ void GTiffDataset::Crystalize()
         vsi_l_offset nDataLength = 0;
         void *pabyBuffer =
             VSIGetMemFileBuffer(m_pszTmpFilename, &nDataLength, FALSE);
-        if (static_cast<int>(VSIFWriteL(
-                pabyBuffer, 1, static_cast<int>(nDataLength), m_fpToWrite)) !=
-            static_cast<int>(nDataLength))
+        if (VSIFWriteL(pabyBuffer, 1, static_cast<size_t>(nDataLength),
+                       m_fpToWrite) != static_cast<size_t>(nDataLength))
         {
-            ReportError(CE_Failure, CPLE_FileIO, "Could not write %d bytes",
-                        static_cast<int>(nDataLength));
+            ReportError(CE_Failure, CPLE_FileIO,
+                        "Could not write %" PRIu64 " bytes",
+                        static_cast<uint64_t>(nDataLength));
         }
         // In case of single strip file, there's a libtiff check that would
         // issue a warning since the file hasn't the required size.
@@ -2379,7 +2376,8 @@ CPLErr GTiffDataset::CleanOverviews()
 
     ScanDirectories();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      Cleanup overviews objects, and get offsets to all overview      */
@@ -2534,7 +2532,6 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
         nJpegTablesMode = static_cast<signed char>(atoi(opt));
     }
 
-#ifdef HAVE_JXL
     bool bJXLLossless = m_bJXLLossless;
     if (const char *opt =
             GetOptionValue("JXL_LOSSLESS", "JXL_LOSSLESS_OVERVIEW"))
@@ -2561,7 +2558,13 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     {
         nJXLEffort = atoi(opt);
     }
-#endif
+
+    double dfJPEG2000Ratio = 0;
+    if (const char *opt =
+            GetOptionValue("JPEG2000_RATIO", "JPEG2000_RATIO_OVERVIEW"))
+    {
+        dfJPEG2000Ratio = CPLAtof(opt);
+    }
 
     auto poODS = std::make_shared<GTiffDataset>();
     poODS->ShareLockWithParentDataset(this);
@@ -2590,12 +2593,11 @@ CPLErr GTiffDataset::RegisterNewOverviewDataset(toff_t nOverviewOffset,
     memcpy(poODS->m_anLercAddCompressionAndVersion,
            m_anLercAddCompressionAndVersion,
            sizeof(m_anLercAddCompressionAndVersion));
-#ifdef HAVE_JXL
     poODS->m_bJXLLossless = bJXLLossless;
     poODS->m_fJXLDistance = fJXLDistance;
     poODS->m_fJXLAlphaDistance = fJXLAlphaDistance;
     poODS->m_nJXLEffort = nJXLEffort;
-#endif
+    poODS->m_dfJPEG2000Ratio = dfJPEG2000Ratio;
 
     if (poODS->OpenOffset(VSI_TIFFOpenChild(m_hTIFF), nOverviewOffset,
                           GA_Update) != CE_None)
@@ -2841,7 +2843,8 @@ CPLErr GTiffDataset::CreateOverviewsFromSrcOverviews(GDALDataset *poSrcDS,
 
     ScanDirectories();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     int nOvBitsPerSample = m_nBitsPerSample;
 
@@ -3056,7 +3059,8 @@ GTiffDataset::AddOverviews(const std::vector<GDALDataset *> &apoSrcOvrDSIn,
     std::swap(m_apoJPEGOverviewDSOld, m_apoJPEGOverviewDS);
     m_apoJPEGOverviewDS.clear();
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      If we are averaging bit data to grayscale we need to create     */
@@ -3347,7 +3351,8 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
         return CE_Failure;
     }
 
-    FlushDirectory();
+    if (FlushDirectory() != CE_None)
+        return CE_Failure;
 
     /* -------------------------------------------------------------------- */
     /*      If we are averaging bit data to grayscale we need to create     */
@@ -3566,17 +3571,13 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
 
         int nNewOverviews = 0;
 
-        GDALRasterBand ***papapoOverviewBands = static_cast<GDALRasterBand ***>(
-            CPLCalloc(sizeof(void *), nBandsIn));
-        GDALRasterBand **papoBandList =
-            static_cast<GDALRasterBand **>(CPLCalloc(sizeof(void *), nBandsIn));
+        std::vector<std::vector<GDALRasterBand *>> aapoOverviewBands(nBandsIn);
+        std::vector<GDALRasterBand *> apoSrcBands(nBandsIn);
         for (int iBand = 0; iBand < nBandsIn; ++iBand)
         {
             GDALRasterBand *poBand = GetRasterBand(panBandList[iBand]);
 
-            papoBandList[iBand] = poBand;
-            papapoOverviewBands[iBand] = static_cast<GDALRasterBand **>(
-                CPLCalloc(sizeof(void *), poBand->GetOverviewCount()));
+            apoSrcBands[iBand] = poBand;
 
             int iCurOverview = 0;
             std::vector<bool> abAlreadyUsedOverviewBand(
@@ -3619,7 +3620,7 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
 
                         abAlreadyUsedOverviewBand[j] = true;
                         CPLAssert(iCurOverview < poBand->GetOverviewCount());
-                        papapoOverviewBands[iBand][iCurOverview] = poOverview;
+                        aapoOverviewBands[iBand].push_back(poOverview);
                         ++iCurOverview;
                         break;
                     }
@@ -3637,28 +3638,20 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
             }
         }
 
-        void *pScaledProgressData =
-            bHasMask ? GDALCreateScaledProgress(1.0 / (nBands + 1), 1.0,
-                                                pfnProgress, pProgressData)
-                     : GDALCreateScaledProgress(0.0, 1.0, pfnProgress,
-                                                pProgressData);
-        GDALRegenerateOverviewsMultiBand(nBandsIn, papoBandList, nNewOverviews,
-                                         papapoOverviewBands, pszResampling,
-                                         GDALScaledProgress,
-                                         pScaledProgressData, papszOptions);
-        GDALDestroyScaledProgress(pScaledProgressData);
-
-        for (int iBand = 0; iBand < nBandsIn; ++iBand)
-        {
-            CPLFree(papapoOverviewBands[iBand]);
-        }
-        CPLFree(papapoOverviewBands);
-        CPLFree(papoBandList);
+        std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+            pScaledProgressData(
+                bHasMask ? GDALCreateScaledProgress(1.0 / (nBands + 1), 1.0,
+                                                    pfnProgress, pProgressData)
+                         : GDALCreateScaledProgress(0.0, 1.0, pfnProgress,
+                                                    pProgressData),
+                GDALDestroyScaledProgress);
+        GDALRegenerateOverviewsMultiBand(
+            apoSrcBands, aapoOverviewBands, pszResampling, GDALScaledProgress,
+            pScaledProgressData.get(), papszOptions);
     }
     else
     {
-        GDALRasterBand **papoOverviewBands = static_cast<GDALRasterBand **>(
-            CPLCalloc(sizeof(void *), nOverviews));
+        std::vector<GDALRasterBandH> apoOverviewBands;
 
         const int iBandOffset = bHasMask ? 1 : 0;
 
@@ -3674,7 +3667,7 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
             std::vector<bool> abAlreadyUsedOverviewBand(
                 poBand->GetOverviewCount(), false);
 
-            int nNewOverviews = 0;
+            apoOverviewBands.clear();
             for (int i = 0; i < nOverviews; ++i)
             {
                 for (int j = 0; j < poBand->GetOverviewCount(); ++j)
@@ -3710,35 +3703,28 @@ CPLErr GTiffDataset::IBuildOverviews(const char *pszResampling, int nOverviews,
                         }
 
                         abAlreadyUsedOverviewBand[j] = true;
-                        CPLAssert(nNewOverviews < poBand->GetOverviewCount());
-                        papoOverviewBands[nNewOverviews++] = poOverview;
+                        apoOverviewBands.push_back(
+                            GDALRasterBand::ToHandle(poOverview));
                         break;
                     }
                 }
             }
 
-            void *pScaledProgressData = GDALCreateScaledProgress(
-                (iBand + iBandOffset) /
-                    static_cast<double>(nBandsIn + iBandOffset),
-                (iBand + iBandOffset + 1) /
-                    static_cast<double>(nBandsIn + iBandOffset),
-                pfnProgress, pProgressData);
+            std::unique_ptr<void, decltype(&GDALDestroyScaledProgress)>
+                pScaledProgressData(
+                    GDALCreateScaledProgress(
+                        (iBand + iBandOffset) /
+                            static_cast<double>(nBandsIn + iBandOffset),
+                        (iBand + iBandOffset + 1) /
+                            static_cast<double>(nBandsIn + iBandOffset),
+                        pfnProgress, pProgressData),
+                    GDALDestroyScaledProgress);
 
             eErr = GDALRegenerateOverviewsEx(
-                poBand, nNewOverviews,
-                reinterpret_cast<GDALRasterBandH *>(papoOverviewBands),
-                pszResampling, GDALScaledProgress, pScaledProgressData,
-                papszOptions);
-
-            GDALDestroyScaledProgress(pScaledProgressData);
+                poBand, static_cast<int>(apoOverviewBands.size()),
+                apoOverviewBands.data(), pszResampling, GDALScaledProgress,
+                pScaledProgressData.get(), papszOptions);
         }
-
-        /* --------------------------------------------------------------------
-         */
-        /*      Cleanup */
-        /* --------------------------------------------------------------------
-         */
-        CPLFree(papoOverviewBands);
     }
 
     pfnProgress(1.0, nullptr, pProgressData);
@@ -4652,7 +4638,6 @@ bool GTiffDataset::WriteMetadata(GDALDataset *poSrcDS, TIFF *l_hTIFF,
                 }
             }
         }
-#if HAVE_JXL
         else if (pszCompress && EQUAL(pszCompress, "JXL"))
         {
             float fDistance = 0.0f;
@@ -4684,7 +4669,13 @@ bool GTiffDataset::WriteMetadata(GDALDataset *poSrcDS, TIFF *l_hTIFF,
                 CPLSPrintf("%d", GTiffGetJXLEffort(papszCreationOptions)), 0,
                 nullptr, GDAL_MDD_IMAGE_STRUCTURE);
         }
-#endif
+        else if (pszCompress && EQUAL(pszCompress, "JPEG2000"))
+        {
+            AppendMetadataItem(
+                &psRoot, &psTail, "JPEG2000_RATIO",
+                CPLSPrintf("%f", GTiffGetJPEG2000Ratio(papszCreationOptions)),
+                0, nullptr, GDAL_MDD_IMAGE_STRUCTURE);
+        }
     }
 
     if (!CPLTestBool(CPLGetConfigOption("GTIFF_WRITE_RAT_TO_PAM", "NO")))
@@ -5563,12 +5554,11 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     /*      specified for GDT_UInt8, GDT_UInt16, GDT_UInt32.                 */
     /* -------------------------------------------------------------------- */
     int l_nBitsPerSample = GDALGetDataTypeSizeBits(eType);
-    if (CSLFetchNameValue(papszParamList, GDALMD_NBITS) != nullptr)
+    if (const char *pszNBits = CSLFetchNameValue(papszParamList, GDALMD_NBITS))
     {
         int nMinBits = 0;
         int nMaxBits = 0;
-        l_nBitsPerSample =
-            atoi(CSLFetchNameValue(papszParamList, GDALMD_NBITS));
+        l_nBitsPerSample = atoi(pszNBits);
         if (eType == GDT_UInt8)
         {
             nMinBits = 1;
@@ -5622,7 +5612,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
         }
     }
 
-#ifdef HAVE_JXL
     if ((l_nCompression == COMPRESSION_JXL ||
          l_nCompression == COMPRESSION_JXL_DNG_1_7) &&
         eType != GDT_Float16 && eType != GDT_Float32)
@@ -5661,7 +5650,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
             }
         }
     }
-#endif
 
     int nPredictor = PREDICTOR_NONE;
     const char *pszPredictor = CSLFetchNameValue(papszParamList, "PREDICTOR");
@@ -5757,7 +5745,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     const int l_nJpegQuality = GTiffGetJpegQuality(papszParamList);
     const int l_nJpegTablesMode = GTiffGetJpegTablesMode(papszParamList);
     const double l_dfMaxZError = GTiffGetLERCMaxZError(papszParamList);
-#if HAVE_JXL
     bool bJXLLosslessSpecified = false;
     const bool l_bJXLLossless =
         GTiffGetJXLLossless(papszParamList, &bJXLLosslessSpecified);
@@ -5782,7 +5769,9 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
                     "JXL_LOSSLESS=YES",
                     bJXLLosslessSpecified ? "(explicit)" : "(implicit)");
     }
-#endif
+
+    const double l_dfJPEG2000Ratio = GTiffGetJPEG2000Ratio(papszParamList);
+
     /* -------------------------------------------------------------------- */
     /*      Streaming related code                                          */
     /* -------------------------------------------------------------------- */
@@ -6327,7 +6316,6 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
     {
         TIFFSetField(l_hTIFF, TIFFTAG_LERC_MAXZERROR, l_dfMaxZError);
     }
-#if HAVE_JXL
     if (l_nCompression == COMPRESSION_JXL ||
         l_nCompression == COMPRESSION_JXL_DNG_1_7)
     {
@@ -6339,11 +6327,16 @@ TIFF *GTiffDataset::CreateLL(const char *pszFilename, int nXSize, int nYSize,
         TIFFSetField(l_hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
                      static_cast<double>(l_fJXLAlphaDistance));
     }
-#endif
     if (l_nCompression == COMPRESSION_WEBP)
         TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LEVEL, l_nWebPLevel);
     if (l_nCompression == COMPRESSION_WEBP && l_bWebPLossless)
         TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LOSSLESS, 1);
+    if (l_nCompression == COMPRESSION_JP2000 && l_dfJPEG2000Ratio > 0)
+    {
+#ifdef TIFFTAG_JPEG2000_RATIO
+        TIFFSetField(l_hTIFF, TIFFTAG_JPEG2000_RATIO, l_dfJPEG2000Ratio);
+#endif
+    }
 
     if (l_nCompression == COMPRESSION_JPEG)
         TIFFSetField(l_hTIFF, TIFFTAG_JPEGTABLESMODE, l_nJpegTablesMode);
@@ -6648,7 +6641,7 @@ int GTiffDataset::GuessJPEGQuality(bool &bOutHasQuantizationTable,
     }
 
     CSLDestroy(papszLocalParameters);
-    VSIUnlink(osTmpFilenameIn);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilenameIn));
 
     return nRet;
 }
@@ -6744,6 +6737,36 @@ void GTiffDataset::SetJPEGQualityAndTablesModeFromFile(
 }
 
 /************************************************************************/
+/*                      InitFromCreationOptions()                       */
+/************************************************************************/
+
+void GTiffDataset::InitFromCreationOptions()
+{
+    m_nZLevel = GTiffGetZLevel(m_papszCreationOptions);
+    m_nLZMAPreset = GTiffGetLZMAPreset(m_papszCreationOptions);
+    m_nZSTDLevel = GTiffGetZSTDPreset(m_papszCreationOptions);
+    m_nWebPLevel = GTiffGetWebPLevel(m_papszCreationOptions);
+    m_bWebPLossless = GTiffGetWebPLossless(m_papszCreationOptions);
+    if (m_nWebPLevel != 100 && m_bWebPLossless &&
+        CSLFetchNameValue(m_papszCreationOptions, "WEBP_LEVEL"))
+    {
+        CPLError(CE_Warning, CPLE_AppDefined,
+                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
+                 "WEBP_LEVEL will be ignored.");
+    }
+    m_nJpegQuality = GTiffGetJpegQuality(m_papszCreationOptions);
+    m_nJpegTablesMode = GTiffGetJpegTablesMode(m_papszCreationOptions);
+    m_dfMaxZError = GTiffGetLERCMaxZError(m_papszCreationOptions);
+    m_dfMaxZErrorOverview =
+        GTiffGetLERCMaxZErrorOverview(m_papszCreationOptions);
+    m_bJXLLossless = GTiffGetJXLLossless(m_papszCreationOptions);
+    m_nJXLEffort = GTiffGetJXLEffort(m_papszCreationOptions);
+    m_fJXLDistance = GTiffGetJXLDistance(m_papszCreationOptions);
+    m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(m_papszCreationOptions);
+    InitCreationOrOpenOptions(true, m_papszCreationOptions);
+}
+
+/************************************************************************/
 /*                               Create()                               */
 /*                                                                      */
 /*      Create a new GeoTIFF or TIFF file.                              */
@@ -6794,7 +6817,7 @@ GDALDataset *GTiffDataset::Create(const char *pszFilename, int nXSize,
         poDS->m_fpToWrite = VSIFOpenL(pszFilename, "wb");
         if (poDS->m_fpToWrite == nullptr)
         {
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             return nullptr;
         }
     }
@@ -6941,29 +6964,7 @@ GDALDataset *GTiffDataset::Create(const char *pszFilename, int nXSize,
     /* -------------------------------------------------------------------- */
     poDS->m_papszCreationOptions = CSLDuplicate(papszParamList);
 
-    poDS->m_nZLevel = GTiffGetZLevel(papszParamList);
-    poDS->m_nLZMAPreset = GTiffGetLZMAPreset(papszParamList);
-    poDS->m_nZSTDLevel = GTiffGetZSTDPreset(papszParamList);
-    poDS->m_nWebPLevel = GTiffGetWebPLevel(papszParamList);
-    poDS->m_bWebPLossless = GTiffGetWebPLossless(papszParamList);
-    if (poDS->m_nWebPLevel != 100 && poDS->m_bWebPLossless &&
-        CSLFetchNameValue(papszParamList, "WEBP_LEVEL"))
-    {
-        CPLError(CE_Warning, CPLE_AppDefined,
-                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
-                 "WEBP_LEVEL will be ignored.");
-    }
-    poDS->m_nJpegQuality = GTiffGetJpegQuality(papszParamList);
-    poDS->m_nJpegTablesMode = GTiffGetJpegTablesMode(papszParamList);
-    poDS->m_dfMaxZError = GTiffGetLERCMaxZError(papszParamList);
-    poDS->m_dfMaxZErrorOverview = GTiffGetLERCMaxZErrorOverview(papszParamList);
-#if HAVE_JXL
-    poDS->m_bJXLLossless = GTiffGetJXLLossless(papszParamList);
-    poDS->m_nJXLEffort = GTiffGetJXLEffort(papszParamList);
-    poDS->m_fJXLDistance = GTiffGetJXLDistance(papszParamList);
-    poDS->m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(papszParamList);
-#endif
-    poDS->InitCreationOrOpenOptions(true, papszParamList);
+    poDS->InitFromCreationOptions();
 
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
@@ -7016,9 +7017,15 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
     const auto eType = poDstDS->GetRasterBand(1)->GetRasterDataType();
     const int nDataTypeSize = GDALGetDataTypeSizeBytes(eType);
     const int l_nBands = poDstDS->GetRasterCount();
-    GByte *pBlockBuffer = static_cast<GByte *>(
-        VSI_MALLOC3_VERBOSE(poDstDS->m_nBlockXSize, poDstDS->m_nBlockYSize,
-                            cpl::fits_on<int>(l_nBands * nDataTypeSize)));
+    const bool bOneBandAtATime =
+        poDstDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE &&
+        !poDstDS->m_bTileInterleave;
+    const size_t nSingleBandBandPixelCount =
+        static_cast<size_t>(poDstDS->m_nBlockXSize) * poDstDS->m_nBlockYSize;
+    const size_t nSingleBandBlockByteCount =
+        nSingleBandBandPixelCount * nDataTypeSize;
+    GByte *pBlockBuffer = static_cast<GByte *>(VSI_MALLOC2_VERBOSE(
+        nSingleBandBlockByteCount, bOneBandAtATime ? 1 : l_nBands));
     if (pBlockBuffer == nullptr)
     {
         eErr = CE_Failure;
@@ -7034,8 +7041,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
         CPLAssert(poDstDS->m_poMaskDS->m_nBlockYSize == poDstDS->m_nBlockYSize);
     }
 
-    if (poDstDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE &&
-        !poDstDS->m_bTileInterleave)
+    if (bOneBandAtATime)
     {
         int iBlock = 0;
         const int nBlocks = poDstDS->m_nBlocksPerBand *
@@ -7056,21 +7062,34 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                 {
                     const int nReqXSize =
                         std::min(nXSize - iX, poDstDS->m_nBlockXSize);
-                    if (nReqXSize < poDstDS->m_nBlockXSize ||
-                        nReqYSize < poDstDS->m_nBlockYSize)
+                    const int nStatus =
+                        poSrcDS->GetRasterBand(i + 1)->GetDataCoverageStatus(
+                            iX, iY, nReqXSize, nReqYSize,
+                            GDAL_DATA_COVERAGE_STATUS_DATA);
+                    if (nStatus & GDAL_DATA_COVERAGE_STATUS_DATA)
                     {
-                        memset(pBlockBuffer, 0,
-                               static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                   poDstDS->m_nBlockYSize * nDataTypeSize);
+                        if (nReqXSize < poDstDS->m_nBlockXSize ||
+                            nReqYSize < poDstDS->m_nBlockYSize)
+                        {
+                            memset(pBlockBuffer, 0, nSingleBandBlockByteCount);
+                        }
+                        eErr = poSrcDS->GetRasterBand(i + 1)->RasterIO(
+                            GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
+                            nReqXSize, nReqYSize, eType, nDataTypeSize,
+                            static_cast<GSpacing>(nDataTypeSize) *
+                                poDstDS->m_nBlockXSize,
+                            nullptr);
+                        if (eErr == CE_None)
+                        {
+                            eErr = poDstDS->WriteEncodedTileOrStrip(
+                                iBlock, pBlockBuffer, false);
+                        }
                     }
-                    eErr = poSrcDS->GetRasterBand(i + 1)->RasterIO(
-                        GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
-                        nReqXSize, nReqYSize, eType, nDataTypeSize,
-                        static_cast<GSpacing>(nDataTypeSize) *
-                            poDstDS->m_nBlockXSize,
-                        nullptr);
-                    if (eErr == CE_None)
+                    else if (poDstDS->m_bWriteEmptyTiles)
                     {
+                        GDALCopyWords64(&poDstDS->m_dfNoDataValue, GDT_Float64,
+                                        0, pBlockBuffer, eType, nDataTypeSize,
+                                        nSingleBandBandPixelCount);
                         eErr = poDstDS->WriteEncodedTileOrStrip(
                             iBlock, pBlockBuffer, false);
                     }
@@ -7107,19 +7126,34 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                 {
                     const int nReqXSize =
                         std::min(nXSize - iX, poDstDS->m_nBlockXSize);
-                    if (nReqXSize < poDstDS->m_nBlockXSize ||
-                        nReqYSize < poDstDS->m_nBlockYSize)
+                    const int nStatus = poSrcMaskBand->GetDataCoverageStatus(
+                        iX, iY, nReqXSize, nReqYSize,
+                        GDAL_DATA_COVERAGE_STATUS_DATA);
+                    if (nStatus & GDAL_DATA_COVERAGE_STATUS_DATA)
                     {
-                        memset(pBlockBuffer, 0,
-                               static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                   poDstDS->m_nBlockYSize);
+                        if (nReqXSize < poDstDS->m_nBlockXSize ||
+                            nReqYSize < poDstDS->m_nBlockYSize)
+                        {
+                            memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
+                        }
+                        eErr = poSrcMaskBand->RasterIO(
+                            GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
+                            nReqXSize, nReqYSize, GDT_UInt8, 1,
+                            poDstDS->m_nBlockXSize, nullptr);
+                        if (eErr == CE_None)
+                        {
+                            // Avoid any attempt to load from disk
+                            poDstDS->m_poMaskDS->m_nLoadedBlock = iBlockMask;
+                            eErr = poDstDS->m_poMaskDS->GetRasterBand(1)
+                                       ->WriteBlock(nXBlock, nYBlock,
+                                                    pBlockBuffer);
+                            if (eErr == CE_None)
+                                eErr = poDstDS->m_poMaskDS->FlushBlockBuf();
+                        }
                     }
-                    eErr = poSrcMaskBand->RasterIO(
-                        GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
-                        nReqXSize, nReqYSize, GDT_UInt8, 1,
-                        poDstDS->m_nBlockXSize, nullptr);
-                    if (eErr == CE_None)
+                    else if (poDstDS->m_bWriteEmptyTiles)
                     {
+                        memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
                         // Avoid any attempt to load from disk
                         poDstDS->m_poMaskDS->m_nLoadedBlock = iBlockMask;
                         eErr =
@@ -7167,9 +7201,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     nReqYSize < poDstDS->m_nBlockYSize)
                 {
                     memset(pBlockBuffer, 0,
-                           static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                               poDstDS->m_nBlockYSize * l_nBands *
-                               nDataTypeSize);
+                           nSingleBandBlockByteCount * l_nBands);
                 }
 
                 if (poDstDS->m_bTileInterleave)
@@ -7180,8 +7212,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                         nDataTypeSize,
                         static_cast<GSpacing>(nDataTypeSize) *
                             poDstDS->m_nBlockXSize,
-                        static_cast<GSpacing>(nDataTypeSize) *
-                            poDstDS->m_nBlockXSize * poDstDS->m_nBlockYSize,
+                        static_cast<GSpacing>(nSingleBandBlockByteCount),
                         nullptr);
                     if (eErr == CE_None)
                     {
@@ -7190,9 +7221,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                             eErr = poDstDS->WriteEncodedTileOrStrip(
                                 iBlock + i * poDstDS->m_nBlocksPerBand,
                                 pBlockBuffer + static_cast<size_t>(i) *
-                                                   poDstDS->m_nBlockXSize *
-                                                   poDstDS->m_nBlockYSize *
-                                                   nDataTypeSize,
+                                                   nSingleBandBlockByteCount,
                                 false);
                         }
                     }
@@ -7272,9 +7301,7 @@ CPLErr GTiffDataset::CopyImageryAndMask(GTiffDataset *poDstDS,
                     if (nReqXSize < poDstDS->m_nBlockXSize ||
                         nReqYSize < poDstDS->m_nBlockYSize)
                     {
-                        memset(pBlockBuffer, 0,
-                               static_cast<size_t>(poDstDS->m_nBlockXSize) *
-                                   poDstDS->m_nBlockYSize);
+                        memset(pBlockBuffer, 0, nSingleBandBandPixelCount);
                     }
                     eErr = poSrcMaskBand->RasterIO(
                         GF_Read, iX, iY, nReqXSize, nReqYSize, pBlockBuffer,
@@ -7373,15 +7400,15 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     /* -------------------------------------------------------------------- */
     char **papszCreateOptions = CSLDuplicate(papszOptions);
 
-    if (poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE) !=
-            nullptr &&
-        atoi(poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE)) >
-            0 &&
-        CSLFetchNameValue(papszCreateOptions, GDALMD_NBITS) == nullptr)
+    if (const char *pszNBits =
+            poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE))
     {
-        papszCreateOptions = CSLSetNameValue(
-            papszCreateOptions, GDALMD_NBITS,
-            poPBand->GetMetadataItem(GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE));
+        if (atoi(pszNBits) > 0 &&
+            CSLFetchNameValue(papszCreateOptions, GDALMD_NBITS) == nullptr)
+        {
+            papszCreateOptions =
+                CSLSetNameValue(papszCreateOptions, GDALMD_NBITS, pszNBits);
+        }
     }
 
     if (CSLFetchNameValue(papszOptions, "PIXELTYPE") == nullptr &&
@@ -7642,7 +7669,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     if (l_hTIFF == nullptr)
     {
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         return nullptr;
     }
 
@@ -7828,7 +7855,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             ReportError(pszFilename, CE_Failure, CPLE_NotSupported,
                         "JPEG compression not supported with paletted image");
             XTIFFClose(l_hTIFF);
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));  // in-mem
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -7859,7 +7886,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         {
             osHiddenStructuralMD += "INTERLEAVE=";
             osHiddenStructuralMD += CPLString(pszInterleave).toupper();
-            osHiddenStructuralMD += "\n";
+            osHiddenStructuralMD += '\n';
         }
         osHiddenStructuralMD +=
             "KNOWN_INCOMPATIBLE_EDITION=NO\n ";  // Final space intended, so
@@ -7904,25 +7931,13 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     /* -------------------------------------------------------------------- */
     if (eProfile == GTiffProfile::GDALGEOTIFF)
     {
-        int bSuccess = FALSE;
         GDALRasterBand *poFirstBand = poSrcDS->GetRasterBand(1);
-        if (poFirstBand->GetRasterDataType() == GDT_Int64)
+        const auto noData = poFirstBand->GetNoDataValueAsVariant();
+        if (noData)
         {
-            const auto nNoData = poFirstBand->GetNoDataValueAsInt64(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, nNoData);
-        }
-        else if (poFirstBand->GetRasterDataType() == GDT_UInt64)
-        {
-            const auto nNoData = poFirstBand->GetNoDataValueAsUInt64(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, nNoData);
-        }
-        else
-        {
-            const auto dfNoData = poFirstBand->GetNoDataValue(&bSuccess);
-            if (bSuccess)
-                GTiffDataset::WriteNoDataValue(l_hTIFF, dfNoData);
+            std::visit([l_hTIFF](const auto &myV)
+                       { GTiffDataset::WriteNoDataValue(l_hTIFF, myV); },
+                       *noData);
         }
     }
 
@@ -8075,8 +8090,10 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     CSLConstList papszXMP = poSrcDS->GetMetadata("xml:XMP");
     if (papszXMP != nullptr && *papszXMP != nullptr)
     {
-        int nTagSize = static_cast<int>(strlen(*papszXMP));
-        TIFFSetField(l_hTIFF, TIFFTAG_XMLPACKET, nTagSize, *papszXMP);
+        const size_t nTagSize = strlen(*papszXMP);
+        if (nTagSize <= static_cast<uint32_t>(INT_MAX))
+            TIFFSetField(l_hTIFF, TIFFTAG_XMLPACKET, static_cast<int>(nTagSize),
+                         *papszXMP);
     }
 
     /* -------------------------------------------------------------------- */
@@ -8157,7 +8174,17 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         TIFFSetDirectory(l_hTIFF, static_cast<tdir_t>(nDirCount - 1));
     }
     const toff_t l_nDirOffset = TIFFCurrentDirOffset(l_hTIFF);
-    TIFFFlush(l_hTIFF);
+    if (!TIFFFlush(l_hTIFF) ||
+        !VSI_TIFFFlushBufferedWrite(TIFFClientdata(l_hTIFF)) ||
+        VSI_TIFFHasWriteError(TIFFClientdata(l_hTIFF)))
+    {
+        XTIFFClose(l_hTIFF);
+        if (bStreaming)
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
+        l_fpL->CancelCreation();
+        CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
+        return nullptr;
+    }
     XTIFFClose(l_hTIFF);
 
     VSIFSeekL(l_fpL, 0, SEEK_SET);
@@ -8172,7 +8199,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         fpStreaming = VSIFOpenL(pszFilename, "wb");
         if (fpStreaming == nullptr)
         {
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -8184,7 +8211,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
                         "Could not write %d bytes",
                         static_cast<int>(nDataLength));
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpStreaming));
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
             CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
             return nullptr;
         }
@@ -8199,7 +8226,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     if (l_hTIFF == nullptr)
     {
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         l_fpL->CancelCreation();
         CPL_IGNORE_RET_VAL(VSIFCloseL(l_fpL));
         return nullptr;
@@ -8238,7 +8265,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         l_fpL->CancelCreation();
         poDS.reset();
         if (bStreaming)
-            VSIUnlink(l_osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         return nullptr;
     }
 
@@ -8264,7 +8291,7 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
 
     if (bStreaming)
     {
-        VSIUnlink(l_osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(l_osTmpFilename));
         poDS->m_fpToWrite = fpStreaming;
     }
     poDS->m_eProfile = eProfile;
@@ -8408,98 +8435,11 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
     // Don't try to load external metadata files (#6597).
     poDS->m_bIMDRPCMetadataLoaded = true;
 
-    // We must re-set the compression level at this point, since it has been
-    // lost a few lines above when closing the newly create TIFF file The
-    // TIFFTAG_ZIPQUALITY & TIFFTAG_JPEGQUALITY are not store in the TIFF file.
-    // They are just TIFF session parameters.
-
-    poDS->m_nZLevel = GTiffGetZLevel(papszOptions);
-    poDS->m_nLZMAPreset = GTiffGetLZMAPreset(papszOptions);
-    poDS->m_nZSTDLevel = GTiffGetZSTDPreset(papszOptions);
-    poDS->m_nWebPLevel = GTiffGetWebPLevel(papszOptions);
-    poDS->m_bWebPLossless = GTiffGetWebPLossless(papszOptions);
-    if (poDS->m_nWebPLevel != 100 && poDS->m_bWebPLossless &&
-        CSLFetchNameValue(papszOptions, "WEBP_LEVEL"))
-    {
-        CPLError(CE_Warning, CPLE_AppDefined,
-                 "WEBP_LEVEL is specified, but WEBP_LOSSLESS=YES. "
-                 "WEBP_LEVEL will be ignored.");
-    }
-    poDS->m_nJpegQuality = GTiffGetJpegQuality(papszOptions);
-    poDS->m_nJpegTablesMode = GTiffGetJpegTablesMode(papszOptions);
     poDS->GetDiscardLsbOption(papszOptions);
-    poDS->m_dfMaxZError = GTiffGetLERCMaxZError(papszOptions);
-    poDS->m_dfMaxZErrorOverview = GTiffGetLERCMaxZErrorOverview(papszOptions);
-#if HAVE_JXL
-    poDS->m_bJXLLossless = GTiffGetJXLLossless(papszOptions);
-    poDS->m_nJXLEffort = GTiffGetJXLEffort(papszOptions);
-    poDS->m_fJXLDistance = GTiffGetJXLDistance(papszOptions);
-    poDS->m_fJXLAlphaDistance = GTiffGetJXLAlphaDistance(papszOptions);
-#endif
-    poDS->InitCreationOrOpenOptions(true, papszOptions);
 
-    if (l_nCompression == COMPRESSION_ADOBE_DEFLATE ||
-        l_nCompression == COMPRESSION_LERC)
-    {
-        GTiffSetDeflateSubCodec(l_hTIFF);
+    poDS->InitFromCreationOptions();
 
-        if (poDS->m_nZLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_ZIPQUALITY, poDS->m_nZLevel);
-        }
-    }
-    if (l_nCompression == COMPRESSION_JPEG)
-    {
-        if (poDS->m_nJpegQuality != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_JPEGQUALITY, poDS->m_nJpegQuality);
-        }
-        TIFFSetField(l_hTIFF, TIFFTAG_JPEGTABLESMODE, poDS->m_nJpegTablesMode);
-    }
-    if (l_nCompression == COMPRESSION_LZMA)
-    {
-        if (poDS->m_nLZMAPreset != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_LZMAPRESET, poDS->m_nLZMAPreset);
-        }
-    }
-    if (l_nCompression == COMPRESSION_ZSTD ||
-        l_nCompression == COMPRESSION_LERC)
-    {
-        if (poDS->m_nZSTDLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_ZSTD_LEVEL, poDS->m_nZSTDLevel);
-        }
-    }
-    if (l_nCompression == COMPRESSION_LERC)
-    {
-        TIFFSetField(l_hTIFF, TIFFTAG_LERC_MAXZERROR, poDS->m_dfMaxZError);
-    }
-#if HAVE_JXL
-    if (l_nCompression == COMPRESSION_JXL ||
-        l_nCompression == COMPRESSION_JXL_DNG_1_7)
-    {
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_LOSSYNESS,
-                     poDS->m_bJXLLossless ? JXL_LOSSLESS : JXL_LOSSY);
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_EFFORT, poDS->m_nJXLEffort);
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_DISTANCE,
-                     static_cast<double>(poDS->m_fJXLDistance));
-        TIFFSetField(l_hTIFF, TIFFTAG_JXL_ALPHA_DISTANCE,
-                     static_cast<double>(poDS->m_fJXLAlphaDistance));
-    }
-#endif
-    if (l_nCompression == COMPRESSION_WEBP)
-    {
-        if (poDS->m_nWebPLevel != -1)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LEVEL, poDS->m_nWebPLevel);
-        }
-
-        if (poDS->m_bWebPLossless)
-        {
-            TIFFSetField(l_hTIFF, TIFFTAG_WEBP_LOSSLESS, poDS->m_bWebPLossless);
-        }
-    }
+    poDS->RestoreVolatileParameters(l_hTIFF);
 
     /* -------------------------------------------------------------------- */
     /*      Do we want to ensure all blocks get written out on close to     */
@@ -8870,22 +8810,6 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
 #endif
         eErr == CE_None)
     {
-        const char *papszCopyWholeRasterOptions[3] = {nullptr, nullptr,
-                                                      nullptr};
-        int iNextOption = 0;
-        papszCopyWholeRasterOptions[iNextOption++] = "SKIP_HOLES=YES";
-        if (l_nCompression != COMPRESSION_NONE)
-        {
-            papszCopyWholeRasterOptions[iNextOption++] = "COMPRESSED=YES";
-        }
-
-        // For streaming with separate, we really want that bands are written
-        // after each other, even if the source is pixel interleaved.
-        else if (bStreaming && poDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE)
-        {
-            papszCopyWholeRasterOptions[iNextOption++] = "INTERLEAVE=BAND";
-        }
-
         if (bCopySrcOverviews || bTileInterleaving)
         {
             poDS->m_bBlockOrderRowMajor = true;
@@ -8913,6 +8837,23 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         }
         else
         {
+            const char *papszCopyWholeRasterOptions[3] = {nullptr, nullptr,
+                                                          nullptr};
+            int iNextOption = 0;
+            papszCopyWholeRasterOptions[iNextOption++] = "SKIP_HOLES=YES";
+            if (l_nCompression != COMPRESSION_NONE)
+            {
+                papszCopyWholeRasterOptions[iNextOption++] = "COMPRESSED=YES";
+            }
+
+            // For streaming with separate, we really want that bands are written
+            // after each other, even if the source is pixel interleaved.
+            else if (bStreaming &&
+                     poDS->m_nPlanarConfig == PLANARCONFIG_SEPARATE)
+            {
+                papszCopyWholeRasterOptions[iNextOption++] = "INTERLEAVE=BAND";
+            }
+
             eErr = GDALDatasetCopyWholeRaster(GDALDataset::ToHandle(poSrcDS),
                                               GDALDataset::ToHandle(poDS.get()),
                                               papszCopyWholeRasterOptions,
@@ -8956,6 +8897,16 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
         }
     }
 
+    if (eErr == CE_None)
+    {
+        if (!TIFFFlush(l_hTIFF) ||
+            !VSI_TIFFFlushBufferedWrite(TIFFClientdata(l_hTIFF)) ||
+            VSI_TIFFHasWriteError(TIFFClientdata(l_hTIFF)))
+        {
+            eErr = CE_Failure;
+        }
+    }
+
     if (eErr == CE_Failure)
     {
         if (CPLTestBool(CPLGetConfigOption("GTIFF_DELETE_ON_ERROR", "YES")))
@@ -8963,10 +8914,12 @@ GDALDataset *GTiffDataset::CreateCopy(const char *pszFilename,
             l_fpL->CancelCreation();
             poDS.reset();
 
-            if (!bStreaming)
+            VSIStatBufL sStatBuf;
+            if (!bStreaming &&
+                VSIStatExL(pszFilename, &sStatBuf, VSI_STAT_EXISTS_FLAG) == 0)
             {
                 // Should really delete more carefully.
-                VSIUnlink(pszFilename);
+                VSIUnlinkOrEmit(pszFilename, CE_Failure);
             }
         }
         else
@@ -9259,8 +9212,10 @@ CPLErr GTiffDataset::SetMetadata(CSLConstList papszMD, const char *pszDomain)
         {
             if (papszMD != nullptr && *papszMD != nullptr)
             {
-                int nTagSize = static_cast<int>(strlen(*papszMD));
-                TIFFSetField(m_hTIFF, TIFFTAG_XMLPACKET, nTagSize, *papszMD);
+                const size_t nTagSize = strlen(*papszMD);
+                if (nTagSize <= static_cast<uint32_t>(INT_MAX))
+                    TIFFSetField(m_hTIFF, TIFFTAG_XMLPACKET,
+                                 static_cast<int>(nTagSize), *papszMD);
             }
             else
             {
@@ -9418,7 +9373,8 @@ CPLErr GTiffDataset::CreateMaskBand(int nFlagsIn)
 
         const int bIsTiled = TIFFIsTiled(m_hTIFF);
 
-        FlushDirectory();
+        if (FlushDirectory() != CE_None)
+            return CE_Failure;
 
         const toff_t nOffset = GTIFFWriteDirectory(
             m_hTIFF,

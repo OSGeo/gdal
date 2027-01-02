@@ -398,7 +398,7 @@ void OGRPDSLayer::ReadStructure(const std::string &osStructureFilename)
             {
                 osColumnName = "\"";
                 osColumnName += papszTokens[1];
-                osColumnName += "\"";
+                osColumnName += '\"';
                 OGRPDSDataSource::CleanString(osColumnName);
             }
             else if (bInObjectColumn && EQUAL(papszTokens[0], "DATA_TYPE"))

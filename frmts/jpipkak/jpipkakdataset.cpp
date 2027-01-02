@@ -794,7 +794,7 @@ int JPIPKAKDataset::Initialize(const char *pszDatasetName, int bReinitializing)
     }
 
     VSIFCloseL(fpLL);
-    VSIUnlink(osFileBoxName.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFileBoxName.c_str()));
 
     bNeedReinitialize = FALSE;
 
@@ -1398,15 +1398,14 @@ GDALDataset *JPIPKAKDataset::Open(GDALOpenInfo *poOpenInfo)
         // using cpl_http for the connection
         if (CPLHTTPEnabled() == TRUE)
         {
-            JPIPKAKDataset *poDS = new JPIPKAKDataset();
+            auto poDS = std::make_unique<JPIPKAKDataset>();
             if (poDS->Initialize(poOpenInfo->pszFilename, FALSE))
             {
                 poDS->SetDescription(poOpenInfo->pszFilename);
-                return poDS;
+                return poDS.release();
             }
             else
             {
-                delete poDS;
                 return nullptr;
             }
         }

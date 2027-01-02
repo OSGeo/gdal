@@ -40,6 +40,12 @@ GeoJSONSourceType TopoJSONDriverGetSourceType(GDALOpenInfo *poOpenInfo);
 GeoJSONSourceType JSONFGDriverGetSourceType(GDALOpenInfo *poOpenInfo);
 
 /************************************************************************/
+/*                   ESRIFeatureServerLayerToQueryURL                   */
+/************************************************************************/
+
+std::string ESRIFeatureServerLayerToQueryURL(const char *pszURL);
+
+/************************************************************************/
 /*                           GeoJSONIsObject                            */
 /************************************************************************/
 

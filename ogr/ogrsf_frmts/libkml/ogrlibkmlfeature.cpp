@@ -663,7 +663,7 @@ FeaturePtr feat2kml(OGRLIBKMLDataSource *poOgrDS, OGRLIBKMLLayer *poOgrLayer,
         link->set_href(pszURL);
 
         // Collada 3D file?
-        if (EQUAL(CPLGetExtensionSafe(pszURL).c_str(), "dae") &&
+        if (cpl::equals_ci(CPLGetExtensionSafe(pszURL), "dae") &&
             CPLTestBool(CPLGetConfigOption("LIBKML_ADD_RESOURCE_MAP", "TRUE")))
         {
             VSILFILE *fp = nullptr;
@@ -700,10 +700,10 @@ FeaturePtr feat2kml(OGRLIBKMLDataSource *poOgrDS, OGRLIBKMLLayer *poOgrLayer,
                             osImage.resize(pszInitFromEnd - pszInitFrom);
                             const std::string osExtension =
                                 CPLGetExtensionSafe(osImage);
-                            if (EQUAL(osExtension.c_str(), "jpg") ||
-                                EQUAL(osExtension.c_str(), "jpeg") ||
-                                EQUAL(osExtension.c_str(), "png") ||
-                                EQUAL(osExtension.c_str(), "gif"))
+                            if (cpl::equals_ci(osExtension, "jpg") ||
+                                cpl::equals_ci(osExtension, "jpeg") ||
+                                cpl::equals_ci(osExtension, "png") ||
+                                cpl::equals_ci(osExtension, "gif"))
                             {
                                 if (!resourceMap)
                                     resourceMap =

@@ -194,19 +194,19 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         m_osDirName = CPLGetPathSafe(m_osDirName);
     }
 
-    if (EQUAL(CPLGetExtensionSafe(m_osDirName).c_str(), "zip") &&
-        !STARTS_WITH(m_osDirName, "/vsizip/"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "zip") &&
+        !cpl::starts_with(m_osDirName, "/vsizip/"))
     {
         m_osDirName = "/vsizip/" + m_osDirName;
     }
-    else if (EQUAL(CPLGetExtensionSafe(m_osDirName).c_str(), "tar") &&
-             !STARTS_WITH(m_osDirName, "/vsitar/"))
+    else if (cpl::equals_ci(CPLGetExtensionSafe(m_osDirName), "tar") &&
+             !cpl::starts_with(m_osDirName, "/vsitar/"))
     {
         m_osDirName = "/vsitar/" + m_osDirName;
     }
 
-    if (STARTS_WITH(m_osDirName, "/vsizip/") ||
-        STARTS_WITH(m_osDirName, "/vsitar/"))
+    if (cpl::starts_with(m_osDirName, "/vsizip/") ||
+        cpl::starts_with(m_osDirName, "/vsitar/"))
     {
         /* Look for one subdirectory ending with .gdb extension */
         char **papszDir = VSIReadDir(m_osDirName);
@@ -214,7 +214,7 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         for (int i = 0; papszDir && papszDir[i] != nullptr; i++)
         {
             VSIStatBufL sStat;
-            if (EQUAL(CPLGetExtensionSafe(papszDir[i]).c_str(), "gdb") &&
+            if (cpl::equals_ci(CPLGetExtensionSafe(papszDir[i]), "gdb") &&
                 VSIStatL(CPLSPrintf("%s/%s", m_osDirName.c_str(), papszDir[i]),
                          &sStat) == 0 &&
                 VSI_ISDIR(sStat.st_mode))
@@ -230,7 +230,7 @@ bool OGROpenFileGDBDataSource::Open(const GDALOpenInfo *poOpenInfo,
         }
         if (iCandidate >= 0)
         {
-            m_osDirName += "/";
+            m_osDirName += '/';
             m_osDirName += papszDir[iCandidate];
         }
         CSLDestroy(papszDir);
@@ -573,7 +573,7 @@ OGRLayer *OGROpenFileGDBDataSource::AddLayer(
                                         poMissingPluginDriver->GetMetadataItem(
                                             GDAL_DMD_PLUGIN_INSTALLATION_MESSAGE))
                                 {
-                                    osFileGDBDriverMsg += " ";
+                                    osFileGDBDriverMsg += ' ';
                                     osFileGDBDriverMsg += pszInstallationMsg;
                                 }
                                 break;
@@ -1707,7 +1707,7 @@ OGRLayer *OGROpenFileGDBDataSource::ExecuteSQL(const char *pszSQLCommand,
                 const std::string osLayerName = afterOn.substr(0, nOpenParPos);
                 const std::string osExpression = afterOn.substr(
                     nOpenParPos + 1, afterOn.size() - nOpenParPos - 2);
-                if (osExpression.find(',') != std::string::npos)
+                if (cpl::contains(osExpression, ','))
                 {
                     CPLError(
                         CE_Failure, CPLE_NotSupported,

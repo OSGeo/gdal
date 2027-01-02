@@ -235,7 +235,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
 
     int FindLayerIndex(const char *pszLayerName);
 
-    bool HasGriddedCoverageAncillaryTable();
+    bool HasGriddedCoverageAncillaryTable() const;
     bool CreateTileGriddedTable(CSLConstList papszOptions);
 
     void RemoveOGREmptyTable();
@@ -259,6 +259,8 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
     OGRErr DeleteLayerCommon(const char *pszLayerName);
     OGRErr DeleteRasterLayer(const char *pszLayerName);
     bool DeleteVectorOrRasterLayer(const char *pszLayerName);
+    std::string GetRenameTableUpdateSQL(const char *pszLayerName,
+                                        const char *pszNewLayerName) const;
     bool RenameVectorOrRasterLayer(const char *pszLayerName,
                                    const char *pszNewName);
     bool RenameRasterLayer(const char *pszLayerName,
@@ -382,7 +384,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
                   bool bEmitErrorIfNotFound = true);
 
     OGRErr CreateExtensionsTableIfNecessary();
-    bool HasExtensionsTable();
+    bool HasExtensionsTable() const;
 
     void SetMetadataDirty()
     {
@@ -402,7 +404,7 @@ class GDALGeoPackageDataset final : public OGRSQLiteBaseDataSource,
         return m_bNonSpatialTablesNonRegisteredInGpkgContentsFound;
     }
 
-    const char *GetGeometryTypeString(OGRwkbGeometryType eType);
+    static const char *GetGeometryTypeString(OGRwkbGeometryType eType);
 
     void ResetReadingAllLayers();
     OGRErr UpdateGpkgContentsLastChange(const char *pszTableName);
@@ -865,9 +867,8 @@ class OGRGeoPackageTableLayer final : public OGRGeoPackageLayer
     OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
                            int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iFieldToDelete) override;
-    virtual OGRErr AlterFieldDefn(int iFieldToAlter,
-                                  OGRFieldDefn *poNewFieldDefn,
-                                  int nFlagsIn) override;
+    OGRErr AlterFieldDefn(int iFieldToAlter, OGRFieldDefn *poNewFieldDefn,
+                          int nFlagsIn) override;
     virtual OGRErr
     AlterGeomFieldDefn(int iGeomFieldToAlter,
                        const OGRGeomFieldDefn *poNewGeomFieldDefn,

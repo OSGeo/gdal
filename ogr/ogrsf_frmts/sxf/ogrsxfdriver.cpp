@@ -89,15 +89,21 @@ static CPLErr OGRSXFDriverDelete(const char *pszName)
         return CE_Failure;
     }
 
+    CPLErr eErr = CE_None;
     for (int iExt = 0; apszExtensions[iExt] != nullptr; iExt++)
     {
         const std::string osFile =
             CPLResetExtensionSafe(pszName, apszExtensions[iExt]);
         if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
-            VSIUnlink(osFile.c_str());
+        {
+            if (VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
+            {
+                eErr = CE_Failure;
+            }
+        }
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

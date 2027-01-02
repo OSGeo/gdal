@@ -784,7 +784,7 @@ def test_tiff_read_from_tab(tmp_path):
 !charset WindowsLatin1
 
 Definition Table
-  File "HP.TIF"
+  File "tiff_read_from_tab.tif"
   Type "RASTER"
   (400000,1200000) (0,4000) Label "Pt 1",
   (500000,1200000) (4000,4000) Label "Pt 2",
@@ -3434,15 +3434,18 @@ def test_tiff_read_corrupted_jpeg_cloud_optimized():
 )
 def test_tiff_read_ycbcr_lzw(filename, cs1, cs2, cs3):
 
-    ds = gdal.Open("data/" + filename)
+    with gdaltest.disable_exceptions(), gdal.quiet_errors():
+        ds = gdal.Open("data/" + filename)
     if cs1 == -1:
-        with pytest.raises(Exception):
-            ds.GetRasterBand(1).Checksum()
-        with pytest.raises(Exception):
-            ds.GetRasterBand(2).Checksum()
-        with pytest.raises(Exception):
-            ds.GetRasterBand(3).Checksum()
+        if ds is not None:
+            with pytest.raises(Exception):
+                ds.GetRasterBand(1).Checksum()
+            with pytest.raises(Exception):
+                ds.GetRasterBand(2).Checksum()
+            with pytest.raises(Exception):
+                ds.GetRasterBand(3).Checksum()
     else:
+        assert ds
         got_cs1 = ds.GetRasterBand(1).Checksum()
         got_cs2 = ds.GetRasterBand(2).Checksum()
         got_cs3 = ds.GetRasterBand(3).Checksum()
@@ -4143,6 +4146,41 @@ def test_tiff_read_webp_huge_single_strip():
 
 
 ###############################################################################
+# Test JPEG2000 compression
+
+
+def test_tiff_read_jpeg2000():
+
+    try:
+        ds = gdal.Open("data/gtiff/byte_jpeg2000.tif")
+    except Exception as e:
+        if "missing codec JPEG2000" in str(e):
+            pytest.skip("no JPEG2000 support")
+        else:
+            raise e
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+    ds = gdal.Open("data/gtiff/rgbsmall_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+
+    ds = gdal.Open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        21212,
+        21053,
+        21349,
+    ]
+    ref_data = ds.ReadRaster()
+
+    with gdal.config_option("GDAL_NUM_THREADS", "ALL_CPUS"):
+        ds = gdal.Open("data/gtiff/rgbsmall_tiled_jpeg2000.tif")
+        assert ds.ReadRaster() == ref_data
+
+
+###############################################################################
 
 
 def test_tiff_read_1bit_2bands():
@@ -4738,8 +4776,8 @@ def test_tiff_read_overprecision_nodata_float32(tmp_vsimem):
 def test_tiff_read_unhandled_codec_known_name():
 
     with pytest.raises(Exception):
-        gdal.Open("data/gtiff/unsupported_codec_jp2000.tif")
-    assert "missing codec JP2000" in gdal.GetLastErrorMsg()
+        gdal.Open("data/gtiff/unsupported_codec_dcs.tif")
+    assert "missing codec DCS" in gdal.GetLastErrorMsg()
 
 
 ###############################################################################
@@ -4793,6 +4831,33 @@ def test_tiff_read_jxl_dng_1_7_52546():
     ds = gdal.Open("data/gtiff/byte_jxl_dng_1_7_52546.tif")
     assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JXL"
     assert ds.GetRasterBand(1).Checksum() == 4672
+
+
+################################################################################
+# Test reading when opaque alpha may have been removed by libjxl>=0.13 encoder
+@pytest.mark.require_creation_option("GTiff", "JXL")
+def test_tiff_read_jxl_with_opaque_alpha(tmp_vsimem):
+
+    filename = str(tmp_vsimem / "test_tiff_read_jxl_with_opaque_alpha.tif")
+    xsize, ysize = 32, 32
+    white = b"\xff" * (xsize * ysize)
+
+    ds = gdal.GetDriverByName("GTiff").Create(
+        filename,
+        xsize,
+        ysize,
+        4,
+        options=["COMPRESS=JXL", "JXL_LOSSLESS=NO", "ALPHA=YES"],
+    )
+    for i in range(4):
+        ds.GetRasterBand(i + 1).WriteRaster(0, 0, xsize, ysize, white)
+    ds.Close()
+
+    ds = gdal.Open(filename)
+    assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JXL"
+    assert ds.GetRasterBand(4).GetColorInterpretation() == gdal.GCI_AlphaBand
+    for i in range(4):
+        assert ds.GetRasterBand(i + 1).ReadRaster() == white, i
 
 
 ###############################################################################
@@ -5790,6 +5855,25 @@ def test_tiff_read_multithreaded_read_missing_tilebytecounts_and_offsets():
 
 
 ###############################################################################
+# Test bugfix for https://github.com/OSGeo/gdal/issues/15544
+
+
+@gdaltest.enable_exceptions()
+def test_tiff_read_rgba_small_uncompressed_tile(tmp_vsimem):
+    if not check_libtiff_internal_or_at_least(4, 7, 3):
+        pytest.skip()
+
+    gdal.GetDriverByName("GTiff").CreateCopy(
+        tmp_vsimem / "test.tif",
+        gdal.Open("data/byte.tif"),
+        options=["TILED=YES", "BLOCKXSIZE=16", "BLOCKYSIZE=32"],
+    )
+    with gdal.config_option("GTIFF_FORCE_RGBA", "YES"):
+        ds = gdal.Open(tmp_vsimem / "test.tif")
+    assert ds.GetRasterBand(1).Checksum() == 4672
+
+
+###############################################################################
 # Test reading GeoTIFF file with a ENVI .hdr sidecar
 
 
@@ -5856,3 +5940,47 @@ def test_tiff_read_non_standard_tiled_blockysize_one():
     with gdaltest.error_raised(gdal.CE_Warning):
         ds = gdal.Open("data/gtiff/non_standard_tiled_blockysize_one.tif")
     assert ds.ReadRaster() == b"\x01\x01\x01"
+
+
+###############################################################################
+
+
+@pytest.mark.require_driver("GTiff")
+@pytest.mark.parametrize("num_threads", [1, 2])
+@pytest.mark.parametrize(
+    "x_off, y_off, x_size, y_size",
+    [
+        (300.4, 200.4, 500.4, 600.4),
+        (300.4, 200, 500.4, 600),
+    ],
+)
+def test_tiff_multi_threaded_read_floating_point_window(
+    tmp_vsimem, num_threads, x_off, y_off, x_size, y_size
+):
+
+    gdaltest.importorskip_gdal_array()
+    np = pytest.importorskip("numpy")
+
+    # 1024 x 1024 GeoTIFF, pixel values are the column index
+    ds = gdal.GetDriverByName("MEM").Create("", 1024, 1024, 2, gdal.GDT_Float32)
+    ds.GetRasterBand(1).WriteArray(
+        np.tile(np.arange(1024, dtype=np.float32), (1024, 1))
+    )
+    gdal.Translate(tmp_vsimem / "src.tif", ds)
+
+    with gdal.config_option("GDAL_NUM_THREADS", num_threads):
+        ds = gdal.Open(tmp_vsimem / "src.tif")
+
+        a = ds.GetRasterBand(1).ReadAsArray(
+            x_off, y_off, x_size, y_size, buf_xsize=500, buf_ysize=600
+        )
+
+        assert (
+            a[0, -1] == 800.0
+        ), f"Did not read expected data 800 with num_threads={num_threads}"
+
+        a = ds.ReadAsArray(x_off, y_off, x_size, y_size, buf_xsize=500, buf_ysize=600)
+
+        assert (
+            a[0, 0, -1] == 800.0
+        ), f"Did not read expected data 800 with num_threads={num_threads}"

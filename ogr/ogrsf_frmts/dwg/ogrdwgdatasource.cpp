@@ -172,10 +172,7 @@ void OGRDWGDataSource::ReadAttDefinitions()
                 {
                     const char *tagName = poAttributeDefinition->tag();
                     attName = new CPLString(tagName);
-                    if (attributeFields.count(*attName) == 0)
-                    {
-                        attributeFields.insert(*attName);
-                    }
+                    attributeFields.insert(*attName);
                 }
             }
         }
@@ -270,13 +267,13 @@ void OGRDWGDataSource::ReadLineTypeDefinitions()
             for (int i = 0; i < poLT->numDashes(); i++)
             {
                 if (i > 0)
-                    osLineTypeDef += " ";
+                    osLineTypeDef += ' ';
 
                 CPLString osValue;
                 osValue.Printf("%g", fabs(poLT->dashLengthAt(i)));
                 osLineTypeDef += osValue;
 
-                osLineTypeDef += "g";
+                osLineTypeDef += 'g';
             }
 
             oLineTypeTable[osLineTypeName] = osLineTypeDef;
@@ -327,7 +324,7 @@ void OGRDWGDataSource::ReadHeaderSection()
     // not strictly accurate but works even without iconv.
     if (osCodepage == "ANSI_1252")
         osEncoding = CPL_ENC_ISO8859_1;
-    else if (STARTS_WITH_CI(osCodepage, "ANSI_"))
+    else if (cpl::starts_with_ci(osCodepage, "ANSI_"))
     {
         osEncoding = "CP";
         osEncoding += osCodepage + 5;

@@ -16,6 +16,7 @@
 // https://sentinel.esa.int/documents/247904/2753172/Sentinel-3-Product-Data-Format-Specification-Level-2-Land
 
 #include "netcdfdataset.h"
+#include "cpl_multiproc.h"
 
 #include <limits>
 
@@ -116,28 +117,27 @@ Sentinel3_SRAL_MWR_Layer::Sentinel3_SRAL_MWR_Layer(const std::string &name,
             char szAttrName[NC_MAX_NAME + 1];
             szAttrName[0] = 0;
             NCDF_ERR(nc_inq_attname(cdfid, iVar, iAttr, szAttrName));
-            char *pszMetaTemp = nullptr;
-            if (NCDFGetAttr(cdfid, iVar, szAttrName, &pszMetaTemp) == CE_None &&
-                pszMetaTemp)
+            std::string osMetaTemp;
+            if (NCDFGetAttr(cdfid, iVar, szAttrName, osMetaTemp) == CE_None &&
+                !osMetaTemp.empty())
             {
                 if (EQUAL(szAttrName, "scale_factor"))
                 {
-                    scaleFactor = pszMetaTemp;
+                    scaleFactor = std::move(osMetaTemp);
                 }
                 else if (EQUAL(szAttrName, "add_offset"))
                 {
-                    offset = pszMetaTemp;
+                    offset = std::move(osMetaTemp);
                 }
                 else if (EQUAL(szAttrName, "_FillValue"))
                 {
-                    fillValue = pszMetaTemp;
+                    fillValue = std::move(osMetaTemp);
                 }
                 else if (!EQUAL(szAttrName, "coordinates"))
                 {
-                    aosMetadata.SetNameValue(szAttrName, pszMetaTemp);
+                    aosMetadata.SetNameValue(szAttrName, osMetaTemp.c_str());
                 }
             }
-            CPLFree(pszMetaTemp);
         }
 
         const char *pszStandardName =
@@ -269,6 +269,8 @@ bool Sentinel3_SRAL_MWR_Layer::TestCapability(const char *pszCap) const
 
 OGRFeature *Sentinel3_SRAL_MWR_Layer::TranslateFeature(size_t nIndex)
 {
+    CPLMutexHolderD(&hNCMutex);
+
     OGRFeature *poFeat = new OGRFeature(m_poFDefn);
     poFeat->SetFID(nIndex + 1);
     if (m_iLongitude >= 0 && m_iLatitude >= 0)
@@ -465,7 +467,7 @@ void netCDFDataset::ProcessSentinel3_SRAL_MWR()
         name += '_';
         name += szDimName;
         std::shared_ptr<OGRLayer> poLayer(
-            new Sentinel3_SRAL_MWR_Layer(name.c_str(), cdfid, dimIds[i]));
+            new Sentinel3_SRAL_MWR_Layer(name, cdfid, dimIds[i]));
         auto poGeomField = poLayer->GetLayerDefn()->GetGeomFieldDefn(0);
         if (poGeomField)
             poGeomField->SetSpatialRef(poSRS);

@@ -95,9 +95,9 @@ GTiffJPEGOverviewDS::GTiffJPEGOverviewDS(GTiffDataset *poParentDSIn,
 GTiffJPEGOverviewDS::~GTiffJPEGOverviewDS()
 {
     m_poJPEGDS.reset();
-    VSIUnlink(m_osTmpFilenameJPEGTable);
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilenameJPEGTable));  // in-mem
     if (!m_osTmpFilename.empty())
-        VSIUnlink(m_osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osTmpFilename));  // in-mem
 }
 
 /************************************************************************/

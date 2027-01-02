@@ -1239,7 +1239,7 @@ static CPLString GetAnnotationDoc(const XSAnnotationList *annotationList)
         if (!osDoc.empty())
         {
             if (!osRet.empty())
-                osRet += "\n";
+                osRet += '\n';
             osRet += osDoc;
         }
     }
@@ -1279,7 +1279,7 @@ static CPLString GetAnnotationDoc(const XSElementDeclaration *poEltDecl)
     CPLString osDoc2 = GetAnnotationDoc(list);
     if (!osDoc.empty() && !osDoc2.empty())
     {
-        osDoc += "\n";
+        osDoc += '\n';
         osDoc += osDoc2;
     }
     else if (!osDoc2.empty())

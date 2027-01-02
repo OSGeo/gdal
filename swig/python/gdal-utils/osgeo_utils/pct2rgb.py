@@ -23,7 +23,10 @@ import numpy as np
 from osgeo import gdal
 from osgeo_utils.auxiliary.base import PathLikeOrStr
 from osgeo_utils.auxiliary.color_palette import get_color_palette
-from osgeo_utils.auxiliary.color_table import get_color_table
+from osgeo_utils.auxiliary.color_table import (
+    get_color_table,
+    get_color_table_from_raster,
+)
 from osgeo_utils.auxiliary.gdal_argparse import GDALArgumentParser, GDALScript
 from osgeo_utils.auxiliary.util import (
     GetOutputDriverFor,
@@ -64,12 +67,14 @@ def pct2rgb(
     # Build color table.
 
     if pct_filename is not None:
-        pal = get_color_palette(pct_filename)
-        if pal.has_percents():
-            min_val = src_band.GetMinimum()
-            max_val = src_band.GetMinimum()
-            pal.apply_percent(min_val, max_val)
-        ct = get_color_table(pal)
+        ct = get_color_table_from_raster(pct_filename)
+        if ct is None:
+            pal = get_color_palette(pct_filename)
+            if pal.has_percents():
+                min_val = src_band.GetMinimum()
+                max_val = src_band.GetMinimum()
+                pal.apply_percent(min_val, max_val)
+            ct = get_color_table(pal)
     else:
         ct = src_band.GetRasterColorTable()
         if ct is None:

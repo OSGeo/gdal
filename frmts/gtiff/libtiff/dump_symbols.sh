@@ -12,7 +12,7 @@ if ! test -f $PWD/../port/cpl_port.h; then
   return 1
 fi
 
-gcc $PWD/../frmts/gtiff/libtiff/*.c -fPIC -shared -o libtiff.so -I$PWD/../frmts/gtiff/libtiff -I$PWD/../port -I$PWD/port -DGDAL_COMPILATION -DPIXARLOG_SUPPORT -DZIP_SUPPORT -DOJPEG_SUPPORT -DLZMA_SUPPORT -DZSTD_SUPPORT ${ZSTD_INCLUDE} -DWEBP_SUPPORT ${WEBP_INCLUDE} -DLERC_SUPPORT -I$PWD/../third_party/LercLib -DHOST_FILLORDER=0
+gcc $PWD/../frmts/gtiff/libtiff/*.c -fPIC -shared -o libtiff.so -I$PWD/../frmts/gtiff/libtiff -I$PWD/../port -I$PWD/port -DGDAL_COMPILATION -DPIXARLOG_SUPPORT -DZIP_SUPPORT -DOJPEG_SUPPORT -DLZMA_SUPPORT -DZSTD_SUPPORT ${ZSTD_INCLUDE} -DWEBP_SUPPORT ${WEBP_INCLUDE} -DLERC_SUPPORT -I$PWD/../third_party/LercLib -DHOST_FILLORDER=0 -DJXL_SUPPORT -DJPEG2000_SUPPORT -I/usr/include/openjpeg-2.5 -I$HOME/install-jpeg-xl/include -DHAVE_JxlDecoderDefaultPixelFormat -DHAVE_JxlEncoderFrameSettingsCreate -DHAVE_JxlEncoderFrameSettingsSetOption -DHAVE_JxlEncoderInitExtraChannelInfo -DHAVE_JxlEncoderSetCodestreamLevel -DHAVE_JxlEncoderSetExtraChannelDistance -DHAVE_JxlEncoderSetFrameDistance -DHAVE_JxlEncoderSetFrameLossless
 
 OUT_FILE=$PWD/../frmts/gtiff/libtiff/gdal_libtiff_symbol_rename.h
 

@@ -1984,9 +1984,9 @@ ENVIDataset *ENVIDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     CPLString osInterleave = poDS->m_aosHeader.FetchNameValueDef(
         "interleave", poOpenInfo->osExtension.c_str());
 
-    if (!STARTS_WITH_CI(osInterleave, "BSQ") &&
-        !STARTS_WITH_CI(osInterleave, "BIP") &&
-        !STARTS_WITH_CI(osInterleave, "BIL"))
+    if (!cpl::starts_with_ci(osInterleave, "BSQ") &&
+        !cpl::starts_with_ci(osInterleave, "BIP") &&
+        !cpl::starts_with_ci(osInterleave, "BIL"))
     {
         CPLDebug("ENVI", "Unset or unknown value for 'interleave' keyword --> "
                          "assuming BSQ interleaving");
@@ -2152,7 +2152,7 @@ ENVIDataset *ENVIDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     CPLAssert(nDataSize != 0);
     CPLAssert(nBands != 0);
 
-    if (STARTS_WITH_CI(osInterleave, "bil"))
+    if (cpl::starts_with_ci(osInterleave, "bil"))
     {
         poDS->eInterleave = Interleave::BIL;
         poDS->SetMetadataItem(GDALMD_INTERLEAVE, "LINE",
@@ -2166,7 +2166,7 @@ ENVIDataset *ENVIDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
         nPixelOffset = nDataSize;
         nBandOffset = static_cast<vsi_l_offset>(nDataSize) * nSamples;
     }
-    else if (STARTS_WITH_CI(osInterleave, "bip"))
+    else if (cpl::starts_with_ci(osInterleave, "bip"))
     {
         poDS->eInterleave = Interleave::BIP;
         poDS->SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL",

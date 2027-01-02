@@ -228,7 +228,7 @@ static struct curl_slist *GetGSHeaders(const std::string &osPathForOption,
     char *pszBase64 = CPLBase64Encode(sizeof(abySignature), abySignature);
     std::string osAuthorization("GOOG1 ");
     osAuthorization += osAccessKeyId;
-    osAuthorization += ":";
+    osAuthorization += ':';
     osAuthorization += pszBase64;
     CPLFree(pszBase64);
 
@@ -257,7 +257,7 @@ VSIGSHandleHelper::VSIGSHandleHelper(const std::string &osEndpoint,
       m_oManager(oManager), m_osUserProject(osUserProject)
 {
     if (m_osBucketObjectKey.find('/') == std::string::npos)
-        m_osURL += "/";
+        m_osURL += '/';
 }
 
 /************************************************************************/
@@ -835,7 +835,7 @@ void VSIGSHandleHelper::RebuildURL()
     m_osURL = m_osEndpoint + CPLAWSURLEncode(m_osBucketObjectKey, false);
     if (!m_osBucketObjectKey.empty() &&
         m_osBucketObjectKey.find('/') == std::string::npos)
-        m_osURL += "/";
+        m_osURL += '/';
     m_osURL += GetQueryString(false);
 }
 
@@ -884,7 +884,7 @@ VSIGSHandleHelper::GetCurlHeaders(const std::string &osVerb,
         "/" + CPLAWSURLEncode(m_osBucketObjectKey, false));
     if (!m_osBucketObjectKey.empty() &&
         m_osBucketObjectKey.find('/') == std::string::npos)
-        osCanonicalResource += "/";
+        osCanonicalResource += '/';
     else
     {
         // Per the XML API V2 signing process, only subresources participate
@@ -953,7 +953,7 @@ VSIGSHandleHelper::GetCurlHeaders(const std::string &osVerb,
             {
                 VSIStatBufL sStat;
                 if (VSIStatL(osCacheDir.c_str(), &sStat) != 0)
-                    VSIMkdir(osCacheDir.c_str(), 0755);
+                    CPL_IGNORE_RET_VAL(VSIMkdir(osCacheDir.c_str(), 0755));
                 const std::string osCloudCheck = CPLFormFilenameSafe(
                     osCacheDir.c_str(), "cloud_check_gcs.txt", nullptr);
                 // Sidereal day, why not? "Aim for the stars, expect dust"
@@ -1075,8 +1075,8 @@ std::string VSIGSHandleHelper::GetSignedURL(CSLConstList papszOptions)
 
     std::string osStringToSign;
     osStringToSign += osVerb + "\n";
-    osStringToSign += "\n";  // Content_MD5
-    osStringToSign += "\n";  // Content_Type
+    osStringToSign += '\n';  // Content_MD5
+    osStringToSign += '\n';  // Content_Type
     osStringToSign += osExpires + "\n";
     // osStringToSign += // Canonicalized_Extension_Headers
     osStringToSign += osCanonicalizedResource;

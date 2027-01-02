@@ -356,7 +356,8 @@ bool GDALVectorConcatAlgorithm::RunStep(GDALPipelineStepRunContext &)
                           poLayer->GetName()) != m_inputLayerNames.end())
             {
                 if (!m_dstCrs.empty() && m_srsCrs.empty() &&
-                    poLayer->GetSpatialRef() == nullptr)
+                    poLayer->GetSpatialRef() == nullptr &&
+                    poLayer->GetGeomType() != wkbNone)
                 {
                     ReportError(
                         CE_Failure, CPLE_AppDefined,
@@ -540,7 +541,7 @@ bool GDALVectorConcatAlgorithm::RunImpl(GDALProgressFunc pfnProgress,
 
         // Already checked by GDALAlgorithm::Run()
         CPLAssert(!m_executionForStreamOutput ||
-                  EQUAL(m_format.c_str(), "stream"));
+                  cpl::equals_ci(m_format, "stream"));
 
         m_standaloneStep = false;
         m_alreadyRun = false;

@@ -109,7 +109,7 @@ class OGRODBCTableLayer final : public OGRODBCLayer
     virtual OGRErr ISetFeature(OGRFeature *poFeature);
     virtual OGRErr ICreateFeature(OGRFeature *poFeature);
 
-    virtual OGRErr CreateField(OGRFieldDefn *poField, int bApproxOK = TRUE);
+    OGRErr CreateField(OGRFieldDefn *poField, int bApproxOK = TRUE);
 #endif
     OGRFeature *GetFeature(GIntBig nFeatureId) override;
 

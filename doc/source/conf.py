@@ -202,6 +202,7 @@ nitpick_ignore = [
     ("cpp:identifier", "Private"),
     ("cpp:identifier", "TemporaryUnsealer"),
     ("cpp:identifier", "WindowIteratorWrapper"),
+    ("cpp:identifier", "GDALNoDataValue"),
     ("cpp:class", "GDALPamDataset"),
     ("cpp:class", "GDALProxyDataset"),
     ("cpp:class", "GDALProxyRasterBand"),
@@ -827,7 +828,7 @@ man_pages = [
     ),
     (
         "programs/gdal_raster_shift_longitude",
-        "gdal-shift-longitude",
+        "gdal-raster-shift-longitude",
         "Shift the longitude values of a raster dataset",
         [author_dbaston],
         1,

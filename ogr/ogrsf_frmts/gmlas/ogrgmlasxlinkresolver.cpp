@@ -191,7 +191,13 @@ CPLString GMLASXLinkResolver::GetRawContent(const CPLString &osURL,
                 VSIFWriteL(osContent.data(), osContent.size(), 1, fpTemp) == 1;
             VSIFCloseL(fpTemp);
             if (bSuccess)
-                VSIRename(osTmpfilename, osCachedFileName);
+            {
+                if (VSIRename(osTmpfilename, osCachedFileName) != 0)
+                {
+                    CPLError(CE_Warning, CPLE_FileIO, "Cannot rename %s to %s",
+                             osTmpfilename.c_str(), osCachedFileName.c_str());
+                }
+            }
         }
     }
     // Otherwise to RAM

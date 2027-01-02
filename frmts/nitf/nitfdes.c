@@ -177,7 +177,7 @@ retry:
     }
 
     GetMD(4, DESSHL);
-    nDESSHL = atoi(CSLFetchNameValue(psDES->papszMetadata, "DESSHL"));
+    nDESSHL = atoi(CSLFetchNameValueDef(psDES->papszMetadata, "DESSHL", "-1"));
 
     if (nDESSHL < 0)
     {
@@ -446,7 +446,8 @@ int NITFDESExtractShapefile(NITFDES *psDES, const char *pszRadixFileName)
     size_t nFilenameLen;
     char *pachHeader = psDES->pachHeader;
 
-    int nDESSHL = atoi(CSLFetchNameValue(psDES->papszMetadata, "DESSHL"));
+    int nDESSHL =
+        atoi(CSLFetchNameValueDef(psDES->papszMetadata, "DESSHL", "-1"));
     if (nDESSHL != 62 && nDESSHL != 80)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Invalid DESSHL for CSSHPA DES");
@@ -468,11 +469,14 @@ int NITFDESExtractShapefile(NITFDES *psDES, const char *pszRadixFileName)
     psSegInfo = psDES->psFile->pasSegmentInfo + psDES->iSegment;
 
     apszExt[0] = CSLFetchNameValue(psDES->papszMetadata, "SHAPE1_NAME");
-    anOffset[0] = atoi(CSLFetchNameValue(psDES->papszMetadata, "SHAPE1_START"));
+    anOffset[0] =
+        atoi(CSLFetchNameValueDef(psDES->papszMetadata, "SHAPE1_START", "0"));
     apszExt[1] = CSLFetchNameValue(psDES->papszMetadata, "SHAPE2_NAME");
-    anOffset[1] = atoi(CSLFetchNameValue(psDES->papszMetadata, "SHAPE2_START"));
+    anOffset[1] =
+        atoi(CSLFetchNameValueDef(psDES->papszMetadata, "SHAPE2_START", "0"));
     apszExt[2] = CSLFetchNameValue(psDES->papszMetadata, "SHAPE3_NAME");
-    anOffset[2] = atoi(CSLFetchNameValue(psDES->papszMetadata, "SHAPE3_START"));
+    anOffset[2] =
+        atoi(CSLFetchNameValueDef(psDES->papszMetadata, "SHAPE3_START", "0"));
     anOffset[3] = (int)psSegInfo->nSegmentSize;
 
     int ret = FALSE;

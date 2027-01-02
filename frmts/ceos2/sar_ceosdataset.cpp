@@ -987,7 +987,7 @@ void SAR_CEOSDataset::ScanForMetadata()
             CPLString osField(szField);
             osField.Trim();
             if (!osField.empty() &&
-                (osVolId.find("RSAT") != std::string::npos ||
+                (cpl::contains(osVolId, "RSAT") ||
                  !EQUAL(sDef.pszMetadataItemName, "CEOS_ASC_DES")))
             {
                 SetMetadataItem(sDef.pszMetadataItemName, osField.c_str());
@@ -1002,7 +1002,7 @@ void SAR_CEOSDataset::ScanForMetadata()
         FindCeosRecord(sVolume.RecordList, LEADER_RADIOMETRIC_COMPENSATION_TC,
                        CEOS_LEADER_FILE, -1, -1);
 
-    if (osVolId.find("RSAT") != std::string::npos && record != nullptr)
+    if (cpl::contains(osVolId, "RSAT") && record != nullptr)
     {
         GetCeosField(record, 4189, "A16", szField);
         CPLString osField(szField);
@@ -1029,7 +1029,7 @@ void SAR_CEOSDataset::ScanForMetadata()
         osField.Trim();
 
         /* Avoid PCS records, which don't contain necessary info */
-        if (osField.find("GENERAL") == std::string::npos)
+        if (!cpl::contains(osField, "GENERAL"))
             record = nullptr;
     }
 

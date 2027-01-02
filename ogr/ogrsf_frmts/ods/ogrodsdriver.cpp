@@ -99,7 +99,7 @@ static GDALDataset *OGRODSDriverOpen(GDALOpenInfo *poOpenInfo)
         {
             osPrefixedFilename = "/vsizip/{";
             osPrefixedFilename += pszFilename;
-            osPrefixedFilename += "}";
+            osPrefixedFilename += '}';
         }
         else
         {
@@ -123,7 +123,7 @@ static GDALDataset *OGRODSDriverOpen(GDALOpenInfo *poOpenInfo)
         return nullptr;
 
     char szBuffer[1024];
-    int nRead = (int)VSIFReadL(szBuffer, 1, sizeof(szBuffer) - 1, fpContent);
+    size_t nRead = VSIFReadL(szBuffer, 1, sizeof(szBuffer) - 1, fpContent);
     szBuffer[nRead] = 0;
 
     if (strstr(szBuffer, "<office:document-content") == nullptr)
@@ -170,7 +170,7 @@ static GDALDataset *OGRODSDriverCreate(const char *pszName, int /* nXSize */,
                                        CSLConstList papszOptions)
 
 {
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "ODS"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "ODS"))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "File extension should be ODS");
         return nullptr;

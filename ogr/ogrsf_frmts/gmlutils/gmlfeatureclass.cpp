@@ -184,11 +184,7 @@ int GMLFeatureClass::AddProperty(GMLPropertyDefn *poDefn, int iPos)
 
     m_papoProperty[iPos] = poDefn;
     m_oMapPropertyNameToIndex[CPLString(poDefn->GetName()).toupper()] = iPos;
-    if (m_oMapPropertySrcElementToIndex.find(poDefn->GetSrcElement()) ==
-        m_oMapPropertySrcElementToIndex.end())
-    {
-        m_oMapPropertySrcElementToIndex[poDefn->GetSrcElement()] = iPos;
-    }
+    m_oMapPropertySrcElementToIndex.try_emplace(poDefn->GetSrcElement(), iPos);
 
     return iPos;
 }
@@ -843,7 +839,7 @@ CPLXMLNode *GMLFeatureClass::SerializeToXML()
 
                 CPLString osStr(OGRToOGCGeomType(eType));
                 if (wkbHasZ(eType))
-                    osStr += "Z";
+                    osStr += 'Z';
                 CPLCreateXMLNode(psPDefnNode, CXT_Comment, osStr.c_str());
 
                 snprintf(szValue, sizeof(szValue), "%d", eType);
@@ -873,7 +869,7 @@ CPLXMLNode *GMLFeatureClass::SerializeToXML()
 
             CPLString osStr(OGRToOGCGeomType(eType));
             if (wkbHasZ(eType))
-                osStr += "Z";
+                osStr += 'Z';
             CPLCreateXMLNode(psRoot, CXT_Comment, osStr.c_str());
 
             snprintf(szValue, sizeof(szValue), "%d", eType);

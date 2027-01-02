@@ -186,6 +186,8 @@ class PDFDataset final : public GDALPamDataset
     VSIVirtualHandleUniquePtr m_fp{};
     bool m_bIsOvrDS = false;
 
+    bool m_bIsPDF2 = false;
+
     CPLString m_osFilename{};
     CPLString m_osUserPwd{};
     OGRSpatialReference m_oSRS{};
@@ -239,7 +241,7 @@ class PDFDataset final : public GDALPamDataset
     GByte *m_pabyCachedData = nullptr;
     int m_nLastBlockXOff = -1;
     int m_nLastBlockYOff = -1;
-    bool m_bCacheBlocksForOtherBands = false;
+    int m_nCacheBlocksForOtherBands = 0;
 
     OGRPolygon *m_poNeatLine = nullptr;
 

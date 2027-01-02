@@ -30,6 +30,11 @@
 #undef TIFF_DO_NOT_USE_NON_EXT_ALLOC_FUNCTIONS
 #endif
 
+/**
+ * @file tif_open.c
+ * @brief Initialise handles and open options, with shared allocation helpers.
+ */
+
 #include "tiffiop.h"
 #include <assert.h>
 #include <limits.h>
@@ -62,13 +67,17 @@ int _TIFFgetMode(TIFFOpenOptions *opts, thandle_t clientdata, const char *mode,
         case 'r':
             m = O_RDONLY;
             if (mode[1] == '+')
+            {
                 m = O_RDWR;
+            }
             break;
         case 'w':
         case 'a':
             m = O_RDWR | O_CREAT;
             if (mode[0] == 'w')
+            {
                 m |= O_TRUNC;
+            }
             break;
         default:
             _TIFFErrorEarly(opts, clientdata, module, "\"%s\": Bad mode", mode);
@@ -86,32 +95,18 @@ TIFFOpenOptions *TIFFOpenOptionsAlloc(void)
 
 void TIFFOpenOptionsFree(TIFFOpenOptions *opts) { _TIFFfree(opts); }
 
-/** Define a limit in bytes for a single memory allocation done by libtiff.
- *  If max_single_mem_alloc is set to 0, which is the default, no other limit
- *  that the underlying _TIFFmalloc() or
- *  TIFFOpenOptionsSetMaxCumulatedMemAlloc() will be applied.
- */
 void TIFFOpenOptionsSetMaxSingleMemAlloc(TIFFOpenOptions *opts,
                                          tmsize_t max_single_mem_alloc)
 {
     opts->max_single_mem_alloc = max_single_mem_alloc;
 }
 
-/** Define a limit in bytes for the cumulated memory allocations done by libtiff
- *  on a given TIFF handle.
- *  If max_cumulated_mem_alloc is set to 0, which is the default, no other limit
- *  that the underlying _TIFFmalloc() or
- *  TIFFOpenOptionsSetMaxSingleMemAlloc() will be applied.
- */
 void TIFFOpenOptionsSetMaxCumulatedMemAlloc(TIFFOpenOptions *opts,
                                             tmsize_t max_cumulated_mem_alloc)
 {
     opts->max_cumulated_mem_alloc = max_cumulated_mem_alloc;
 }
 
-/** Whether a warning should be emitted when encountering a unknown tag.
- * Default is FALSE since libtiff 4.7.1
- */
 void TIFFOpenOptionsSetWarnAboutUnknownTags(TIFFOpenOptions *opts,
                                             int warn_about_unknown_tags)
 {
@@ -134,6 +129,19 @@ void TIFFOpenOptionsSetWarningHandlerExtR(TIFFOpenOptions *opts,
     opts->warnhandler_user_data = warnhandler_user_data;
 }
 
+/**
+ * @brief Report a rejected single allocation-policy check.
+ * @ingroup libtiff_private_memory
+ *
+ * Formats the stored limit and size values through TIFFErrorExtR(). Does not
+ * allocate, free, update accounting, or decide the caller's return status.
+ * Diagnostic callbacks may have their normal side effects.
+ *
+ * @param[in] tif Non-NULL handle whose tif_max_single_mem_alloc is reported.
+ * @param[in] pszFunction Borrowed diagnostic module name.
+ * @param[in] s Requested payload bytes that exceeded the single-allocation
+ * limit.
+ */
 static void _TIFFEmitErrorAboveMaxSingleMemAlloc(TIFF *tif,
                                                  const char *pszFunction,
                                                  tmsize_t s)
@@ -145,6 +153,20 @@ static void _TIFFEmitErrorAboveMaxSingleMemAlloc(TIFF *tif,
                   (uint64_t)s, (uint64_t)tif->tif_max_single_mem_alloc);
 }
 
+/**
+ * @brief Report a rejected cumulative allocation-policy check.
+ * @ingroup libtiff_private_memory
+ *
+ * Formats the stored limit and size values through TIFFErrorExtR(). Does not
+ * allocate, free, update accounting, or decide the caller's return status.
+ * Diagnostic callbacks may have their normal side effects.
+ *
+ * @param[in] tif Non-NULL handle whose current cumulated total and
+ * cumulated limit are reported.
+ * @param[in] pszFunction Borrowed diagnostic module name.
+ * @param[in] s Requested payload bytes, or additional payload growth for
+ * cumulative realloc reporting.
+ */
 static void _TIFFEmitErrorAboveMaxCumulatedMemAlloc(TIFF *tif,
                                                     const char *pszFunction,
                                                     tmsize_t s)
@@ -167,11 +189,19 @@ static void _TIFFEmitErrorAboveMaxCumulatedMemAlloc(TIFF *tif,
  * CMakeLists.txt defines TIFF_DO_NOT_USE_NON_EXT_ALLOC_FUNCTIONS, which in
  * turn disables the definition of the non Ext version in tiffio.h
  */
-#define LEADING_AREA_TO_STORE_ALLOC_SIZE (2 * SIZEOF_SIZE_T)
+/** @brief Reserve two size_t widths before a cumulatively tracked payload.
+ * @ingroup libtiff_private_memory
+ *
+ * Private accounting/alignment prefix; callers must not access or infer it.
+ */
+#define LEADING_AREA_TO_STORE_ALLOC_SIZE ((tmsize_t)(2 * SIZEOF_SIZE_T))
 
-/** malloc() version that takes into account memory-specific open options */
 void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
 {
+    if (s <= 0)
+    {
+        return NULL;
+    }
     if (tif != NULL && tif->tif_max_single_mem_alloc > 0 &&
         s > tif->tif_max_single_mem_alloc)
     {
@@ -189,7 +219,9 @@ void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
         }
         void *ptr = _TIFFmalloc(LEADING_AREA_TO_STORE_ALLOC_SIZE + s);
         if (!ptr)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(ptr, &s, sizeof(s));
         return (char *)ptr + LEADING_AREA_TO_STORE_ALLOC_SIZE;
@@ -197,19 +229,18 @@ void *_TIFFmallocExt(TIFF *tif, tmsize_t s)
     return _TIFFmalloc(s);
 }
 
-/** calloc() version that takes into account memory-specific open options */
 void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
 {
     if (nmemb <= 0 || siz <= 0 || nmemb > TIFF_TMSIZE_T_MAX / siz)
-        return NULL;
-    if (tif != NULL && tif->tif_max_single_mem_alloc > 0)
     {
-        if (nmemb * siz > tif->tif_max_single_mem_alloc)
-        {
-            _TIFFEmitErrorAboveMaxSingleMemAlloc(tif, "_TIFFcallocExt",
-                                                 nmemb * siz);
-            return NULL;
-        }
+        return NULL;
+    }
+    if (tif != NULL && tif->tif_max_single_mem_alloc > 0 &&
+        nmemb * siz > tif->tif_max_single_mem_alloc)
+    {
+        _TIFFEmitErrorAboveMaxSingleMemAlloc(tif, "_TIFFcallocExt",
+                                             nmemb * siz);
+        return NULL;
     }
     if (tif != NULL && tif->tif_max_cumulated_mem_alloc > 0)
     {
@@ -223,7 +254,9 @@ void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
         }
         void *ptr = _TIFFcalloc(LEADING_AREA_TO_STORE_ALLOC_SIZE + s, 1);
         if (!ptr)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(ptr, &s, sizeof(s));
         return (char *)ptr + LEADING_AREA_TO_STORE_ALLOC_SIZE;
@@ -231,9 +264,13 @@ void *_TIFFcallocExt(TIFF *tif, tmsize_t nmemb, tmsize_t siz)
     return _TIFFcalloc(nmemb, siz);
 }
 
-/** realloc() version that takes into account memory-specific open options */
 void *_TIFFreallocExt(TIFF *tif, void *p, tmsize_t s)
 {
+    if (s <= 0)
+    {
+        _TIFFfreeExt(tif, p);
+        return NULL;
+    }
     if (tif != NULL && tif->tif_max_single_mem_alloc > 0 &&
         s > tif->tif_max_single_mem_alloc)
     {
@@ -262,7 +299,9 @@ void *_TIFFreallocExt(TIFF *tif, void *p, tmsize_t s)
         void *newPtr =
             _TIFFrealloc(oldPtr, LEADING_AREA_TO_STORE_ALLOC_SIZE + s);
         if (newPtr == NULL)
+        {
             return NULL;
+        }
         tif->tif_cur_cumulated_mem_alloc -= oldSize;
         tif->tif_cur_cumulated_mem_alloc += s;
         memcpy(newPtr, &s, sizeof(s));
@@ -271,7 +310,6 @@ void *_TIFFreallocExt(TIFF *tif, void *p, tmsize_t s)
     return _TIFFrealloc(p, s);
 }
 
-/** free() version that takes into account memory-specific open options */
 void _TIFFfreeExt(TIFF *tif, void *p)
 {
     if (p != NULL && tif != NULL && tif->tif_max_cumulated_mem_alloc > 0)
@@ -308,6 +346,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     TIFF *tif;
     int m;
     const char *cp;
+    size_t name_len;
     tmsize_t size_to_alloc;
 
     /* The following are configuration checks. They should be redundant, but
@@ -340,8 +379,13 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 
     m = _TIFFgetMode(opts, clientdata, mode, module);
     if (m == -1)
+    {
         goto bad2;
-    size_to_alloc = (tmsize_t)(sizeof(TIFF) + strlen(name) + 1);
+    }
+    /* Keep the length used for the allocation and the one used for the copy
+     * in a single variable, so they cannot drift apart. */
+    name_len = strlen(name) + 1;
+    size_to_alloc = (tmsize_t)sizeof(TIFF) + (tmsize_t)name_len;
     if (opts && opts->max_single_mem_alloc > 0 &&
         size_to_alloc > opts->max_single_mem_alloc)
     {
@@ -372,8 +416,11 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         goto bad2;
     }
     _TIFFmemset(tif, 0, sizeof(*tif));
-    tif->tif_name = (char *)tif + sizeof(TIFF);
-    strcpy(tif->tif_name, name);
+    {
+        char *name_copy = (char *)tif + sizeof(TIFF);
+        _TIFFmemcpy(name_copy, name, (tmsize_t)name_len);
+        tif->tif_name = name_copy;
+    }
     tif->tif_mode = m & ~(O_CREAT | O_TRUNC);
     tif->tif_curdir = TIFF_NON_EXISTENT_DIR_NUMBER; /* non-existent directory */
     tif->tif_curdircount = TIFF_NON_EXISTENT_DIR_NUMBER;
@@ -417,11 +464,15 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      */
     tif->tif_flags = FILLORDER_MSB2LSB;
     if (m == O_RDONLY)
+    {
         tif->tif_flags |= TIFF_MAPPED;
+    }
 
 #ifdef STRIPCHOP_DEFAULT
     if (m == O_RDONLY || m == O_RDWR)
+    {
         tif->tif_flags |= STRIPCHOP_DEFAULT;
+    }
 #endif
 
     /*
@@ -436,7 +487,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      * 'b' use big-endian byte order for creating a file
      * 'L' read/write information using LSB2MSB bit order
      * 'B' read/write information using MSB2LSB bit order
-     * 'H' read/write information using host bit order
+     * 'H' deprecated alias of 'B' (emits a warning)
      * 'M' enable use of memory-mapped files when supported
      * 'm' disable use of memory-mapped files
      * 'C' enable strip chopping support when reading
@@ -463,10 +514,10 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      * that can optimize operations on data by using a particular
      * bit order.  By default the library returns data in MSB2LSB
      * bit order for compatibility with older versions of this
-     * library.  Returning data in the bit order of the native CPU
-     * makes the most sense but also requires applications to check
-     * the value of the FillOrder tag; something they probably do
-     * not do right now.
+     * library.  The order applies to the caller's image data only
+     * (with a compression codec, to samples packed more than one
+     * to the byte); the stored bytes follow the FillOrder tag
+     * (#1179).
      *
      * The 'M' and 'm' flags are provided because some virtual memory
      * systems exhibit poor behavior when large images are mapped.
@@ -480,18 +531,23 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      * for example, to get the unadulterated TIFF tag information.
      */
     for (cp = mode; *cp; cp++)
+    {
         switch (*cp)
         {
             case 'b':
 #if !WORDS_BIGENDIAN
                 if (m & O_CREAT)
+                {
                     tif->tif_flags |= TIFF_SWAB;
+                }
 #endif
                 break;
             case 'l':
 #if WORDS_BIGENDIAN
                 if ((m & O_CREAT))
+                {
                     tif->tif_flags |= TIFF_SWAB;
+                }
 #endif
                 break;
             case 'B':
@@ -503,47 +559,61 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                     (tif->tif_flags & ~TIFF_FILLORDER) | FILLORDER_LSB2MSB;
                 break;
             case 'H':
-                TIFFWarningExtR(tif, name,
-                                "H(ost) mode is deprecated. Since "
+                TIFFWarningExtR(tif, module,
+                                "%s: H(ost) mode is deprecated. Since "
                                 "libtiff 4.5.1, it is an alias of 'B' / "
-                                "FILLORDER_MSB2LSB.");
+                                "FILLORDER_MSB2LSB.",
+                                name);
                 tif->tif_flags =
                     (tif->tif_flags & ~TIFF_FILLORDER) | FILLORDER_MSB2LSB;
                 break;
             case 'M':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |= TIFF_MAPPED;
+                }
                 break;
             case 'm':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags &= ~TIFF_MAPPED;
+                }
                 break;
             case 'C':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |= TIFF_STRIPCHOP;
+                }
                 break;
             case 'c':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags &= ~TIFF_STRIPCHOP;
+                }
                 break;
             case 'h':
                 tif->tif_flags |= TIFF_HEADERONLY;
                 break;
             case '8':
                 if (m & O_CREAT)
+                {
                     tif->tif_flags |= TIFF_BIGTIFF;
+                }
                 break;
             case 'D':
                 tif->tif_flags |= TIFF_DEFERSTRILELOAD;
                 break;
             case 'O':
                 if (m == O_RDONLY)
+                {
                     tif->tif_flags |=
                         (TIFF_LAZYSTRILELOAD_ASKED | TIFF_DEFERSTRILELOAD);
+                }
                 break;
             default:
                 break;
         }
+    }
 
 #ifdef DEFER_STRILE_LOAD
     /* Compatibility with old DEFER_STRILE_LOAD compilation flag */
@@ -560,7 +630,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     {
         if (tif->tif_mode == O_RDONLY)
         {
-            TIFFErrorExtR(tif, name, "Cannot read TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Cannot read TIFF header", name);
             goto bad;
         }
         /*
@@ -583,7 +653,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             _TIFFmemcpy(&tif_header_swapped, &tif->tif_header,
                         sizeof(TIFFHeaderUnion));
             if (tif->tif_flags & TIFF_SWAB)
+            {
                 TIFFSwabShort(&tif_header_swapped.common.tiff_version);
+            }
         }
         else
         {
@@ -612,14 +684,16 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         if (!WriteOK(tif, &tif_header_swapped,
                      (tmsize_t)(tif->tif_header_size)))
         {
-            TIFFErrorExtR(tif, name, "Error writing TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Error writing TIFF header", name);
             goto bad;
         }
         /*
          * Setup default directory.
          */
         if (!TIFFDefaultDirectory(tif))
+        {
             goto bad;
+        }
         tif->tif_diroff = 0;
         tif->tif_lastdiroff = 0;
         tif->tif_setdirectory_force_absolute = FALSE;
@@ -634,7 +708,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
      */
     if (tif->tif_header.common.tiff_magic != TIFF_BIGENDIAN &&
         tif->tif_header.common.tiff_magic != TIFF_LITTLEENDIAN
-#if MDI_SUPPORT
+#ifdef MDI_SUPPORT
         &&
 #if HOST_BIGENDIAN
         tif->tif_header.common.tiff_magic != MDI_BIGENDIAN
@@ -643,15 +717,17 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 #endif
     )
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF or MDI file, bad magic number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF or MDI file, bad magic number %" PRIu16
                       " (0x%" PRIx16 ")",
+                      name,
 #else
     )
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF file, bad magic number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF file, bad magic number %" PRIu16
                       " (0x%" PRIx16 ")",
+                      name,
 #endif
                       tif->tif_header.common.tiff_magic,
                       tif->tif_header.common.tiff_magic);
@@ -670,21 +746,25 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
 #endif
     }
     if (tif->tif_flags & TIFF_SWAB)
+    {
         TIFFSwabShort(&tif->tif_header.common.tiff_version);
+    }
     if ((tif->tif_header.common.tiff_version != TIFF_VERSION_CLASSIC) &&
         (tif->tif_header.common.tiff_version != TIFF_VERSION_BIG))
     {
-        TIFFErrorExtR(tif, name,
-                      "Not a TIFF file, bad version number %" PRIu16
+        TIFFErrorExtR(tif, module,
+                      "%s: Not a TIFF file, bad version number %" PRIu16
                       " (0x%" PRIx16 ")",
-                      tif->tif_header.common.tiff_version,
+                      name, tif->tif_header.common.tiff_version,
                       tif->tif_header.common.tiff_version);
         goto bad;
     }
     if (tif->tif_header.common.tiff_version == TIFF_VERSION_CLASSIC)
     {
         if (tif->tif_flags & TIFF_SWAB)
+        {
             TIFFSwabLong(&tif->tif_header.classic.tiff_diroff);
+        }
         tif->tif_header_size = sizeof(TIFFHeaderClassic);
     }
     else
@@ -693,7 +773,7 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
                     ((uint8_t *)(&tif->tif_header) + sizeof(TIFFHeaderClassic)),
                     (sizeof(TIFFHeaderBig) - sizeof(TIFFHeaderClassic))))
         {
-            TIFFErrorExtR(tif, name, "Cannot read TIFF header");
+            TIFFErrorExtR(tif, module, "%s: Cannot read TIFF header", name);
             goto bad;
         }
         if (tif->tif_flags & TIFF_SWAB)
@@ -703,19 +783,19 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
         }
         if (tif->tif_header.big.tiff_offsetsize != 8)
         {
-            TIFFErrorExtR(tif, name,
-                          "Not a TIFF file, bad BigTIFF offsetsize %" PRIu16
+            TIFFErrorExtR(tif, module,
+                          "%s: Not a TIFF file, bad BigTIFF offsetsize %" PRIu16
                           " (0x%" PRIx16 ")",
-                          tif->tif_header.big.tiff_offsetsize,
+                          name, tif->tif_header.big.tiff_offsetsize,
                           tif->tif_header.big.tiff_offsetsize);
             goto bad;
         }
         if (tif->tif_header.big.tiff_unused != 0)
         {
-            TIFFErrorExtR(tif, name,
-                          "Not a TIFF file, bad BigTIFF unused %" PRIu16
+            TIFFErrorExtR(tif, module,
+                          "%s: Not a TIFF file, bad BigTIFF unused %" PRIu16
                           " (0x%" PRIx16 ")",
-                          tif->tif_header.big.tiff_unused,
+                          name, tif->tif_header.big.tiff_unused,
                           tif->tif_header.big.tiff_unused);
             goto bad;
         }
@@ -732,9 +812,13 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
     {
         case 'r':
             if (!(tif->tif_flags & TIFF_BIGTIFF))
+            {
                 tif->tif_nextdiroff = tif->tif_header.classic.tiff_diroff;
+            }
             else
+            {
                 tif->tif_nextdiroff = tif->tif_header.big.tiff_diroff;
+            }
             /*
              * Try to use a memory-mapped file if the client
              * has not explicitly suppressed usage with the
@@ -743,13 +827,33 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             if (tif->tif_flags & TIFF_MAPPED)
             {
                 toff_t n;
-                if (TIFFMapFileContents(tif, (void **)(&tif->tif_base), &n))
+                /* Map through a void * rather than casting &tif_base, which
+                 * is a uint8_t *, to void **. */
+                void *base = tif->tif_base;
+                int mapped = TIFFMapFileContents(tif, &base, &n);
+                tif->tif_base = (uint8_t *)base;
+                if (mapped && (base == NULL || n > (toff_t)TIFF_TMSIZE_T_MAX))
+                {
+                    /* A mapping with no address, or too large to index
+                     * with tmsize_t, cannot be used: release it and read
+                     * through the I/O procedures instead. */
+                    if (base != NULL)
+                    {
+                        TIFFUnmapFileContents(tif, base, n);
+                    }
+                    tif->tif_base = NULL;
+                    mapped = 0;
+                }
+                if (mapped)
                 {
                     tif->tif_size = (tmsize_t)n;
-                    assert((toff_t)tif->tif_size == n);
                 }
                 else
+                {
+                    /* tif_base is non-NULL only while a mapping is held. */
+                    tif->tif_base = NULL;
                     tif->tif_flags &= ~TIFF_MAPPED;
+                }
             }
             /*
              * Sometimes we do not want to read the first directory (for
@@ -764,7 +868,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
             if (tif->tif_flags & TIFF_HEADERONLY)
             {
                 if (!TIFFDefaultDirectory(tif))
+                {
                     goto bad;
+                }
                 return (tif);
             }
 
@@ -783,7 +889,9 @@ TIFF *TIFFClientOpenExt(const char *name, const char *mode,
              * are written out (see TIFFWriteDirectory).
              */
             if (!TIFFDefaultDirectory(tif))
+            {
                 goto bad;
+            }
             return (tif);
         default:
             break;
@@ -810,7 +918,7 @@ const char *TIFFFileName(TIFF *tif) { return (tif->tif_name); }
 const char *TIFFSetFileName(TIFF *tif, const char *name)
 {
     const char *old_name = tif->tif_name;
-    tif->tif_name = (char *)name;
+    tif->tif_name = name;
     return (old_name);
 }
 

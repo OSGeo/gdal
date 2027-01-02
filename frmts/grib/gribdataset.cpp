@@ -315,7 +315,7 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
             if (nSubCenter != GRIB2MISSING_u2)
             {
                 if (!osIDS.empty())
-                    osIDS += " ";
+                    osIDS += ' ';
                 osIDS += "SUBCENTER=";
                 osIDS += CPLSPrintf("%d", nSubCenter);
                 m_nSubCenter = nSubCenter;
@@ -328,13 +328,13 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
             }
 
             if (!osIDS.empty())
-                osIDS += " ";
+                osIDS += ' ';
             osIDS += "MASTER_TABLE=";
             osIDS += CPLSPrintf("%d", pabyBody[10 - 1]);
-            osIDS += " ";
+            osIDS += ' ';
             osIDS += "LOCAL_TABLE=";
             osIDS += CPLSPrintf("%d", pabyBody[11 - 1]);
-            osIDS += " ";
+            osIDS += ' ';
             osIDS += "SIGNF_REF_TIME=";
             unsigned nSignRefTime = pabyBody[12 - 1];
             osIDS += CPLSPrintf("%d", nSignRefTime);
@@ -348,7 +348,7 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
                          CPLString(table12[nSignRefTime]).replaceAll(' ', '_') +
                          ")";
             }
-            osIDS += " ";
+            osIDS += ' ';
             osIDS += "REF_TIME=";
             m_osRefTime =
                 CPLSPrintf("%04d-%02d-%02dT%02d:%02d:%02dZ",
@@ -356,7 +356,7 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
                            pabyBody[15 - 1], pabyBody[16 - 1], pabyBody[17 - 1],
                            pabyBody[18 - 1], pabyBody[19 - 1]);
             osIDS += m_osRefTime;
-            osIDS += " ";
+            osIDS += ' ';
             osIDS += "PROD_STATUS=";
             unsigned nProdStatus = pabyBody[20 - 1];
             osIDS += CPLSPrintf("%d", nProdStatus);
@@ -373,7 +373,7 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
                          CPLString(table13[nProdStatus]).replaceAll(' ', '_') +
                          ")";
             }
-            osIDS += " ";
+            osIDS += ' ';
             osIDS += "TYPE=";
             unsigned nType = pabyBody[21 - 1];
             osIDS += CPLSPrintf("%d", nType);
@@ -548,7 +548,7 @@ void GRIBRasterBand::FindPDSTemplateGRIB2()
                              i++)
                         {
                             if (i > 0)
-                                osValues += " ";
+                                osValues += ' ';
                             const int nEltSize =
                                 (i < mappds->maplen)
                                     ? mappds->map[i]
@@ -828,7 +828,7 @@ CPLErr GRIBRasterBand::LoadData()
                          nMinCacheSize);
                 for (int i = 0; i < poGDS->nBands; i++)
                 {
-                    reinterpret_cast<GRIBRasterBand *>(
+                    cpl::down_cast<GRIBRasterBand *>(
                         poGDS->GetRasterBand(i + 1))
                         ->UncacheData();
                 }
@@ -2064,7 +2064,7 @@ void GRIBArray::Finalize(GRIBGroup *poGroup, inventoryType *psInv)
 
     for (const auto &poDim : poGroup->m_dims)
     {
-        if (STARTS_WITH(poDim->GetName().c_str(), "TIME") &&
+        if (cpl::starts_with(poDim->GetName(), "TIME") &&
             poDim->GetSize() == m_adfTimes.size())
         {
             auto poVar = poDim->GetIndexingVariable();

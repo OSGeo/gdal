@@ -2257,3 +2257,35 @@ def test_ogr_sql_test_spatial_filter_on_summary_result_set():
     ) as sql_lyr:
         f = sql_lyr.GetNextFeature()
         assert f.GetField(0) == 2
+
+
+def test_ogr_sql_sort_nan():
+
+    ds = ogr.GetDriverByName("MEM").CreateDataSource("")
+    lyr = ds.CreateLayer("test")
+    lyr.CreateField(ogr.FieldDefn("x", ogr.OFTReal))
+
+    for v in (2, float("nan"), None, 1, 3, float("nan")):
+        feat = ogr.Feature(lyr.GetLayerDefn())
+        if v is not None:
+            feat["x"] = v
+        lyr.CreateFeature(feat)
+
+    with ds.ExecuteSQL("SELECT x FROM test ORDER BY x") as sql_lyr:
+        assert [f["x"] for f in sql_lyr] == pytest.approx(
+            [None, float("nan"), float("nan"), 1, 2, 3], nan_ok=True
+        )
+
+    ds = ogr.GetDriverByName("MEM").CreateDataSource("")
+    lyr = ds.CreateLayer("test")
+    lyr.CreateField(ogr.FieldDefn("x", ogr.OFTReal))
+
+    for v in (float("nan"), 3, float("nan"), 2, 1):
+        feat = ogr.Feature(lyr.GetLayerDefn())
+        feat["x"] = v
+        lyr.CreateFeature(feat)
+
+    with ds.ExecuteSQL("SELECT x FROM test ORDER BY x") as sql_lyr:
+        assert [f["x"] for f in sql_lyr] == pytest.approx(
+            [float("nan"), float("nan"), 1, 2, 3], nan_ok=True
+        )

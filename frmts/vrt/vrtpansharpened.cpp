@@ -90,16 +90,15 @@ GDALDatasetH GDALCreatePansharpenedVRT(const char *pszXML,
     CPLXMLNode *psTree = CPLParseXMLString(pszXML);
     if (psTree == nullptr)
         return nullptr;
-    VRTPansharpenedDataset *poDS = new VRTPansharpenedDataset(0, 0);
+    auto poDS = std::make_unique<VRTPansharpenedDataset>(0, 0);
     CPLErr eErr = poDS->XMLInit(psTree, nullptr, hPanchroBand,
                                 nInputSpectralBands, pahInputSpectralBands);
     CPLDestroyXMLNode(psTree);
     if (eErr != CE_None)
     {
-        delete poDS;
         return nullptr;
     }
-    return GDALDataset::ToHandle(poDS);
+    return GDALDataset::ToHandle(poDS.release());
 }
 
 /*! @cond Doxygen_Suppress */
@@ -767,8 +766,8 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
             const int nAdjustRasterYSize =
                 static_cast<int>(dfAdjustedRasterYSize);
 
-            VRTDataset *poVDS =
-                new VRTDataset(nAdjustRasterXSize, nAdjustRasterYSize);
+            auto poVDS = std::make_unique<VRTDataset>(nAdjustRasterXSize,
+                                                      nAdjustRasterYSize);
             poVDS->SetWritable(FALSE);
             poVDS->SetMetadataItem("UNDERLYING_DATASET",
                                    poSrcDS->GetDescription());
@@ -807,11 +806,11 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
                 poVRTBand->AddSource(poSimpleSource);
             }
 
-            oIter->second = poVDS;
+            oIter->second = poVDS.get();
             if (poSrcDS == poPanDataset)
             {
                 panGT = adjustedGT;
-                poPanDataset = poVDS;
+                poPanDataset = poVDS.get();
                 poPanBand = poPanDataset->GetRasterBand(nPanBand);
                 nPanXSize = poPanDataset->GetRasterXSize();
                 nPanYSize = poPanDataset->GetRasterYSize();
@@ -819,7 +818,7 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
 
             m_apoDatasetsToReleaseRef.push_back(
                 std::unique_ptr<GDALDataset, GDALDatasetUniquePtrReleaser>(
-                    poVDS));
+                    poVDS.release()));
         }
     }
 
@@ -976,6 +975,15 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
                 dfNoData = CPLAtof(pszNoData);
             }
         }
+    }
+
+    // Set nodata to 0 if not already set (explicitly or inherited)
+    if ((m_eGTAdjustment == GTAdjust_None ||
+         m_eGTAdjustment == GTAdjust_NoneWithoutWarning) &&
+        !bHasNoData && !m_bNoDataDisabled)
+    {
+        bHasNoData = TRUE;
+        dfNoData = 0;
     }
 
     if (GetRasterCount() == 0)
@@ -1145,6 +1153,9 @@ CPLErr VRTPansharpenedDataset::XMLInit(const CPLXMLNode *psTree,
     psPanOptions->bHasNoData = bHasNoData;
     psPanOptions->dfNoData = dfNoData;
     psPanOptions->nThreads = nThreads;
+    psPanOptions->bNoDataOutsideSpectralExtent =
+        (m_eGTAdjustment == GTAdjust_None ||
+         m_eGTAdjustment == GTAdjust_NoneWithoutWarning);
 
     if (nBands == psPanOptions->nOutPansharpenedBands)
         SetMetadataItem(GDALMD_INTERLEAVE, "PIXEL", GDAL_MDD_IMAGE_STRUCTURE);
@@ -1232,7 +1243,7 @@ CPLXMLNode *VRTPansharpenedDataset::SerializeToXML(const char *pszVRTPathIn)
         for (int i = 0; i < psOptions->nWeightCount; i++)
         {
             if (i)
-                osWeights += ",";
+                osWeights += ',';
             osWeights += CPLSPrintf("%.16g", psOptions->padfWeights[i]);
         }
         CPLCreateXMLElementAndValue(

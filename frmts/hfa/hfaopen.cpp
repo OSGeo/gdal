@@ -1883,7 +1883,8 @@ HFAHandle HFACreateLL(const char *pszFilename)
     // If an .ige or .rrd file exists with the same base name,
     // delete them.  (#1784)
     CPLString osExtension = CPLGetExtensionSafe(pszFilename);
-    if (!EQUAL(osExtension, "rrd") && !EQUAL(osExtension, "aux"))
+    if (!cpl::equals_ci(osExtension, "rrd") &&
+        !cpl::equals_ci(osExtension, "aux"))
     {
         CPLString osPath = CPLGetPathSafe(pszFilename);
         CPLString osBasename = CPLGetBasenameSafe(pszFilename);
@@ -1891,12 +1892,12 @@ HFAHandle HFACreateLL(const char *pszFilename)
         CPLString osSupFile = CPLFormCIFilenameSafe(osPath, osBasename, "rrd");
 
         if (VSIStatL(osSupFile, &sStatBuf) == 0)
-            VSIUnlink(osSupFile);
+            VSIUnlinkOrEmit(osSupFile, CE_Warning);
 
         osSupFile = CPLFormCIFilenameSafe(osPath, osBasename, "ige");
 
         if (VSIStatL(osSupFile, &sStatBuf) == 0)
-            VSIUnlink(osSupFile);
+            VSIUnlinkOrEmit(osSupFile, CE_Warning);
     }
 
     return psInfo;
@@ -2998,10 +2999,10 @@ bool HFACreateSpillStack(HFAInfo_t *psInfo, int nXSize, int nYSize, int nLayers,
     if (psInfo->pszIGEFilename == nullptr)
     {
         const auto osExt = CPLGetExtensionSafe(psInfo->pszFilename);
-        if (EQUAL(osExt.c_str(), "rrd"))
+        if (cpl::equals_ci(osExt, "rrd"))
             psInfo->pszIGEFilename = CPLStrdup(
                 CPLResetExtensionSafe(psInfo->pszFilename, "rde").c_str());
-        else if (EQUAL(osExt.c_str(), "aux"))
+        else if (cpl::equals_ci(osExt, "aux"))
             psInfo->pszIGEFilename = CPLStrdup(
                 CPLResetExtensionSafe(psInfo->pszFilename, "axe").c_str());
         else

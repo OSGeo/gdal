@@ -183,7 +183,7 @@ std::string GDALGetGDALPath()
         VSIMemGenerateHiddenFilename(nullptr);
     auto fpOut = std::unique_ptr<VSIVirtualHandle>(
         VSIFOpenL(osTmpFilenameVersion.c_str(), "wb+"));
-    VSIUnlink(osTmpFilenameVersion.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilenameVersion.c_str()));
     CPLAssert(fpOut);
     CPLSpawn(apszArgv, nullptr, fpOut.get(), /* bDisplayErr = */ false);
     const auto nPos = fpOut->Tell();

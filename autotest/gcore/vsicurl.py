@@ -825,6 +825,16 @@ def test_vsicurl_test_clear_cache():
 ###############################################################################
 
 
+def test_vsicurl_unsupported_protocol():
+
+    with pytest.raises(Exception, match="url foo does not use a supported protocol"):
+        with gdal.VSIFile("/vsicurl?url=foo", "rb") as _:
+            pass
+
+
+###############################################################################
+
+
 def test_vsicurl_test_retry(server):
 
     handler = webserver.SequentialHandler()
@@ -2204,3 +2214,107 @@ def test_vsicurl_transfer_encoding_chunked(server):
                 )
                 is None
             )
+
+
+###############################################################################
+# Test effect of GDAL_USE_CURL=NO
+
+
+@gdaltest.disable_exceptions()
+def test_vsicurl_GDAL_USE_CURL_disabled_runtime(server):
+
+    gdal.VSICurlClearCache()
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert (
+                    gdal.VSIStatL(f"/vsicurl/http://localhost:{server.port}/x.tif")
+                    is None
+                )
+
+    gdal.VSICurlClearCache()
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert (
+                    gdal.VSIFOpenL(
+                        f"/vsicurl/http://localhost:{server.port}/x.tif", "rb"
+                    )
+                    is None
+                )
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert (
+                    gdal.VSIStatL(
+                        f"/vsicurl_streaming/http://localhost:{server.port}/x.tif"
+                    )
+                    is None
+                )
+
+    gdal.VSICurlClearCache()
+
+    with gdal.config_option("GDAL_USE_CURL", "NO"):
+
+        with gdaltest.error_raised(
+            gdal.CE_Failure, match="network access has been disabled at runtime"
+        ):
+            with webserver.install_http_handler(webserver.SequentialHandler()):
+                assert (
+                    gdal.VSIFOpenL(
+                        f"/vsicurl_streaming/http://localhost:{server.port}/x.tif", "rb"
+                    )
+                    is None
+                )
+
+
+###############################################################################
+
+
+@pytest.mark.network
+@pytest.mark.skipif(
+    "CI" in os.environ,
+    reason="too dependent on curl version",
+)
+def test_vsicurl_reuse_existing_connection():
+
+    gdal.VSICurlClearCache()
+
+    class MyHandler:
+        def __init__(self):
+            self.found_reuse = False
+
+        def handler(self, err_type, err_no, err_msg):
+            # FIXME: make that work with more curl versions...
+            if (
+                "Re-using existing connection with host raw.githubusercontent.com"
+                in err_msg
+            ):
+                self.found_reuse = True
+
+    handler = MyHandler()
+
+    with gdaltest.config_options(
+        {"CPL_DEBUG": "YES", "CPL_CURL_VERBOSE": "YES"}
+    ), gdaltest.error_handler(handler.handler):
+
+        gdal.VSIStatL(
+            "/vsicurl/https://raw.githubusercontent.com/OSGeo/gdal/refs/heads/release/3.13/CITATION"
+        )
+        gdal.VSIStatL(
+            "/vsicurl/https://raw.githubusercontent.com/OSGeo/gdal/refs/heads/release/3.13/CITATION.cff"
+        )
+
+    assert handler.found_reuse

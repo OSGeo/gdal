@@ -55,9 +55,9 @@ static int OGRXLSXDriverIdentify(GDALOpenInfo *poOpenInfo)
         const std::string osFilename(
             reinterpret_cast<const char *>(poOpenInfo->pabyHeader) + 30,
             nFilenameLength);
-        if (STARTS_WITH(osFilename.c_str(), "xl/") ||
-            STARTS_WITH(osFilename.c_str(), "_rels/") ||
-            STARTS_WITH(osFilename.c_str(), "docProps/") ||
+        if (cpl::starts_with(osFilename, "xl/") ||
+            cpl::starts_with(osFilename, "_rels/") ||
+            cpl::starts_with(osFilename, "docProps/") ||
             osFilename == "[Content_Types].xml")
         {
             return TRUE;
@@ -104,7 +104,7 @@ static GDALDataset *OGRXLSXDriverOpen(GDALOpenInfo *poOpenInfo)
     {
         osPrefixedFilename = "/vsizip/{";
         osPrefixedFilename += pszFilename;
-        osPrefixedFilename += "}";
+        osPrefixedFilename += '}';
     }
     else
     {
@@ -128,7 +128,7 @@ static GDALDataset *OGRXLSXDriverOpen(GDALOpenInfo *poOpenInfo)
 
     VSIFCloseL(fpContent);
 
-    if (osBuffer.find(XLSX_MIMETYPE) == std::string::npos)
+    if (!cpl::contains(osBuffer, XLSX_MIMETYPE))
         return nullptr;
 
     osTmpFilename =
@@ -180,7 +180,7 @@ static GDALDataset *OGRXLSXDriverCreate(const char *pszName, int /* nXSize */,
                                         CSLConstList papszOptions)
 
 {
-    if (!EQUAL(CPLGetExtensionSafe(pszName).c_str(), "XLSX"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszName), "XLSX"))
     {
         CPLError(CE_Failure, CPLE_AppDefined, "File extension should be XLSX");
         return nullptr;

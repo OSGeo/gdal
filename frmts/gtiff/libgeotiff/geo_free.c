@@ -46,7 +46,9 @@ void GTIFFree(GTIF* gtif)
     /* Free GeoKey arrays */
     if (gtif->gt_keys)
     {
-        for (int i = 0; i < MAX_KEYS; i++)
+        /* Keys are stored from index 1. Slots past gt_num_keys may hold a stale
+         * copy of a deleted key. */
+        for (int i = 1; i <= gtif->gt_num_keys; i++)
         {
             if (gtif->gt_keys[i].gk_type == TYPE_ASCII)
             {

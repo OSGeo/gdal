@@ -4183,6 +4183,12 @@ OGRErr OGRSpatialReference::SetFromUserInput(const char *pszDefinition,
 
     if (STARTS_WITH_CI(pszDefinition, "DICT:") && strstr(pszDefinition, ","))
     {
+        if (!CPLTestBool(
+                CSLFetchNameValueDef(papszOptions, "ALLOW_FILE_ACCESS", "YES")))
+        {
+            return OGRERR_CORRUPT_DATA;
+        }
+
         char *pszFile = CPLStrdup(pszDefinition + 5);
         char *pszCode = strstr(pszFile, ",") + 1;
 
@@ -4335,7 +4341,7 @@ OGRErr OGRSpatialReference::SetFromUserInput(const char *pszDefinition,
                 }
                 // Deal with "IAU_2015" as authority in the list and input
                 // "IAU:2015:code"
-                else if (osPrefix.find(':') != std::string::npos &&
+                else if (cpl::contains(osPrefix, ':') &&
                          osPrefix.size() == strlen(*iter) &&
                          CPLString(osPrefix).replaceAll(':', '_') == *iter)
                 {
@@ -4526,9 +4532,7 @@ OGRErr OGRSpatialReference::importFromUrl(const char *pszUrl)
         }
     }
 
-    const char *pszTimeout = "TIMEOUT=10";
-    char *apszOptions[] = {const_cast<char *>(pszTimeout), nullptr};
-
+    const char *const apszOptions[] = {"TIMEOUT=10", nullptr};
     CPLHTTPResult *psResult = CPLHTTPFetch(osUrl.c_str(), apszOptions);
 
     /* -------------------------------------------------------------------- */
@@ -11656,12 +11660,12 @@ OGRErr OGRSpatialReference::importFromProj4(const char *pszProj4)
     Clear();
 
     CPLString osProj4(pszProj4);
-    if (osProj4.find("type=crs") == std::string::npos)
+    if (!cpl::contains(osProj4, "type=crs"))
     {
         osProj4 += " +type=crs";
     }
 
-    if (osProj4.find("+init=epsg:") != std::string::npos &&
+    if (cpl::contains(osProj4, "+init=epsg:") &&
         getenv("PROJ_USE_PROJ4_INIT_RULES") == nullptr)
     {
         CPLErrorOnce(CE_Warning, CPLE_AppDefined,

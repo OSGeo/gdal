@@ -449,7 +449,7 @@ static bool GetCurrentOutputLayer(
         ret.replaceAll("{LAYER_NAME}",
                        PercentEncode(poSrcLayer->GetDescription()));
 
-        if (ret.find("{FIELD_VALUE}") != std::string::npos)
+        if (cpl::contains(ret, "{FIELD_VALUE}"))
         {
             std::string fieldValue;
             const CPLStringList aosTokens(
@@ -654,6 +654,7 @@ static bool GetCurrentOutputLayer(
             }
         }
 
+        // cppcheck-suppress knownConditionTrueFalse
         if (bCreateNewFile)
         {
             outputLayer->nFileSize = MIN_FILE_SIZE;
@@ -1009,7 +1010,7 @@ bool GDALVectorPartitionAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
             int nIdx = poSrcFeatureDefn->GetFieldIndex(fieldName.c_str());
             if (nIdx < 0)
             {
-                if (EQUAL(fieldName.c_str(), "OGR_GEOMETRY") &&
+                if (cpl::equals_ci(fieldName, "OGR_GEOMETRY") &&
                     poSrcFeatureDefn->GetGeomFieldCount() > 0)
                 {
                     CPLError(CE_Warning, CPLE_AppDefined,
@@ -1018,8 +1019,8 @@ bool GDALVectorPartitionAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
                              OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME);
                     nIdx = 0;
                 }
-                else if (EQUAL(fieldName.c_str(),
-                               OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME) &&
+                else if (cpl::equals_ci(fieldName,
+                                        OGR_GEOMETRY_DEFAULT_NON_EMPTY_NAME) &&
                          poSrcFeatureDefn->GetGeomFieldCount() > 0)
                 {
                     nIdx = 0;

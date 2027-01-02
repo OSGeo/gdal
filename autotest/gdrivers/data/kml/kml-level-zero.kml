@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <Folder>
+      <name>kml_image_L1_0_0</name>
+      <Region>
+        <LatLonAltBox>
+          <north>1</north><south>0</south><east>1</east><west>0</west>
+        </LatLonAltBox>
+      </Region>
+      <GroundOverlay><Icon><href>kml_image_L0_0_0.tif</href></Icon></GroundOverlay>
+    </Folder>
+  </Document>
+</kml>

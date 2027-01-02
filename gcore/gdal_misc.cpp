@@ -2943,18 +2943,41 @@ int CPL_STDCALL GDALWriteWorldFile(const char *pszBaseFilename,
     VALIDATE_POINTER1(pszExtension, "GDALWriteWorldFile", FALSE);
     VALIDATE_POINTER1(padfGeoTransform, "GDALWriteWorldFile", FALSE);
 
+    const auto FormatNumber = [](double x)
+    {
+        std::string s = CPLSPrintf("%.15f", x);
+        // remove insignificant numbers due to excessive precision
+        if (cpl::contains(s, "999999") || cpl::contains(s, "000001"))
+        {
+            for (int prec = 14; prec >= 5; --prec)
+            {
+                std::string tmp = CPLSPrintf("%.*f", prec, x);
+                if (CPLAtof(tmp.c_str()) != x)
+                    break;
+                s = std::move(tmp);
+                constexpr char ZERO = '0';
+                s += std::string(15 - prec, ZERO);
+            }
+        }
+        return s;
+    };
+
     /* -------------------------------------------------------------------- */
     /*      Prepare the text to write to the file.                          */
     /* -------------------------------------------------------------------- */
     CPLString osTFWText;
-
-    osTFWText.Printf("%.15f\n%.15f\n%.15f\n%.15f\n%.15f\n%.15f\n",
-                     padfGeoTransform[1], padfGeoTransform[4],
-                     padfGeoTransform[2], padfGeoTransform[5],
-                     padfGeoTransform[0] + 0.5 * padfGeoTransform[1] +
-                         0.5 * padfGeoTransform[2],
-                     padfGeoTransform[3] + 0.5 * padfGeoTransform[4] +
-                         0.5 * padfGeoTransform[5]);
+    osTFWText += FormatNumber(padfGeoTransform[1]), osTFWText += '\n';
+    osTFWText += FormatNumber(padfGeoTransform[4]), osTFWText += '\n';
+    osTFWText += FormatNumber(padfGeoTransform[2]);
+    osTFWText += '\n';
+    osTFWText += FormatNumber(padfGeoTransform[5]);
+    osTFWText += '\n';
+    osTFWText += FormatNumber(padfGeoTransform[0] + 0.5 * padfGeoTransform[1] +
+                              0.5 * padfGeoTransform[2]);
+    osTFWText += '\n';
+    osTFWText += FormatNumber(padfGeoTransform[3] + 0.5 * padfGeoTransform[4] +
+                              0.5 * padfGeoTransform[5]);
+    osTFWText += '\n';
 
     /* -------------------------------------------------------------------- */
     /*      Update extension, and write to disk.                            */
@@ -4664,7 +4687,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
     const char *pszAuxSuffixLC = "aux";
     const char *pszAuxSuffixUC = "AUX";
 
-    if (EQUAL(CPLGetExtensionSafe(pszBasename).c_str(), pszAuxSuffixLC))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszBasename), pszAuxSuffixLC))
         return nullptr;
 
     /* -------------------------------------------------------------------- */
@@ -4730,7 +4753,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
             GDALClose(poODS);
             poODS = nullptr;
         }
-        else if (!EQUAL(pszDep, osJustFile))
+        else if (!cpl::equals_ci(pszDep, osJustFile))
         {
             VSIStatBufL sStatBuf;
 
@@ -4783,14 +4806,14 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
     if (poODS == nullptr)
     {
         osAuxFilename = pszBasename;
-        osAuxFilename += ".";
+        osAuxFilename += '.';
         osAuxFilename += pszAuxSuffixLC;
         fp = VSIFOpenL(osAuxFilename, "rb");
         if (fp == nullptr && VSIIsCaseSensitiveFS(osAuxFilename))
         {
             // Can't found file with lower case suffix. Try the upper case one.
             osAuxFilename = pszBasename;
-            osAuxFilename += ".";
+            osAuxFilename += '.';
             osAuxFilename += pszAuxSuffixUC;
             fp = VSIFOpenL(osAuxFilename, "rb");
         }
@@ -4827,7 +4850,7 @@ GDALDataset *GDALFindAssociatedAuxFile(const char *pszBasename,
                 GDALClose(poODS);
                 poODS = nullptr;
             }
-            else if (!EQUAL(pszDep, osJustFile))
+            else if (!cpl::equals_ci(pszDep, osJustFile))
             {
                 VSIStatBufL sStatBuf;
 
@@ -4963,7 +4986,7 @@ void GDALSerializeGCPListToXML(CPLXMLNode *psParentNode,
         for (size_t i = 0; i < mapping.size(); ++i)
         {
             if (!osMapping.empty())
-                osMapping += ",";
+                osMapping += ',';
             osMapping += CPLSPrintf("%d", mapping[i]);
         }
         CPLSetXMLValue(psPamGCPList, "#dataAxisToSRSAxisMapping",

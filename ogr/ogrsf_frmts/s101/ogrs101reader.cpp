@@ -207,7 +207,7 @@ bool OGRS101Reader::ReadFeatureCatalog()
  * no duplicate field or unexpected field.
  */
 bool OGRS101Reader::CheckFieldDefinitions(
-    const DDFRecord *poRecord, int iRecord, RecordName nRCNM, int nRCID,
+    const DDFRecord *poRecord, int iRecord, RecordName nRCNM, uint32_t nRCID,
     const std::map<RecordName, std::vector<std::vector<NameOccMinOccMax>>>
         &mapExpectedFields) const
 {
@@ -294,10 +294,10 @@ bool OGRS101Reader::CheckFieldDefinitions(
         }
         if (!bMatch)
         {
-            if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "Record index %d, RCNM=%d, RCID=%d: invalid "
-                    "sequence of fields.",
-                    iRecord, static_cast<int>(nRCNM), static_cast<int>(nRCID))))
+            if (!EMIT_ERROR_OR_WARNING(
+                    CPLSPrintf("Record index %d, RCNM=%d, RCID=%u: invalid "
+                               "sequence of fields.",
+                               iRecord, static_cast<int>(nRCNM), nRCID)))
             {
                 return false;
             }
@@ -423,8 +423,8 @@ bool OGRS101Reader::IngestInitialRecords(const DDFRecord *poRecordIn)
             poRecord->GetIntSubfield(pszFieldName, 0, RCNM_SUBFIELD, 0);
 
         // Record identifier
-        const int nRCID =
-            poRecord->GetIntSubfield(pszFieldName, 0, RCID_SUBFIELD, 0);
+        const uint32_t nRCID =
+            poRecord->GetUIntSubfield(pszFieldName, 0, RCID_SUBFIELD, 0);
 
         if (!CheckFieldDefinitions(poRecord, iRecord, nRCNM, nRCID,
                                    mapExpectedFields))
@@ -449,10 +449,10 @@ bool OGRS101Reader::IngestInitialRecords(const DDFRecord *poRecordIn)
                 return false;
             }
 
-            if (nRCID <= 0)
+            if (nRCID == 0 || nRCID == UINT32_MAX)
             {
                 if (!EMIT_ERROR_OR_WARNING(
-                        CPLSPrintf("Record index %d: invalid value %d for "
+                        CPLSPrintf("Record index %d: invalid value %u for "
                                    "RCID subfield of %s.",
                                    iRecord, nRCID, pszFieldName)))
                 {
@@ -463,7 +463,7 @@ bool OGRS101Reader::IngestInitialRecords(const DDFRecord *poRecordIn)
 
             if (sRecordTypeDesc.oIndex.FindRecord(nRCID) &&
                 !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "Record index %d: several %s records have RCID = %d.",
+                    "Record index %d: several %s records have RCID = %u.",
                     iRecord, pszFieldName, nRCID)))
             {
                 return false;
@@ -618,8 +618,8 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
             poRecord->GetIntSubfield(pszFieldName, 0, RCNM_SUBFIELD, 0);
 
         // Record identifier
-        const int nRCID =
-            poRecord->GetIntSubfield(pszFieldName, 0, RCID_SUBFIELD, 0);
+        const uint32_t nRCID =
+            poRecord->GetUIntSubfield(pszFieldName, 0, RCID_SUBFIELD, 0);
 
         if (!CheckFieldDefinitions(poRecord, iRecord, nRCNM, nRCID,
                                    mapExpectedFields))
@@ -652,10 +652,10 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
                 return false;
             }
 
-            if (nRCID <= 0)
+            if (nRCID == 0 || nRCID == UINT32_MAX)
             {
                 if (!EMIT_ERROR_OR_WARNING(
-                        CPLSPrintf("Record index %d: invalid value %d for "
+                        CPLSPrintf("Record index %d: invalid value %u for "
                                    "RCID subfield of %s.",
                                    iRecord, nRCID, pszFieldName)))
                 {
@@ -671,7 +671,7 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
                 if (!poExistingRecord)
                 {
                     if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                            "Record index %d, RCNM=%d, RCID=%d: no such "
+                            "Record index %d, RCNM=%d, RCID=%u: no such "
                             "record.",
                             iRecord, static_cast<int>(nRCNM), nRCID)))
                     {
@@ -685,7 +685,7 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
                 if (nRVER != nOldRVER + 1)
                 {
                     if (!EMIT_ERROR_OR_WARNING(
-                            CPLSPrintf("Record index %d, RCNM=%d, RCID=%d: got "
+                            CPLSPrintf("Record index %d, RCNM=%d, RCID=%u: got "
                                        "RVER=%d, expected %d.",
                                        iRecord, static_cast<int>(nRCNM), nRCID,
                                        nRVER, nOldRVER + 1)))
@@ -699,7 +699,7 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
             {
                 if (poExistingRecord &&
                     !EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                        "Record index %d: several %s records have RCID = %d.",
+                        "Record index %d: several %s records have RCID = %u.",
                         iRecord, pszFieldName, nRCID)))
                 {
                     return false;
@@ -736,7 +736,7 @@ bool OGRS101Reader::IngestUpdateRecords(const DDFRecord *poRecordIn,
                 sRecordTypeDesc.nExpectedCount--;
             }
             else if (!EMIT_ERROR_OR_WARNING(
-                         CPLSPrintf("Record index %d, RCNM=%d, RCID=%d: wrong "
+                         CPLSPrintf("Record index %d, RCNM=%d, RCID=%u: wrong "
                                     "value %d for RUIN "
                                     "subfield of %s field.",
                                     iRecord, static_cast<int>(nRCNM), nRCID,
@@ -792,8 +792,8 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
         poRecord->GetIntSubfield(pszIDFieldName, 0, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poRecord->GetIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poRecord->GetUIntSubfield(pszIDFieldName, 0, RCID_SUBFIELD, 0);
 
     if (EQUAL(pszIDFieldName, IRID_FIELD))
     {
@@ -804,7 +804,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
         if (oIter == m_informationTypeCodesRemapping.end())
         {
             if (!EMIT_ERROR_OR_WARNING(
-                    CPLSPrintf("%s, RCNM=%d, RCID=%d: unknown NITC=%d",
+                    CPLSPrintf("%s, RCNM=%d, RCID=%u: unknown NITC=%d",
                                m_osFilename.c_str(), static_cast<int>(nRCNM),
                                nRCID, static_cast<int>(nNITC))))
             {
@@ -826,7 +826,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
         if (oIter == m_featureTypeCodesRemapping.end())
         {
             if (!EMIT_ERROR_OR_WARNING(
-                    CPLSPrintf("%s, RCNM=%d, RCID=%d: unknown NFTC=%d",
+                    CPLSPrintf("%s, RCNM=%d, RCID=%u: unknown NFTC=%d",
                                m_osFilename.c_str(), static_cast<int>(nRCNM),
                                nRCID, static_cast<int>(nNFTC))))
             {
@@ -858,7 +858,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
                 if (oIter == m_attributeCodesRemapping.end())
                 {
                     if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                            "%s, RCNM=%d, RCID=%d, %s[iField=%d, "
+                            "%s, RCNM=%d, RCID=%u, %s[iField=%d, "
                             "iSubField=%d]: unknown NATC=%d",
                             m_osFilename.c_str(), static_cast<int>(nRCNM),
                             nRCID, pszFieldName, fieldIdx, iSubField,
@@ -898,7 +898,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
                     if (oIter == m_informationAssociationCodesRemapping.end())
                     {
                         if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                "%s, RCNM=%d, RCID=%d, %s[iField=%d, "
+                                "%s, RCNM=%d, RCID=%u, %s[iField=%d, "
                                 "iSubField=%d]: unknown NIAC=%d",
                                 m_osFilename.c_str(), static_cast<int>(nRCNM),
                                 nRCID, pszFieldName, fieldIdx, iSubField,
@@ -923,7 +923,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
                     if (oIter == m_featureAssociationCodesRemapping.end())
                     {
                         if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                "%s, RCNM=%d, RCID=%d, %s[iField=%d, "
+                                "%s, RCNM=%d, RCID=%u, %s[iField=%d, "
                                 "iSubField=%d]: unknown NFAC=%d",
                                 m_osFilename.c_str(), static_cast<int>(nRCNM),
                                 nRCID, pszFieldName, fieldIdx, iSubField,
@@ -948,7 +948,7 @@ bool OGRS101Reader::UpdateCodesInRecord(DDFRecord *poRecord) const
                     if (oIter == m_associationRoleCodesRemapping.end())
                     {
                         if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                "%s, RCNM=%d, RCID=%d, %s[iField=%d, "
+                                "%s, RCNM=%d, RCID=%u, %s[iField=%d, "
                                 "iSubField=%d]: unknown NARC=%d",
                                 m_osFilename.c_str(), static_cast<int>(nRCNM),
                                 nRCID, pszFieldName, fieldIdx, iSubField,
@@ -1078,14 +1078,15 @@ bool OGRS101Reader::FillFeatureWithNonAttrAssocSubfields(
             }
         }
 
-        const int nRRID = poRecord->GetIntSubfield(poField, RRID_SUBFIELD, 0);
+        const uint32_t nRRID =
+            poRecord->GetUIntSubfield(poField, RRID_SUBFIELD, 0);
         if (!assocRecord.FindRecord(nRRID))
         {
             if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                    "%s: Invalid value %d for RRID subfield of %s field: "
+                    "%s: Invalid value %u for RRID subfield of %s field: "
                     "does not match the record identifier of an existing "
                     "InformationType record.",
-                    GetErrorContext(), static_cast<int>(nRRID), pszFieldName)))
+                    GetErrorContext(), nRRID, pszFieldName)))
             {
                 return false;
             }
@@ -1094,7 +1095,7 @@ bool OGRS101Reader::FillFeatureWithNonAttrAssocSubfields(
         if (bIsINAS)
         {
             oFeature.SetField((OGR_FIELD_NAME_REF_INFO_RID + osSuffix).c_str(),
-                              nRRID);
+                              static_cast<GIntBig>(nRRID));
 
             const InfoAssocCode nNIAC =
                 poRecord->GetIntSubfield(poField, NIAC_SUBFIELD, 0);
@@ -1132,7 +1133,7 @@ bool OGRS101Reader::FillFeatureWithNonAttrAssocSubfields(
             }
 
             oFeature.SetField((OGR_FIELD_NAME_REF_FEAT_RID + osSuffix).c_str(),
-                              nRRID);
+                              static_cast<GIntBig>(nRRID));
 
             const FeatureAssocCode nNFAC =
                 poRecord->GetIntSubfield(poField, NFAC_SUBFIELD, 0);

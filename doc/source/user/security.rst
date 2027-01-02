@@ -77,10 +77,12 @@ Mitigation
   or ``OGR_ENABLE_DRIVER_{name}`` CMake build options can be used for that purpose.
 
 - Disable unneeded drivers at run-time by setting the :config:`GDAL_SKIP`
-  configuration option.
+  configuration option. Or starting with GDAL 3.14,
+  with :config:`GDAL_ALLOWED_DRIVERS_ON_OPEN` or :config:`GDAL_BLOCKED_DRIVERS_ON_OPEN`
 
 - When network access is not needed, disable Curl at build time with the
-  ``GDAL_USE_CURL=OFF`` CMake option.
+  ``GDAL_USE_CURL=OFF`` CMake option. Or at runtime, starting with GDAL 3.14,
+  with :config:`GDAL_USE_CURL` set to `OFF`.
 
 - Process untrusted data in a dedicated user account with no access to other
   local sensitive data (data files, passwords, encryption/signing keys, etc...).

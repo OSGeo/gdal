@@ -81,11 +81,11 @@ std::string OGRVRTGetSerializedGeometryType(OGRwkbGeometryType eGeomType)
             {
                 if (OGR_GT_HasZ(eGeomType))
                 {
-                    osRet += "Z";
+                    osRet += 'Z';
                 }
                 if (OGR_GT_HasM(eGeomType))
                 {
-                    osRet += "M";
+                    osRet += 'M';
                 }
             }
             else if (OGR_GT_HasZ(eGeomType))

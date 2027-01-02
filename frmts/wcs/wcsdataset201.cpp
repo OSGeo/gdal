@@ -572,7 +572,7 @@ bool WCSDataset201::SetFormat(CPLXMLNode *coverage)
         std::vector<std::string> format_list = Split(value, ",");
         for (unsigned j = 0; j < format_list.size(); ++j)
         {
-            if (CPLString(format_list[j]).ifind("tiff") != std::string::npos)
+            if (cpl::contains_ci(format_list[j], "tiff"))
             {
                 format = format_list[j];
                 break;

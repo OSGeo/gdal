@@ -161,9 +161,9 @@ GDALDataset *TileDBDataset::OpenMultiDimensional(GDALOpenInfo *poOpenInfo)
     if (!poRG)
         return nullptr;
 
-    auto poDS = new TileDBMultiDimDataset(poRG);
+    auto poDS = std::make_unique<TileDBMultiDimDataset>(poRG);
     poDS->SetDescription(poOpenInfo->pszFilename);
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/
@@ -207,9 +207,9 @@ TileDBDataset::CreateMultiDimensional(const char *pszFilename,
     if (!poRG)
         return nullptr;
 
-    auto poDS = new TileDBMultiDimDataset(poRG);
+    auto poDS = std::make_unique<TileDBMultiDimDataset>(poRG);
     poDS->SetDescription(pszFilename);
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

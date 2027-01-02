@@ -735,6 +735,9 @@ static int TABDATFileSetFieldDefinition(TABDATFieldDef *psFieldDef,
     else if (nWidth == 0)
         nWidth = 254;  // char fields.
 
+    // WriteHeader() writes all 11 bytes of szName to the .DAT header, so
+    // clear the bytes after the terminating nul to avoid writing uninitialized memory.
+    memset(psFieldDef->szName, 0, sizeof(psFieldDef->szName));
     snprintf(psFieldDef->szName, sizeof(psFieldDef->szName), "%s", pszName);
     psFieldDef->eTABType = eType;
     psFieldDef->byDecimals = 0;
@@ -860,7 +863,7 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
             {
                 CPLFree(pabyRecord);
                 oTempFile.Close();
-                VSIUnlink(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             if (m_bCurRecordDeletedFlag)
@@ -878,7 +881,7 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
                 {
                     CPLFree(pabyRecord);
                     oTempFile.Close();
-                    VSIUnlink(osTmpFile);
+                    VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                     return -1;
                 }
                 oTempFile.CommitRecordToFile();
@@ -900,8 +903,18 @@ int TABDATFile::AddField(const char *pszName, TABFieldType eType, int nWidth,
         Close();
 
         // Move temporary file as main .data file and reopen it.
-        VSIUnlink(osOriginalFile);
-        VSIRename(osTmpFile, osOriginalFile);
+        if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
+        {
+            CPLFree(pasFieldDefTmp);
+            return -1;
+        }
+        if (VSIRename(osTmpFile, osOriginalFile) != 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot rename %s as %s",
+                     osTmpFile.c_str(), osOriginalFile.c_str());
+            CPLFree(pasFieldDefTmp);
+            return -1;
+        }
         if (Open(osOriginalFile, TABReadWrite) < 0)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot reopen %s",
@@ -1007,7 +1020,7 @@ int TABDATFile::DeleteField(int iField)
         {
             CPLFree(pabyRecord);
             oTempFile.Close();
-            VSIUnlink(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1029,7 +1042,7 @@ int TABDATFile::DeleteField(int iField)
             {
                 CPLFree(pabyRecord);
                 oTempFile.Close();
-                VSIUnlink(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             oTempFile.CommitRecordToFile();
@@ -1049,8 +1062,18 @@ int TABDATFile::DeleteField(int iField)
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    VSIUnlink(osOriginalFile);
-    VSIRename(osTmpFile, osOriginalFile);
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
+    {
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
+    if (VSIRename(osTmpFile, osOriginalFile) != 0)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "Cannot rename %s as %s",
+                 osTmpFile.c_str(), osOriginalFile.c_str());
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
     if (Open(osOriginalFile, TABReadWrite) < 0)
     {
         CPLFree(pasFieldDefTmp);
@@ -1151,7 +1174,7 @@ int TABDATFile::ReorderFields(int *panMap)
             CPLFree(pabyRecord);
             CPLFree(panOldOffset);
             oTempFile.Close();
-            VSIUnlink(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1165,7 +1188,7 @@ int TABDATFile::ReorderFields(int *panMap)
                 CPLFree(pabyRecord);
                 CPLFree(panOldOffset);
                 oTempFile.Close();
-                VSIUnlink(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             for (int i = 0; i < m_numFields; i++)
@@ -1178,7 +1201,7 @@ int TABDATFile::ReorderFields(int *panMap)
                     CPLFree(pabyRecord);
                     CPLFree(panOldOffset);
                     oTempFile.Close();
-                    VSIUnlink(osTmpFile);
+                    VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                     return -1;
                 }
             }
@@ -1201,8 +1224,18 @@ int TABDATFile::ReorderFields(int *panMap)
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    VSIUnlink(osOriginalFile);
-    VSIRename(osTmpFile, osOriginalFile);
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
+    {
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
+    if (VSIRename(osTmpFile, osOriginalFile) != 0)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "Cannot rename %s as %s",
+                 osTmpFile.c_str(), osOriginalFile.c_str());
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
     if (Open(osOriginalFile, TABReadWrite) < 0)
     {
         CPLFree(pasFieldDefTmp);
@@ -1394,7 +1427,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
             CPLFree(pabyRecord);
             CPLFree(pabyNewField);
             oTempFile.Close();
-            VSIUnlink(osTmpFile);
+            VSIUnlinkOrEmit(osTmpFile, CE_Failure);
             return -1;
         }
         if (m_bCurRecordDeletedFlag)
@@ -1412,7 +1445,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
                 CPLFree(pabyRecord);
                 CPLFree(pabyNewField);
                 oTempFile.Close();
-                VSIUnlink(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
 
@@ -1486,7 +1519,7 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
                 CPLFree(pabyRecord);
                 CPLFree(pabyNewField);
                 oTempFile.Close();
-                VSIUnlink(osTmpFile);
+                VSIUnlinkOrEmit(osTmpFile, CE_Failure);
                 return -1;
             }
             oTempFile.CommitRecordToFile();
@@ -1506,8 +1539,18 @@ int TABDATFile::AlterFieldDefn(int iField, const OGRFieldDefn *poSrcFieldDefn,
     Close();
 
     // Move temporary file as main .data file and reopen it.
-    VSIUnlink(osOriginalFile);
-    VSIRename(osTmpFile, osOriginalFile);
+    if (VSIUnlinkOrEmit(osOriginalFile, CE_Failure) != 0)
+    {
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
+    if (VSIRename(osTmpFile, osOriginalFile) != 0)
+    {
+        CPLError(CE_Failure, CPLE_FileIO, "Cannot rename %s as %s",
+                 osTmpFile.c_str(), osOriginalFile.c_str());
+        CPLFree(pasFieldDefTmp);
+        return -1;
+    }
     if (Open(osOriginalFile, TABReadWrite) < 0)
     {
         CPLFree(pasFieldDefTmp);

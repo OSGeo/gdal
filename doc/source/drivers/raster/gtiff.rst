@@ -55,7 +55,7 @@ pixel size, a transformation matrix, or a list of GCPs.
 If no georeferencing information is available in the TIFF file itself,
 GDAL will also check for, and use an ESRI :ref:`world
 file <raster.wld>` with the extension .tfw, .tifw/.tiffw or
-.wld, as well as a MapInfo .tab file.
+.wld, as well as a :ref:`MapInfo .tab file <raster.mirastertab>`.
 
 By default, information is fetched in following order (first listed is
 the highest priority): PAM (Persistent Auxiliary metadata) .aux.xml
@@ -148,7 +148,7 @@ suffix to the option name, but this is now considered a legacy behavior.
         is selected.
 
 -  .. oco:: COMPRESS
-      :choices: JPEG, LZW, PACKBITS, DEFLATE, CCITTRLE, CCITTFAX3, CCITTFAX4, LZMA, ZSTD, LERC, LERC_DEFLATE, LERC_ZSTD, WEBP, JXL, NONE
+      :choices: JPEG, LZW, PACKBITS, DEFLATE, CCITTRLE, CCITTFAX3, CCITTFAX4, LZMA, ZSTD, LERC, LERC_DEFLATE, LERC_ZSTD, WEBP, JXL, JPEG2000, NONE
 
       Set the compression to use. By default, ``NONE``, unless the dataset
       to update is a (Geo)TIFF file, in which case the compression method
@@ -168,9 +168,12 @@ suffix to the option name, but this is now considered a legacy behavior.
 
       * ``LERC_ZSTD`` is available when ``LERC`` and ``ZSTD`` are available.
 
-      * ``JXL`` is for JPEG-XL, and is only available when using internal libtiff and building GDAL against
-        https://github.com/libjxl/libjxl . Supported data types are ``Byte``,
-        ``UInt16`` and ``Float32`` only.
+      * ``JPEG2000`` (GDAL >= 3.14) is available in GDAL builds against openjpeg
+        when using internal libtiff, or libtiff with JPEG2000 support when using external libtiff.
+
+      * ``JXL`` is for JPEG-XL, and is available when using internal libtiff and building GDAL against
+        https://github.com/libjxl/libjxl, or libtiff with JXL support when using external libtiff.
+        Supported data types are ``Byte``, ``UInt16`` and ``Float32`` only.
 
 -  .. oco:: BLOCKSIZE
       :choices: <integer>
@@ -285,6 +288,15 @@ suffix to the option name, but this is now considered a legacy behavior.
       :since: 3.4.1
 
       Maximum error threshold on values for LERC/LERC_DEFLATE/LERC_ZSTD compression.
+
+-  .. oco:: JPEG2000_RATIO
+      :default: 0 (lossless)
+      :since: 3.14
+
+      JPEG2000 compression ratio, that is the factor such that
+      ``compressed_size`` = ``uncompressed_size`` / ratio.
+      0 for lossless, or greater than one for lossy compression.
+      Values of 5 to 10 are typical for lossy compression of aerial images.
 
 -  .. oco:: JXL_LOSSLESS
       :choices: YES, NO
@@ -1381,13 +1393,6 @@ the default behavior of the GTiff driver.
       have false easting/northing improperly set in meters when it ought to
       be in coordinate system linear units. (`Ticket
       #3901 <http://trac.osgeo.org/gdal/ticket/3901>`__).
-
--  .. config:: TAB_APPROX_GEOTRANSFORM
-      :choices: YES, NO
-      :default: NO
-
-      To decide if an approximate geotransform is acceptable when reading a .tab
-      file.
 
 -  .. config:: GTIFF_DIRECT_IO
       :choices: YES, NO

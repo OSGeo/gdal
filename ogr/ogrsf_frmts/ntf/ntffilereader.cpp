@@ -1069,7 +1069,7 @@ int NTFFileReader::ProcessAttValue(const char *pszValType,
             {
                 CPLString osResult(pszRawValue);
                 osResult.resize(nWidth - nPrecision);
-                osResult += ".";
+                osResult += '.';
                 osResult += pszRawValue + nWidth - nPrecision;
 
                 *ppszAttValue = CPLSPrintf("%s", osResult.c_str());

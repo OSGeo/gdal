@@ -300,13 +300,13 @@ CPLJSONObject ZarrArray::SerializeSpecialAttributes()
             CPLJSONObject oConventionProj;
             oConventionProj.Set(
                 "schema_url",
-                "https://raw.githubusercontent.com/zarr-experimental/geo-proj/"
-                "refs/tags/v1/schema.json");
-            oConventionProj.Set("spec_url",
-                                "https://github.com/zarr-experimental/geo-proj/"
-                                "blob/v1/README.md");
+                "https://raw.githubusercontent.com/zarr-conventions/proj/refs/"
+                "tags/v0.1/schema.json");
+            oConventionProj.Set(
+                "spec_url",
+                "https://github.com/zarr-conventions/proj/blob/v0.1/README.md");
             oConventionProj.Set("uuid", "f17cb550-5864-4468-aeb7-f3180cfb622f");
-            oConventionProj.Set("name", "proj:");  // ending colon intended
+            oConventionProj.Set("name", "proj");
             oConventionProj.Set(
                 "description",
                 "Coordinate reference system information for geospatial data");
@@ -465,14 +465,13 @@ CPLJSONObject ZarrArray::SerializeSpecialAttributes()
                 oConventionSpatial.Set(
                     "schema_url",
                     "https://raw.githubusercontent.com/zarr-conventions/"
-                    "spatial/refs/tags/v1/schema.json");
+                    "spatial/refs/tags/v0.1/schema.json");
                 oConventionSpatial.Set("spec_url",
                                        "https://github.com/zarr-conventions/"
-                                       "spatial/blob/v1/README.md");
+                                       "spatial/blob/v0.1/README.md");
                 oConventionSpatial.Set("uuid",
                                        "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4");
-                oConventionSpatial.Set("name",
-                                       "spatial:");  // ending colon intended
+                oConventionSpatial.Set("name", "spatial");
                 oConventionSpatial.Set("description",
                                        "Spatial coordinate information");
 
@@ -3012,9 +3011,9 @@ static void ParseProjCRS(const ZarrAttributeGroup *poAttrGroup,
 /************************************************************************/
 
 static void ParseSpatialConventions(
-    const std::shared_ptr<ZarrSharedResource> &poSharedResource,
-    const ZarrAttributeGroup *poAttrGroup, CPLJSONObject &oAttributes,
-    std::shared_ptr<OGRSpatialReference> &poSRS, bool &bAxisAssigned,
+    ZarrArray *poArray, const ZarrAttributeGroup *poAttrGroup,
+    CPLJSONObject &oAttributes, std::shared_ptr<OGRSpatialReference> &poSRS,
+    bool &bAxisAssigned,
     const std::vector<std::shared_ptr<GDALDimension>> &apoDims)
 {
     // From https://github.com/zarr-conventions/spatial
@@ -3141,21 +3140,16 @@ static void ParseSpatialConventions(
                         adfSpatialTransform[2] + adfSpatialTransform[0] / 2,
                         adfSpatialTransform[0], 0);
                     poDimX->SetIndexingVariable(poIndexingVarX);
-
-                    // Make the shared resource hold a strong
-                    // reference on the indexing variable,
-                    // so that it remains available to anyone
-                    // querying the dimension for it.
-                    poSharedResource->RegisterIndexingVariable(
-                        poDimX->GetFullName(), poIndexingVarX);
+                    poArray->RegisterIndexingVariable(poDimX->GetFullName(),
+                                                      poIndexingVarX);
 
                     auto poIndexingVarY = GDALMDArrayRegularlySpaced::Create(
                         std::string(), poDimY->GetName(), poDimY,
                         adfSpatialTransform[5] + adfSpatialTransform[4] / 2,
                         adfSpatialTransform[4], 0);
                     poDimY->SetIndexingVariable(poIndexingVarY);
-                    poSharedResource->RegisterIndexingVariable(
-                        poDimY->GetFullName(), poIndexingVarY);
+                    poArray->RegisterIndexingVariable(poDimY->GetFullName(),
+                                                      poIndexingVarY);
                 }
             }
         }
@@ -3478,7 +3472,7 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
     {
         apoAttrGroup.push_back(&(poGroup->GetAttributeGroup()));
         // Only use root group to detect conventions
-        if (poRootGroup)
+        if (poRootGroup && poRootGroup != poGroup)
             apoAttrGroup.push_back(&(poRootGroup->GetAttributeGroup()));
     }
 
@@ -3512,11 +3506,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
                                 "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4";
                             return obj.GetString("uuid") == SPATIAL_UUID;
                         };
-                        bFoundSpatialUUID =
-                            std::find_if(oZarrConventionsArray.begin(),
-                                         oZarrConventionsArray.end(),
-                                         hasSpatialUUIDLambda) !=
-                            oZarrConventionsArray.end();
+                        bFoundSpatialUUID = std::any_of(
+                            oZarrConventionsArray.begin(),
+                            oZarrConventionsArray.end(), hasSpatialUUIDLambda);
 
                         const auto hasProjUUIDLambda =
                             [](const CPLJSONObject &obj)
@@ -3525,11 +3517,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
                                 "f17cb550-5864-4468-aeb7-f3180cfb622f";
                             return obj.GetString("uuid") == PROJ_UUID;
                         };
-                        bFoundProjUUID =
-                            std::find_if(oZarrConventionsArray.begin(),
-                                         oZarrConventionsArray.end(),
-                                         hasProjUUIDLambda) !=
-                            oZarrConventionsArray.end();
+                        bFoundProjUUID = std::any_of(
+                            oZarrConventionsArray.begin(),
+                            oZarrConventionsArray.end(), hasProjUUIDLambda);
                     }
                 }
             }
@@ -3541,8 +3531,13 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
     // for EOPF Sentinel Zarr Samples Service datasets
     if (!bFoundSpatialUUID && !bFoundProjUUID)
         apoAttrGroup.resize(1);
-    else if (apoAttrGroup.size() == 3)
-        apoAttrGroup.resize(2);
+    else
+    {
+        m_aosCreationOptions.SetNameValue("GEOREFERENCING_CONVENTION",
+                                          "SPATIAL_PROJ");
+        if (apoAttrGroup.size() == 3)
+            apoAttrGroup.resize(2);
+    }
 
     bool bAxisAssigned = false;
     for (const ZarrAttributeGroup *poAttrGroup : apoAttrGroup)
@@ -3555,9 +3550,9 @@ void ZarrArray::SetAttributes(const std::shared_ptr<ZarrGroupBase> &poGroup,
         if (GetDimensionCount() >= 2 && bFoundSpatialUUID)
         {
             const bool bAxisAssignedBefore = bAxisAssigned;
-            ParseSpatialConventions(m_poSharedResource, poAttrGroup,
-                                    oAttributes, poSRS, bAxisAssigned,
-                                    m_aoDims);
+
+            ParseSpatialConventions(this, poAttrGroup, oAttributes, poSRS,
+                                    bAxisAssigned, m_aoDims);
             if (bAxisAssigned && !bAxisAssignedBefore)
                 SetSRS(poSRS);
 

@@ -534,17 +534,20 @@ GDALDataset *ISCEDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     /* -------------------------------------------------------------------- */
     /*      Fetch required fields.                                          */
     /* -------------------------------------------------------------------- */
-    if (aosXmlProps.FetchNameValue("WIDTH") == nullptr ||
-        aosXmlProps.FetchNameValue("LENGTH") == nullptr ||
-        aosXmlProps.FetchNameValue("NUMBER_BANDS") == nullptr ||
-        aosXmlProps.FetchNameValue("DATA_TYPE") == nullptr ||
-        aosXmlProps.FetchNameValue("SCHEME") == nullptr)
+    const char *pszWIDTH = aosXmlProps.FetchNameValue("WIDTH");
+    const char *pszLENGTH = aosXmlProps.FetchNameValue("LENGTH");
+    const char *pszNUMBER_BANDS = aosXmlProps.FetchNameValue("NUMBER_BANDS");
+    const char *pszDATA_TYPE = aosXmlProps.FetchNameValue("DATA_TYPE");
+    const char *pszScheme = aosXmlProps.FetchNameValue("SCHEME");
+    if (pszWIDTH == nullptr || pszLENGTH == nullptr ||
+        pszNUMBER_BANDS == nullptr || pszDATA_TYPE == nullptr ||
+        pszScheme == nullptr)
     {
         return nullptr;
     }
-    const int nWidth = atoi(aosXmlProps.FetchNameValue("WIDTH"));
-    const int nHeight = atoi(aosXmlProps.FetchNameValue("LENGTH"));
-    const int nBands = atoi(aosXmlProps.FetchNameValue("NUMBER_BANDS"));
+    const int nWidth = atoi(pszWIDTH);
+    const int nHeight = atoi(pszLENGTH);
+    const int nBands = atoi(pszNUMBER_BANDS);
 
     if (!GDALCheckDatasetDimensions(nWidth, nHeight) ||
         !GDALCheckBandCount(nBands, FALSE))
@@ -581,8 +584,8 @@ GDALDataset *ISCEDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */
-    const char *pszDataType = CSLFetchNameValue(
-        apszISCE2GDALDatatypes, aosXmlProps.FetchNameValue("DATA_TYPE"));
+    const char *pszDataType =
+        CSLFetchNameValue(apszISCE2GDALDatatypes, pszDATA_TYPE);
     if (pszDataType == nullptr)
     {
         return nullptr;
@@ -593,7 +596,6 @@ GDALDataset *ISCEDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     {
         return nullptr;
     }
-    const char *pszScheme = aosXmlProps.FetchNameValue("SCHEME");
     int nPixelOffset = 0;
     int nLineOffset = 0;
     vsi_l_offset nBandOffset = 0;
@@ -689,20 +691,22 @@ GDALDataset *ISCEDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
     /* -------------------------------------------------------------------- */
     /*      Interpret georeferencing, if present.                           */
     /* -------------------------------------------------------------------- */
-    if (aosXmlProps.FetchNameValue("Coordinate1startingValue") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate1delta") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate2startingValue") != nullptr &&
-        aosXmlProps.FetchNameValue("Coordinate2delta") != nullptr)
+    const char *pszC1SV =
+        aosXmlProps.FetchNameValue("Coordinate1startingValue");
+    const char *pszC1D = aosXmlProps.FetchNameValue("Coordinate1delta");
+    const char *pszC2SV =
+        aosXmlProps.FetchNameValue("Coordinate2startingValue");
+    const char *pszC2D = aosXmlProps.FetchNameValue("Coordinate2delta");
+    if (pszC1SV != nullptr && pszC1D != nullptr && pszC2SV != nullptr &&
+        pszC2D != nullptr)
     {
         GDALGeoTransform gt;
-        gt.xorig =
-            CPLAtof(aosXmlProps.FetchNameValue("Coordinate1startingValue"));
-        gt.xscale = CPLAtof(aosXmlProps.FetchNameValue("Coordinate1delta"));
+        gt.xorig = CPLAtof(pszC1SV);
+        gt.xscale = CPLAtof(pszC1D);
         gt.xrot = 0.0;
-        gt.yorig =
-            CPLAtof(aosXmlProps.FetchNameValue("Coordinate2startingValue"));
+        gt.yorig = CPLAtof(pszC2SV);
         gt.yrot = 0.0;
-        gt.yscale = CPLAtof(aosXmlProps.FetchNameValue("Coordinate2delta"));
+        gt.yscale = CPLAtof(pszC2D);
         poDS->SetGeoTransform(gt);
 
         /* ISCE format seems not to have a projection field, but uses   */

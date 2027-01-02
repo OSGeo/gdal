@@ -165,7 +165,7 @@ General creation options
       into account, unless the COMPRESS creation option is specified.
 
 -  .. co:: COMPRESS
-      :choices: NONE, LZW, JPEG, DEFLATE, ZSTD, WEBP, LERC, LERC_DEFLATE, LERC_ZSTD, LZMA
+      :choices: NONE, LZW, JPEG, DEFLATE, ZSTD, WEBP, LERC, LERC_DEFLATE, LERC_ZSTD, LZMA, JXL, JPEG2000
       :default: LZW
 
       Set the compression to use.
@@ -194,8 +194,13 @@ General creation options
 
       * ``LERC_ZSTD`` is available when ``LERC`` and ``ZSTD`` are available.
 
-      * ``JXL`` is for JPEG-XL, and is only available when using internal libtiff and building GDAL against
-        https://github.com/libjxl/libjxl . JXL compression may only be used on datasets with 4 bands or less.
+      * ``JPEG2000`` (GDAL >= 3.14) is available in GDAL builds against openjpeg
+        when using internal libtiff, or libtiff with JPEG2000 support when using external libtiff.
+
+      * ``JXL`` is for JPEG-XL, and is available when using internal libtiff and building GDAL against
+        https://github.com/libjxl/libjxl, or libtiff with JXL support when using external libtiff.
+        JXL compression may only be used on datasets with 4 bands or less.
+        Supported data types are ``Byte``, ``UInt16`` and ``Float32`` only.
         Option added in GDAL 3.4
 
 -  .. co:: LEVEL
@@ -278,6 +283,15 @@ General creation options
       For lossy compression, the recommended range is [0.5,3].
       The default value is the special value -1.0, which means to use the same
       distance value as non-alpha channel (ie :co:`JXL_DISTANCE`).
+
+-  .. co:: JPEG2000_RATIO
+      :default: 0 (lossless)
+      :since: 3.14
+
+      JPEG2000 compression ratio, that is the factor such that
+      ``compressed_size`` = ``uncompressed_size`` / ratio.
+      0 for lossless, or greater than one for lossy compression.
+      Values of 5 to 10 are typical for lossy compression of aerial images.
 
 -  .. co:: NUM_THREADS
       :choices: <number_of_threads>, ALL_CPUS

@@ -231,7 +231,7 @@ struct NCDFDriverSubdatasetInfo final : public GDALSubdatasetInfo
 void NCDFDriverSubdatasetInfo::parseFileName()
 {
 
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "NETCDF:"))
+    if (!cpl::starts_with_ci(m_fileName, "NETCDF:"))
     {
         return;
     }

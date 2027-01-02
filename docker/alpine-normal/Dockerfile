@@ -7,7 +7,7 @@
 # Public domain
 # or licensed under MIT (LICENSE.TXT) Copyright 2019 Even Rouault <even.rouault@spatialys.com>
 
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION} AS builder
 
 # Derived from osgeo/proj by Howard Butler <howard@hobu.co>
@@ -89,7 +89,6 @@ RUN apk add --no-cache \
     snappy-dev \
     sqlite-dev \
     swig \
-    tiledb-dev \
     tiff-dev \
     unixodbc-dev \
     xerces-c-dev \
@@ -106,21 +105,26 @@ RUN if test "$(uname -m)" = "x86_64"; then ( \
     ); fi
 
 # Build hdf4
-ARG HDF4_VERSION=4.3.1
-RUN if test "${HDF4_VERSION}" != "" -a "$(uname -m)" = "x86_64"; then ( \
+ARG HDF4_VERSION=4.4.0
+RUN if test "${HDF4_VERSION}" != ""; then ( \
     apk add --no-cache byacc flex libtirpc-dev \
     && mkdir hdf4 \
     && curl --retry 3 --retry-all-errors --retry-delay 3 -L -fsS https://github.com/HDFGroup/hdf4/archive/refs/tags/hdf${HDF4_VERSION}.tar.gz \
         | tar xz -C hdf4 --strip-components=1 \
     && cd hdf4 \
-    && CFLAGS="-std=c99" LDFLAGS=-ltirpc ./configure --prefix=/usr --enable-shared --disable-static \
-        --with-szlib=/usr --disable-fortran --disable-netcdf \
+    && mkdir build \
+    && cd build \
+    && LDFLAGS=-ltirpc cmake .. \
+        -DBUILD_SHARED_LIBS=ON \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
     && make -j$(nproc) \
     && make install \
     && cp -P /usr/lib/libdf*.so* /build_thirdparty/usr/lib \
+    && cp -P /usr/lib/libhdf*.so* /build_thirdparty/usr/lib \
     && cp -P /usr/lib/libmfhdf*.so* /build_thirdparty/usr/lib \
     && for i in /build_thirdparty/usr/lib/*; do strip -s $i 2>/dev/null || /bin/true; done \
-    && cd .. \
+    && cd ../.. \
     && rm -rf hdf4 \
     && apk del byacc flex libtirpc-dev \
     ); fi
@@ -398,7 +402,6 @@ RUN apk add --no-cache \
         snappy \
         sqlite-libs \
         tiff \
-        tiledb \
         unixodbc \
         xerces-c \
         xz-libs \

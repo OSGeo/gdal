@@ -85,7 +85,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
             CPLDebug("OGR-VFK",
                      "Internal DB (%s) already exists and will be overwritten",
                      m_pszDBname);
-            VSIUnlink(osDbName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
         }
         else
         {
@@ -97,7 +97,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
                          "be older than the associated VFK file.",
                          osDbName.c_str());
                 m_bNewDb = true;
-                VSIUnlink(osDbName);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
             }
             else
             {
@@ -171,7 +171,7 @@ VFKReaderSQLite::VFKReaderSQLite(const GDALOpenInfo *poOpenInfo)
                          "Closing SQLite DB failed: %s",
                          sqlite3_errmsg(m_poDB));
             }
-            VSIUnlink(osDbName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osDbName));
             if (SQLITE_OK != sqlite3_open(osDbName, &m_poDB))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
@@ -261,7 +261,7 @@ VFKReaderSQLite::~VFKReaderSQLite()
     if (CPLTestBool(CPLGetConfigOption("OGR_VFK_DB_DELETE", "NO")))
     {
         CPLDebug("OGR-VFK", "Internal DB (%s) deleted", m_pszDBname);
-        VSIUnlink(m_pszDBname);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_pszDBname));
     }
     delete[] m_pszDBname;
 }
@@ -662,7 +662,7 @@ void VFKReaderSQLite::AddDataBlock(IVFKDataBlock *poDataBlock,
             {
                 VFKPropertyDefn *poPropertyDefn = poDataBlock->GetProperty(i);
                 if (i > 0)
-                    osCommand += ",";
+                    osCommand += ',';
                 osColumn.Printf("%s %s", poPropertyDefn->GetName(),
                                 poPropertyDefn->GetTypeSQL().c_str());
                 osCommand += osColumn;
@@ -674,7 +674,7 @@ void VFKReaderSQLite::AddDataBlock(IVFKDataBlock *poDataBlock,
                 osColumn.Printf(",%s blob", GEOM_COLUMN);
                 osCommand += osColumn;
             }
-            osCommand += ")";
+            osCommand += ')';
             ExecuteSQL(osCommand.c_str()); /* CREATE TABLE */
 
             /* update VFK_DB_TABLE meta-table */
@@ -819,7 +819,7 @@ OGRErr VFKReaderSQLite::AddFeature(IVFKDataBlock *poDataBlock,
         const OGRFieldType ftype = poDataBlock->GetProperty(i)->GetType();
         const VFKProperty *poProperty = poFeature->GetProperty(i);
         if (i > 0)
-            osCommand += ",";
+            osCommand += ',';
 
         if (!poProperty || poProperty->IsNull())
         {
@@ -854,7 +854,7 @@ OGRErr VFKReaderSQLite::AddFeature(IVFKDataBlock *poDataBlock,
         osValue += ",NULL";
     }
     osCommand += osValue;
-    osCommand += ")";
+    osCommand += ')';
 
     if (ExecuteSQL(osCommand.c_str(), CE_Warning) != OGRERR_NONE)
         return OGRERR_FAILURE;

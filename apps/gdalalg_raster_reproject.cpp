@@ -288,7 +288,7 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
              ctxt.m_poNextUsableStep->GetCreationOptions())
         {
             aosOptions.AddString("-co");
-            if (STARTS_WITH_CI(co.c_str(), "NUM_THREADS="))
+            if (cpl::starts_with_ci(co, "NUM_THREADS="))
                 bFoundNumThreads = true;
             aosOptions.AddString(co.c_str());
         }
@@ -296,10 +296,10 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         // Forward m_numThreads to GeoTIFF driver if --co NUM_THREADS not
         // specified
         if (!bFoundNumThreads && m_numThreads > 1 &&
-            (EQUAL(format.c_str(), "GTIFF") || EQUAL(format.c_str(), "COG") ||
+            (cpl::equals_ci(format, "GTIFF") || cpl::equals_ci(format, "COG") ||
              (format.empty() &&
-              EQUAL(CPLGetExtensionSafe(outputFilename.c_str()).c_str(),
-                    "tif"))))
+              cpl::equals_ci(CPLGetExtensionSafe(outputFilename.c_str()),
+                             "tif"))))
         {
             aosOptions.AddString("-co");
             aosOptions.AddString(CPLSPrintf("NUM_THREADS=%d", m_numThreads));
@@ -387,7 +387,7 @@ bool GDALRasterReprojectAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     for (const std::string &opt : m_warpOptions)
     {
         aosOptions.AddString("-wo");
-        if (STARTS_WITH_CI(opt.c_str(), "NUM_THREADS="))
+        if (cpl::starts_with_ci(opt, "NUM_THREADS="))
             bFoundNumThreads = true;
         aosOptions.AddString(opt.c_str());
     }

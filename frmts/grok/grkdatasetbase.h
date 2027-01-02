@@ -179,10 +179,13 @@ using RowCopyFunc = std::function<CPLErr(PostPreload &)>;
 
 static void JP2_WarningCallback(const char *pszMsg, CPL_UNUSED void *unused)
 {
-    std::string osMsg(pszMsg);
-    if (!osMsg.empty() && osMsg.back() == '\n')
-        osMsg.resize(osMsg.size() - 1);
-    CPLError(CE_Warning, CPLE_AppDefined, "%s", osMsg.c_str());
+    if (strstr(pszMsg, "Empty COM segment") == nullptr)
+    {
+        std::string osMsg(pszMsg);
+        if (!osMsg.empty() && osMsg.back() == '\n')
+            osMsg.resize(osMsg.size() - 1);
+        CPLError(CE_Warning, CPLE_AppDefined, "%s", osMsg.c_str());
+    }
 }
 
 /************************************************************************/
@@ -1231,16 +1234,16 @@ struct GRKCodecWrapper
 
     void setupResolution(GDALDataset *poSrcDS)
     {
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") == nullptr ||
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") == nullptr ||
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") == nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes == nullptr || pszYRes == nullptr || pszResUnit == nullptr)
             return;
 
-        double dfXRes =
-            CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-        double dfYRes =
-            CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-        int nResUnit = atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT"));
+        double dfXRes = CPLAtof(pszXRes);
+        double dfYRes = CPLAtof(pszYRes);
+        int nResUnit = atoi(pszResUnit);
         if (nResUnit == 2)
         {
             dfXRes = dfXRes * 39.37 / 100.0;
@@ -1557,7 +1560,7 @@ struct GRKCodecWrapper
         if (!doTranscode(pszFilename, osTmpFilename.c_str(), poDS, &cparams,
                          "box rewrite"))
         {
-            VSIUnlink(osTmpFilename);
+            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
             return false;
         }
 
@@ -1565,7 +1568,7 @@ struct GRKCodecWrapper
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Failed to rename %s to %s",
                      osTmpFilename.c_str(), pszFilename);
-            VSIUnlink(osTmpFilename);
+            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
             return false;
         }
 
@@ -1959,7 +1962,7 @@ struct JP2GRKDatasetBase : public JP2DatasetBase
 
     /**
      * @brief Destroys the JP2GRKDatasetBase object
-     * 
+     *
      */
     virtual ~JP2GRKDatasetBase();
 
@@ -2487,8 +2490,9 @@ struct JP2GRKDatasetBase : public JP2DatasetBase
         size_t numThreads = static_cast<size_t>(
             GDALGetNumThreads(/* nMaxVal = */ -1,
                               /* bDefaultAllCPUs = */ true));
-        ThreadPool pool(numThreads);
+        // Keep codecMutex alive until the pool joins its workers.
         std::mutex codecMutex;
+        ThreadPool pool(numThreads);
 
         for (uint16_t ty = postPreload.tile_y0; ty < postPreload.tile_y1; ++ty)
         {

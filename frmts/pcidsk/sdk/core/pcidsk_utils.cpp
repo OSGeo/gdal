@@ -523,7 +523,7 @@ std::string PCIDSK::ProjParamsToText( std::vector<double> dparms )
             CPLsnprintf( value, sizeof(value), "%.15g", dvalue );
 
         if( i > 0 )
-            sparms += " ";
+            sparms += ' ';
 
         sparms += value;
     }

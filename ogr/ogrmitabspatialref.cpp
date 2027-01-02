@@ -2416,7 +2416,7 @@ char *MITABSpatialRef2CoordSys(const OGRSpatialReference *poSR)
     if (sTABProj.nProjId != 1 && pszMIFUnits != nullptr)
     {
         if (sTABProj.nProjId != 0)
-            osCoordSys += ",";
+            osCoordSys += ',';
 
         osCoordSys += CPLSPrintf(" \"%s\"", pszMIFUnits);
     }

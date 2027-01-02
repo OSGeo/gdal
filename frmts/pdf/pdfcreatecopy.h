@@ -185,7 +185,7 @@ class GDALPDFBaseWriter
         unsigned int nSymbolB = 0;
         unsigned int nSymbolA = 255;
         bool bHasPenBrushOrSymbol = false;
-        CPLString osTextFont{};
+        std::string osTextFont{};
         bool bTextBold = false;
         bool bTextItalic = false;
         double dfTextSize = 12.0;

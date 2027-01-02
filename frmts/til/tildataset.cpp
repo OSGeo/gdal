@@ -344,7 +344,7 @@ GDALDataset *TILDataset::Open(GDALOpenInfo *poOpenInfo)
     for (int iBand = 1; iBand <= nBandCount; iBand++)
         poDS->SetBand(
             iBand, new TILRasterBand(poDS.get(), iBand,
-                                     reinterpret_cast<VRTSourcedRasterBand *>(
+                                     cpl::down_cast<VRTSourcedRasterBand *>(
                                          poDS->poVRTDS->GetRasterBand(iBand))));
 
     /* -------------------------------------------------------------------- */
@@ -396,7 +396,7 @@ GDALDataset *TILDataset::Open(GDALOpenInfo *poOpenInfo)
         for (int iBand = 1; iBand <= nBandCount; iBand++)
         {
             VRTSourcedRasterBand *poVRTBand =
-                reinterpret_cast<VRTSourcedRasterBand *>(
+                cpl::down_cast<VRTSourcedRasterBand *>(
                     poDS->poVRTDS->GetRasterBand(iBand));
 
             poVRTBand->AddSimpleSource(osFilename, iBand, 0, 0, nLRX - nULX + 1,

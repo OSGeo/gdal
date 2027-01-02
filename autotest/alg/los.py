@@ -24,6 +24,7 @@ def test_los_basic():
     assert res.is_visible
     assert res.col_intersection == -1
     assert res.row_intersection == -1
+    assert res == (True, -1, -1)
 
     assert gdal.IsLineOfSightVisible(
         mem_ds.GetRasterBand(1), 0, 0, 1, 0, 0, 1

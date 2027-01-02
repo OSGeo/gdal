@@ -1,0 +1,168 @@
+diff --git a/recipe/build_core.sh b/recipe/build_core.sh
+index 0379c8c..6519c62 100644
+--- a/recipe/build_core.sh
++++ b/recipe/build_core.sh
+@@ -37,6 +37,7 @@ cmake -G "Ninja" \
+       -DBUILD_TESTING=OFF \
+       -DGDAL_USE_TIFF_INTERNAL:BOOL=ON \
+       -DGDAL_USE_GEOTIFF_INTERNAL:BOOL=ON \
++      -DGDAL_USE_PCODEC:BOOL=ON \
+       -DGDAL_USE_PARQUET=OFF \
+       -DGDAL_USE_ARROW=OFF \
+       -DGDAL_USE_ARROWDATASET=OFF \
+diff --git a/recipe/recipe.yaml b/recipe/recipe.yaml
+index 299733b..ff74282 100644
+--- a/recipe/recipe.yaml
++++ b/recipe/recipe.yaml
+@@ -37,6 +37,7 @@ outputs:
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
+         - swig
++        - rust
+       host:
+         - blosc
+         - expat
+@@ -105,6 +106,7 @@ outputs:
+         - ${{ compiler('cxx') }}
+         - ${{ compiler('c') }}
+         - ${{ stdlib('c') }}
++        - rust
+       host:
+       run_exports:
+         - ${{ pin_subpackage('libgdal-core', upper_bound='x.x') }}
+@@ -149,6 +151,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -192,6 +195,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -235,6 +239,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -285,6 +290,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -330,6 +336,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -373,6 +380,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -416,6 +424,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -459,6 +468,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -502,6 +512,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -551,6 +562,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -594,6 +606,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -643,6 +656,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -686,6 +700,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -732,6 +747,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -775,6 +791,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -818,6 +835,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - if: not win
+           then: pkgconf
+         - ninja
+@@ -902,6 +920,7 @@ outputs:
+         - ${{ compiler('c') }}
+         - ${{ stdlib("c") }}
+         - ${{ compiler('cxx') }}
++        - rust
+         - cmake
+         - ninja
+         - if: build_platform != target_platform

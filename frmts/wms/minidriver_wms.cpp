@@ -208,7 +208,7 @@ void WMSMiniDriver_WMS::BuildURL(CPLString &url,
     url += "request=";
     url += pszRequest;
 
-    if (url.ifind("service=") == std::string::npos)
+    if (!cpl::contains_ci(url, "service="))
         url += "&service=WMS";
 
     url += CPLOPrintf(

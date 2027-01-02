@@ -596,7 +596,7 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
     if (!MRFDriverIdentify(poOpenInfo))
         return nullptr;
 
-    CPLXMLNode *config = nullptr;
+    CPLXMLTreeCloser config(nullptr);
     CPLErr ret = CE_None;
     const char *pszFileName = poOpenInfo->pszFilename;
 
@@ -613,7 +613,7 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
             reinterpret_cast<char *>(poOpenInfo->pabyHeader);
         fn.assign(pszHeader, poOpenInfo->nHeaderBytes);
         if (STARTS_WITH(pszHeader, "<MRF_META>"))  // Regular file name
-            config = CPLParseXMLFile(pszFileName);
+            config.reset(CPLParseXMLFile(pszFileName));
         else if (poOpenInfo->eAccess == GA_ReadOnly && fn.size() > 600 &&
                  (fn[262] == 0 || fn[262] == 32) &&
                  STARTS_WITH(fn.c_str() + 257, "ustar") &&
@@ -621,17 +621,17 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
                  STARTS_WITH(fn.c_str() + 512, "<MRF_META>"))
         {  // An MRF inside a tar
             insidefn = string("/vsitar/") + pszFileName + "/" + pszHeader;
-            config = CPLParseXMLFile(insidefn.c_str());
+            config.reset(CPLParseXMLFile(insidefn.c_str()));
         }
 #if defined(GDAL_USE_LERC_INTERNAL)
         else
-            config = LERC_Band::GetMRFConfig(poOpenInfo);
+            config.reset(LERC_Band::GetMRFConfig(poOpenInfo));
 #endif
     }
     else
     {
         if (EQUALN(pszFileName, "<MRF_META>", 10))  // Content as file name
-            config = CPLParseXMLString(pszFileName);
+            config.reset(CPLParseXMLString(pszFileName));
         else
         {  // Try Ornate file name
             fn = pszFileName;
@@ -645,7 +645,7 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
                 zslice = getnum(tokens, 'Z', 0);
                 fn.resize(pos);  // Cut the ornamentations
                 pszFileName = fn.c_str();
-                config = CPLParseXMLFile(pszFileName);
+                config.reset(CPLParseXMLFile(pszFileName));
             }
         }
     }
@@ -653,7 +653,7 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
     if (!config)
         return nullptr;
 
-    MRFDataset *ds = new MRFDataset();
+    auto ds = std::make_unique<MRFDataset>();
     ds->fname = pszFileName;
     if (!insidefn.empty())
     {
@@ -668,7 +668,7 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
     ds->ProcessOpenOptions(poOpenInfo->papszOpenOptions);
 
     if (level == -1)
-        ret = ds->Initialize(config);
+        ret = ds->Initialize(config.get());
     else
     {
         // Open the whole dataset, then pick one level
@@ -676,22 +676,19 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
         ds->cds->fname = ds->fname;
         ds->cds->eAccess = ds->eAccess;
         ds->zslice = zslice;
-        ret = ds->cds->Initialize(config);
+        ret = ds->cds->Initialize(config.get());
         if (ret == CE_None)
             ret = ds->LevelInit(level);
     }
-    CPLDestroyXMLNode(config);
 
     if (ret != CE_None)
     {
-        delete ds;
         return nullptr;
     }
 
     // Caching requires a tile compression
     if (!ds->source.empty() && IL_NONE == ds->current.comp)
     {
-        delete ds;
         CPLError(CE_Failure, CPLE_AppDefined,
                  "GDAL MRF: Cached MRF must use some compression");
         return nullptr;
@@ -703,7 +700,6 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (ret != CE_None)
     {
-        delete ds;
         return nullptr;
     }
 
@@ -716,9 +712,9 @@ GDALDataset *MRFDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Open external overviews.                                        */
     /* -------------------------------------------------------------------- */
-    ds->oOvManager.Initialize(ds, ds->fname);
+    ds->oOvManager.Initialize(ds.get(), ds->fname);
 
-    return ds;
+    return ds.release();
 }
 
 // Adjust the band images with the right offset, then adjust the sizes
@@ -790,7 +786,7 @@ CPLErr MRFDataset::LevelInit(const int l)
 
     // Add the bands, copy constructor so they can be closed independently
     for (int i = 1; i <= nBands; i++)
-        SetBand(i, new MRFLRasterBand(reinterpret_cast<MRFRasterBand *>(
+        SetBand(i, new MRFLRasterBand(cpl::down_cast<MRFRasterBand *>(
                        cds->GetRasterBand(i)->GetOverview(l))));
     return CE_None;
 }
@@ -1082,7 +1078,7 @@ static void mkdir_r(string const &fname)
         loc = fname.find_first_of("\\/", loc);
         if (loc == string::npos)
             break;
-        VSIMkdir(fname.substr(0, loc).c_str(), 0);
+        CPL_IGNORE_RET_VAL(VSIMkdir(fname.substr(0, loc).c_str(), 0));
     }
 }
 
@@ -1547,7 +1543,7 @@ CPLErr MRFDataset::Initialize(CPLXMLNode *config)
     for (int i = 1; i <= nBands; i++)
     {
         // The overviews are low resolution copies of the current one.
-        MRFRasterBand *band = newMRFRasterBand(this, current, i);
+        auto band = newMRFRasterBand(this, current, i);
         if (!band)
             return CE_Failure;
 
@@ -1583,7 +1579,7 @@ CPLErr MRFDataset::Initialize(CPLXMLNode *config)
         }
 
         band->SetColorInterpretation(ci);
-        SetBand(i, band);
+        SetBand(i, std::move(band));
     }
 
     CPLXMLNode *rsets = CPLGetXMLNode(config, "Rsets");
@@ -1728,7 +1724,7 @@ GIntBig MRFDataset::AddOverviews(int scaleIn)
         for (int i = 1; i <= nBands; i++)
         {
             MRFRasterBand *b =
-                reinterpret_cast<MRFRasterBand *>(GetRasterBand(i));
+                cpl::down_cast<MRFRasterBand *>(GetRasterBand(i));
             if (!(b->GetOverview(l - 1)))
                 b->AddOverview(newMRFRasterBand(this, img, i, l));
         }
@@ -1793,7 +1789,7 @@ GDALDataset *MRFDataset::CreateCopy(const char *pszFilename,
     MRFDataset *poDS = nullptr;
     try
     {
-        poDS = reinterpret_cast<MRFDataset *>(
+        poDS = cpl::down_cast<MRFDataset *>(
             Create(pszFilename, x, y, nBands, dt, options));
 
         if (poDS == nullptr || poDS->bCrystalized)
@@ -2225,7 +2221,7 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
         return nullptr;
     }
 
-    MRFDataset *poDS = new MRFDataset();
+    auto poDS = std::make_unique<MRFDataset>();
     CPLErr err = CE_None;
     poDS->fname = pszName;
     poDS->nBands = nBandsIn;
@@ -2246,7 +2242,7 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
     }
 
     // Try creating the mrf file early, to avoid failing on Crystalize later
-    if (!STARTS_WITH(poDS->fname.c_str(), "<MRF_META>"))
+    if (!cpl::starts_with(poDS->fname, "<MRF_META>"))
     {
         // Try opening it first, even though we still clobber it later
         VSILFILE *mainfile = VSIFOpenL(poDS->fname.c_str(), "r+b");
@@ -2257,7 +2253,6 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
             {
                 CPLError(CE_Failure, CPLE_OpenFailed,
                          "MRF: Can't open %s for writing", poDS->fname.c_str());
-                delete poDS;
                 return nullptr;
             }
         }
@@ -2303,7 +2298,6 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
     catch (const CPLString &e)
     {
         CPLError(CE_Failure, CPLE_OpenFailed, "%s", e.c_str());
-        delete poDS;
         return nullptr;
     }
 
@@ -2317,7 +2311,6 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
 
     if (CPLE_None != err)
     {
-        delete poDS;
         return nullptr;
     }
 
@@ -2325,13 +2318,12 @@ GDALDataset *MRFDataset::Create(const char *pszName, int nXSize, int nYSize,
     if (poDS->GetPBufferSize() == 0 &&
         !poDS->SetPBuffer(poDS->current.pageSizeBytes))
     {
-        delete poDS;
         return nullptr;
     }
 
     // Tell PAM what our real file name is, to help it find the aux.xml
     poDS->SetPhysicalFilename(poDS->GetFname());
-    return poDS;
+    return poDS.release();
 }
 
 int MRFDataset::Crystalize()

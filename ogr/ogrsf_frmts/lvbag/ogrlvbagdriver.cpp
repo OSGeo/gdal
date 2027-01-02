@@ -97,7 +97,7 @@ GDALDataset *OGRLVBAGDriverOpen(GDALOpenInfo *poOpenInfo)
         char **papszNames = VSIReadDir(pszFilename);
         for (int i = 0; papszNames != nullptr && papszNames[i] != nullptr; ++i)
         {
-            if (!EQUAL(CPLGetExtensionSafe(papszNames[i]).c_str(), "xml"))
+            if (!cpl::equals_ci(CPLGetExtensionSafe(papszNames[i]), "xml"))
                 continue;
 
             const CPLString oSubFilename =

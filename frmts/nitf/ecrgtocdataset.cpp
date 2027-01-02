@@ -990,7 +990,7 @@ GDALDataset *ECRGTOCDataset::Open(GDALOpenInfo *poOpenInfo)
                 (aosTokens[3][0] == '\\' || aosTokens[3][0] == '/'))
             {
                 osFilename = aosTokens[2];
-                osFilename += ":";
+                osFilename += ':';
                 osFilename += aosTokens[3];
             }
             else
@@ -1004,7 +1004,7 @@ GDALDataset *ECRGTOCDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             osScale = aosTokens[2];
             osFilename = aosTokens[3];
-            osFilename += ":";
+            osFilename += ':';
             osFilename += aosTokens[4];
         }
         else

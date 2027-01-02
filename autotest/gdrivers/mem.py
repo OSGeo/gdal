@@ -831,3 +831,37 @@ def test_mem_flush_mask_band_on_close():
     ds.GetRasterBand(1).GetMaskBand().Fill(255)
     with gdaltest.error_raised(gdal.CE_None):
         ds.Close()
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef() on mix of raster and vector
+
+
+def test_mem_getspatialref_mix():
+
+    ds = gdal.GetDriverByName("MEM").Create("", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_mem_getspatialref_raster():
+
+    ds = gdal.GetDriverByName("MEM").Create("", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_mem_getspatialref_vector():
+
+    ds = gdal.GetDriverByName("MEM").CreateVector("")
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"

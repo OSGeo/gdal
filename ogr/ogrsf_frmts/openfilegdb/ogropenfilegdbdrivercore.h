@@ -23,7 +23,7 @@ constexpr const char *DRIVER_NAME = "OpenFileGDB";
     PLUGIN_SYMBOL_NAME(OGROpenFileGDBDriverSetCommonMetadata)
 
 GDALIdentifyEnum OGROpenFileGDBDriverIdentify(GDALOpenInfo *poOpenInfo,
-                                              const char *&pszFilename);
+                                              const char *pszFilename);
 
 void OGROpenFileGDBDriverSetCommonMetadata(GDALDriver *poDriver);
 

@@ -714,6 +714,10 @@ libpodofo 0.8.4, 0.9.1 and 0.9.3. Important note: using PoDoFo 0.9.0 is
 strongly discouraged, as it could cause crashes in GDAL due to a bug in
 PoDoFo.
 
+Note that :ref:`raster.pnm` driver must also be enabled. It is by default enabled,
+but for users building with the CMake ``GDAL_BUILD_OPTIONAL_DRIVERS=OFF``
+setting, ``GDAL_ENABLE_DRIVER_RAW=ON`` must be explicitly set.
+
 PDFium
 ~~~~~~
 

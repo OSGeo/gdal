@@ -471,8 +471,8 @@ class OGRMSSQLSpatialTableLayer final : public OGRMSSQLSpatialLayer
         return pszSchemaName;
     }
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     OGRFeature *GetFeature(GIntBig nFeatureId) override;
 

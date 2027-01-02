@@ -236,7 +236,7 @@ void GDALPamMultiDim::Save()
             for (size_t i = 0; i < mapping.size(); ++i)
             {
                 if (!osMapping.empty())
-                    osMapping += ",";
+                    osMapping += ',';
                 osMapping += CPLSPrintf("%d", mapping[i]);
             }
             CPLAddXMLAttributeAndValue(psSRSNode, "dataAxisToSRSAxisMapping",
@@ -248,7 +248,7 @@ void GDALPamMultiDim::Save()
             {
                 std::string osCoordinateEpoch =
                     CPLSPrintf("%f", dfCoordinateEpoch);
-                if (osCoordinateEpoch.find('.') != std::string::npos)
+                if (cpl::contains(osCoordinateEpoch, '.'))
                 {
                     while (osCoordinateEpoch.back() == '0')
                         osCoordinateEpoch.resize(osCoordinateEpoch.size() - 1);

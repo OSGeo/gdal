@@ -1032,7 +1032,7 @@ void VFKDataBlockSQLite::UpdateFID(GIntBig iFID, const std::vector<int> &rowId)
             osValue.Printf("%d", rowId[i]);
         osSQL += osValue;
     }
-    osSQL += ")";
+    osSQL += ')';
 
     poReader->ExecuteSQL(osSQL.c_str());
 }

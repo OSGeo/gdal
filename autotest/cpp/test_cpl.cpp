@@ -2127,10 +2127,10 @@ TEST_F(test_cpl, CPLCopyTree)
     CPLString osNewFile(CPLFormFilename(osNewDir, "my.bin", nullptr));
 
     // Cleanup if previous test failed
-    VSIUnlink(osNewFile);
-    VSIRmdir(osNewDir);
-    VSIUnlink(osSrcFile);
-    VSIRmdir(osSrcDir);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osNewFile));
+    CPL_IGNORE_RET_VAL(VSIRmdir(osNewDir));
+    CPL_IGNORE_RET_VAL(VSIUnlink(osSrcFile));
+    CPL_IGNORE_RET_VAL(VSIRmdir(osSrcDir));
 
     ASSERT_TRUE(VSIMkdir(osSrcDir, 0755) == 0);
     VSILFILE *fp = VSIFOpenL(osSrcFile, "wb");
@@ -2149,10 +2149,10 @@ TEST_F(test_cpl, CPLCopyTree)
     ASSERT_TRUE(CPLCopyTree(osNewDir, osSrcDir) < 0);
     CPLPopErrorHandler();
 
-    VSIUnlink(osNewFile);
-    VSIRmdir(osNewDir);
-    VSIUnlink(osSrcFile);
-    VSIRmdir(osSrcDir);
+    ASSERT_EQ(VSIUnlink(osNewFile), 0);
+    ASSERT_EQ(VSIRmdir(osNewDir), 0);
+    ASSERT_EQ(VSIUnlink(osSrcFile), 0);
+    ASSERT_EQ(VSIRmdir(osSrcDir), 0);
 }
 
 class CPLJSonStreamingParserDump : public CPLJSonStreamingParser
@@ -2563,7 +2563,7 @@ TEST_F(test_cpl, CPLJSONDocument)
             ASSERT_TRUE(oDocument.LoadUrl("/vsimem/test.json",
                                           const_cast<char **>(options)));
             CPLSetConfigOption("CPL_CURL_ENABLE_VSIMEM", nullptr);
-            VSIUnlink("/vsimem/test.json");
+            CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/test.json"));
 
             CPLJSONObject oJsonRoot = oDocument.GetRoot();
             ASSERT_TRUE(oJsonRoot.IsValid());
@@ -3531,6 +3531,40 @@ TEST_F(test_cpl, CPLWorkerThreadPool)
     }
 }
 
+// Test limiting the number of threads used by a CPLJobQueue
+TEST_F(test_cpl, CPLJobQueue_max_threads)
+{
+    CPLWorkerThreadPool oPool;
+    ASSERT_TRUE(oPool.Setup(8, nullptr, nullptr, false));
+
+    for (const int nMaxThreads : {1, 2, 3})
+    {
+        std::mutex oMutex;
+        int nActive = 0;
+        int nMaxActive = 0;
+        int nDone = 0;
+        auto poQueue = oPool.CreateJobQueue(nMaxThreads);
+        for (int i = 0; i < 100; i++)
+        {
+            ASSERT_TRUE(poQueue->SubmitJob(
+                [&]
+                {
+                    {
+                        std::lock_guard oLock(oMutex);
+                        nMaxActive = std::max(nMaxActive, ++nActive);
+                    }
+                    CPLSleep(0.001);
+                    std::lock_guard oLock(oMutex);
+                    --nActive;
+                    ++nDone;
+                }));
+        }
+        poQueue->WaitCompletion();
+        EXPECT_EQ(nDone, 100);
+        EXPECT_LE(nMaxActive, nMaxThreads);
+    }
+}
+
 // Test CPLHTTPFetch
 TEST_F(test_cpl, CPLHTTPFetch)
 {
@@ -3719,7 +3753,7 @@ TEST_F(test_cpl, CPLLoadConfigOptionsFromFile)
     else
         CPLSetConfigOption(pszHOMEEnvVarName, nullptr);
 
-    VSIUnlink("/vsimem/.gdal/gdalrc");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/.gdal/gdalrc"));
 }
 
 // Test decompressor side of cpl_compressor.h
@@ -4171,7 +4205,8 @@ TEST_F(test_cpl, CPLQuadTreeRemoveThenReinsert)
     {
         CPLRectObj rect;
         rect.minx = (0.25 + (i % N)) / N;
-        rect.miny = (0.25 + (i / N)) / N;
+        // cast to make coverity scan happy
+        rect.miny = (0.25 + static_cast<int>(i / N)) / N;
         rect.maxx = rect.minx + 0.5 / N;
         rect.maxy = rect.miny + 0.5 / N;
         return rect;
@@ -4298,7 +4333,7 @@ TEST_F(test_cpl, CPLLoadConfigOptionsFromFile_VSI_credentials)
         ASSERT_TRUE(pszVal == nullptr);
     }
 
-    VSIUnlink("/vsimem/credentials.txt");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/credentials.txt"));
 }
 
 // Test CPLLoadConfigOptionsFromFile() for VSI credentials, warning case
@@ -4316,7 +4351,7 @@ TEST_F(test_cpl, CPLLoadConfigOptionsFromFile_VSI_credentials_warning)
     CPLPopErrorHandler();
     ASSERT_EQ(CPLGetLastErrorType(), CE_Warning);
 
-    VSIUnlink("/vsimem/credentials.txt");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/credentials.txt"));
 }
 
 // Test CPLLoadConfigOptionsFromFile() for VSI credentials, warning case
@@ -4335,7 +4370,7 @@ TEST_F(test_cpl,
     CPLPopErrorHandler();
     ASSERT_EQ(CPLGetLastErrorType(), CE_Warning);
 
-    VSIUnlink("/vsimem/credentials.txt");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/credentials.txt"));
 }
 
 // Test CPLLoadConfigOptionsFromFile() for VSI credentials, warning case
@@ -4370,7 +4405,7 @@ TEST_F(test_cpl,
         ASSERT_TRUE(pszVal == nullptr);
     }
 
-    VSIUnlink("/vsimem/credentials.txt");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/credentials.txt"));
 }
 
 // Test CPLRecodeFromWCharIconv() with 2 bytes/char source encoding
@@ -4489,6 +4524,25 @@ TEST_F(test_cpl, VSI_plugin_advise_read)
     EXPECT_EQ(userData.panSizes, &nSize);
 
     VSIFCloseL(fp);
+}
+
+TEST_F(test_cpl, VSI_plugin_unlink)
+{
+    auto psCallbacks = VSIAllocFilesystemPluginCallbacksStruct();
+    std::string osUnlinked;
+    psCallbacks->pUserData = &osUnlinked;
+    psCallbacks->unlink = [](void *pUserData, const char *pszFilename)
+    {
+        *static_cast<std::string *>(pUserData) = pszFilename;
+        return 0;
+    };
+    EXPECT_EQ(VSIInstallPluginHandler("/VSI_plugin_unlink/", psCallbacks), 0);
+    VSIFreeFilesystemPluginCallbacksStruct(psCallbacks);
+
+    EXPECT_EQ(VSIUnlink("/VSI_plugin_unlink/VSI_plugin_unlink/test"), 0);
+    EXPECT_STREQ(osUnlinked.c_str(), "VSI_plugin_unlink/test");
+
+    VSIRemovePluginHandler("/VSI_plugin_unlink/");
 }
 
 // Test CPLIsASCII()
@@ -4624,7 +4678,7 @@ TEST_F(test_cpl, config_file_ignore_env_vars)
                 nullptr);
     ASSERT_STREQ(CPLGetConfigOption("SOME_ENV_VAR_FOR_TEST_CPL_61", ""), "FOO");
 
-    VSIUnlink("/vsimem/.gdal/gdalrc");
+    CPL_IGNORE_RET_VAL(VSIUnlink("/vsimem/.gdal/gdalrc"));
 }
 
 // Test that explicitly defined configuration options override environment variables
@@ -4838,7 +4892,7 @@ TEST_F(test_cpl, file_system_pread)
         }
     }
     VSIFCloseL(fp);
-    VSIUnlink("temp_test_64.bin");
+    ASSERT_EQ(VSIUnlink("temp_test_64.bin"), 0);
 }
 
 // Test CPLMask implementation
@@ -5113,7 +5167,7 @@ TEST_F(test_cpl, VSIGetCanonicalFilename)
             char *pszRes = VSIGetCanonicalFilename(osTmp.c_str());
             osTmp = pszRes;
             CPLFree(pszRes);
-            VSIUnlink(osTmp.c_str());
+            ASSERT_EQ(VSIUnlink(osTmp.c_str()), 0);
         }
     }
 
@@ -5157,7 +5211,7 @@ TEST_F(test_cpl, VSIGetCanonicalFilename)
             CPLFree(pszRes);
         }
     }
-    VSIUnlink(osLC.c_str());
+    ASSERT_EQ(VSIUnlink(osLC.c_str()), 0);
 }
 
 TEST_F(test_cpl, CPLStrtod)
@@ -5466,8 +5520,8 @@ TEST_F(test_cpl, VSIMemGenerateHiddenFilename)
 {
     {
         // Initial cleanup
-        VSIRmdirRecursive("/vsimem/");
-        VSIRmdirRecursive("/vsimem/.#!HIDDEN!#.");
+        ASSERT_EQ(VSIRmdirRecursive("/vsimem/"), 0);
+        ASSERT_EQ(VSIRmdirRecursive("/vsimem/.#!HIDDEN!#."), 0);
 
         // Generate unlisted filename
         const std::string osFilename1 = VSIMemGenerateHiddenFilename(nullptr);
@@ -5617,7 +5671,7 @@ TEST_F(test_cpl, VSIMemGenerateHiddenFilename)
             EXPECT_EQ(CPLStringList(VSIReadDir("/vsimem/")).size(), 1);
 
             // Clean root /vsimem/
-            VSIRmdirRecursive("/vsimem/");
+            ASSERT_EQ(VSIRmdirRecursive("/vsimem/"), 0);
 
             // No more user files
             EXPECT_TRUE(CPLStringList(VSIReadDir("/vsimem/")).empty());
@@ -5784,10 +5838,9 @@ TEST_F(test_cpl, VSIGlob)
         EXPECT_STREQ(aosRes[0], osFilename2.c_str());
     }
 
-    VSIUnlink(osFilename.c_str());
-    VSIUnlink(osFilenameWithSpecialChars.c_str());
-    VSIUnlink(osFilename2.c_str());
-    VSIUnlink(osFilenameRadix.c_str());
+    ASSERT_EQ(VSIUnlink(osFilename.c_str()), 0);
+    ASSERT_EQ(VSIUnlink(osFilenameWithSpecialChars.c_str()), 0);
+    ASSERT_EQ(VSIUnlink(osFilename2.c_str()), 0);
 
 #if !defined(_WIN32)
     {
@@ -6028,6 +6081,10 @@ TEST_F(test_cpl, CPLHasUnbalancedPathTraversal)
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a../../../etc/passwd"));
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal(".../../../etc/passwd"));
     EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a..b/../../etc/passwd"));
+    // Test issue GH #15570
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/..//../etc/passwd"));
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/..///../etc/passwd"));
+    EXPECT_TRUE(CPLHasUnbalancedPathTraversal("a/../..//etc/passwd"));
 }
 
 TEST_F(test_cpl, cpl_enumerate)
@@ -6205,6 +6262,8 @@ TEST_F(test_cpl, cpl_starts_with)
     EXPECT_FALSE(cpl::starts_with(str, "abcd"));
     EXPECT_FALSE(cpl::starts_with(str, "aB"));
     EXPECT_FALSE(cpl::starts_with(std::string_view(str).substr(0, 1), "ab"));
+    EXPECT_FALSE(cpl::starts_with(str, "bc"));
+    EXPECT_FALSE(cpl::starts_with_ci(str, "bc"));
 }
 
 TEST_F(test_cpl, cpl_ends_with)
@@ -6226,6 +6285,39 @@ TEST_F(test_cpl, cpl_ends_with)
     EXPECT_FALSE(cpl::ends_with(str, "abcd"));
     EXPECT_FALSE(cpl::ends_with(str, "Bc"));
     EXPECT_FALSE(cpl::ends_with(std::string_view(str).substr(0, 2), "bc"));
+}
+
+TEST_F(test_cpl, cpl_contains)
+{
+    EXPECT_TRUE(cpl::contains(std::string("Trinidad and Tobago"), "Trinidad"));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Trinidad"));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "Tobago"));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", "d a"));
+
+    EXPECT_TRUE(cpl::contains(std::string("Trinidad and Tobago"), 'd'));
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", 'd'));
+    EXPECT_FALSE(cpl::contains(std::string("Trinidad and Tobago"), 'x'));
+    EXPECT_FALSE(cpl::contains("Trinidad and Tobago", 'x'));
+
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Trinidad"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "Tobago"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "d a"));
+
+    EXPECT_FALSE(cpl::contains(std::string("Trinidad and Tobago"), "DAD"));
+    EXPECT_FALSE(cpl::contains("Trinidad and Tobago", "DAD"));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", "DAD"));
+
+    // Empty string does not contain non-empty string
+    EXPECT_FALSE(cpl::contains("", "Trinidad"));
+    EXPECT_FALSE(cpl::contains_ci("", "Trinidad"));
+
+    // Non-empty string contains empty string
+    EXPECT_TRUE(cpl::contains("Trinidad and Tobago", ""));
+    EXPECT_TRUE(cpl::contains_ci("Trinidad and Tobago", ""));
+
+    // Empty string contains empty string
+    EXPECT_TRUE(cpl::contains("", ""));
+    EXPECT_TRUE(cpl::contains_ci("", ""));
 }
 
 TEST_F(test_cpl, cpl_equals)

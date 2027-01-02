@@ -369,9 +369,9 @@ OGRErr OGRSQLiteGetSpatialiteGeometryHeader(const GByte *pabyData, int nBytes,
                                             double *pdfMinY, double *pdfMaxX,
                                             double *pdfMaxY);
 // CPL_DLL just for spatialite_geom_import_fuzzer
-OGRErr CPL_DLL OGRSQLiteImportSpatiaLiteGeometry(const GByte *, int,
-                                                 OGRGeometry **,
-                                                 int *pnSRID = nullptr);
+std::unique_ptr<OGRGeometry> CPL_DLL
+OGRSQLiteImportSpatiaLiteGeometry(const GByte *, int, int *pnSRID = nullptr);
+
 OGRErr OGRSQLiteExportSpatiaLiteGeometry(const OGRGeometry *, GInt32,
                                          OGRwkbByteOrder, bool bSpatialite2D,
                                          bool bUseComprGeom, GByte **, int *);

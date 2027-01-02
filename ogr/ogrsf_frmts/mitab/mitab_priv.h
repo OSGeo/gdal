@@ -157,7 +157,7 @@ typedef struct TABMAPIndexEntry_t
 #define TAB_MIN_BLOCK_SIZE 512
 #define TAB_MAX_BLOCK_SIZE (32768 - 512)
 
-#define TAB_MAX_ENTRIES_INDEX_BLOCK ((TAB_MAX_BLOCK_SIZE - 4) / 20)
+#define TAB_MAX_ENTRIES_INDEX_BLOCK ((32768 - 4) / 20)
 
 /*---------------------------------------------------------------------
  * TABVertex

@@ -18,6 +18,9 @@
 #pragma GCC system_header
 #endif
 
+#ifdef __GNUC__
+#pragma GCC visibility push(default)
+#endif
 #include <xercesc/framework/MemoryManager.hpp>
 #include <xercesc/sax/InputSource.hpp>
 #include <xercesc/sax/Locator.hpp>
@@ -27,6 +30,9 @@
 #include <xercesc/util/XMLNetAccessor.hpp>
 #include <xercesc/util/XMLUniDefs.hpp>
 #include <xercesc/util/XMLURL.hpp>
+#ifdef __GNUC__
+#pragma GCC visibility pop
+#endif
 
 using namespace XERCES_CPP_NAMESPACE;
 

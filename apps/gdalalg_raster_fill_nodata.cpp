@@ -104,7 +104,7 @@ bool GDALRasterFillNodataAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     // Prepare options to pass to GDALFillNodata
     CPLStringList aosFillOptions;
 
-    if (EQUAL(m_strategy.c_str(), "nearest"))
+    if (cpl::equals_ci(m_strategy, "nearest"))
         aosFillOptions.AddNameValue("INTERPOLATION", "NEAREST");
     else
         aosFillOptions.AddNameValue("INTERPOLATION",

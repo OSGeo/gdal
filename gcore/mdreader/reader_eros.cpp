@@ -43,7 +43,7 @@ GDALMDReaderEROS::GDALMDReaderEROS(const char *pszPath,
 
     for (i = 0; i < osBaseName.size(); i++)
     {
-        if (STARTS_WITH_CI(osBaseName + i, "."))
+        if (cpl::starts_with_ci(osBaseName + i, "."))
         {
             std::string osPassFileName =
                 CPLFormFilenameSafe(osDirName, szMetadataName, "pass");

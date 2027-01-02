@@ -773,11 +773,12 @@ GDALDataset *IdrisiDataset::Open(GDALOpenInfo *poOpenInfo)
         // ----------------------------------------------------------------
 
         int nLine = -1;
-        for (int i = 0; (i < CSLCount(poDS->papszRDC)) && (nLine == -1); i++)
+        const int nRDCCount = CSLCount(poDS->papszRDC);
+        for (int i = 0; (i < nRDCCount) && (nLine == -1); i++)
             if (EQUALN(poDS->papszRDC[i], rdcLEGEND_CATS, 11))
                 nLine = i;  // get the line where legend cats is
 
-        if (nLine > 0)
+        if (nLine > 0 && nLine + 1 < nRDCCount)
         {
             int nCode = 0;
             int nCount = 0;
@@ -791,8 +792,11 @@ GDALDataset *IdrisiDataset::Open(GDALOpenInfo *poOpenInfo)
                         poDS->papszCategories,
                         CPLParseNameValue(poDS->papszRDC[nLine], nullptr));
                     nCount++;
-                    if (nCount < nCatCount)
-                        sscanf(poDS->papszRDC[++nLine], rdcCODE_N, &nCode);
+                    if (nCount >= nCatCount)
+                        break;
+                    if (nLine + 1 >= nRDCCount)
+                        break;
+                    sscanf(poDS->papszRDC[++nLine], rdcCODE_N, &nCode);
                 }
                 else
                     poDS->papszCategories =

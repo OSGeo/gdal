@@ -1151,6 +1151,7 @@ static bool CPLSerializeXMLNode(const CPLXMLNode *psNode, int nIndent,
                     return false;
                 }
             }
+            *pnLength += strlen(*ppszText + *pnLength);
             if (!_GrowBuffer(*pnLength + 40, ppszText, pnMaxLength))
                 return false;
 
@@ -1175,6 +1176,7 @@ static bool CPLSerializeXMLNode(const CPLXMLNode *psNode, int nIndent,
 
             if (!bHasNonAttributeChildren)
             {
+                *pnLength += strlen(*ppszText + *pnLength);
                 if (!_GrowBuffer(*pnLength + 40, ppszText, pnMaxLength))
                     return false;
 

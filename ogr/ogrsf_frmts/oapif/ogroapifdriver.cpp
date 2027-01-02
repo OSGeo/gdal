@@ -319,18 +319,17 @@ CPLString OGROAPIFDataset::ResolveURL(const CPLString &osURL,
         }
         osRet = osModifiedRequestURL + "/" + osRet;
     }
-    else if (!STARTS_WITH(osURL.c_str(), "http://") &&
-             !STARTS_WITH(osURL.c_str(), "https://") &&
-             !STARTS_WITH(osURL.c_str(), "file://"))
+    else if (!cpl::starts_with(osURL, "http://") &&
+             !cpl::starts_with(osURL, "https://") &&
+             !cpl::starts_with(osURL, "file://"))
     {
         osRet = osRequestURLBase + "/" + osURL;
     }
 
     const auto nArobaseInURLPos = m_osServerBaseURL.find('@');
-    if (!osRet.empty() && STARTS_WITH(m_osServerBaseURL, "https://") &&
-        STARTS_WITH(osRet, "https://") &&
-        nArobaseInURLPos != std::string::npos &&
-        osRet.find('@') == std::string::npos)
+    if (!osRet.empty() && cpl::starts_with(m_osServerBaseURL, "https://") &&
+        cpl::starts_with(osRet, "https://") &&
+        nArobaseInURLPos != std::string::npos && !cpl::contains(osRet, '@'))
     {
         const auto nFirstSlashPos =
             m_osServerBaseURL.find('/', strlen("https://"));
@@ -345,7 +344,7 @@ CPLString OGROAPIFDataset::ResolveURL(const CPLString &osURL,
                     : m_osServerBaseURL.substr(nArobaseInURLPos + 1,
                                                nFirstSlashPos -
                                                    nArobaseInURLPos));
-            if (STARTS_WITH(osRet, ("https://" + osServer).c_str()))
+            if (cpl::starts_with(osRet, "https://" + osServer))
             {
                 osRet = "https://" + osUserPwd + "@" +
                         osRet.substr(strlen("https://"));
@@ -396,10 +395,10 @@ bool OGROAPIFDataset::Download(const CPLString &osURL, const char *pszAccept,
         CSLAddString(papszOptions, CPLSPrintf("PERSISTENT=OAPIF:%p", this));
     CPLString osURLWithQueryParameters(osURL);
     if (!m_osUserQueryParams.empty() &&
-        osURL.find('?' + m_osUserQueryParams) == std::string::npos &&
-        osURL.find('&' + m_osUserQueryParams) == std::string::npos)
+        !cpl::contains(osURL, '?' + m_osUserQueryParams) &&
+        !cpl::contains(osURL, '&' + m_osUserQueryParams))
     {
-        if (osURL.find('?') == std::string::npos)
+        if (!cpl::contains(osURL, '?'))
         {
             osURLWithQueryParameters += '?';
         }
@@ -584,10 +583,10 @@ const CPLJSONDocument &OGROAPIFDataset::GetAPIDoc(std::string &osURLOut)
                 }
                 const auto osRel(oLink.GetString("rel"));
                 const auto osType(oLink.GetString("type"));
-                if (EQUAL(osRel.c_str(), "service-desc")
+                if (cpl::equals_ci(osRel, "service-desc")
 #ifndef REMOVE_SUPPORT_FOR_OLD_VERSIONS
                     // Needed for http://beta.fmi.fi/data/3/wfs/sofp
-                    || EQUAL(osRel.c_str(), "service")
+                    || cpl::equals_ci(osRel, "service")
 #endif
                 )
                 {
@@ -709,9 +708,8 @@ bool OGROAPIFDataset::LoadJSONCollection(const CPLJSONObject &oCollection,
                     for (const auto &oGlobalCRS : oGlobalCRSList)
                     {
                         std::string osCRS = oGlobalCRS.ToString();
-                        if (oSetCRS.find(osCRS) == oSetCRS.end())
+                        if (oSetCRS.insert(osCRS).second)
                         {
-                            oSetCRS.insert(osCRS);
                             oCRSList.push_back(std::move(osCRS));
                         }
                     }
@@ -720,9 +718,8 @@ bool OGROAPIFDataset::LoadJSONCollection(const CPLJSONObject &oCollection,
             else
             {
                 std::string osCRS = oCRS.ToString();
-                if (oSetCRS.find(osCRS) == oSetCRS.end())
+                if (oSetCRS.insert(osCRS).second)
                 {
-                    oSetCRS.insert(osCRS);
                     oCRSList.push_back(std::move(osCRS));
                 }
             }
@@ -907,7 +904,7 @@ bool OGROAPIFDataset::LoadJSONCollections(const CPLString &osResultIn,
                 {
                     continue;
                 }
-                if (EQUAL(oLink.GetString("rel").c_str(), "next"))
+                if (cpl::equals_ci(oLink.GetString("rel"), "next"))
                 {
                     osNextURL = oLink.GetString("href");
                     nCountRelNext++;
@@ -969,11 +966,11 @@ void OGROAPIFDataset::DeterminePageSizeFromAPI(const std::string &itemsUrl)
                 for (const auto &param : parameters)
                 {
                     const auto ref{param.GetString("$ref")};
-                    if (ref.find("limit") != std::string::npos)
+                    if (cpl::contains(ref, "limit"))
                     {
                         // Examine ref
                         if (ref.find("http") == 0 &&
-                            ref.find(".yml") == std::string::npos &&
+                            !cpl::contains(ref, ".yml") &&
                             ref.find(".yaml") ==
                                 std::string::
                                     npos)  // Remote document, skip yaml
@@ -1098,11 +1095,11 @@ bool OGROAPIFDataset::Open(GDALOpenInfo *poOpenInfo)
 
     m_osRootURL = CSLFetchNameValueDef(poOpenInfo->papszOpenOptions, "URL",
                                        poOpenInfo->pszFilename);
-    if (STARTS_WITH_CI(m_osRootURL, "WFS3:"))
+    if (cpl::starts_with_ci(m_osRootURL, "WFS3:"))
         m_osRootURL = m_osRootURL.substr(strlen("WFS3:"));
-    else if (STARTS_WITH_CI(m_osRootURL, "OAPIF:"))
+    else if (cpl::starts_with_ci(m_osRootURL, "OAPIF:"))
         m_osRootURL = m_osRootURL.substr(strlen("OAPIF:"));
-    else if (STARTS_WITH_CI(m_osRootURL, "OAPIF_COLLECTION:"))
+    else if (cpl::starts_with_ci(m_osRootURL, "OAPIF_COLLECTION:"))
     {
         // Used by the OGCAPI driver
         osCollectionDescURL = m_osRootURL.substr(strlen("OAPIF_COLLECTION:"));
@@ -1234,7 +1231,7 @@ bool OGROAPIFDataset::Open(GDALOpenInfo *poOpenInfo)
         return false;
     }
 
-    if (osContentType.find("json") != std::string::npos)
+    if (cpl::contains(osContentType, "json"))
     {
         return LoadJSONCollections(osResult, osCollectionsURL);
     }
@@ -1389,7 +1386,7 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
             const auto osRel(oLink.GetString("rel"));
             const auto osURL = oLink.GetString("href");
             const auto type = oLink.GetString("type");
-            if (EQUAL(osRel.c_str(), "describedby"))
+            if (cpl::equals_ci(osRel, "describedby"))
             {
                 if (type == MEDIA_TYPE_TEXT_XML ||
                     type == MEDIA_TYPE_APPLICATION_XML)
@@ -1417,7 +1414,7 @@ OGROAPIFLayer::OGROAPIFLayer(OGROAPIFDataset *poDS, const CPLString &osName,
                     m_osQueryablesURL = m_poDS->ResolveURL(osURL, osParentURL);
                 }
             }
-            else if (EQUAL(osRel.c_str(), "items"))
+            else if (cpl::equals_ci(osRel, "items"))
             {
                 if (type == MEDIA_TYPE_GEOJSON)
                 {
@@ -1559,7 +1556,7 @@ static CPLJSONObject ResolveRefs(const CPLJSONObject &oRoot,
     const auto osRef = oObj.GetString("$ref");
     if (osRef.empty())
         return oObj;
-    if (STARTS_WITH(osRef.c_str(), "#/"))
+    if (cpl::starts_with(osRef, "#/"))
     {
         return oRoot.GetObj(osRef.c_str() + 2);
     }
@@ -1891,7 +1888,7 @@ void OGROAPIFLayer::EstablishFeatureDefn()
     std::unique_ptr<GDALDataset> poDS(GDALDataset::FromHandle(
         GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL, nullptr,
                    nullptr, nullptr)));
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     if (!poDS.get())
         return;
     OGRLayer *poLayer = poDS->GetLayer(0);
@@ -2036,18 +2033,18 @@ CPLString OGROAPIFLayer::AddFilters(const CPLString &osURL)
     }
     if (!m_osAttributeFilter.empty())
     {
-        if (osURLNew.find('?') == std::string::npos)
-            osURLNew += "?";
+        if (!cpl::contains(osURLNew, '?'))
+            osURLNew += '?';
         else
-            osURLNew += "&";
+            osURLNew += '&';
         osURLNew += m_osAttributeFilter;
     }
     if (!m_poDS->m_osDateTime.empty())
     {
-        if (osURLNew.find('?') == std::string::npos)
-            osURLNew += "?";
+        if (!cpl::contains(osURLNew, '?'))
+            osURLNew += '?';
         else
-            osURLNew += "&";
+            osURLNew += '&';
         osURLNew += "datetime=";
         osURLNew += m_poDS->m_osDateTime;
     }
@@ -2146,7 +2143,7 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                 std::unique_ptr<GDALDataset>(GDALDataset::FromHandle(
                     GDALOpenEx(osTmpFilename, GDAL_OF_VECTOR | GDAL_OF_INTERNAL,
                                nullptr, nullptr, nullptr)));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
             if (!m_poUnderlyingDS.get())
             {
                 return nullptr;
@@ -2177,7 +2174,7 @@ OGRFeature *OGROAPIFLayer::GetNextRawFeature()
                         {
                             continue;
                         }
-                        if (EQUAL(oLink.GetString("rel").c_str(), "next"))
+                        if (cpl::equals_ci(oLink.GetString("rel"), "next"))
                         {
                             nCountRelNext++;
                             auto type = oLink.GetString("type");
@@ -2410,7 +2407,7 @@ GIntBig OGROAPIFLayer::GetFeatureCount(int bForce)
         osURL = CPLURLAddKVP(osURL, "resultType", "hits");
         osURL = AddFilters(osURL);
 #ifndef REMOVE_HACK
-        bool bGMLRequest = m_osURL.find("cubeserv") != std::string::npos;
+        bool bGMLRequest = cpl::contains(m_osURL, "cubeserv");
 #else
         constexpr bool bGMLRequest = false;
 #endif
@@ -2511,7 +2508,7 @@ static CPLString SerializeDateTime(int nDateComponents, int nYear, int nMonth,
             osRet += CPLSPrintf(":%02d", nMinute);
         if (nDateComponents >= 6)
             osRet += CPLSPrintf(":%02d", nSecond);
-        osRet += "Z";
+        osRet += 'Z';
     }
     return osRet;
 }
@@ -2629,7 +2626,7 @@ CPLString OGROAPIFLayer::BuildFilter(const swq_expr_node *poNode)
                 char *pszEscapedValue = CPLEscapeString(
                     poNode->papoSubExpr[1]->string_value, -1, CPLES_URL);
                 CPLString osRet(std::move(osEscapedFieldName));
-                osRet += "=";
+                osRet += '=';
                 osRet += pszEscapedValue;
                 CPLFree(pszEscapedValue);
                 return osRet;
@@ -2637,7 +2634,7 @@ CPLString OGROAPIFLayer::BuildFilter(const swq_expr_node *poNode)
             if (poNode->papoSubExpr[1]->field_type == SWQ_INTEGER)
             {
                 CPLString osRet(std::move(osEscapedFieldName));
-                osRet += "=";
+                osRet += '=';
                 osRet +=
                     CPLSPrintf("%" PRId64, poNode->papoSubExpr[1]->int_value);
                 return osRet;
@@ -2945,13 +2942,13 @@ CPLString OGROAPIFLayer::BuildFilterJSONFilterExpr(const swq_expr_node *poNode)
                 osRet += "!=";
                 break;
             case SWQ_GT:
-                osRet += ">";
+                osRet += '>';
                 break;
             case SWQ_GE:
                 osRet += ">=";
                 break;
             case SWQ_LT:
-                osRet += "<";
+                osRet += '<';
                 break;
             case SWQ_LE:
                 osRet += "<=";

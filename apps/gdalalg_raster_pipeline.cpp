@@ -455,7 +455,7 @@ GDALRasterPipelineNonNativelyStreamingAlgorithm::CreateTemporaryDataset(
         // no temp files left over. If that unlink() doesn't succeed
         // (on Windows), then the file will eventually be deleted when
         // poTmpDS is cleaned due to MarkSuppressOnClose().
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         poOutDS->MarkSuppressOnClose();
     }
 
@@ -558,7 +558,7 @@ GDALRasterPipelineNonNativelyStreamingAlgorithm::CreateTemporaryCopy(
         // no temp files left over. If that unlink() doesn't succeed
         // (on Windows), then the file will eventually be deleted when
         // poTmpDS is cleaned due to MarkSuppressOnClose().
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));
         poOutDS->MarkSuppressOnClose();
     }
     return poOutDS;

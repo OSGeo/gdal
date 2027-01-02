@@ -379,7 +379,7 @@ bool GDALGeoPackageDataset::ConvertGpkgSpatialRefSysToExtensionWkt2(
                           "definition_12_063 TEXT NOT NULL");
         if (bAddEpoch)
             osSQL += ", epoch DOUBLE";
-        osSQL += ")";
+        osSQL += ')';
         bRet = SQLCommand(hDB, osSQL.c_str()) == OGRERR_NONE;
     }
 
@@ -503,7 +503,7 @@ bool GDALGeoPackageDataset::ConvertGpkgSpatialRefSysToExtensionWkt2(
     }
     if (bRet)
     {
-        SoftCommitTransaction();
+        bRet = SoftCommitTransaction() == OGRERR_NONE;
         m_bHasDefinition12_063 = true;
         if (bAddEpoch)
             m_bHasEpochColumn = true;
@@ -1091,9 +1091,9 @@ CPLErr GDALGeoPackageDataset::IRasterIO(
         const int nBlockYStart = DIV_ROUND_UP(nYOff, nBlockYSize);
         const int nBlockXEnd = (nXOff + nXSize) / nBlockXSize;
         const int nBlockYEnd = (nYOff + nYSize) / nBlockYSize;
-        for (int nBlockY = nBlockXStart; nBlockY < nBlockYEnd; nBlockY++)
+        for (int nBlockY = nBlockYStart; nBlockY < nBlockYEnd; nBlockY++)
         {
-            for (int nBlockX = nBlockYStart; nBlockX < nBlockXEnd; nBlockX++)
+            for (int nBlockX = nBlockXStart; nBlockX < nBlockXEnd; nBlockX++)
             {
                 GDALRasterBlock *poBlock =
                     poBand->AccessibleTryGetLockedBlockRef(nBlockX, nBlockY);
@@ -1125,7 +1125,8 @@ CPLErr GDALGeoPackageDataset::IRasterIO(
 
 static int GetOGRTableLimit()
 {
-    return atoi(CPLGetConfigOption("OGR_TABLE_LIMIT", "10000"));
+    return std::clamp(atoi(CPLGetConfigOption("OGR_TABLE_LIMIT", "10000")), 0,
+                      (std::numeric_limits<int>::max() - 1) / 10);
 }
 
 /************************************************************************/
@@ -1138,10 +1139,11 @@ GDALGeoPackageDataset::GetNameTypeMapFromSQliteMaster()
     if (!m_oMapNameToType.empty())
         return m_oMapNameToType;
 
-    CPLString osSQL(
-        "SELECT name, type FROM sqlite_master WHERE "
-        "type IN ('view', 'table') OR "
-        "(name LIKE 'trigger_%_feature_count_%' AND type = 'trigger')");
+    CPLString osSQL("SELECT name, type FROM sqlite_master WHERE "
+                    "type IN ('view', 'table') OR "
+                    "(name LIKE 'trigger\\_%\\_feature\\_count\\_%' "
+                    "ESCAPE '\\' "
+                    "AND type = 'trigger')");
     const int nTableLimit = GetOGRTableLimit();
     if (nTableLimit > 0)
     {
@@ -1584,9 +1586,11 @@ int GDALGeoPackageDataset::Open(GDALOpenInfo *poOpenInfo,
                 "xmin, 0 AS ymin, 0 AS xmax, 0 AS ymax, 0 AS "
                 "is_in_gpkg_contents, type AS object_type "
                 "FROM sqlite_master WHERE type IN ('table', 'view') "
-                "AND name NOT LIKE 'gpkg_%' "
-                "AND name NOT LIKE 'vgpkg_%' "
-                "AND name NOT LIKE 'rtree_%' AND name NOT LIKE 'sqlite_%' "
+                "AND name NOT LIKE 'gpkg\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'gpkgext\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'vgpkg\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'rtree\\_%' ESCAPE '\\' "
+                "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' "
                 // Avoid reading those views from simple_sewer_features.gpkg
                 "AND name NOT IN ('st_spatial_ref_sys', 'spatial_ref_sys', "
                 "'st_geometry_columns', 'geometry_columns') "
@@ -1884,9 +1888,9 @@ void GDALGeoPackageDataset::DetectSpatialRefSysColumns()
 void GDALGeoPackageDataset::FixupWrongRTreeTrigger()
 {
     auto oResult = SQLQuery(
-        hDB,
-        "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND "
-        "NAME LIKE 'rtree_%_update3' AND sql LIKE '% AFTER UPDATE OF % ON %'");
+        hDB, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND "
+             "NAME LIKE 'rtree\\_%\\_update3'  ESCAPE '\\' "
+             "AND sql LIKE '% AFTER UPDATE OF % ON %'");
     if (oResult == nullptr)
         return;
     if (oResult->RowCount() > 0)
@@ -1926,14 +1930,14 @@ void GDALGeoPackageDataset::FixupWrongRTreeTrigger()
             }
             if (*pszPtr == ' ')
             {
-                SQLCommand(hDB,
-                           ("DROP TRIGGER \"" + SQLEscapeName(pszName) + "\"")
-                               .c_str());
+                CPL_IGNORE_RET_VAL(SQLCommand(
+                    hDB, ("DROP TRIGGER \"" + SQLEscapeName(pszName) + "\"")
+                             .c_str()));
                 CPLString newSQL;
                 newSQL.assign(pszSQL, pszPtr1 - pszSQL);
                 newSQL += " AFTER UPDATE";
                 newSQL += pszPtr;
-                SQLCommand(hDB, newSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, newSQL));
             }
         }
     }
@@ -1961,9 +1965,9 @@ void GDALGeoPackageDataset::FixupWrongMedataReferenceColumnNameUpdate()
         std::string osNewSQL(
             CPLString(pszSQL).replaceAll("column_nameIS", "column_name IS"));
 
-        SQLCommand(hDB,
-                   "DROP TRIGGER gpkg_metadata_reference_column_name_update");
-        SQLCommand(hDB, osNewSQL.c_str());
+        CPL_IGNORE_RET_VAL(SQLCommand(
+            hDB, "DROP TRIGGER gpkg_metadata_reference_column_name_update"));
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, osNewSQL.c_str()));
     }
 }
 
@@ -2568,8 +2572,12 @@ GPKGTileFormat GDALGPKGMBTilesGetTileFormat(const char *pszTF)
     GPKGTileFormat eTF = GPKG_TF_PNG_JPEG;
     if (pszTF)
     {
-        if (EQUAL(pszTF, "PNG_JPEG") || EQUAL(pszTF, "AUTO"))
+        if (EQUAL(pszTF, "PNG_JPEG") ||
+            // JPEG_PNG was the value serialized in metadata in GDAL < 3.14
+            EQUAL(pszTF, "JPEG_PNG") || EQUAL(pszTF, "AUTO"))
+        {
             eTF = GPKG_TF_PNG_JPEG;
+        }
         else if (EQUAL(pszTF, "PNG"))
             eTF = GPKG_TF_PNG;
         else if (EQUAL(pszTF, "PNG8"))
@@ -2581,7 +2589,7 @@ GPKGTileFormat GDALGPKGMBTilesGetTileFormat(const char *pszTF)
         else
         {
             CPLError(CE_Failure, CPLE_NotSupported,
-                     "Unsuppoted value for TILE_FORMAT: %s", pszTF);
+                     "Unsupported value for TILE_FORMAT: %s", pszTF);
         }
     }
     return eTF;
@@ -2602,7 +2610,7 @@ const char *GDALMBTilesGetTileFormatName(GPKGTileFormat eTF)
             break;
     }
     CPLError(CE_Failure, CPLE_NotSupported,
-             "Unsuppoted value for TILE_FORMAT: %d", static_cast<int>(eTF));
+             "Unsupported value for TILE_FORMAT: %d", static_cast<int>(eTF));
     return nullptr;
 }
 
@@ -3026,9 +3034,9 @@ bool GDALGeoPackageDataset::OpenRaster(
 
 const OGRSpatialReference *GDALGeoPackageDataset::GetSpatialRef() const
 {
-    if (GetLayerCount())
-        return GDALDataset::GetSpatialRef();
-    return GetSpatialRefRasterOnly();
+    if (nBands)
+        return GetSpatialRefRasterOnly();
+    return GetSpatialRefVectorOnly();
 }
 
 /************************************************************************/
@@ -3189,7 +3197,7 @@ CPLErr GDALGeoPackageDataset::SetGeoTransform(const GDALGeoTransform &gt)
 
 CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
 {
-    OGRErr eErr;
+    OGRErr eErr = OGRERR_NONE;
 
     m_dfTMSMinX = m_gt[0];
     m_dfTMSMaxY = m_gt[3];
@@ -3207,10 +3215,15 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
 
     double dfPixelXSizeZoomLevel0 = m_gt[1] * (1 << m_nZoomLevel);
     double dfPixelYSizeZoomLevel0 = fabs(m_gt[5]) * (1 << m_nZoomLevel);
-    int nTileXCountZoomLevel0 =
-        std::max(1, DIV_ROUND_UP((nRasterXSize >> m_nZoomLevel), nTileWidth));
-    int nTileYCountZoomLevel0 =
-        std::max(1, DIV_ROUND_UP((nRasterYSize >> m_nZoomLevel), nTileHeight));
+
+    int nTileXCountZoomLevel0{std::max(
+        1, static_cast<int>(std::ceil(
+               (static_cast<double>(nRasterXSize) /
+                (static_cast<double>(nTileWidth) * (1 << m_nZoomLevel))))))};
+    int nTileYCountZoomLevel0{std::max(
+        1, static_cast<int>(std::ceil(
+               (static_cast<double>(nRasterYSize) /
+                (static_cast<double>(nTileHeight) * (1 << m_nZoomLevel))))))};
 
     const auto poTS = GetTilingScheme(m_osTilingScheme);
     if (poTS)
@@ -3299,7 +3312,7 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         double dfPixelYSizeZoomLevel = 0.0;
         int nTileMatrixWidth = 0;
         int nTileMatrixHeight = 0;
-        if (EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             dfPixelXSizeZoomLevel = m_gt[1] * (1 << (m_nZoomLevel - i));
             dfPixelYSizeZoomLevel = fabs(m_gt[5]) * (1 << (m_nZoomLevel - i));
@@ -3354,9 +3367,11 @@ CPLErr GDALGeoPackageDataset::FinalizeRasterRegistration()
         }
     }
 
-    SoftCommitTransaction();
-
     m_apoOverviewDS.resize(m_nZoomLevel);
+
+    if (SoftCommitTransaction() != OGRERR_NONE)
+        return CE_Failure;
+
     m_bRecordInsertedInGPKGContent = true;
 
     return CE_None;
@@ -3455,7 +3470,15 @@ CPLErr GDALGeoPackageDataset::IFlushCacheWithErrCode(bool bAtClosing)
             {
                 poBand->InvalidateStatistics();
                 if (psPam && psPam->pszPamFilename)
-                    VSIUnlink(psPam->pszPamFilename);
+                {
+                    VSIStatBufL sStatBuf;
+                    if (VSIUnlink(psPam->pszPamFilename) != 0 &&
+                        VSIStatL(psPam->pszPamFilename, &sStatBuf) == 0)
+                    {
+                        CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                                 psPam->pszPamFilename);
+                    }
+                }
             }
         }
 
@@ -3559,7 +3582,10 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
             return CE_Failure;
         }
 
-        SoftCommitTransaction();
+        if (SoftCommitTransaction() != OGRERR_NONE)
+        {
+            return CE_Failure;
+        }
 
         return CE_None;
     }
@@ -3579,7 +3605,9 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
         return CE_Failure;
     }
 
-    FlushCache(false);
+    if (FlushCache(false) != CE_None)
+        return CE_Failure;
+
     for (int i = 0; i < nOverviews; i++)
     {
         if (panOverviewList[i] < 2)
@@ -3715,7 +3743,10 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
                     return CE_Failure;
                 }
 
-                SoftCommitTransaction();
+                if (SoftCommitTransaction() != OGRERR_NONE)
+                {
+                    return CE_Failure;
+                }
 
                 m_nZoomLevel++; /* this change our zoom level as well as
                                    previous overviews */
@@ -3736,13 +3767,11 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
         }
     }
 
-    GDALRasterBand ***papapoOverviewBands = static_cast<GDALRasterBand ***>(
-        CPLCalloc(sizeof(GDALRasterBand **), nBands));
+    std::vector<std::vector<GDALRasterBand *>> aapoOverviewBands(
+        nBands, std::vector<GDALRasterBand *>(nOverviews));
     CPLErr eErr = CE_None;
     for (int iBand = 0; eErr == CE_None && iBand < nBands; iBand++)
     {
-        papapoOverviewBands[iBand] = static_cast<GDALRasterBand **>(
-            CPLCalloc(sizeof(GDALRasterBand *), nOverviews));
         int iCurOverview = 0;
         for (int i = 0; i < nOverviews; i++)
         {
@@ -3754,7 +3783,7 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
 
                 if (nOvFactor == panOverviewList[i])
                 {
-                    papapoOverviewBands[iBand][iCurOverview] =
+                    aapoOverviewBands[iBand][iCurOverview] =
                         poODS->GetRasterBand(iBand + 1);
                     iCurOverview++;
                     bFound = true;
@@ -3777,14 +3806,9 @@ CPLErr GDALGeoPackageDataset::IBuildOverviews(
 
     if (eErr == CE_None)
         eErr = GDALRegenerateOverviewsMultiBand(
-            nBands, papoBands, nOverviews, papapoOverviewBands, pszResampling,
-            pfnProgress, pProgressData, papszOptions);
-
-    for (int iBand = 0; iBand < nBands; iBand++)
-    {
-        CPLFree(papapoOverviewBands[iBand]);
-    }
-    CPLFree(papapoOverviewBands);
+            std::vector<GDALRasterBand *>(papoBands, papoBands + nBands),
+            aapoOverviewBands, pszResampling, pfnProgress, pProgressData,
+            papszOptions);
 
     return eErr;
 }
@@ -4340,14 +4364,14 @@ void GDALGeoPackageDataset::WriteMetadata(
     {
         if (mdId >= 0)
         {
-            SQLCommand(
+            CPL_IGNORE_RET_VAL(SQLCommand(
                 hDB,
                 CPLSPrintf(
                     "DELETE FROM gpkg_metadata_reference WHERE md_file_id = %d",
-                    mdId));
-            SQLCommand(
+                    mdId)));
+            CPL_IGNORE_RET_VAL(SQLCommand(
                 hDB,
-                CPLSPrintf("DELETE FROM gpkg_metadata WHERE id = %d", mdId));
+                CPLSPrintf("DELETE FROM gpkg_metadata WHERE id = %d", mdId)));
         }
     }
     else
@@ -4366,7 +4390,7 @@ void GDALGeoPackageDataset::WriteMetadata(
                                 "('dataset','http://gdal.org','text/xml','%q')",
                                 pszXML);
         }
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
 
         CPLFree(pszXML);
@@ -4398,7 +4422,7 @@ void GDALGeoPackageDataset::WriteMetadata(
                                      "timestamp = %s WHERE md_file_id = %d",
                                      GetCurrentDateEscapedSQL().c_str(), mdId);
         }
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
     }
 }
@@ -4455,7 +4479,7 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
         "END";
     if (bCreateTriggers)
     {
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszMetadataTriggers;
     }
 
@@ -4574,14 +4598,14 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
         "END";
     if (bCreateTriggers)
     {
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszMetadataReferenceTriggers;
     }
 
     if (CreateExtensionsTableIfNecessary() != OGRERR_NONE)
         return false;
 
-    osSQL += ";";
+    osSQL += ';';
     osSQL += "INSERT INTO gpkg_extensions "
              "(table_name, column_name, extension_name, definition, scope) "
              "VALUES "
@@ -4589,7 +4613,7 @@ bool GDALGeoPackageDataset::CreateMetadataTables()
              "'http://www.geopackage.org/spec120/#extension_metadata', "
              "'read-write')";
 
-    osSQL += ";";
+    osSQL += ';';
     osSQL += "INSERT INTO gpkg_extensions "
              "(table_name, column_name, extension_name, definition, scope) "
              "VALUES "
@@ -4635,7 +4659,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszIdentifier, m_osRasterTable.c_str());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (!m_bDescriptionAsCO && pszDescription != nullptr &&
@@ -4646,7 +4670,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET description = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszDescription, m_osRasterTable.c_str());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (bCanWriteAreaOrPoint)
@@ -4661,7 +4685,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                     "grid_cell_encoding = 'grid-value-is-area' WHERE "
                     "lower(tile_matrix_set_name) = lower('%q')",
                     m_osRasterTable.c_str());
-                SQLCommand(hDB, pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
                 sqlite3_free(pszSQL);
             }
             else if (pszAreaOrPoint && EQUAL(pszAreaOrPoint, GDALMD_AOP_POINT))
@@ -4672,7 +4696,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                     "grid_cell_encoding = 'grid-value-is-center' WHERE "
                     "lower(tile_matrix_set_name) = lower('%q')",
                     m_osRasterTable.c_str());
-                SQLCommand(hDB, pszSQL);
+                CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
                 sqlite3_free(pszSQL);
             }
         }
@@ -4748,7 +4772,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 switch (m_eTF)
                 {
                     case GPKG_TF_PNG_JPEG:
-                        pszTILE_FORMAT = "JPEG_PNG";
+                        pszTILE_FORMAT = "PNG_JPEG";
                         break;
                     case GPKG_TF_PNG:
                         break;
@@ -4835,7 +4859,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszIdentifier, poLayer->GetName());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
         if (pszDescription != nullptr)
@@ -4844,7 +4868,7 @@ void GDALGeoPackageDataset::FlushMetadata()
                 sqlite3_mprintf("UPDATE gpkg_contents SET description = '%q' "
                                 "WHERE lower(table_name) = lower('%q')",
                                 pszDescription, poLayer->GetName());
-            SQLCommand(hDB, pszSQL);
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
             sqlite3_free(pszSQL);
         }
 
@@ -5039,12 +5063,14 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     if (!bFileExists &&
         CPLGetConfigOption("OGR_SQLITE_SYNCHRONOUS", nullptr) == nullptr)
     {
-        SQLCommand(hDB, "PRAGMA synchronous = OFF");
+        if (SQLCommand(hDB, "PRAGMA synchronous = OFF") != OGRERR_NONE)
+            return FALSE;
     }
 
     /* OGR UTF-8 support. If we set the UTF-8 Pragma early on, it */
     /* will be written into the main file and supported henceforth */
-    SQLCommand(hDB, "PRAGMA encoding = \"UTF-8\"");
+    if (SQLCommand(hDB, "PRAGMA encoding = \"UTF-8\"") != OGRERR_NONE)
+        return FALSE;
 
     if (bFileExists)
     {
@@ -5249,7 +5275,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
         if (bCreateGeometryColumns)
         {
             m_bHasGPKGGeometryColumns = true;
-            osSQL += ";";
+            osSQL += ';';
             osSQL += pszCREATE_GPKG_GEOMETRY_COLUMNS;
         }
     }
@@ -5266,7 +5292,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
          CPLTestBool(CPLGetConfigOption("CREATE_RASTER_TABLES", "YES"))))
     {
         if (!osSQL.empty())
-            osSQL += ";";
+            osSQL += ';';
 
         /* From C.5. gpkg_tile_matrix_set Table 28. gpkg_tile_matrix_set Table
          * Creation SQL  */
@@ -5375,7 +5401,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
                 "violates constraint: pixel_y_size must be greater than 0') "
                 "WHERE NOT (NEW.pixel_y_size > 0); "
                 "END;";
-            osSQL += ";";
+            osSQL += ';';
             osSQL += pszTileMatrixTrigger;
         }
     }
@@ -5472,7 +5498,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
 
         if (bCreateTriggers)
         {
-            osSQL += ";";
+            osSQL += ';';
             osSQL += CreateRasterTriggersSQL(m_osRasterTable);
         }
 
@@ -5570,7 +5596,7 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
 
         m_osTilingScheme =
             CSLFetchNameValueDef(papszOptions, "TILING_SCHEME", "CUSTOM");
-        if (!EQUAL(m_osTilingScheme, "CUSTOM"))
+        if (!cpl::equals_ci(m_osTilingScheme, "CUSTOM"))
         {
             const auto poTS = GetTilingScheme(m_osTilingScheme);
             if (!poTS)
@@ -5637,7 +5663,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
         RemoveOGREmptyTable();
     }
 
-    SoftCommitTransaction();
+    if (SoftCommitTransaction() != OGRERR_NONE)
+        return false;
 
     /* Requirement 2 */
     /* We have to do this after there's some content so the database file */
@@ -5648,7 +5675,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     if (!bFileExists &&
         CPLGetConfigOption("OGR_SQLITE_SYNCHRONOUS", nullptr) == nullptr)
     {
-        SQLCommand(hDB, "PRAGMA synchronous = OFF");
+        if (SQLCommand(hDB, "PRAGMA synchronous = OFF") != OGRERR_NONE)
+            return FALSE;
     }
 
     // Enable SpatiaLite 4.3 GPKG mode, i.e. that SpatiaLite functions
@@ -5656,7 +5684,8 @@ int GDALGeoPackageDataset::Create(const char *pszFilename, int nXSize,
     // explicit conversion.
     // Note: we need to do that after DB creation, since EnableGpkgMode()
     // checks for the presence of GPKG system tables.
-    sqlite3_exec(hDB, "SELECT EnableGpkgMode()", nullptr, nullptr, nullptr);
+    CPL_IGNORE_RET_VAL(sqlite3_exec(hDB, "SELECT EnableGpkgMode()", nullptr,
+                                    nullptr, nullptr));
 
     return TRUE;
 }
@@ -5763,7 +5792,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
         "'read-write')",
         m_osRasterTable.c_str());
     osSQL += pszSQL;
-    osSQL += ";";
+    osSQL += ';';
     sqlite3_free(pszSQL);
 
     // Requirement 7 /gpkg-2d-gridded-coverage-ancillary
@@ -5827,7 +5856,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
             "definition,definition_12_063) VALUES "
             "('WGS 84 3D', 4979, 'EPSG', 4979, 'undefined', '%q')",
             pszWKT);
-        osSQL += ";";
+        osSQL += ';';
         osSQL += pszSQL;
         sqlite3_free(pszSQL);
     }
@@ -5839,7 +5868,7 @@ bool GDALGeoPackageDataset::CreateTileGriddedTable(CSLConstList papszOptions)
 /*                  HasGriddedCoverageAncillaryTable()                  */
 /************************************************************************/
 
-bool GDALGeoPackageDataset::HasGriddedCoverageAncillaryTable()
+bool GDALGeoPackageDataset::HasGriddedCoverageAncillaryTable() const
 {
     auto oResultTable = SQLQuery(
         hDB, "SELECT * FROM sqlite_master WHERE type IN ('table', 'view') AND "
@@ -6627,12 +6656,12 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
             return nullptr;
         }
 
-        /* Avoiding gpkg prefixes is not an official requirement, but seems wise
-         */
-        if (STARTS_WITH(osTableName.c_str(), "gpkg"))
+        // Avoiding gpkg_ prefixes is not an official requirement, but seems
+        //
+        if (cpl::starts_with(osTableName, "gpkg_"))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
-                     "The layer name may not begin with 'gpkg' as it is a "
+                     "The layer name may not begin with 'gpkg_' as it is a "
                      "reserved geopackage prefix");
             return nullptr;
         }
@@ -6653,7 +6682,7 @@ GDALGeoPackageDataset::ICreateLayer(const char *pszLayerName,
     for (int iLayer = 0; iLayer < static_cast<int>(m_apoLayers.size());
          iLayer++)
     {
-        if (EQUAL(osTableName.c_str(), m_apoLayers[iLayer]->GetName()))
+        if (cpl::equals_ci(osTableName, m_apoLayers[iLayer]->GetName()))
         {
             const char *pszOverwrite =
                 CSLFetchNameValue(papszOptions, "OVERWRITE");
@@ -7102,6 +7131,10 @@ bool GDALGeoPackageDataset::DeleteVectorOrRasterLayer(const char *pszLayerName)
     return false;
 }
 
+/************************************************************************/
+/*                     RenameVectorOrRasterLayer()                      */
+/************************************************************************/
+
 bool GDALGeoPackageDataset::RenameVectorOrRasterLayer(
     const char *pszLayerName, const char *pszNewLayerName)
 {
@@ -7128,41 +7161,23 @@ bool GDALGeoPackageDataset::RenameVectorOrRasterLayer(
     return false;
 }
 
-bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
-                                              const char *pszNewLayerName)
+/************************************************************************/
+/*                      GetRenameTableUpdateSQL()                       */
+/************************************************************************/
+
+std::string GDALGeoPackageDataset::GetRenameTableUpdateSQL(
+    const char *pszLayerName, const char *pszNewLayerName) const
 {
-    std::string osSQL;
-
+    // Rename the identifier if it defaulted to the table name
     char *pszSQL = sqlite3_mprintf(
-        "SELECT 1 FROM sqlite_master WHERE lower(name) = lower('%q') "
-        "AND type IN ('table', 'view')",
-        pszNewLayerName);
-    const bool bAlreadyExists = SQLGetInteger(GetDB(), pszSQL, nullptr) == 1;
+        "UPDATE gpkg_contents SET identifier = '%q' WHERE "
+        "lower(table_name) = lower('%q') AND identifier = '%q';",
+        pszNewLayerName, pszLayerName, pszLayerName);
+    std::string osSQL = pszSQL;
     sqlite3_free(pszSQL);
-    if (bAlreadyExists)
-    {
-        CPLError(CE_Failure, CPLE_AppDefined, "Table %s already exists",
-                 pszNewLayerName);
-        return false;
-    }
-
-    // Temporary remove foreign key checks
-    const GPKGTemporaryForeignKeyCheckDisabler
-        oGPKGTemporaryForeignKeyCheckDisabler(this);
-
-    if (SoftStartTransaction() != OGRERR_NONE)
-    {
-        return false;
-    }
 
     pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET table_name = '%q' WHERE "
                              "lower(table_name) = lower('%q');",
-                             pszNewLayerName, pszLayerName);
-    osSQL = pszSQL;
-    sqlite3_free(pszSQL);
-
-    pszSQL = sqlite3_mprintf("UPDATE gpkg_contents SET identifier = '%q' WHERE "
-                             "lower(identifier) = lower('%q');",
                              pszNewLayerName, pszLayerName);
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
@@ -7171,6 +7186,13 @@ bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
         sqlite3_mprintf("UPDATE gpkg_tile_matrix SET table_name = '%q' WHERE "
                         "lower(table_name) = lower('%q');",
                         pszNewLayerName, pszLayerName);
+    osSQL += pszSQL;
+    sqlite3_free(pszSQL);
+
+    pszSQL = sqlite3_mprintf(
+        "UPDATE gpkg_geometry_columns SET table_name = '%q' WHERE "
+        "lower(table_name )= lower('%q');",
+        pszNewLayerName, pszLayerName);
     osSQL += pszSQL;
     sqlite3_free(pszSQL);
 
@@ -7275,6 +7297,40 @@ bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
         sqlite3_free(pszSQL);
     }
 
+    return osSQL;
+}
+
+/************************************************************************/
+/*                         RenameRasterLayer()                          */
+/************************************************************************/
+
+bool GDALGeoPackageDataset::RenameRasterLayer(const char *pszLayerName,
+                                              const char *pszNewLayerName)
+{
+    char *pszSQL = sqlite3_mprintf(
+        "SELECT 1 FROM sqlite_master WHERE lower(name) = lower('%q') "
+        "AND type IN ('table', 'view')",
+        pszNewLayerName);
+    const bool bAlreadyExists = SQLGetInteger(GetDB(), pszSQL, nullptr) == 1;
+    sqlite3_free(pszSQL);
+    if (bAlreadyExists)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Table %s already exists",
+                 pszNewLayerName);
+        return false;
+    }
+
+    // Temporary remove foreign key checks
+    const GPKGTemporaryForeignKeyCheckDisabler
+        oGPKGTemporaryForeignKeyCheckDisabler(this);
+
+    if (SoftStartTransaction() != OGRERR_NONE)
+    {
+        return false;
+    }
+
+    std::string osSQL = GetRenameTableUpdateSQL(pszLayerName, pszNewLayerName);
+
     // Drop all triggers for the layer
     pszSQL = sqlite3_mprintf("SELECT name FROM sqlite_master WHERE type = "
                              "'trigger' AND tbl_name = '%q'",
@@ -7371,13 +7427,6 @@ void GDALGeoPackageDataset::ResetReadingAllLayers()
 /*                             ExecuteSQL()                             */
 /************************************************************************/
 
-static const char *const apszFuncsWithSideEffects[] = {
-    "CreateSpatialIndex",
-    "DisableSpatialIndex",
-    "HasSpatialIndex",
-    "RegisterGeometryExtension",
-};
-
 OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                             OGRGeometry *poSpatialFilter,
                                             const char *pszDialect)
@@ -7395,8 +7444,8 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     if (!osSQLCommand.empty() && osSQLCommand.back() == ';')
         osSQLCommand.pop_back();
 
-    if (osSQLCommand.ifind("AsGPB(ST_") != std::string::npos ||
-        osSQLCommand.ifind("AsGPB( ST_") != std::string::npos)
+    if (cpl::contains_ci(osSQLCommand, "AsGPB(ST_") ||
+        cpl::contains_ci(osSQLCommand, "AsGPB( ST_"))
     {
         CPLError(CE_Warning, CPLE_AppDefined,
                  "Use of AsGPB(ST_xxx(...)) found in \"%s\". Since GDAL 3.13, "
@@ -7414,12 +7463,11 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
         // back, so disable it in that case.
 #ifdef ENABLE_GPKG_OGR_CONTENTS
         const bool bInsertOrDelete =
-            osSQLCommand.ifind("insert into ") != std::string::npos ||
+            cpl::contains_ci(osSQLCommand, "insert into ") ||
             osSQLCommand.ifind("insert or replace into ") !=
                 std::string::npos ||
-            osSQLCommand.ifind("delete from ") != std::string::npos;
-        const bool bRollback =
-            osSQLCommand.ifind("rollback ") != std::string::npos;
+            cpl::contains_ci(osSQLCommand, "delete from ");
+        const bool bRollback = cpl::contains_ci(osSQLCommand, "rollback ");
 #endif
 
         for (auto &poLayer : m_apoLayers)
@@ -7429,7 +7477,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
 #ifdef ENABLE_GPKG_OGR_CONTENTS
             if (bRollback ||
                 (bInsertOrDelete &&
-                 osSQLCommand.ifind(poLayer->GetName()) != std::string::npos))
+                 cpl::contains_ci(osSQLCommand, poLayer->GetName())))
             {
                 poLayer->DisableFeatureCount();
             }
@@ -7456,7 +7504,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      DEBUG "SELECT nolock" command.                                  */
     /* -------------------------------------------------------------------- */
     if (pszDialect != nullptr && EQUAL(pszDialect, "DEBUG") &&
-        EQUAL(osSQLCommand, "SELECT nolock"))
+        cpl::equals_ci(osSQLCommand, "SELECT nolock"))
     {
         return new OGRSQLiteSingleFeatureLayer(osSQLCommand, m_bNoLock ? 1 : 0);
     }
@@ -7464,7 +7512,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Special case DELLAYER: command.                                 */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "DELLAYER:"))
+    if (cpl::starts_with_ci(osSQLCommand, "DELLAYER:"))
     {
         const char *pszLayerName = osSQLCommand.c_str() + strlen("DELLAYER:");
 
@@ -7482,7 +7530,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Special case RECOMPUTE EXTENT ON command.                       */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "RECOMPUTE EXTENT ON "))
+    if (cpl::starts_with_ci(osSQLCommand, "RECOMPUTE EXTENT ON "))
     {
         const char *pszLayerName =
             osSQLCommand.c_str() + strlen("RECOMPUTE EXTENT ON ");
@@ -7504,7 +7552,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /* -------------------------------------------------------------------- */
     /*      Intercept DROP TABLE                                            */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "DROP TABLE "))
+    if (cpl::starts_with_ci(osSQLCommand, "DROP TABLE "))
     {
         const char *pszLayerName = osSQLCommand.c_str() + strlen("DROP TABLE ");
 
@@ -7524,30 +7572,28 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      literal values in gpkg_ tables that refer to table and column   */
     /*      names.                                                          */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "ALTER TABLE "))
+    if (cpl::starts_with_ci(osSQLCommand, "ALTER TABLE "))
     {
-        char **papszTokens = SQLTokenize(osSQLCommand);
+        const CPLStringList aosTokens(SQLTokenize(osSQLCommand));
         /* ALTER TABLE src_table RENAME TO dst_table */
-        if (CSLCount(papszTokens) == 6 && EQUAL(papszTokens[3], "RENAME") &&
-            EQUAL(papszTokens[4], "TO"))
+        if (aosTokens.size() == 6 && EQUAL(aosTokens[3], "RENAME") &&
+            EQUAL(aosTokens[4], "TO"))
         {
-            const char *pszSrcTableName = papszTokens[2];
-            const char *pszDstTableName = papszTokens[5];
+            const char *pszSrcTableName = aosTokens[2];
+            const char *pszDstTableName = aosTokens[5];
             if (RenameVectorOrRasterLayer(SQLUnescape(pszSrcTableName),
                                           SQLUnescape(pszDstTableName)))
             {
-                CSLDestroy(papszTokens);
                 return nullptr;
             }
         }
         /* ALTER TABLE table RENAME COLUMN src_name TO dst_name */
-        else if (CSLCount(papszTokens) == 8 &&
-                 EQUAL(papszTokens[3], "RENAME") &&
-                 EQUAL(papszTokens[4], "COLUMN") && EQUAL(papszTokens[6], "TO"))
+        else if (aosTokens.size() == 8 && EQUAL(aosTokens[3], "RENAME") &&
+                 EQUAL(aosTokens[4], "COLUMN") && EQUAL(aosTokens[6], "TO"))
         {
-            const char *pszTableName = papszTokens[2];
-            const char *pszSrcColumn = papszTokens[5];
-            const char *pszDstColumn = papszTokens[7];
+            const char *pszTableName = aosTokens[2];
+            const char *pszSrcColumn = aosTokens[5];
+            const char *pszDstColumn = aosTokens[7];
             OGRGeoPackageTableLayer *poLayer =
                 dynamic_cast<OGRGeoPackageTableLayer *>(
                     GetLayerByName(SQLUnescape(pszTableName)));
@@ -7563,17 +7609,16 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                                             OFTString);
                     poLayer->AlterFieldDefn(nSrcFieldIdx, &oFieldDefn,
                                             ALTER_NAME_FLAG);
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
             }
         }
         /* ALTER TABLE table DROP COLUMN col_name */
-        else if (CSLCount(papszTokens) == 6 && EQUAL(papszTokens[3], "DROP") &&
-                 EQUAL(papszTokens[4], "COLUMN"))
+        else if (aosTokens.size() == 6 && EQUAL(aosTokens[3], "DROP") &&
+                 EQUAL(aosTokens[4], "COLUMN"))
         {
-            const char *pszTableName = papszTokens[2];
-            const char *pszColumnName = papszTokens[5];
+            const char *pszTableName = aosTokens[2];
+            const char *pszColumnName = aosTokens[5];
             OGRGeoPackageTableLayer *poLayer =
                 dynamic_cast<OGRGeoPackageTableLayer *>(
                     GetLayerByName(SQLUnescape(pszTableName)));
@@ -7584,12 +7629,10 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
                 if (nFieldIdx >= 0)
                 {
                     poLayer->DeleteField(nFieldIdx);
-                    CSLDestroy(papszTokens);
                     return nullptr;
                 }
             }
         }
-        CSLDestroy(papszTokens);
     }
 
     if (ProcessTransactionSQL(osSQLCommand))
@@ -7597,11 +7640,11 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
         return nullptr;
     }
 
-    if (EQUAL(osSQLCommand, "VACUUM"))
+    if (cpl::equals_ci(osSQLCommand, "VACUUM"))
     {
         ResetReadingAllLayers();
     }
-    else if (STARTS_WITH_CI(osSQLCommand, "DELETE FROM "))
+    else if (cpl::starts_with_ci(osSQLCommand, "DELETE FROM "))
     {
         // Optimize truncation of a table, especially if it has a spatial
         // index.
@@ -7640,9 +7683,9 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     if (osSQLCommand.ifind("SELECT ") == 0 &&
         CPLString(osSQLCommand.substr(1)).ifind("SELECT ") ==
             std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         size_t nOrderByPos = osSQLCommand.ifind(" ORDER BY ");
         if (nOrderByPos != std::string::npos)
@@ -7692,7 +7735,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             return nullptr;
         }
 
-        if (EQUAL(osSQLCommand, "VACUUM"))
+        if (cpl::equals_ci(osSQLCommand, "VACUUM"))
         {
             sqlite3_finalize(hSQLStmt);
             /* VACUUM rewrites the DB, so we need to reset the application id */
@@ -7700,7 +7743,7 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
             return nullptr;
         }
 
-        if (!STARTS_WITH_CI(osSQLCommand, "SELECT "))
+        if (!cpl::starts_with_ci(osSQLCommand, "SELECT "))
         {
             sqlite3_finalize(hSQLStmt);
             return nullptr;
@@ -7714,14 +7757,19 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
     /*      Special case for some functions which must be run               */
     /*      only once                                                       */
     /* -------------------------------------------------------------------- */
-    if (STARTS_WITH_CI(osSQLCommand, "SELECT "))
+    if (cpl::starts_with_ci(osSQLCommand, "SELECT "))
     {
-        for (unsigned int i = 0; i < sizeof(apszFuncsWithSideEffects) /
-                                         sizeof(apszFuncsWithSideEffects[0]);
-             i++)
+        static const char *const apszFuncsWithSideEffects[] = {
+            "CreateSpatialIndex",
+            "DisableSpatialIndex",
+            "HasSpatialIndex",
+            "RegisterGeometryExtension",
+        };
+        const std::string_view osvSQLCommandSuffix(
+            std::string_view(osSQLCommand).substr(strlen("SELECT ")));
+        for (const char *pszFunc : apszFuncsWithSideEffects)
         {
-            if (EQUALN(apszFuncsWithSideEffects[i], osSQLCommand.c_str() + 7,
-                       strlen(apszFuncsWithSideEffects[i])))
+            if (cpl::starts_with_ci(osvSQLCommandSuffix, pszFunc))
             {
                 if (sqlite3_column_count(hSQLStmt) == 1 &&
                     sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)
@@ -7730,13 +7778,12 @@ OGRLayer *GDALGeoPackageDataset::ExecuteSQL(const char *pszSQLCommand,
 
                     sqlite3_finalize(hSQLStmt);
 
-                    return new OGRSQLiteSingleFeatureLayer(
-                        apszFuncsWithSideEffects[i], ret);
+                    return new OGRSQLiteSingleFeatureLayer(pszFunc, ret);
                 }
             }
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand, "PRAGMA "))
+    else if (cpl::starts_with_ci(osSQLCommand, "PRAGMA "))
     {
         if (sqlite3_column_count(hSQLStmt) == 1 &&
             sqlite3_column_type(hSQLStmt, 0) == SQLITE_INTEGER)
@@ -7792,7 +7839,7 @@ void GDALGeoPackageDataset::ReleaseResultSet(OGRLayer *poLayer)
 /*                         HasExtensionsTable()                         */
 /************************************************************************/
 
-bool GDALGeoPackageDataset::HasExtensionsTable()
+bool GDALGeoPackageDataset::HasExtensionsTable() const
 {
     return SQLGetInteger(
                hDB,
@@ -8072,6 +8119,23 @@ OGRErr GDALGeoPackageDataset::CreateExtensionsTableIfNecessary()
 }
 
 /************************************************************************/
+/*                           ImportGeometry()                           */
+/************************************************************************/
+
+static std::unique_ptr<OGRGeometry> ImportGeometry(const GByte *pabyBLOB,
+                                                   int nBLOBLen)
+{
+    auto poGeom = std::unique_ptr<OGRGeometry>(
+        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    if (poGeom == nullptr)
+    {
+        // Try also spatialite geometry blobs
+        poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen);
+    }
+    return poGeom;
+}
+
+/************************************************************************/
 /*                 OGR_GPKG_Intersects_Spatial_Filter()                 */
 /************************************************************************/
 
@@ -8121,20 +8185,12 @@ void OGR_GPKG_Intersects_Spatial_Filter(sqlite3_context *pContext, int argc,
         }
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
-    if (poGeom == nullptr)
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
+    if (!poGeom)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomSpatialite = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                              &poGeomSpatialite) != OGRERR_NONE)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
-            sqlite3_result_int(pContext, 0);
-            return;
-        }
-        poGeom.reset(poGeomSpatialite);
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
+        sqlite3_result_int(pContext, 0);
+        return;
     }
 
     sqlite3_result_int(pContext, poLayer->FilterGeometry(poGeom.get()));
@@ -8402,16 +8458,15 @@ static void OGRGeoPackageSetSRID(sqlite3_context *pContext, int /* argc */,
         GPkgHeaderFromWKB(pabyBLOB, nBLOBLen, &sHeader) != OGRERR_NONE)
     {
         // Try also spatialite geometry blobs
-        OGRGeometry *poGeom = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen, &poGeom) !=
-            OGRERR_NONE)
+        auto poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen);
+        if (!poGeom)
         {
             sqlite3_result_null(pContext);
             return;
         }
         size_t nBLOBDestLen = 0;
-        GByte *pabyDestBLOB =
-            GPkgGeometryFromOGR(poGeom, nDestSRID, nullptr, &nBLOBDestLen);
+        GByte *pabyDestBLOB = GPkgGeometryFromOGR(poGeom.get(), nDestSRID,
+                                                  nullptr, &nBLOBDestLen);
         if (!pabyDestBLOB)
         {
             sqlite3_result_null(pContext);
@@ -8454,19 +8509,11 @@ static void OGRGeoPackageSTMakeValid(sqlite3_context *pContext, int argc,
         return;
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomPtr = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen, &poGeomPtr) !=
-            OGRERR_NONE)
-        {
-            sqlite3_result_null(pContext);
-            return;
-        }
-        poGeom.reset(poGeomPtr);
+        sqlite3_result_null(pContext);
+        return;
     }
     auto poValid = std::unique_ptr<OGRGeometry>(poGeom->MakeValid());
     if (poValid == nullptr)
@@ -8543,19 +8590,17 @@ static void OGRGeoPackageSTArea(sqlite3_context *pContext, int /*argc*/,
         }
 
         // For curve geometries, fallback to OGRGeometry methods
-        poGeom.reset(GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+        poGeom = GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr);
     }
     else
     {
         // Try also spatialite geometry blobs
-        OGRGeometry *poGeomPtr = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen, &poGeomPtr) !=
-            OGRERR_NONE)
+        poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen);
+        if (!poGeom)
         {
             sqlite3_result_null(pContext);
             return;
         }
-        poGeom.reset(poGeomPtr);
     }
     auto poSurface = dynamic_cast<OGRSurface *>(poGeom.get());
     if (poSurface == nullptr)
@@ -8618,20 +8663,12 @@ static void OGRGeoPackageGeodesicArea(sqlite3_context *pContext, int argc,
         return;
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomSpatialite = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                              &poGeomSpatialite) != OGRERR_NONE)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
-            sqlite3_result_blob(pContext, nullptr, 0, nullptr);
-            return;
-        }
-        poGeom.reset(poGeomSpatialite);
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
+        sqlite3_result_null(pContext);
+        return;
     }
 
     poGeom->assignSpatialReference(poSrcSRS.get());
@@ -8685,20 +8722,12 @@ static void OGRGeoPackageLengthOrGeodesicLength(sqlite3_context *pContext,
         }
     }
 
-    auto poGeom = std::unique_ptr<OGRGeometry>(
-        GPkgGeometryToOGR(pabyBLOB, nBLOBLen, nullptr));
+    auto poGeom = ImportGeometry(pabyBLOB, nBLOBLen);
     if (poGeom == nullptr)
     {
-        // Try also spatialite geometry blobs
-        OGRGeometry *poGeomSpatialite = nullptr;
-        if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                              &poGeomSpatialite) != OGRERR_NONE)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
-            sqlite3_result_blob(pContext, nullptr, 0, nullptr);
-            return;
-        }
-        poGeom.reset(poGeomSpatialite);
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
+        sqlite3_result_null(pContext);
+        return;
     }
 
     if (argc == 2)
@@ -8815,15 +8844,13 @@ void OGRGeoPackageTransform(sqlite3_context *pContext, int argc,
     }
 
     // Try also spatialite geometry blobs
-    OGRGeometry *poGeomSpatialite = nullptr;
-    if (OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen,
-                                          &poGeomSpatialite) != OGRERR_NONE)
+    auto poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyBLOB, nBLOBLen);
+    if (!poGeom)
     {
         CPLError(CE_Failure, CPLE_AppDefined, "Invalid geometry");
         sqlite3_result_blob(pContext, nullptr, 0, nullptr);
         return;
     }
-    auto poGeom = std::unique_ptr<OGRGeometry>(poGeomSpatialite);
 
     if (poGeom->transform(poCT) != OGRERR_NONE)
     {
@@ -9145,7 +9172,7 @@ static void GPKG_GDAL_GetMimeType(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/
@@ -9171,7 +9198,7 @@ static void GPKG_GDAL_GetBandCount(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/
@@ -9199,7 +9226,7 @@ static void GPKG_GDAL_HasColorTable(sqlite3_context *pContext, int /*argc*/,
     }
     else
         sqlite3_result_null(pContext);
-    VSIUnlink(osMemFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 }
 
 /************************************************************************/
@@ -9300,14 +9327,7 @@ static void GPKG_ogr_layer_Extent(sqlite3_context *pContext, int /*argc*/,
         return;
     }
 
-    OGRPolygon oPoly;
-    auto poRing = std::make_unique<OGRLinearRing>();
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MinY);
-    poRing->addPoint(sExtent.MaxX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MaxY);
-    poRing->addPoint(sExtent.MinX, sExtent.MinY);
-    oPoly.addRing(std::move(poRing));
+    OGRPolygon oPoly(sExtent);
 
     const auto poSRS = poLayer->GetSpatialRef();
     const int nSRID = poDS->GetSrsId(poSRS);
@@ -9643,7 +9663,7 @@ bool GDALGeoPackageDataset::OpenOrCreateDB(int flags)
     // Turning on recursive_triggers is needed so that DELETE triggers fire
     // in a INSERT OR REPLACE statement. In particular this is needed to
     // make sure gpkg_ogr_contents.feature_count is properly updated.
-    SQLCommand(hDB, "PRAGMA recursive_triggers = 1");
+    CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA recursive_triggers = 1"));
 
     InstallSQLFunctions();
 
@@ -9684,7 +9704,7 @@ bool GDALGeoPackageDataset::OpenOrCreateDB(int flags)
         if (bNeedsTrustedSchema)
         {
             CPLDebug("GPKG", "Setting PRAGMA trusted_schema = 1");
-            SQLCommand(hDB, "PRAGMA trusted_schema = 1");
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA trusted_schema = 1"));
         }
     }
 
@@ -9785,6 +9805,7 @@ OGRErr GDALGeoPackageDataset::RollbackTransaction()
 /*                       GetGeometryTypeString()                        */
 /************************************************************************/
 
+/* static */
 const char *
 GDALGeoPackageDataset::GetGeometryTypeString(OGRwkbGeometryType eType)
 {
@@ -9811,12 +9832,12 @@ GDALGeoPackageDataset::GetFieldDomainNames(CSLConstList) const
 
     std::unique_ptr<SQLResult> oResultTable;
     {
-        std::string osSQL =
-            "SELECT DISTINCT constraint_name "
-            "FROM gpkg_data_column_constraints "
-            "WHERE constraint_name NOT LIKE '_%_domain_description' "
-            "ORDER BY constraint_name "
-            "LIMIT 10000"  // to avoid denial of service
+        std::string osSQL = "SELECT DISTINCT constraint_name "
+                            "FROM gpkg_data_column_constraints "
+                            "WHERE constraint_name "
+                            "NOT LIKE '\\_%\\_domain\\_description' ESCAPE '\\'"
+                            "ORDER BY constraint_name "
+                            "LIMIT 10000"  // to avoid denial of service
             ;
         oResultTable = SQLQuery(hDB, osSQL.c_str());
         if (!oResultTable)
@@ -10563,8 +10584,7 @@ bool GDALGeoPackageDataset::AddRelationship(
         if (eErr != OGRERR_NONE)
         {
             failureReason =
-                ("Could not create mapping table " + osMappingTableName)
-                    .c_str();
+                "Could not create mapping table " + osMappingTableName;
             return false;
         }
 
@@ -10594,7 +10614,7 @@ bool GDALGeoPackageDataset::AddRelationship(
 
         // Note -- we explicitly ignore failures here, because hey, we aren't really
         // supposed to be adding this table to gpkg_contents anyway!
-        (void)SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
         sqlite3_free(pszSQL);
 
         pszSQL = sqlite3_mprintf(
@@ -10604,9 +10624,8 @@ bool GDALGeoPackageDataset::AddRelationship(
         sqlite3_free(pszSQL);
         if (eErr != OGRERR_NONE)
         {
-            failureReason = ("Could not create index for " +
-                             osMappingTableName + " (base_id)")
-                                .c_str();
+            failureReason = "Could not create index for " + osMappingTableName +
+                            " (base_id)";
             return false;
         }
 
@@ -10617,9 +10636,8 @@ bool GDALGeoPackageDataset::AddRelationship(
         sqlite3_free(pszSQL);
         if (eErr != OGRERR_NONE)
         {
-            failureReason = ("Could not create index for " +
-                             osMappingTableName + " (related_id)")
-                                .c_str();
+            failureReason = "Could not create index for " + osMappingTableName +
+                            " (related_id)";
             return false;
         }
 
@@ -10643,22 +10661,19 @@ bool GDALGeoPackageDataset::AddRelationship(
             if (poLayer->GetLayerDefn()->GetFieldIndex("base_id") < 0)
             {
                 failureReason =
-                    ("Field base_id must exist in " + osMappingTableName)
-                        .c_str();
+                    "Field base_id must exist in " + osMappingTableName;
                 return false;
             }
             if (poLayer->GetLayerDefn()->GetFieldIndex("related_id") < 0)
             {
                 failureReason =
-                    ("Field related_id must exist in " + osMappingTableName)
-                        .c_str();
+                    "Field related_id must exist in " + osMappingTableName;
                 return false;
             }
         }
         else
         {
-            failureReason =
-                ("Could not retrieve table " + osMappingTableName).c_str();
+            failureReason = "Could not retrieve table " + osMappingTableName;
             return false;
         }
     }
@@ -10674,9 +10689,8 @@ bool GDALGeoPackageDataset::AddRelationship(
     sqlite3_free(pszSQL);
     if (eErr != OGRERR_NONE)
     {
-        failureReason = ("Could not insert mapping table " +
-                         osMappingTableName + " into gpkg_extensions")
-                            .c_str();
+        failureReason = "Could not insert mapping table " + osMappingTableName +
+                        " into gpkg_extensions";
         return false;
     }
 
@@ -10795,26 +10809,23 @@ bool GDALGeoPackageDataset::UpdateRelationship(
         // we don't permit changes to the participating tables
         if (osLeftTableName != poExistingRelationship->GetLeftTableName())
         {
-            failureReason = ("Cannot change base table from " +
-                             poExistingRelationship->GetLeftTableName() +
-                             " to " + osLeftTableName)
-                                .c_str();
+            failureReason = "Cannot change base table from " +
+                            poExistingRelationship->GetLeftTableName() +
+                            " to " + osLeftTableName;
             return false;
         }
         if (osRightTableName != poExistingRelationship->GetRightTableName())
         {
-            failureReason = ("Cannot change related table from " +
-                             poExistingRelationship->GetRightTableName() +
-                             " to " + osRightTableName)
-                                .c_str();
+            failureReason = "Cannot change related table from " +
+                            poExistingRelationship->GetRightTableName() +
+                            " to " + osRightTableName;
             return false;
         }
         if (osMappingTableName != poExistingRelationship->GetMappingTableName())
         {
-            failureReason = ("Cannot change mapping table from " +
-                             poExistingRelationship->GetMappingTableName() +
-                             " to " + osMappingTableName)
-                                .c_str();
+            failureReason = "Cannot change mapping table from " +
+                            poExistingRelationship->GetMappingTableName() +
+                            " to " + osMappingTableName;
             return false;
         }
     }

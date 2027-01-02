@@ -394,7 +394,7 @@ static void GTIFF_Set_TIFFTAG_JPEGTABLES(TIFF *hTIFF,
     TIFFSetField(hTIFF, TIFFTAG_JPEGTABLES, static_cast<int>(nSizeTables),
                  pabyJPEGTablesData);
 
-    VSIUnlink(osTmpFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
 }
 
 /************************************************************************/
@@ -570,7 +570,7 @@ static CPLErr GTIFF_CopyBlockFromJPEG(GTIFF_CopyBlockFromJPEGArgs *psArgs)
     if (setjmp(setjmp_buffer))
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpMEM));
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
         return CE_Failure;
     }
 
@@ -775,7 +775,7 @@ static CPLErr GTIFF_CopyBlockFromJPEG(GTIFF_CopyBlockFromJPEGArgs *psArgs)
             eErr = CE_Failure;
     }
 
-    VSIUnlink(osTmpFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
 
     return eErr;
 }

@@ -567,7 +567,7 @@ const char *LIBERTIFFBand::GetMetadataItem(const char *pszName,
                                            const char *pszDomain)
 {
 
-    if (pszName != nullptr && pszDomain != nullptr && EQUAL(pszDomain, "TIFF"))
+    if (pszDomain != nullptr && EQUAL(pszDomain, "TIFF"))
     {
         int nBlockXOff = 0;
         int nBlockYOff = 0;
@@ -1374,7 +1374,8 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                 static_cast<GSpacing>(nNativeDTSize) * nComponentsPerPixel &&
             ((nActualLineCount == 1 && !m_image->isTiled()) ||
              nLineSpace == nPixelSpace * nBlockXSize) &&
-            (!m_image->isTiled() || nBlockYOff + nBlockYSize <= nRasterYSize) &&
+            (!m_image->isTiled() || (nBlockActualYSize == nBlockYSize &&
+                                     nBlockActualXSize == nBlockXSize)) &&
             ((bSeparate && nBandCount == 1) ||
              (!bSeparate && nBandCount == nBands &&
               (nBands == 1 ||
@@ -1541,7 +1542,9 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                          LIBERTIFF_NS::Compression::WEBP ||
                      m_image->compression() == LIBERTIFF_NS::Compression::JXL ||
                      m_image->compression() ==
-                         LIBERTIFF_NS::Compression::JXL_DNG_1_7)
+                         LIBERTIFF_NS::Compression::JXL_DNG_1_7 ||
+                     m_image->compression() ==
+                         LIBERTIFF_NS::Compression::JP2000)
             {
                 size_t blobSize = size;
                 const char *drvName =
@@ -1549,6 +1552,10 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                         ? "JPEG"
                     : m_image->compression() == LIBERTIFF_NS::Compression::WEBP
                         ? "WEBP"
+                    : m_image->compression() ==
+                            LIBERTIFF_NS::Compression::JP2000
+                        ? (GDALGetDriverByName("JP2Grok") ? "JP2Grok"
+                                                          : "JP2OpenJPEG")
                         : "JPEGXL";
                 if (m_image->compression() == LIBERTIFF_NS::Compression::JPEG &&
                     size > 2 && !m_jpegTables.empty())
@@ -1588,7 +1595,7 @@ bool LIBERTIFFDataset::ReadBlock(GByte *pabyBlockData, int nBlockXOff,
                 auto poTmpDS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
                     osTmpFilename.c_str(), GDAL_OF_RASTER | GDAL_OF_INTERNAL,
                     apszAllowedDrivers, apszOpenOptions, nullptr));
-                VSIUnlink(osTmpFilename.c_str());
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
                 if (!poTmpDS)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined, "Not a %s blob",
@@ -2156,6 +2163,19 @@ bool LIBERTIFFDataset::ProcessCompressionMethod()
         GDALDataset::SetMetadataItem(GDALMD_COMPRESSION, "JXL",
                                      GDAL_MDD_IMAGE_STRUCTURE);
     }
+    else if (m_image->compression() == LIBERTIFF_NS::Compression::JP2000)
+    {
+        if (!GDALGetDriverByName("JP2OpenJPEG") &&
+            !GDALGetDriverByName("JP2Grok"))
+        {
+            ReportError(CE_Failure, CPLE_NotSupported,
+                        "Compression = JP2000 not supported because "
+                        "JP2OpenJPEG/JP2Grok driver missing");
+            return false;
+        }
+        GDALDataset::SetMetadataItem(GDALMD_COMPRESSION, "JP2000",
+                                     GDAL_MDD_IMAGE_STRUCTURE);
+    }
     else if (m_image->compression() == LIBERTIFF_NS::Compression::LERC)
     {
 #ifndef LERC_SUPPORT
@@ -2225,6 +2245,8 @@ bool LIBERTIFFDataset::ProcessCompressionMethod()
 
 bool LIBERTIFFDataset::Open(std::unique_ptr<const LIBERTIFF_NS::Image> image)
 {
+    CPLAssert(nBands == 0);
+
     m_image = std::move(image);
 
     // Basic sanity checks
@@ -2604,26 +2626,25 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (!Open(std::move(mainImage)))
-        return false;
-
     // Iterate over overviews
+    std::unique_ptr<const LIBERTIFF_NS::Image> selectedImage;
+
     LIBERTIFFDataset *poLastNonMaskDS = this;
-    auto imageNext = m_image->next();
+    auto imageNext = mainImage->next();
     if (imageNext &&
-        (m_image->subFileType() == 0 ||
-         m_image->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page) &&
+        (mainImage->subFileType() == 0 ||
+         mainImage->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page) &&
         (imageNext->subFileType() == 0 ||
          imageNext->subFileType() == LIBERTIFF_NS::SubFileTypeFlags::Page))
     {
         int iSubDS = 1;
         CPLStringList aosList;
-        auto curImage = std::move(m_image);
+        auto curImage = std::move(mainImage);
         do
         {
             if (iSelectedSubDS > 0 && iSubDS == iSelectedSubDS)
             {
-                m_image = std::move(curImage);
+                selectedImage = std::move(curImage);
                 break;
             }
             if (iSelectedSubDS < 0)
@@ -2646,6 +2667,7 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             }
             curImage = curImage->next();
         } while (curImage);
+
         if (iSelectedSubDS < 0)
         {
             for (int i = 0; i < nBands; ++i)
@@ -2657,7 +2679,7 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             GDALDataset::SetMetadata(aosList.List(), GDAL_MDD_SUBDATASETS);
             return true;
         }
-        else if (!m_image)
+        else if (!selectedImage)
         {
             CPLError(CE_Failure, CPLE_AppDefined, "Cannot open %dth image",
                      iSelectedSubDS);
@@ -2666,6 +2688,11 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
     }
     else if (iSelectedSubDS < 0)
     {
+        const auto mainImageWidth = mainImage->width();
+        const auto mainImageHeight = mainImage->height();
+        const auto mainImageSamplesPerPixel = mainImage->samplesPerPixel();
+        const auto mainImageDataType =
+            LIBERTIFFDataset::ComputeGDALDataType(*(mainImage.get()));
         auto curImage = std::move(imageNext);
         int iters = 0;
         while (curImage)
@@ -2674,12 +2701,11 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
             if (curImage->subFileType() ==
                 LIBERTIFF_NS::SubFileTypeFlags::ReducedImage)
             {
-                if (curImage->samplesPerPixel() ==
-                        static_cast<unsigned>(nBands) &&
-                    curImage->width() <= static_cast<unsigned>(nRasterXSize) &&
-                    curImage->height() <= static_cast<unsigned>(nRasterYSize) &&
+                if (curImage->samplesPerPixel() == mainImageSamplesPerPixel &&
+                    curImage->width() <= mainImageWidth &&
+                    curImage->height() <= mainImageWidth &&
                     LIBERTIFFDataset::ComputeGDALDataType(*(curImage.get())) ==
-                        GetRasterBand(1)->GetRasterDataType())
+                        mainImageDataType)
                 {
                     auto poOvrDS = std::make_unique<LIBERTIFFDataset>();
                     if (poOvrDS->Open(std::move(curImage)))
@@ -2698,10 +2724,8 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 if (!poLastNonMaskDS->m_poMaskDS)
                 {
                     if (curImage->samplesPerPixel() == 1 &&
-                        curImage->width() ==
-                            static_cast<unsigned>(nRasterXSize) &&
-                        curImage->height() ==
-                            static_cast<unsigned>(nRasterYSize) &&
+                        curImage->width() == mainImageWidth &&
+                        curImage->height() == mainImageHeight &&
                         LIBERTIFFDataset::ComputeGDALDataType(
                             *(curImage.get())) == GDT_UInt8)
                     {
@@ -2737,7 +2761,17 @@ bool LIBERTIFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 break;
             }
         }
+
+        selectedImage = std::move(mainImage);
     }
+    else
+    {
+        selectedImage = std::move(mainImage);
+    }
+
+    CPLAssert(selectedImage);
+    if (!Open(std::move(selectedImage)))
+        return false;
 
     static const struct
     {

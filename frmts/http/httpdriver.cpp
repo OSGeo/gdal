@@ -241,7 +241,7 @@ static GDALDataset *HTTPOpen(GDALOpenInfo *poOpenInfo)
     /*      held open by a dataset it will continue to exist till that      */
     /*      lets it go.                                                     */
     /* -------------------------------------------------------------------- */
-    VSIUnlink(osResultFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osResultFilename));
 
     return poDS;
 }

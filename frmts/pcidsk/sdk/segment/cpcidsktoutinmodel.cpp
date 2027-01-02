@@ -93,6 +93,8 @@ void CPCIDSKToutinModelSegment::Load()
         return;
     }
 
+    CheckSegmentSize();
+
     seg_data.SetSize((int)data_size - 1024);
 
     ReadFromFile(seg_data.buffer, 0, data_size - 1024);

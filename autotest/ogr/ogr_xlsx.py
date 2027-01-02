@@ -663,3 +663,47 @@ def test_ogr_xlsx_read_row_without_r_attribute():
     f = lyr.GetNextFeature()
     assert f["ID"] == 1
     assert f["NAME"] == "TEST123"
+
+
+###############################################################################
+# Test that the header line of a layer with only string fields is read back
+
+
+def test_ogr_xlsx_write_read_string_fields_header(tmp_vsimem):
+
+    filename = str(tmp_vsimem / "out.xlsx")
+    with ogr.GetDriverByName("XLSX").CreateDataSource(filename) as ds:
+        lyr = ds.CreateLayer("test", geom_type=ogr.wkbNone)
+        lyr.CreateField(ogr.FieldDefn("foo"))
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["foo"] = "bar"
+        lyr.CreateFeature(f)
+
+    with ogr.Open(filename) as ds:
+        lyr = ds.GetLayer(0)
+        assert lyr.GetLayerDefn().GetFieldDefn(0).GetName() == "foo"
+        assert lyr.GetFeatureCount() == 1
+
+
+###############################################################################
+# Test reading a XLSX file with date1904="1"
+
+
+def test_ogr_xlsx_read_date1904_date():
+
+    ds = ogr.Open("data/xlsx/date1904_date.xlsx")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f["Value"] == "2026/12/25"
+
+
+###############################################################################
+# Test reading a XLSX file with date1904="true"
+
+
+def test_ogr_xlsx_read_date1904_datetime():
+
+    ds = ogr.Open("data/xlsx/date1904_datetime.xlsx")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f["Value"] == "2026/12/25 12:34:56.789"

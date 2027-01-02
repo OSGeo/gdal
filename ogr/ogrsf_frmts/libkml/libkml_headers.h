@@ -25,8 +25,7 @@
                                  */
 #endif
 
-#if defined(__clang_major__) && __clang_major__ >= 21 && __cplusplus >= 202302L
-// Since Boost 1.90, in particular https://github.com/boostorg/smart_ptr/commit/d08d035bdf4d5d1b9d5c6b798e0b7da8fa9bb325
+// Since Boost 1.89, in particular https://github.com/boostorg/smart_ptr/commit/d08d035bdf4d5d1b9d5c6b798e0b7da8fa9bb325
 // methods of Boost intrusive_ptr class are prefixed with a BOOST_SP_CXX20_CONSTEXPR macro
 // defined in a ‎include/boost/smart_ptr/detail/sp_cxx20_constexpr.hpp‎ header
 // protected by BOOST_SMART_PTR_DETAIL_SP_CXX20_CONSTEXPR_HPP_INCLUDED
@@ -50,7 +49,6 @@
 #define BOOST_SMART_PTR_DETAIL_SP_CXX20_CONSTEXPR_HPP_INCLUDED
 #define BOOST_SP_CXX20_CONSTEXPR
 #define BOOST_SP_NO_CXX20_CONSTEXPR
-#endif
 
 #include <kml/engine.h>
 #include <kml/dom.h>

@@ -25,6 +25,8 @@
 
 #include "hdf4compat.h"
 #include "hdf4dataset.h"
+
+#include <algorithm>
 #include <cctype>
 
 #include "hdf4drivercore.h"
@@ -95,79 +97,61 @@ CSLConstList HDF4Dataset::GetMetadata(const char *pszDomain)
 /************************************************************************/
 /*                           SPrintArray()                              */
 /*      Prints numerical arrays in string buffer.                       */
-/*      This function takes pfaDataArray as a pointer to printed array, */
+/*      This function takes paDataArray as a pointer to printed array,  */
 /*      nValues as a number of values to print and pszDelimiter as a    */
 /*      field delimiting strings.                                       */
 /*      Pointer to filled buffer will be returned.                      */
 /************************************************************************/
 
-char *SPrintArray(GDALDataType eDataType, const void *paDataArray, int nValues,
-                  const char *pszDelimiter)
+std::string SPrintArray(GDALDataType eDataType, const void *paDataArray,
+                        int nValues, const char *pszDelimiter)
 {
-    const int iFieldSize = 32 + static_cast<int>(strlen(pszDelimiter));
-    char *pszField = static_cast<char *>(CPLMalloc(iFieldSize + 1));
-    const int iStringSize = nValues * iFieldSize + 1;
-    char *pszString = static_cast<char *>(CPLMalloc(iStringSize));
-    memset(pszString, 0, iStringSize);
+    std::string s;
     for (int i = 0; i < nValues; i++)
     {
+        if (!s.empty())
+            s += pszDelimiter;
         switch (eDataType)
         {
             case GDT_UInt8:
-                snprintf(pszField, iFieldSize + 1, "%d%s",
-                         reinterpret_cast<GByte *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%d", reinterpret_cast<GByte *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_Int8:
-                snprintf(pszField, iFieldSize + 1, "%d%s",
-                         reinterpret_cast<GInt8 *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%d", reinterpret_cast<GInt8 *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_UInt16:
-                snprintf(pszField, iFieldSize + 1, "%u%s",
-                         reinterpret_cast<GUInt16 *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%u", reinterpret_cast<GUInt16 *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_Int16:
             default:
-                snprintf(pszField, iFieldSize + 1, "%d%s",
-                         reinterpret_cast<GInt16 *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%d", reinterpret_cast<GInt16 *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_UInt32:
-                snprintf(pszField, iFieldSize + 1, "%u%s",
-                         reinterpret_cast<GUInt32 *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%u", reinterpret_cast<GUInt32 *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_Int32:
-                snprintf(pszField, iFieldSize + 1, "%d%s",
-                         reinterpret_cast<GInt32 *>(
-                             const_cast<void *>(paDataArray))[i],
-                         (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%d", reinterpret_cast<GInt32 *>(
+                                          const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_Float32:
-                CPLsnprintf(pszField, iFieldSize + 1, "%.10g%s",
-                            reinterpret_cast<float *>(
-                                const_cast<void *>(paDataArray))[i],
-                            (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%.10g",
+                                reinterpret_cast<float *>(
+                                    const_cast<void *>(paDataArray))[i]);
                 break;
             case GDT_Float64:
-                CPLsnprintf(pszField, iFieldSize + 1, "%.15g%s",
-                            reinterpret_cast<double *>(
-                                const_cast<void *>(paDataArray))[i],
-                            (i < nValues - 1) ? pszDelimiter : "");
+                s += CPLSPrintf("%.15g",
+                                reinterpret_cast<double *>(
+                                    const_cast<void *>(paDataArray))[i]);
                 break;
         }
-        strcat(pszString, pszField);
     }
 
-    CPLFree(pszField);
-    return pszString;
+    return s;
 }
 
 /************************************************************************/
@@ -453,9 +437,13 @@ char **HDF4Dataset::HDF4EOSGetObject(char **papszAttrList, char **ppszAttrName,
 /************************************************************************/
 
 char **HDF4Dataset::TranslateHDF4EOSAttributes(int32 iHandle, int32 iAttribute,
-                                               int32 nValues,
+                                               int32 iNumType, int32 nValues,
                                                char **papszMetadata)
 {
+    if (GetDataTypeSize(iNumType) != 1)
+    {
+        return papszMetadata;
+    }
     char *pszData =
         static_cast<char *>(CPLMalloc((nValues + 1) * sizeof(char)));
     pszData[nValues] = '\0';
@@ -572,30 +560,33 @@ char **HDF4Dataset::TranslateHDF4Attributes(int32 iHandle, int32 iAttribute,
     /* -------------------------------------------------------------------- */
     void *pData = nullptr;
     if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
-        pData = CPLMalloc((nValues + 1) * GetDataTypeSize(iNumType));
+        pData = VSI_MALLOC2_VERBOSE(nValues + 1, GetDataTypeSize(iNumType));
     else
-        pData = CPLMalloc(nValues * GetDataTypeSize(iNumType));
+        pData = VSI_MALLOC2_VERBOSE(nValues, GetDataTypeSize(iNumType));
 
     /* -------------------------------------------------------------------- */
     /*     Read the attribute data.                                         */
     /* -------------------------------------------------------------------- */
-    SDreadattr(iHandle, iAttribute, pData);
-    if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
+    if (pData)
     {
-        reinterpret_cast<char *>(pData)[nValues] = '\0';
-        papszMetadata = CSLAddNameValue(
-            papszMetadata, pszAttrName,
-            const_cast<const char *>(reinterpret_cast<char *>(pData)));
-    }
-    else
-    {
-        char *pszTemp =
-            SPrintArray(GetDataType(iNumType), pData, nValues, ", ");
-        papszMetadata = CSLAddNameValue(papszMetadata, pszAttrName, pszTemp);
-        CPLFree(pszTemp);
-    }
+        SDreadattr(iHandle, iAttribute, pData);
+        if (iNumType == DFNT_CHAR8 || iNumType == DFNT_UCHAR8)
+        {
+            reinterpret_cast<char *>(pData)[nValues] = '\0';
+            papszMetadata = CSLAddNameValue(
+                papszMetadata, pszAttrName,
+                const_cast<const char *>(reinterpret_cast<char *>(pData)));
+        }
+        else
+        {
+            const std::string osTmp =
+                SPrintArray(GetDataType(iNumType), pData, nValues, ", ");
+            papszMetadata =
+                CSLAddNameValue(papszMetadata, pszAttrName, osTmp.c_str());
+        }
 
-    CPLFree(pData);
+        CPLFree(pData);
+    }
 
     return papszMetadata;
 }
@@ -642,7 +633,7 @@ CPLErr HDF4Dataset::ReadGlobalAttributes(int32 iHandler)
         {
             bIsHDFEOS = true;
             papszGlobalMetadata = TranslateHDF4EOSAttributes(
-                iHandler, iAttribute, nValues, papszGlobalMetadata);
+                iHandler, iAttribute, iNumType, nValues, papszGlobalMetadata);
         }
 
         // Skip "StructMetadata.N" records. We will fetch information
@@ -670,10 +661,8 @@ CPLErr HDF4Dataset::ReadGlobalAttributes(int32 iHandler)
 
 static CPLString QuoteIfNeeded(const CPLString &osStr)
 {
-    if (osStr.find(' ') != std::string::npos ||
-        osStr.find(':') != std::string::npos ||
-        osStr.find('"') != std::string::npos ||
-        osStr.find('\\') != std::string::npos)
+    if (cpl::contains(osStr, ' ') || cpl::contains(osStr, ':') ||
+        cpl::contains(osStr, '"') || cpl::contains(osStr, '\\'))
     {
         CPLString osRet;
         for (size_t i = 0; i < osStr.size(); i++)
@@ -732,7 +721,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     // Release mutex otherwise we will deadlock with GDALDataset own mutex.
     CPLReleaseMutex(hHDF4Mutex);
-    HDF4Dataset *poDS = new HDF4Dataset();
+    auto poDS = std::make_unique<HDF4Dataset>();
     CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
     if (poOpenInfo->fpL != nullptr)
@@ -750,7 +739,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Failed to open HDF4 file \"%s\" for SDS reading.",
@@ -762,7 +751,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         poDS->OpenMultiDim(poOpenInfo->pszFilename,
                            poOpenInfo->papszOpenOptions);
-        return poDS;
+        return poDS.release();
     }
 
     /* -------------------------------------------------------------------- */
@@ -772,7 +761,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
     {
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
+        poDS.reset();
         CPLAcquireMutex(hHDF4Mutex, 1000.0);
         CPLError(CE_Failure, CPLE_OpenFailed,
                  "Failed to read global attributes from HDF4 file \"%s\".",
@@ -858,7 +847,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             CPLError(CE_Failure, CPLE_OpenFailed,
                      "Failed to open HDF-EOS file \"%s\" for swath reading.",
@@ -895,7 +884,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we will deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 CPLDebug("HDF4", "Cannot parse list of HDF-EOS grids.");
                 return nullptr;
@@ -918,26 +907,26 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
 
 #ifdef DEBUG
                 {
-                    char *const pszTmp =
+                    const auto osTmp =
                         SPrintArray(GDT_UInt32, paiRank, nFields, ",");
 
                     CPLDebug("HDF4", "Number of data fields in swath %d: %d",
                              static_cast<int>(i), static_cast<int>(nFields));
                     CPLDebug("HDF4", "List of data fields in swath %d: %s",
                              static_cast<int>(i), pszFieldList);
-                    CPLDebug("HDF4", "Data fields ranks: %s", pszTmp);
-
-                    CPLFree(pszTmp);
+                    CPLDebug("HDF4", "Data fields ranks: %s", osTmp.c_str());
                 }
 #endif
 
-                char **papszFields =
-                    CSLTokenizeString2(pszFieldList, ",", CSLT_HONOURSTRINGS);
+                const CPLStringList aosFields(
+                    CSLTokenizeString2(pszFieldList, ",", CSLT_HONOURSTRINGS));
 
-                char szTemp[256] = {'\0'};  // TODO: Get this off the stack.
-                for (int32 j = 0; j < nFields; j++)
+                char szTemp[256] = {'\0'};
+                const int32 nFieldsAdjusted =
+                    std::min<int32>(nFields, aosFields.size());
+                for (int32 j = 0; j < nFieldsAdjusted; j++)
                 {
-                    SWfieldinfo(hSW, papszFields[j], &iRank, aiDimSizes,
+                    SWfieldinfo(hSW, aosFields[j], &iRank, aiDimSizes,
                                 &iNumType, nullptr, 0);
 
                     if (iRank < 2)
@@ -953,22 +942,20 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                         CPLSPrintf("HDF4_EOS:EOS_SWATH:\"%s\":%s:%s",
                                    poOpenInfo->pszFilename,
                                    QuoteIfNeeded(papszSwaths[i]).c_str(),
-                                   QuoteIfNeeded(papszFields[j]).c_str()));
+                                   QuoteIfNeeded(aosFields[j]).c_str()));
 
                     snprintf(szTemp, sizeof(szTemp), "SUBDATASET_%d_DESC",
                              nCount + 1);
-                    char *pszString =
+                    const std::string osVal =
                         SPrintArray(GDT_UInt32, aiDimSizes, iRank, "x");
                     poDS->papszSubDatasets = CSLSetNameValue(
                         poDS->papszSubDatasets, szTemp,
-                        CPLSPrintf("[%s] %s %s (%s)", pszString, papszFields[j],
-                                   papszSwaths[i],
+                        CPLSPrintf("[%s] %s %s (%s)", osVal.c_str(),
+                                   aosFields[j], papszSwaths[i],
                                    poDS->GetDataTypeName(iNumType)));
-                    CPLFree(pszString);
                     szTemp[0] = '\0';
                 }
 
-                CSLDestroy(papszFields);
                 CPLFree(paiNumType);
                 CPLFree(paiRank);
                 CPLFree(pszFieldList);
@@ -1013,7 +1000,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 // Release mutex otherwise we will deadlock with GDALDataset own
                 // mutex.
                 CPLReleaseMutex(hHDF4Mutex);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 CPLDebug("HDF4", "Cannot parse list of HDF-EOS grids.");
                 return nullptr;
@@ -1036,14 +1023,13 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
 
 #ifdef DEBUG
                 {
-                    char *pszTmp =
+                    const std::string osTmp =
                         SPrintArray(GDT_UInt32, paiRank, nFields, ",");
                     CPLDebug("HDF4", "Number of fields in grid %d: %d",
                              static_cast<int>(i), static_cast<int>(nFields));
                     CPLDebug("HDF4", "List of fields in grid %d: %s",
                              static_cast<int>(i), pszFieldList);
-                    CPLDebug("HDF4", "Fields ranks: %s", pszTmp);
-                    CPLFree(pszTmp);
+                    CPLDebug("HDF4", "Fields ranks: %s", osTmp.c_str());
                 }
 #endif
 
@@ -1073,14 +1059,13 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
 
                     snprintf(szTemp, sizeof(szTemp), "SUBDATASET_%d_DESC",
                              nCount + 1);
-                    char *pszString =
+                    const std::string osVal =
                         SPrintArray(GDT_UInt32, aiDimSizes, iRank, "x");
                     poDS->papszSubDatasets = CSLSetNameValue(
                         poDS->papszSubDatasets, szTemp,
-                        CPLSPrintf("[%s] %s %s (%s)", pszString, papszFields[j],
-                                   papszGrids[i],
+                        CPLSPrintf("[%s] %s %s (%s)", osVal.c_str(),
+                                   papszFields[j], papszGrids[i],
                                    poDS->GetDataTypeName(iNumType)));
-                    CPLFree(pszString);
                 }
 
                 CSLDestroy(papszFields);
@@ -1144,12 +1129,12 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 CPLSPrintf("HDF4_SDS:%s:\"%s\":%ld", poDS->pszSubdatasetType,
                            poOpenInfo->pszFilename, static_cast<long>(i)));
             snprintf(szTemp, sizeof(szTemp), "SUBDATASET_%d_DESC", nCount + 1);
-            char *pszString = SPrintArray(GDT_UInt32, aiDimSizes, iRank, "x");
-            poDS->papszSubDatasets =
-                CSLSetNameValue(poDS->papszSubDatasets, szTemp,
-                                CPLSPrintf("[%s] %s (%s)", pszString, pszName,
-                                           poDS->GetDataTypeName(iNumType)));
-            CPLFree(pszString);
+            const std::string osVal =
+                SPrintArray(GDT_UInt32, aiDimSizes, iRank, "x");
+            poDS->papszSubDatasets = CSLSetNameValue(
+                poDS->papszSubDatasets, szTemp,
+                CPLSPrintf("[%s] %s (%s)", osVal.c_str(), pszName,
+                           poDS->GetDataTypeName(iNumType)));
 
             SDendaccess(iSDS);
             szTemp[0] = '\0';
@@ -1173,11 +1158,12 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
         {
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
-            CPLReleaseMutex(hHDF4Mutex);
-            GRend(poDS->hGR);
+            const auto hGR = poDS->hGR;
             poDS->hGR = 0;
+            CPLReleaseMutex(hHDF4Mutex);
+            GRend(hGR);
             Hclose(hHDF4);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
             return nullptr;
         }
@@ -1195,11 +1181,12 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             {
                 // Release mutex otherwise we will deadlock with GDALDataset
                 // own mutex.
-                CPLReleaseMutex(hHDF4Mutex);
-                GRend(poDS->hGR);
+                const auto hGR = poDS->hGR;
                 poDS->hGR = 0;
+                CPLReleaseMutex(hHDF4Mutex);
+                GRend(hGR);
                 Hclose(hHDF4);
-                delete poDS;
+                poDS.reset();
                 CPLAcquireMutex(hHDF4Mutex, 1000.0);
                 return nullptr;
             }
@@ -1210,13 +1197,13 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
                 CPLSPrintf("HDF4_GR:UNKNOWN:\"%s\":%ld",
                            poOpenInfo->pszFilename, static_cast<long>(i)));
             snprintf(szTemp, sizeof(szTemp), "SUBDATASET_%d_DESC", nCount + 1);
-            char *pszString = SPrintArray(GDT_UInt32, aiDimSizes, 2, "x");
+            const std::string osVal =
+                SPrintArray(GDT_UInt32, aiDimSizes, 2, "x");
             poDS->papszSubDatasets =
                 CSLSetNameValue(poDS->papszSubDatasets, szTemp,
-                                CPLSPrintf("[%sx%ld] %s (%s)", pszString,
+                                CPLSPrintf("[%sx%ld] %s (%s)", osVal.c_str(),
                                            static_cast<long>(iRank), szName,
                                            poDS->GetDataTypeName(iNumType)));
-            CPLFree(pszString);
 
             GRendaccess(iGR);
             szTemp[0] = '\0';
@@ -1243,8 +1230,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             CSLFetchNameValue(poDS->papszSubDatasets, "SUBDATASET_1_NAME"));
         // Release mutex otherwise we will deadlock with GDALDataset own mutex.
         CPLReleaseMutex(hHDF4Mutex);
-        delete poDS;
-        poDS = nullptr;
+        poDS.reset();
 
         GDALOpenInfo oOpenInfo(pszSDSName, poOpenInfo->eAccess);
         GDALDataset *poRetDS = HDF4ImageDataset::Open(&oOpenInfo);
@@ -1271,7 +1257,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
             // Release mutex otherwise we will deadlock with GDALDataset own
             // mutex.
             CPLReleaseMutex(hHDF4Mutex);
-            delete poDS;
+            poDS.reset();
             CPLAcquireMutex(hHDF4Mutex, 1000.0);
 
             ReportUpdateNotSupportedByDriver(HDF4_DRIVER_NAME);
@@ -1279,7 +1265,7 @@ GDALDataset *HDF4Dataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

@@ -254,7 +254,7 @@ void GDALGRasterBand::UnrefUnderlyingRasterBand(GDALRasterBand *) const
         oDoc.GetRoot().GetBool("relative_paths_relative_to_this_file", true))
     {
         alg->SetReferencePathForRelativePaths(
-            CPLGetPathSafe(poOpenInfo->pszFilename).c_str());
+            CPLGetPathSafe(poOpenInfo->pszFilename));
     }
 
     alg->SetExecutionForStreamedOutput();

@@ -6,8 +6,8 @@
 # a new member or virtual function in a public C++ class, etc.
 # This will typically happen for each GDAL feature release (change of X or Y in
 # a X.Y.Z numbering scheme), but should not happen for a bugfix release (change of Z)
-# Previous value: 39 for GDAL 3.13
-set(GDAL_SOVERSION 39)
+# Previous value: 40 for GDAL 3.14
+set(GDAL_SOVERSION 40)
 
 # Switches to control build targets(cached)
 option(ENABLE_GNM "Build GNM (Geography Network Model) component" ON)
@@ -321,6 +321,9 @@ set(INSTALL_PLUGIN_FULL_DIR "${CMAKE_INSTALL_PREFIX}/${INSTALL_PLUGIN_DIR}")
 
 function (is_sharp_embed_available res)
     if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.21 AND
+        # Support for C23 and Clang-cl only exists from cmake 4.1 onwards
+        ((CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC" AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.1) OR
+         (NOT CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")) AND
         ((CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 15.0) OR
          (CMAKE_C_COMPILER_ID STREQUAL "Clang" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL 19.0)))
         # CMAKE_C_STANDARD=23 only supported since CMake 3.21
@@ -433,6 +436,11 @@ endif()
 include(CheckCXXCompilerFlag)
 check_cxx_compiler_flag(-fopenmp-simd HAVE_OPENMP_SIMD)
 
+if (CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+  cmake_diagnostic(PUSH)
+  cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
+endif()
+
 if (GDAL_USE_OPENMP)
   add_compile_definitions(HAVE_OPENMP)
   add_compile_options(${OpenMP_C_FLAGS})
@@ -445,6 +453,10 @@ if (GDAL_USE_OPENMP)
 elseif (HAVE_OPENMP_SIMD)
   add_compile_definitions(HAVE_OPENMP_SIMD)
   add_compile_options("-fopenmp-simd")
+endif()
+
+if (CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+  cmake_diagnostic(POP)
 endif()
 
 # Precompiled header
@@ -558,7 +570,7 @@ target_include_directories(
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 # MSVC specific resource preparation
-if (MSVC)
+if (MSVC AND BUILD_SHARED_LIBS)
   target_sources(${GDAL_LIB_TARGET_NAME} PRIVATE gcore/Version.rc)
   source_group("Resource Files" FILES gcore/Version.rc)
 endif ()

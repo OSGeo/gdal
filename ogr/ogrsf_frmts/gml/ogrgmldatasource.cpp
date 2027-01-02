@@ -272,7 +272,9 @@ CPLErr OGRGMLDataSource::Close(GDALProgressFunc, void *)
         if (poReader)
         {
             if (bOutIsTempFile)
-                VSIUnlink(poReader->GetSourceFileName());
+            {
+                VSIUnlinkOrEmit(poReader->GetSourceFileName(), CE_Warning);
+            }
             delete poReader;
             poReader = nullptr;
         }
@@ -281,7 +283,8 @@ CPLErr OGRGMLDataSource::Close(GDALProgressFunc, void *)
 
         if (m_bUnlinkXSDFilename)
         {
-            VSIUnlink(osXSDFilename);
+            if (VSIUnlinkOrEmit(osXSDFilename, CE_Failure) != 0)
+                eErr = CE_Failure;
             m_bUnlinkXSDFilename = false;
         }
 
@@ -431,7 +434,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     // it transparently with /vsigzip/.
     if (static_cast<GByte>(szHeader[0]) == 0x1f &&
         static_cast<GByte>(szHeader[1]) == 0x8b &&
-        EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "gz") &&
+        cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "gz") &&
         !STARTS_WITH(pszFilename, "/vsigzip/"))
     {
         if (fpToClose)
@@ -731,8 +734,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     if (szSRSName[0] != '\0')
         poReader->SetGlobalSRSName(szSRSName);
 
-    const bool bIsWFSFromServer =
-        CPLString(pszFilename).ifind("SERVICE=WFS") != std::string::npos;
+    const bool bIsWFSFromServer = cpl::contains_ci(pszFilename, "SERVICE=WFS");
 
     // Resolve the xlinks in the source file and save it with the
     // extension ".resolved.gml". The source file will to set to that.
@@ -861,7 +863,7 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
     if (!bIsWFSFromServer)
     {
         osGFSFilename = CPLResetExtensionSafe(pszFilename, "gfs");
-        if (STARTS_WITH(osGFSFilename, "/vsigzip/"))
+        if (cpl::starts_with(osGFSFilename, "/vsigzip/"))
             osGFSFilename = osGFSFilename.substr(strlen("/vsigzip/"));
     }
 
@@ -923,8 +925,8 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
         }
         else
         {
-            if (STARTS_WITH(osXSDFilename, "http://") ||
-                STARTS_WITH(osXSDFilename, "https://") ||
+            if (cpl::starts_with(osXSDFilename, "http://") ||
+                cpl::starts_with(osXSDFilename, "https://") ||
                 VSIStatExL(osXSDFilename, &sXSDStatBuf, VSI_STAT_EXISTS_FLAG) ==
                     0)
             {
@@ -1014,9 +1016,10 @@ bool OGRGMLDataSource::Open(GDALOpenInfo *poOpenInfo)
                                 {
                                     osXSDFilename =
                                         oFeatureType.osSchemaLocation;
-                                    if (STARTS_WITH(osXSDFilename, "http://") ||
-                                        STARTS_WITH(osXSDFilename,
-                                                    "https://") ||
+                                    if (cpl::starts_with(osXSDFilename,
+                                                         "http://") ||
+                                        cpl::starts_with(osXSDFilename,
+                                                         "https://") ||
                                         VSIStatExL(osXSDFilename, &sXSDStatBuf,
                                                    VSI_STAT_EXISTS_FLAG) == 0)
                                     {
@@ -1490,7 +1493,7 @@ void OGRGMLDataSource::BuildJointClassFromXSD()
     CPLString osJointClassName = "join";
     for (int i = 0; i < poReader->GetClassCount(); i++)
     {
-        osJointClassName += "_";
+        osJointClassName += '_';
         osJointClassName += poReader->GetClass(i)->GetName();
     }
     GMLFeatureClass *poJointClass = new GMLFeatureClass(osJointClassName);
@@ -1586,7 +1589,7 @@ void OGRGMLDataSource::BuildJointClassFromScannedSchema()
         }
         if (iSubClass == static_cast<int>(aapoProps.size()))
         {
-            osJointClassName += "_";
+            osJointClassName += '_';
             osJointClassName += osPrefix;
             aapoProps.push_back(std::vector<GMLPropertyDefn *>());
         }
@@ -1923,7 +1926,7 @@ bool OGRGMLDataSource::Create(const char *pszFilename,
     }
     else if (STARTS_WITH(pszFilename, "/vsizip/"))
     {
-        if (EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "zip"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "zip"))
         {
             SetDescription(
                 CPLFormFilenameSafe(pszFilename, "out.gml", nullptr).c_str());

@@ -1426,15 +1426,18 @@ GDALCreateSlopeData(double *adfGeoTransform, double xscale, double yscale,
 struct GDALAspectAlgData final : public AlgorithmParameters
 {
     bool bAngleAsAzimuth = false;
+    float fXToYPixelSizeRatio = 1;
 
     std::unique_ptr<AlgorithmParameters>
-    CreateScaledParameters(double, double) override;
+    CreateScaledParameters(double dfXRatio, double dfYRatio) override;
 };
 
 std::unique_ptr<AlgorithmParameters>
-GDALAspectAlgData::CreateScaledParameters(double, double)
+GDALAspectAlgData::CreateScaledParameters(double dfXRatio, double dfYRatio)
 {
-    return std::make_unique<GDALAspectAlgData>(*this);
+    auto newData = std::make_unique<GDALAspectAlgData>(*this);
+    newData->fXToYPixelSizeRatio *= static_cast<float>(dfYRatio / dfXRatio);
+    return newData;
 }
 
 template <class T>
@@ -1446,7 +1449,8 @@ static float GDALAspectAlg(const T *afWin, float fDstNoDataValue,
 
     const auto dx =
         static_cast<float>((afWin[2] + afWin[5] + afWin[5] + afWin[8]) -
-                           (afWin[0] + afWin[3] + afWin[3] + afWin[6]));
+                           (afWin[0] + afWin[3] + afWin[3] + afWin[6])) *
+        psData->fXToYPixelSizeRatio;
 
     const auto dy =
         static_cast<float>((afWin[6] + afWin[7] + afWin[7] + afWin[8]) -
@@ -1486,7 +1490,8 @@ static float GDALAspectZevenbergenThorneAlg(const T *afWin,
     const GDALAspectAlgData *psData =
         static_cast<const GDALAspectAlgData *>(pData);
 
-    const auto dx = static_cast<float>(afWin[5] - afWin[3]);
+    const auto dx =
+        static_cast<float>(afWin[5] - afWin[3]) * psData->fXToYPixelSizeRatio;
     const auto dy = static_cast<float>(afWin[7] - afWin[1]);
     float aspect = std::atan2(dy, -dx) * kfRadToDeg;
     if (dx == 0 && dy == 0)
@@ -1514,10 +1519,13 @@ static float GDALAspectZevenbergenThorneAlg(const T *afWin,
 }
 
 static std::unique_ptr<AlgorithmParameters>
-GDALCreateAspectData(bool bAngleAsAzimuth)
+GDALCreateAspectData(const double *adfGeoTransform, double xscale,
+                     double yscale, bool bAngleAsAzimuth)
 {
     auto pData = std::make_unique<GDALAspectAlgData>();
     pData->bAngleAsAzimuth = bAngleAsAzimuth;
+    pData->fXToYPixelSizeRatio = static_cast<float>(std::fabs(
+        (adfGeoTransform[5] * yscale) / (adfGeoTransform[1] * xscale)));
     return pData;
 }
 
@@ -3068,12 +3076,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3196,12 +3204,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3265,12 +3273,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "ZevenbergenThorne"))
+                if (cpl::equals_ci(s, "ZevenbergenThorne"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::ZEVENBERGEN_THORNE;
                 }
-                else if (EQUAL(s.c_str(), "Horn"))
+                else if (cpl::equals_ci(s, "Horn"))
                 {
                     psOptions->bGradientAlgSpecified = true;
                     psOptions->eGradientAlg = GradientAlg::HORN;
@@ -3365,12 +3373,12 @@ static std::unique_ptr<GDALArgumentParser> GDALDEMAppOptionsGetParser(
         .action(
             [psOptions](const std::string &s)
             {
-                if (EQUAL(s.c_str(), "Wilson"))
+                if (cpl::equals_ci(s, "Wilson"))
                 {
                     psOptions->bTRIAlgSpecified = true;
                     psOptions->eTRIAlg = TRIAlg::WILSON;
                 }
-                else if (EQUAL(s.c_str(), "Riley"))
+                else if (cpl::equals_ci(s, "Riley"))
                 {
                     psOptions->bTRIAlgSpecified = true;
                     psOptions->eTRIAlg = TRIAlg::RILEY;
@@ -3748,7 +3756,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
     }
 
     GDALDriverH hDriver = nullptr;
-    if (!EQUAL(osFormat.c_str(), "stream"))
+    if (!cpl::equals_ci(osFormat, "stream"))
     {
         hDriver = GDALGetDriverByName(osFormat);
         if (hDriver == nullptr ||
@@ -3924,7 +3932,9 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
             bDstHasNoData = true;
         }
 
-        pData = GDALCreateAspectData(psOptions->bAngleAsAzimuth);
+        pData =
+            GDALCreateAspectData(adfGeoTransform, psOptions->xscale,
+                                 psOptions->yscale, psOptions->bAngleAsAzimuth);
         if (psOptions->eGradientAlg == GradientAlg::ZEVENBERGEN_THORNE)
         {
             pfnAlgFloat = GDALAspectZevenbergenThorneAlg<float>;
@@ -3971,7 +3981,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
             ? GDT_UInt8
             : GDT_Float32;
 
-    if (EQUAL(osFormat, "VRT"))
+    if (cpl::equals_ci(osFormat, "VRT"))
     {
         if (eUtilityMode == COLOR_RELIEF)
         {
@@ -4002,7 +4012,7 @@ GDALDatasetH GDALDEMProcessing(const char *pszDest, GDALDatasetH hSrcDataset,
     GDALProgressFunc pfnProgress = psOptions->pfnProgress;
     void *pProgressData = psOptions->pProgressData;
 
-    if (EQUAL(osFormat, "GTiff"))
+    if (cpl::equals_ci(osFormat, "GTiff"))
     {
         if (!EQUAL(psOptions->aosCreationOptions.FetchNameValueDef("COMPRESS",
                                                                    "NONE"),

@@ -203,8 +203,8 @@ CPLErr VRTSimpleSource::FlushCache(bool bAtClosing)
 void VRTSimpleSource::UnsetPreservedRelativeFilenames()
 {
     if (m_bRelativeToVRTOri &&
-        !STARTS_WITH(m_osSourceFileNameOri.c_str(), "http://") &&
-        !STARTS_WITH(m_osSourceFileNameOri.c_str(), "https://"))
+        !cpl::starts_with(m_osSourceFileNameOri, "http://") &&
+        !cpl::starts_with(m_osSourceFileNameOri, "https://"))
     {
         m_bRelativeToVRTOri = -1;
         m_osSourceFileNameOri = "";
@@ -390,9 +390,10 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
                 osPrefix.resize(strchr(pszSyntax, ':') - pszSyntax + 1);
                 if (pszSyntax[osPrefix.size()] == '"')
                     osPrefix += '"';
-                if (EQUALN(osSourceFilename.c_str(), osPrefix, osPrefix.size()))
+                if (cpl::starts_with_ci(osSourceFilename, osPrefix))
                 {
-                    if (STARTS_WITH_CI(pszSyntax + osPrefix.size(), "{ANY}"))
+                    if (cpl::starts_with_ci(pszSyntax + osPrefix.size(),
+                                            "{ANY}"))
                     {
                         const char *pszLastPart =
                             strrchr(osSourceFilename.c_str(), ':') + 1;
@@ -408,8 +409,8 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
                             pszVRTPath, pszLastPart, &bRelativeToVRT);
                         osSourceFilename = osPrefixFilename + osSourceFilename;
                     }
-                    else if (STARTS_WITH_CI(pszSyntax + osPrefix.size(),
-                                            "{FILENAME}"))
+                    else if (cpl::starts_with_ci(pszSyntax + osPrefix.size(),
+                                                 "{FILENAME}"))
                     {
                         CPLString osFilename(osSourceFilename.c_str() +
                                              osPrefix.size());
@@ -439,7 +440,7 @@ std::pair<std::string, bool> VRTSimpleSource::ComputeSourceNameAndRelativeFlag(
     {
         std::string osVRTFilename = pszVRTPath;
         std::string osSourceDataset = osSourceNameIn;
-        ;
+
         char *pszCurDir = CPLGetCurrentDir();
         if (CPLIsFilenameRelative(osSourceDataset.c_str()) &&
             !CPLIsFilenameRelative(osVRTFilename.c_str()) &&
@@ -774,10 +775,8 @@ CPLErr VRTSimpleSource::ParseSrcRectAndDstRect(const CPLXMLNode *psSrc)
     if (psDstRect)
     {
         double xOff = GetAttrValue(psDstRect, "xOff", UNINIT_WINDOW);
-        ;
         double yOff = GetAttrValue(psDstRect, "yOff", UNINIT_WINDOW);
         double xSize = GetAttrValue(psDstRect, "xSize", UNINIT_WINDOW);
-        ;
         double ySize = GetAttrValue(psDstRect, "ySize", UNINIT_WINDOW);
         // Test written that way to catch NaN values
         if (!(xOff >= INT_MIN && xOff <= INT_MAX) ||
@@ -1932,7 +1931,8 @@ CPLErr VRTSimpleSource::GetHistogram(int nXSize, int nYSize, double dfMin,
                          &nReqXSize, &nReqYSize, &nOutXOff, &nOutYOff,
                          &nOutXSize, &nOutYSize, bError) ||
         nReqXOff != 0 || nReqYOff != 0 || nReqXSize != l_band->GetXSize() ||
-        nReqYSize != l_band->GetYSize())
+        nReqYSize != l_band->GetYSize() || nOutXOff != 0 || nOutYOff != 0 ||
+        nOutXSize != nXSize || nOutYSize != nYSize)
     {
         return CE_Failure;
     }
@@ -3074,6 +3074,17 @@ CPLXMLNode *VRTComplexSource::SerializeToXML(const char *pszVRTPath)
                     eBandDT = l_band->GetRasterDataType();
                 }
             }
+            // 1 << 53: threshold from which integer values aren't always
+            // exactly representable as double
+            else if (std::fabs(m_dfNoDataValue) >
+                     static_cast<double>(1LL << 53))
+            {
+                auto l_band = GetRasterBand();
+                if (l_band)
+                {
+                    eBandDT = l_band->GetRasterDataType();
+                }
+            }
             CPLSetXMLValue(
                 psSrc, "NODATA",
                 VRTSerializeNoData(dfNoDataValue, eBandDT, 18).c_str());
@@ -3496,9 +3507,23 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
                     oWorkingState);
             }
         }
+        else if (eSourceType == GDT_Int8)
+        {
+            if (!GDALIsValueExactAs<int8_t>(m_dfNoDataValue))
+            {
+                return VRTSimpleSource::RasterIO(
+                    eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
+                    nBufXSize, nBufYSize, eBufType, nPixelSpace, nLineSpace,
+                    psExtraArgIn, oWorkingState);
+            }
+            return RasterIOProcessNoData<int8_t, GDT_Int8>(
+                poSourceBand, eVRTBandDataType, nReqXOff, nReqYOff, nReqXSize,
+                nReqYSize, pabyOut, nOutXSize, nOutYSize, eBufType, nPixelSpace,
+                nLineSpace, psExtraArg, oWorkingState);
+        }
         else if (eSourceType == GDT_UInt8)
         {
-            if (!GDALIsValueInRange<GByte>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<GByte>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
@@ -3512,7 +3537,7 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
         }
         else if (eSourceType == GDT_Int16)
         {
-            if (!GDALIsValueInRange<int16_t>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<int16_t>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
@@ -3527,7 +3552,7 @@ CPLErr VRTComplexSource::RasterIO(GDALDataType eVRTBandDataType, int nXOff,
         }
         else if (eSourceType == GDT_UInt16)
         {
-            if (!GDALIsValueInRange<uint16_t>(m_dfNoDataValue))
+            if (!GDALIsValueExactAs<uint16_t>(m_dfNoDataValue))
             {
                 return VRTSimpleSource::RasterIO(
                     eVRTBandDataType, nXOff, nYOff, nXSize, nYSize, pData,
@@ -3963,6 +3988,8 @@ CPLErr VRTComplexSource::RasterIOInternal(
             GDALDataTypeIsConversionLossy(eWrkDataType, eVRTBandDataType)) &&
         !CPL_TO_BOOL(GDALDataTypeIsConversionLossy(eVRTBandDataType, eBufType));
 
+    const bool bIsVRTBandDataTypeInteger =
+        CPL_TO_BOOL(GDALDataTypeIsInteger(eVRTBandDataType));
     size_t idxBuffer = 0;
     for (int iY = 0; iY < nOutYSize; iY++)
     {
@@ -3973,14 +4000,24 @@ CPLErr VRTComplexSource::RasterIOInternal(
              iX++, pDstLocation += nPixelSpace, idxBuffer++)
         {
             WorkingDT afResult[2];
+            // cppcheck-suppress knownConditionTrueFalse
             if (pafData && !bIsComplex)
             {
                 WorkingDT fResult = pafData[idxBuffer];
-                if (bNoDataSetIsNan && std::isnan(fResult))
-                    continue;
-                if (bNoDataSetAndNotNan &&
-                    ARE_REAL_EQUAL(fResult, fWorkingDataTypeNoData))
-                    continue;
+                if (bIsVRTBandDataTypeInteger)
+                {
+                    if (bNoDataSetAndNotNan &&
+                        fResult == fWorkingDataTypeNoData)
+                        continue;
+                }
+                else
+                {
+                    if (bNoDataSetIsNan && std::isnan(fResult))
+                        continue;
+                    if (bNoDataSetAndNotNan &&
+                        ARE_REAL_EQUAL(fResult, fWorkingDataTypeNoData))
+                        continue;
+                }
                 if (pabyMask && pabyMask[idxBuffer] == 0)
                     continue;
 
@@ -4044,10 +4081,7 @@ CPLErr VRTComplexSource::RasterIOInternal(
                                                 (m_dfSrcMax - m_dfSrcMin);
                     if (m_bClip)
                     {
-                        if (dfPowVal < 0.0)
-                            dfPowVal = 0.0;
-                        else if (dfPowVal > 1.0)
-                            dfPowVal = 1.0;
+                        dfPowVal = std::clamp(dfPowVal, 0.0, 1.0);
                     }
                     fResult =
                         static_cast<WorkingDT>((m_dfDstMax - m_dfDstMin) *
@@ -4188,7 +4222,8 @@ CPLErr VRTComplexSource::GetHistogram(int nXSize, int nYSize, double dfMin,
                                       GDALProgressFunc pfnProgress,
                                       void *pProgressData)
 {
-    if (AreValuesUnchanged())
+    if (AreValuesUnchanged() &&
+        (m_nProcessingFlags & PROCESSING_FLAG_NODATA) == 0)
     {
         return VRTSimpleSource::GetHistogram(
             nXSize, nYSize, dfMin, dfMax, nBuckets, panHistogram,

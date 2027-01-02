@@ -46,7 +46,7 @@ FileGDBIndex::~FileGDBIndex() = default;
 std::string
 FileGDBIndex::GetFieldNameFromExpression(const std::string &osExpression)
 {
-    if (STARTS_WITH_CI(osExpression.c_str(), "LOWER(") &&
+    if (cpl::starts_with_ci(osExpression, "LOWER(") &&
         osExpression.back() == ')')
         return osExpression.substr(strlen("LOWER("),
                                    osExpression.size() - strlen("LOWER()"));
@@ -345,8 +345,8 @@ class FileGDBIndexIterator final : public FileGDBIndexIteratorBase
                       OGRFieldType eOGRFieldType, const OGRField *psValue);
 
     template <class Getter>
-    void GetMinMaxSumCount(double &dfMin, double &dfMax, double &dfSum,
-                           int &nCount);
+    void GetMinMaxSumCountInternal(double &dfMin, double &dfMax, double &dfSum,
+                                   int &nCount);
 
     FileGDBIndexIterator(const FileGDBIndexIterator &) = delete;
     FileGDBIndexIterator &operator=(const FileGDBIndexIterator &) = delete;
@@ -1112,7 +1112,7 @@ int FileGDBIndexIterator::SetConstraint(int nFieldIdx, FileGDBSQLOp op,
     // with LOWER() and the string to compare with is only ASCII without
     // wildcards
     if (eOGRFieldType == OFTString &&
-        STARTS_WITH_CI(poIndex->GetExpression().c_str(), "LOWER("))
+        cpl::starts_with_ci(poIndex->GetExpression(), "LOWER("))
     {
         if (eOp == FGSO_ILIKE)
         {
@@ -1146,10 +1146,20 @@ int FileGDBIndexIterator::SetConstraint(int nFieldIdx, FileGDBSQLOp op,
             poIndex->GetIndexName().c_str())
             .append(".atx");
 
-    if (!ReadTrailer(osAtxName.c_str()))
+    if (!ReadTrailer(osAtxName))
         return FALSE;
-    returnErrorIf(m_nValueCountInIdx >
-                  static_cast<GUInt64>(poParent->GetValidRecordCount()));
+
+    // Issue a warning for stale indexes
+    if (m_nValueCountInIdx >
+        static_cast<GUInt64>(poParent->GetValidRecordCount()))
+    {
+        CPLError(CE_Warning, CPLE_AppDefined,
+                 "Attribute index %s on field %s is out of date (it still "
+                 "lists deleted features) and will not be used.",
+                 poIndex->GetIndexName().c_str(),
+                 poIndex->GetFieldName().c_str());
+        return FALSE;
+    }
 
     switch (eFieldType)
     {
@@ -2302,8 +2312,9 @@ struct Float64Getter
 };
 
 template <class Getter>
-void FileGDBIndexIterator::GetMinMaxSumCount(double &dfMin, double &dfMax,
-                                             double &dfSum, int &nCount)
+void FileGDBIndexIterator::GetMinMaxSumCountInternal(double &dfMin,
+                                                     double &dfMax,
+                                                     double &dfSum, int &nCount)
 {
     int nLocalCount = 0;
     double dfLocalSum = 0.0;
@@ -2357,22 +2368,23 @@ bool FileGDBIndexIterator::GetMinMaxSumCount(double &dfMin, double &dfMax,
     {
         case FGFT_INT16:
         {
-            GetMinMaxSumCount<Int16Getter>(dfMin, dfMax, dfSum, nCount);
+            GetMinMaxSumCountInternal<Int16Getter>(dfMin, dfMax, dfSum, nCount);
             break;
         }
         case FGFT_INT32:
         {
-            GetMinMaxSumCount<Int32Getter>(dfMin, dfMax, dfSum, nCount);
+            GetMinMaxSumCountInternal<Int32Getter>(dfMin, dfMax, dfSum, nCount);
             break;
         }
         case FGFT_INT64:
         {
-            GetMinMaxSumCount<Int64Getter>(dfMin, dfMax, dfSum, nCount);
+            GetMinMaxSumCountInternal<Int64Getter>(dfMin, dfMax, dfSum, nCount);
             break;
         }
         case FGFT_FLOAT32:
         {
-            GetMinMaxSumCount<Float32Getter>(dfMin, dfMax, dfSum, nCount);
+            GetMinMaxSumCountInternal<Float32Getter>(dfMin, dfMax, dfSum,
+                                                     nCount);
             break;
         }
         case FGFT_FLOAT64:
@@ -2381,7 +2393,8 @@ bool FileGDBIndexIterator::GetMinMaxSumCount(double &dfMin, double &dfMax,
         case FGFT_TIME:
         case FGFT_DATETIME_WITH_OFFSET:
         {
-            GetMinMaxSumCount<Float64Getter>(dfMin, dfMax, dfSum, nCount);
+            GetMinMaxSumCountInternal<Float64Getter>(dfMin, dfMax, dfSum,
+                                                     nCount);
             break;
         }
         default:
@@ -2500,7 +2513,7 @@ bool FileGDBSpatialIndexIteratorImpl::Init()
         CPLGetPathSafe(poParent->GetFilename().c_str()).c_str(),
         CPLGetBasenameSafe(poParent->GetFilename().c_str()).c_str(), "spx");
 
-    if (!ReadTrailer(osSpxName.c_str()))
+    if (!ReadTrailer(osSpxName))
         return false;
 
     returnErrorIf(m_nValueSize != sizeof(uint64_t));

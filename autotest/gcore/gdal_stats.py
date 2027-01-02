@@ -1038,20 +1038,25 @@ def test_stats_uint64():
 def test_stats_float32_nan(tmp_vsimem, GDAL_STATS_USE_FLOAT32_OPTIM):
 
     src_ds = gdal.GetDriverByName("GTiff").Create(
-        tmp_vsimem / "tmp.tif", 257, 257, 1, gdal.GDT_Float32, options={"TILED": "YES"}
+        tmp_vsimem / "tmp.tif",
+        257,
+        257,
+        1,
+        gdal.GDT_Float32,
+        options={"TILED": "YES", "BLOCKXSIZE": "128", "BLOCKYSIZE": "128"},
     )
-    src_ds.WriteRaster(1, 127, 1, 1, struct.pack("f", 1.0))
+    src_ds.WriteRaster(1, 128, 1, 1, struct.pack("f", 1.0))
     src_ds.WriteRaster(1, 255, 1, 1, struct.pack("f", float("nan")))
     src_ds.WriteRaster(5, 255, 1, 1, struct.pack("f", float("nan")))
-    with gdal.config_option(
-        "GDAL_STATS_USE_FLOAT32_OPTIM", GDAL_STATS_USE_FLOAT32_OPTIM
+    with gdal.config_options(
+        {
+            "GDAL_STATS_USE_FLOAT32_OPTIM": GDAL_STATS_USE_FLOAT32_OPTIM,
+            "GDAL_NUM_THREADS": "ALL_CPUS",
+        }
     ):
         got_stats = src_ds.GetRasterBand(1).ComputeStatistics(False)
     expected_stats = [0.0, 1.0, 1.5140733114297485e-05, 0.0038910800393333316]
-    if GDAL_STATS_USE_FLOAT32_OPTIM == "NO":
-        assert got_stats == expected_stats
-    else:
-        assert got_stats == pytest.approx(expected_stats, rel=1e-15)
+    assert got_stats == pytest.approx(expected_stats, rel=1e-15)
 
 
 ###############################################################################

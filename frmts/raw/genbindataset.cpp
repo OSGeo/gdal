@@ -421,7 +421,8 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
         osHDRFilename = CPLFormCIFilenameSafe(osPath, osName, "hdr");
     }
 
-    const bool bSelectedHDR = EQUAL(osHDRFilename, poOpenInfo->pszFilename);
+    const bool bSelectedHDR =
+        cpl::equals_ci(osHDRFilename, poOpenInfo->pszFilename);
 
     /* -------------------------------------------------------------------- */
     /*      Do we have a .hdr file?                                         */
@@ -505,9 +506,10 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
 
     CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
 
-    if (CSLFetchNameValue(papszHdr, "COLS") == nullptr ||
-        CSLFetchNameValue(papszHdr, "ROWS") == nullptr ||
-        CSLFetchNameValue(papszHdr, "BANDS") == nullptr)
+    const char *pszCOLS = CSLFetchNameValue(papszHdr, "COLS");
+    const char *pszROWS = CSLFetchNameValue(papszHdr, "ROWS");
+    const char *pszBANDS = CSLFetchNameValue(papszHdr, "BANDS");
+    if (pszCOLS == nullptr || pszROWS == nullptr || pszBANDS == nullptr)
     {
         CSLDestroy(papszHdr);
         return nullptr;
@@ -521,10 +523,10 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Capture some information from the file that is of interest.     */
     /* -------------------------------------------------------------------- */
-    const int nBands = atoi(CSLFetchNameValue(papszHdr, "BANDS"));
+    const int nBands = atoi(pszBANDS);
 
-    poDS->nRasterXSize = atoi(CSLFetchNameValue(papszHdr, "COLS"));
-    poDS->nRasterYSize = atoi(CSLFetchNameValue(papszHdr, "ROWS"));
+    poDS->nRasterXSize = atoi(pszCOLS);
+    poDS->nRasterYSize = atoi(pszROWS);
     poDS->papszHDR = papszHdr;
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize) ||
@@ -685,20 +687,17 @@ GDALDataset *GenBinDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Get geotransform.                                               */
     /* -------------------------------------------------------------------- */
-    if (poDS->nRasterXSize > 1 && poDS->nRasterYSize > 1 &&
-        CSLFetchNameValue(papszHdr, "UL_X_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "LR_X_COORDINATE") != nullptr &&
-        CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE") != nullptr)
+    const char *pszULX = CSLFetchNameValue(papszHdr, "UL_X_COORDINATE");
+    const char *pszULY = CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE");
+    const char *pszLRX = CSLFetchNameValue(papszHdr, "LR_X_COORDINATE");
+    const char *pszLRY = CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE");
+    if (poDS->nRasterXSize > 1 && poDS->nRasterYSize > 1 && pszULX && pszULY &&
+        pszLRX && pszLRY)
     {
-        const double dfULX =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "UL_X_COORDINATE"));
-        const double dfULY =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "UL_Y_COORDINATE"));
-        const double dfLRX =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "LR_X_COORDINATE"));
-        const double dfLRY =
-            CPLAtofM(CSLFetchNameValue(papszHdr, "LR_Y_COORDINATE"));
+        const double dfULX = CPLAtofM(pszULX);
+        const double dfULY = CPLAtofM(pszULY);
+        const double dfLRX = CPLAtofM(pszLRX);
+        const double dfLRY = CPLAtofM(pszLRY);
 
         poDS->m_gt.xscale = (dfLRX - dfULX) / (poDS->nRasterXSize - 1);
         poDS->m_gt.xrot = 0.0;

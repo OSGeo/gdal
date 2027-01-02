@@ -90,7 +90,7 @@ OGRWFSLayer::~OGRWFSLayer()
 
     delete poFetchedFilterGeom;
 
-    VSIRmdirRecursive(m_osTmpDir.c_str());
+    CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
 
     CPLFree(pszRequiredOutputFormat);
 }
@@ -178,9 +178,9 @@ CPLString OGRWFSLayer::GetDescribeFeatureTypeURL(CPL_UNUSED int bWithNS)
         /* This has been now corrected */
         CPLString osValue("xmlns(");
         osValue += pszNS;
-        osValue += "=";
+        osValue += '=';
         osValue += pszNSVal;
-        osValue += ")";
+        osValue += ')';
         osURL = CPLURLAddKVP(osURL, "NAMESPACE", WFS_EscapeURL(osValue));
     }
 
@@ -285,7 +285,7 @@ OGRFeatureDefn *OGRWFSLayer::ParseSchema(const CPLXMLNode *psSchema)
         }
     }
 
-    VSIUnlink(osTmpFileName);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
     return nullptr;
 }
@@ -413,9 +413,9 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
         /* This has been now corrected */
         CPLString osValue("xmlns(");
         osValue += pszNS;
-        osValue += "=";
+        osValue += '=';
         osValue += pszNSVal;
-        osValue += ")";
+        osValue += ')';
         osURL = CPLURLAddKVP(osURL, "NAMESPACE", WFS_EscapeURL(osValue));
     }
 
@@ -439,7 +439,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
         if (pszNS)
         {
             osGeomFilter += pszNS;
-            osGeomFilter += ":";
+            osGeomFilter += ':';
         }
         osGeomFilter += osGeometryColumnName;
         if (atoi(poDS->GetVersion()) >= 2)
@@ -456,10 +456,10 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             {
                 osGeomFilter += " srsName=\"";
                 osGeomFilter += osSRSName;
-                osGeomFilter += "\"";
+                osGeomFilter += '\"';
             }
 
-            osGeomFilter += ">";
+            osGeomFilter += '>';
             if (bAxisOrderAlreadyInverted)
             {
                 osGeomFilter +=
@@ -540,7 +540,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             osFilter += pszNS;
             osFilter += "=\"";
             osFilter += pszNSVal;
-            osFilter += "\"";
+            osFilter += '\"';
         }
         if (atoi(poDS->GetVersion()) >= 2)
             osFilter += " xmlns:gml=\"http://www.opengis.net/gml/3.2\">";
@@ -601,7 +601,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             else
             {
                 if (!osPropertyName.empty())
-                    osPropertyName += ",";
+                    osPropertyName += ',';
                 osPropertyName +=
                     poFeatureDefn->GetFieldDefn(iField)->GetNameRef();
             }
@@ -615,7 +615,7 @@ CPLString OGRWFSLayer::MakeGetFeatureURL(int nRequestMaxFeatures,
             else
             {
                 if (!osPropertyName.empty())
-                    osPropertyName += ",";
+                    osPropertyName += ',';
                 osPropertyName += osGeometryColumnName;
             }
         }
@@ -735,7 +735,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
             "VSI_CACHE", "FALSE", /* bSetOnlyIfUndefined = */ false);
 
         CPLString osStreamingName;
-        if (STARTS_WITH(osURL, "/vsimem/") &&
+        if (cpl::starts_with(osURL, "/vsimem/") &&
             CPLTestBool(CPLGetConfigOption("CPL_CURL_ENABLE_VSIMEM", "FALSE")))
         {
             osStreamingName = osURL;
@@ -753,7 +753,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         VSIStatBufL sBuf;
         GDALDriver *poDriver = nullptr;
         if ((osOutputFormat.empty() ||
-             osOutputFormat.ifind("GML") != std::string::npos) &&
+             cpl::contains_ci(osOutputFormat, "GML")) &&
             VSIStatL(osXSDFileName, &sBuf) == 0 &&
             (poDriver = GDALDriver::FromHandle(GDALGetDriverByName("GML"))) !=
                 nullptr &&
@@ -801,7 +801,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         }
         /* Try streaming when the output format is FlatGeobuf */
         else if ((osOutputFormat.empty() ||
-                  osOutputFormat.ifind("flatgeobuf") != std::string::npos) &&
+                  cpl::contains_ci(osOutputFormat, "flatgeobuf")) &&
                  VSIStatL(osXSDFileName, &sBuf) == 0 &&
                  GDALGetDriverByName("FlatGeobuf") != nullptr)
         {
@@ -887,7 +887,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
     if (psResult->pszContentType)
         pszContentType = psResult->pszContentType;
 
-    VSIMkdir(m_osTmpDir.c_str(), 0);
+    CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
 
     GByte *pabyData = psResult->pabyData;
     int nDataLen = psResult->nDataLen;
@@ -898,8 +898,8 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         CPLHTTPParseMultipartMime(psResult))
     {
         bIsMultiPart = true;
-        VSIRmdirRecursive(m_osTmpDir.c_str());
-        VSIMkdir(m_osTmpDir.c_str(), 0);
+        CPL_IGNORE_RET_VAL(VSIRmdirRecursive(m_osTmpDir.c_str()));
+        CPL_IGNORE_RET_VAL(VSIMkdir(m_osTmpDir.c_str(), 0));
         for (int i = 0; i < psResult->nMimePartCount; i++)
         {
             CPLString osTmpFileName = m_osTmpDir + "/";
@@ -1016,8 +1016,8 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         /* GML is a special case. It needs the .xsd file that has been saved */
         /* as file.xsd, so we cannot used the attachment filename */
         else if (pszAttachmentFilename &&
-                 !EQUAL(CPLGetExtensionSafe(pszAttachmentFilename).c_str(),
-                        "GML"))
+                 !cpl::equals_ci(CPLGetExtensionSafe(pszAttachmentFilename),
+                                 "GML"))
         {
             osTmpFileName = m_osTmpDir + "/";
             osTmpFileName += pszAttachmentFilename;
@@ -1025,7 +1025,7 @@ GDALDataset *OGRWFSLayer::FetchGetFeature(int nRequestMaxFeatures)
         else
         {
             osTmpFileName = m_osTmpDir + "/file.gfs";
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
 
             osTmpFileName = m_osTmpDir + "/file.gml";
         }
@@ -1616,7 +1616,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
                      "than one file in zip");
             CSLDestroy(papszDirContent);
             CPLHTTPDestroyResult(psResult);
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
             return -1;
         }
 
@@ -1633,7 +1633,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
                      "open one file in zip");
             CSLDestroy(papszDirContent);
             CPLHTTPDestroyResult(psResult);
-            VSIUnlink(osTmpFileName);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
             if (fp)
                 VSIFCloseL(fp);
             return -1;
@@ -1645,7 +1645,7 @@ GIntBig OGRWFSLayer::ExecuteGetFeatureResultTypeHits()
         VSIFCloseL(fp);
 
         CSLDestroy(papszDirContent);
-        VSIUnlink(osTmpFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFileName));
     }
     else
     {
@@ -1741,9 +1741,9 @@ int OGRWFSLayer::CanRunGetFeatureCountAndGetExtentTogether()
     /* and GetExtent() with the same data */
     CPLString osRequestURL = MakeGetFeatureURL(0, FALSE);
     return (!m_oExtents.IsInit() && nFeatures < 0 &&
-            osRequestURL.ifind("FILTER") == std::string::npos &&
-            osRequestURL.ifind("MAXFEATURES") == std::string::npos &&
-            osRequestURL.ifind("COUNT") == std::string::npos &&
+            !cpl::contains_ci(osRequestURL, "FILTER") &&
+            !cpl::contains_ci(osRequestURL, "MAXFEATURES") &&
+            !cpl::contains_ci(osRequestURL, "COUNT") &&
             !(GetLayerDefn()->IsGeometryIgnored()));
 }
 
@@ -1916,7 +1916,7 @@ CPLString OGRWFSLayer::GetPostHeader()
     osPost += poDS->GetVersion();
     osPost += "/wfs.xsd ";
     osPost += osTargetNamespace;
-    osPost += " ";
+    osPost += ' ';
 
     char *pszXMLEncoded =
         CPLEscapeString(GetDescribeFeatureTypeURL(FALSE), -1, CPLES_XML);
@@ -2059,7 +2059,7 @@ OGRErr OGRWFSLayer::ICreateFeature(OGRFeature *poFeature)
                     pszGML = OGR_G_ExportToGML(OGRGeometry::ToHandle(poGeom));
                 osPost += "      <feature:";
                 osPost += osGeometryColumnName;
-                osPost += ">";
+                osPost += '>';
                 osPost += pszGML;
                 osPost += "</feature:";
                 osPost += osGeometryColumnName;
@@ -2085,7 +2085,7 @@ OGRErr OGRWFSLayer::ICreateFeature(OGRFeature *poFeature)
             const OGRFieldDefn *poFDefn = poFeature->GetFieldDefnRef(i);
             osPost += "      <feature:";
             osPost += poFDefn->GetNameRef();
-            osPost += ">";
+            osPost += '>';
             osPost += SerializeFieldValueAsXML(poFeature, i, poFDefn);
             osPost += "</feature:";
             osPost += poFDefn->GetNameRef();

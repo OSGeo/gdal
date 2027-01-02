@@ -703,7 +703,7 @@ int XYZDataset::IdentifyEx(GDALOpenInfo *poOpenInfo, int &bHasHeaderLine,
     nCommentLineCount = 0;
 
     CPLString osFilename(poOpenInfo->pszFilename);
-    if (EQUAL(CPLGetExtensionSafe(osFilename).c_str(), "GRA") &&
+    if (cpl::equals_ci(CPLGetExtensionSafe(osFilename), "GRA") &&
         !poOpenInfo->IsSingleAllowedDriver("XYZ"))
     {
         // IGNFHeightASCIIGRID .GRA

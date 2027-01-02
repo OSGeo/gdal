@@ -924,3 +924,9 @@ def test_ogr_s101_read_invalid_non_increasing_field_offset():
 
     with pytest.raises(Exception, match="Field `CRSH' overlapping with previous one"):
         ogr.Open("data/s101/invalid/non_increasing_field_offset.000")
+
+
+def test_ogr_s101_read_no_csid():
+
+    with pytest.raises(Exception, match="Cannot find CRS 1"):
+        gdal.Open("data/s101/invalid/nocsid.000", open_options=["STRICT=NO"])

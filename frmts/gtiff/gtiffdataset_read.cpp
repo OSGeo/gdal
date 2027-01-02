@@ -40,7 +40,6 @@
 #include "gdal_priv.h"
 #include "geovalues.h"        // RasterPixelIsPoint
 #include "gt_wkt_srs_priv.h"  // GDALGTIFKeyGetSHORT()
-#include "tif_jxl.h"
 #include "tifvsi.h"
 #include "xtiffio.h"
 
@@ -171,6 +170,10 @@ CPLStringList GTiffDataset::GetCompressionFormats(int nXOff, int nYOff,
                     aosList.AddString("JXL");
                     break;
 
+                case COMPRESSION_JP2000:
+                    aosList.AddString("JPEG2000");
+                    break;
+
                 default:
                     break;
             }
@@ -210,7 +213,9 @@ CPLErr GTiffDataset::ReadCompressedData(const char *pszFormat, int nXOff,
              EQUAL(aosTokens[0], "WEBP")) ||
             ((m_nCompression == COMPRESSION_JXL ||
               m_nCompression == COMPRESSION_JXL_DNG_1_7) &&
-             EQUAL(aosTokens[0], "JXL")))
+             EQUAL(aosTokens[0], "JXL")) ||
+            (m_nCompression == COMPRESSION_JP2000 &&
+             EQUAL(aosTokens[0], "JPEG2000")))
         {
             std::string osDetailedFormat = aosTokens[0];
 
@@ -799,7 +804,7 @@ struct GTiffDecompressJob
         }
         XTIFFClose(hTIFFTmp);
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTmp));
-        VSIUnlink(osTmpFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename.c_str()));  // in-mem
 
         if (!bRet)
         {
@@ -974,7 +979,8 @@ bool GTiffDataset::IsMultiThreadedReadCompatible() const
             m_nCompression == COMPRESSION_JXL ||
             m_nCompression == COMPRESSION_JXL_DNG_1_7 ||
             m_nCompression == COMPRESSION_WEBP ||
-            m_nCompression == COMPRESSION_JPEG);
+            m_nCompression == COMPRESSION_JPEG ||
+            m_nCompression == COMPRESSION_JP2000);
 }
 
 /************************************************************************/
@@ -988,7 +994,8 @@ CPLErr GTiffDataset::MultiThreadedRead(int nXOff, int nYOff, int nXSize,
                                        GSpacing nPixelSpace,
                                        GSpacing nLineSpace, GSpacing nBandSpace)
 {
-    auto poQueue = m_poThreadPool->CreateJobQueue();
+    // The pool is shared, and may have more threads than we are to use
+    auto poQueue = m_poThreadPool->CreateJobQueue(m_nMaxThreads);
     if (poQueue == nullptr)
     {
         return CE_Failure;
@@ -1573,7 +1580,7 @@ int GTiffDataset::VirtualMemIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
 
     size_t nMappingSize = 0;
     GByte *pabySrcData = nullptr;
-    if (STARTS_WITH(m_osFilename.c_str(), "/vsimem/"))
+    if (cpl::starts_with(m_osFilename, "/vsimem/"))
     {
         vsi_l_offset nDataLength = 0;
         pabySrcData =
@@ -1797,13 +1804,14 @@ CPLErr GTiffDataset::CommonDirectIO(FetchBuffer &oFetcher, int nXOff, int nYOff,
     const double dfSrcXInc = nXSize / static_cast<double>(nBufXSize);
     const double dfSrcYInc = nYSize / static_cast<double>(nBufYSize);
 
-    int bNoDataSetIn = FALSE;
-    double dfNoData = poFirstBand->GetNoDataValue(&bNoDataSetIn);
+    double dfNoData = 0;
     GByte abyNoData = 0;
-    if (!bNoDataSetIn)
-        dfNoData = 0;
-    else if (dfNoData >= 0 && dfNoData <= 255)
-        abyNoData = static_cast<GByte>(dfNoData + 0.5);
+    if (const auto odfNoData = poFirstBand->GetNoDataValue<double>())
+    {
+        dfNoData = *odfNoData;
+        if (dfNoData >= 0 && dfNoData <= 255)
+            abyNoData = static_cast<GByte>(dfNoData + 0.5);
+    }
 
     // cppcheck-suppress knownConditionTrueFalse
     if (FetchBuffer::bMinimizeIO && TIFFIsTiled(m_hTIFF) && bNoXResampling &&
@@ -3543,7 +3551,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "IFD start should be at offset 16 for a streamed BigTIFF");
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         memcpy(&nTmp, pabyBuffer + 16, 8);
@@ -3554,7 +3562,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "Too many tags : " CPL_FRMT_GIB, nTmp);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         const int nTags = static_cast<int>(nTmp);
@@ -3563,7 +3571,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                    24 + nSpaceForTags, pabyBuffer, nDataLength))
         {
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         nMaxOffset = 24 + nSpaceForTags + 8;
@@ -3587,7 +3595,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                          "Too many elements for tag %d : " CPL_FRMT_GUIB, nTag,
                          nTmp);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                VSIUnlink(osTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                 return false;
             }
             const GUInt32 nCount = static_cast<GUInt32>(nTmp);
@@ -3603,7 +3611,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                     CPLError(CE_Failure, CPLE_NotSupported,
                              "Overflow with tag %d", nTag);
                     CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                    VSIUnlink(osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                     return false;
                 }
                 if (static_cast<vsi_l_offset>(nTmp + nTagSize) > nMaxOffset)
@@ -3622,7 +3630,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported,
                      "IFD start should be at offset 8 for a streamed TIFF");
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         GUInt16 nTmp16 = 0;
@@ -3634,7 +3642,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
             CPLError(CE_Failure, CPLE_NotSupported, "Too many tags : %d",
                      nTmp16);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         const int nTags = nTmp16;
@@ -3643,7 +3651,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                    10 + nSpaceForTags, pabyBuffer, nDataLength))
         {
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-            VSIUnlink(osTmpFilename);
+            CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
             return false;
         }
         nMaxOffset = 10 + nSpaceForTags + 4;
@@ -3665,7 +3673,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                 CPLError(CE_Failure, CPLE_NotSupported,
                          "Too many elements for tag %d : %u", nTag, nTmp);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                VSIUnlink(osTmpFilename);
+                CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                 return false;
             }
             const GUInt32 nCount = nTmp;
@@ -3681,7 +3689,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                     CPLError(CE_Failure, CPLE_NotSupported,
                              "Overflow with tag %d", nTag);
                     CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-                    VSIUnlink(osTmpFilename);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
                     return false;
                 }
                 if (nTmp + nTagSize > nMaxOffset)
@@ -3692,7 +3700,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
     if (nMaxOffset > 10 * 1024 * 1024)
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return false;
     }
     if (!GTIFFExtendMemoryFile(osTmpFilename, fpTemp, poOpenInfo->fpL,
@@ -3700,7 +3708,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
                                nDataLength))
     {
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTemp));
-        VSIUnlink(osTmpFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
         return false;
     }
     CPLAssert(nDataLength == VSIFTellL(poOpenInfo->fpL));
@@ -3708,7 +3716,7 @@ static bool GTIFFMakeBufferedStream(GDALOpenInfo *poOpenInfo)
         poOpenInfo->fpL, pabyBuffer, static_cast<vsi_l_offset>(INT_MAX) << 32);
     if (VSIFCloseL(fpTemp) != 0)
         return false;
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));  // in-mem
 
     return true;
 }
@@ -4154,16 +4162,15 @@ void GTiffDataset::LookForProjectionFromGeoTIFF()
         for (const auto &oError : oErrorAccumulator.GetErrors())
         {
             if (!bWarnAboutEllipsoid &&
-                oError.msg.find("ellipsoid not found") != std::string::npos)
+                cpl::contains(oError.msg, "ellipsoid not found"))
             {
                 continue;
             }
 
             // Some error messages might be duplicated in GTIFGetDefn()
             // and GTIFGetOGISDefnAsOSR(). Emit them just once.
-            if (oSetErrorMsg.find(oError.msg) == oSetErrorMsg.end())
+            if (oSetErrorMsg.insert(oError.msg).second)
             {
-                oSetErrorMsg.insert(oError.msg);
                 CPLError(oError.type == CE_Failure ? CE_Warning : oError.type,
                          oError.no, "%s", oError.msg.c_str());
             }
@@ -4233,7 +4240,7 @@ GTiffDataset::GetSidecarFilenameWithReplacedExtension(const char *pszExt)
             CPLGetFilename(osSidecarFilenameLowerCaseExt.c_str()));
         if (iSibling >= 0)
         {
-            std::string osRet = m_osFilename.c_str();
+            std::string osRet = m_osFilename;
             osRet.resize(m_osFilename.size() -
                          strlen(CPLGetFilename(m_osFilename.c_str())));
             osRet += papszSiblingFiles[iSibling];
@@ -5093,8 +5100,8 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
         if (nF1 != 1 || nF2 != 1)
         {
             ReportError(CE_Failure, CPLE_AppDefined,
-                        "Cannot open TIFF file with YCbCr, subsampling and "
-                        "BitsPerSample > 8 that is not JPEG compressed");
+                        "Cannot open TIFF file with YCbCr, subsampling that is "
+                        "not JPEG compressed");
             return CE_Failure;
         }
     }
@@ -5566,7 +5573,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                     bMaxZErrorOverviewFound = true;
                     m_dfMaxZErrorOverview = CPLAtof(pszValue);
                 }
-#if HAVE_JXL
                 else if ((m_nCompression == COMPRESSION_JXL ||
                           m_nCompression == COMPRESSION_JXL_DNG_1_7) &&
                          EQUAL(pszKey, "COMPRESSION_REVERSIBILITY"))
@@ -5613,7 +5619,19 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                         m_nJXLEffort = nEffort;
                     }
                 }
-#endif
+                else if (m_nCompression == COMPRESSION_JP2000 &&
+                         EQUAL(pszKey, "JPEG2000_RATIO"))
+                {
+                    const double dfJPEG2000Ratio = CPLAtof(pszValue);
+                    if (dfJPEG2000Ratio >= 0)
+                    {
+                        m_dfJPEG2000Ratio = dfJPEG2000Ratio;
+                        m_oGTiffMDMD.SetMetadataItem(
+                            "COMPRESSION_REVERSIBILITY",
+                            dfJPEG2000Ratio > 0 ? "LOSSY" : "LOSSLESS",
+                            GDAL_MDD_IMAGE_STRUCTURE);
+                    }
+                }
                 else
                 {
                     continue;
@@ -5780,7 +5798,6 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                 m_bWebPLossless = false;
             }
         }
-#ifdef HAVE_JXL
         else if (m_nCompression == COMPRESSION_JXL ||
                  m_nCompression == COMPRESSION_JXL_DNG_1_7)
         {
@@ -5795,8 +5812,10 @@ CPLErr GTiffDataset::OpenOffset(TIFF *hTIFFIn, toff_t nDirOffsetIn,
                 m_bJXLLossless = false;
             }
         }
-#endif
     }
+
+    if (eAccess == GA_Update && m_nCompression != COMPRESSION_NONE)
+        RestoreVolatileParameters(m_hTIFF);
 
     if (GTIFFSupportsPredictor(m_nCompression))
     {
@@ -6468,7 +6487,7 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
                 if (!anReachedVirtualMemIO[i])
                 {
                     if (!osMissing.empty())
-                        osMissing += ",";
+                        osMissing += ',';
                     osMissing += CPLSPrintf("%d", i);
                 }
             }
@@ -6488,7 +6507,7 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
                 for (int i = 0; i < static_cast<int>(count); ++i)
                 {
                     if (i > 0)
-                        osRet += ",";
+                        osRet += ',';
                     osRet += CPLSPrintf("%d", v[i]);
                 }
             }
@@ -6527,7 +6546,6 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
         {
             return CPLSPrintf("%f", m_dfMaxZErrorOverview);
         }
-#if HAVE_JXL
         else if (EQUAL(pszName, "JXL_LOSSLESS"))
         {
             return m_bJXLLossless ? "1" : "0";
@@ -6544,7 +6562,6 @@ const char *GTiffDataset::GetMetadataItem(const char *pszName,
         {
             return CPLSPrintf("%u", m_nJXLEffort);
         }
-#endif
         return nullptr;
     }
 
@@ -6688,7 +6705,7 @@ void GTiffDataset::LoadMetadata()
         return;
     m_bIMDRPCMetadataLoaded = true;
 
-    if (EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "ovr"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "ovr"))
     {
         // Do not attempt to retrieve metadata files on .tif.ovr files.
         // For example the Pleiades metadata reader might wrongly associate a

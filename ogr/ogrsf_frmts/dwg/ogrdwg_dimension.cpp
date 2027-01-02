@@ -312,7 +312,7 @@ OGRFeature *OGRDWGLayer::TranslateDIMENSION(OdDbEntityPtr poEntity)
     if (bHidden)
         osStyle += "00";
 
-    osStyle += ")";
+    osStyle += ')';
 
     poLabelFeature->SetStyleString(osStyle);
 

@@ -96,8 +96,8 @@ class OGRMiraMonLayer final
 
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     bool TestCapability(const char *) const override;
     void AddToFileList(CPLStringList &oFileList);

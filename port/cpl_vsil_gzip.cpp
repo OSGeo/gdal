@@ -4461,7 +4461,7 @@ int VSIZipFilesystemHandler::Mkdir(const char *pszDirname, long /* nMode */)
 {
     CPLString osDirname = pszDirname;
     if (!osDirname.empty() && osDirname.back() != '/')
-        osDirname += "/";
+        osDirname += '/';
     return OpenForWrite(osDirname, "wb") != nullptr ? 0 : -1;
 }
 

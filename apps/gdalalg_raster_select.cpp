@@ -199,8 +199,8 @@ GDALRasterSelectAlgorithm::GDALRasterSelectAlgorithm(bool standaloneStep)
                 const auto &val = arg.Get<std::vector<std::string>>();
                 for (const auto &v : val)
                 {
-                    if (!STARTS_WITH(v.c_str(), "mask") &&
-                        v.find(":") == std::string::npos &&
+                    if (!cpl::starts_with(v, "mask") &&
+                        !cpl::contains(v, ":") &&
                         CPLGetValueType(v.c_str()) != CPL_VALUE_INTEGER &&
                         !cpl::contains(oSetValidColorInterp,
                                        CPLString(v).tolower()))
@@ -225,8 +225,8 @@ GDALRasterSelectAlgorithm::GDALRasterSelectAlgorithm(bool standaloneStep)
             [&arg]()
             {
                 const auto &v = arg.Get<std::string>();
-                if (!STARTS_WITH(v.c_str(), "mask") &&
-                    !EQUAL(v.c_str(), "none") &&
+                if (!cpl::starts_with(v, "mask") &&
+                    !cpl::equals_ci(v, "none") &&
                     !(CPLGetValueType(v.c_str()) == CPL_VALUE_INTEGER &&
                       atoi(v.c_str()) >= 1))
                 {
@@ -326,7 +326,7 @@ bool GDALRasterSelectAlgorithm::RunStep(GDALPipelineStepRunContext &)
                     aosOptions.AddString(std::to_string(iBand));
                 }
             }
-            else if (v.find(':') != std::string::npos)
+            else if (cpl::contains(v, ':'))
             {
                 const auto &aiBands =
                     ParseBandRange(v, poSrcDS->GetRasterCount());

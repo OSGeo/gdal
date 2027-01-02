@@ -25,6 +25,11 @@
 /*
  * TIFF Library.
  */
+/**
+ * @file tif_warning.c
+ * @brief Dispatch warnings through per-handle and global callbacks.
+ */
+
 #include "tiffiop.h"
 
 TIFFErrorHandlerExt _TIFFwarningHandlerExt = NULL;
@@ -87,7 +92,9 @@ void TIFFWarningExtR(TIFF *tif, const char *module, const char *fmt, ...)
                                            module, fmt, ap);
         va_end(ap);
         if (stop)
+        {
             return;
+        }
     }
     if (_TIFFwarningHandler)
     {

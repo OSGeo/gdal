@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <mutex>
+#include <vector>
 
 #include "cpl_conv.h"
 #include "cpl_error.h"
@@ -1156,7 +1157,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                     nGCS);
                 bHasWarnedInconsistentGeogCRSEPSG = true;
             }
-            if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+            if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
             {
                 oSRS.CopyGeogCSFrom(&oSRSGeog);
             }
@@ -1616,7 +1617,7 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
             "IGNORE_DATA_AXIS_TO_SRS_AXIS_MAPPING=YES", nullptr};
         if (!bHasWarnedInconsistentGeogCRSEPSG &&
             !oSRSTmp.IsSame(&oSRS, apszOptions) &&
-            EQUAL(osGTiffSRSSource.c_str(), ""))
+            cpl::equals_ci(osGTiffSRSSource, ""))
         {
             // See https://github.com/OSGeo/gdal/issues/5399
             // where a file has inconsistent GeogSemiMinorAxisGeoKey /
@@ -1634,11 +1635,11 @@ OGRSpatialReferenceH GTIFGetOGISDefnAsOSR(GTIF *hGTIF, GTIFDefn *psDefn)
                 "and drop the EPSG code.",
                 psDefn->PCS);
         }
-        if (EQUAL(osGTiffSRSSource.c_str(), "EPSG"))
+        if (cpl::equals_ci(osGTiffSRSSource, "EPSG"))
         {
             oSRS = std::move(oSRSTmp);
         }
-        else if (bPCSCodeValid && EQUAL(osGTiffSRSSource.c_str(), ""))
+        else if (bPCSCodeValid && cpl::equals_ci(osGTiffSRSSource, ""))
         {
             oSRS.SetAuthority(nullptr, "EPSG", psDefn->PCS);
         }
@@ -2210,10 +2211,10 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
         EQUAL(poSRS->GetAuthorityName("PROJCS|UNIT"), "EPSG") &&
         poSRS->GetAttrNode("PROJCS|UNIT") != poSRS->GetAttrNode("GEOGCS|UNIT"))
         nUOMLengthCode = atoi(poSRS->GetAuthorityCode("PROJCS|UNIT"));
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_FOOT) ||
              fabs(dfLinearUOM - GTIFAtof(SRS_UL_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9002;  // International foot.
-    else if (EQUAL(osLinearUOMName.c_str(), SRS_UL_US_FOOT) ||
+    else if (cpl::equals_ci(osLinearUOMName, SRS_UL_US_FOOT) ||
              std::abs(dfLinearUOM - GTIFAtof(SRS_UL_US_FOOT_CONV)) < 0.0000001)
         nUOMLengthCode = 9003;  // US survey foot.
     else if (fabs(dfLinearUOM - 1.0) > 0.00000001)
@@ -3263,25 +3264,25 @@ int GTIFSetFromOGISDefnEx(GTIF *psGTIF, OGRSpatialReferenceH hSRS,
     if (bHasEllipsoid &&
         (nGCS == KvUserDefined || eVersion == GEOTIFF_VERSION_1_0))
     {
-        if (EQUAL(osAngUnitName.c_str(), "Degree"))
+        if (cpl::equals_ci(osAngUnitName, "Degree"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Degree);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-second"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-second"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Second);
-        else if (EQUAL(osAngUnitName.c_str(), "arc-minute"))
+        else if (cpl::equals_ci(osAngUnitName, "arc-minute"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Arc_Minute);
-        else if (EQUAL(osAngUnitName.c_str(), "grad"))
+        else if (cpl::equals_ci(osAngUnitName, "grad"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Grad);
-        else if (EQUAL(osAngUnitName.c_str(), "gon"))
+        else if (cpl::equals_ci(osAngUnitName, "gon"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Gon);
-        else if (EQUAL(osAngUnitName.c_str(), "radian"))
+        else if (cpl::equals_ci(osAngUnitName, "radian"))
             GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
                        Angular_Radian);
-        // else if (EQUAL(osAngUnitName.c_str(), "microradian"))
+        // else if (cpl::equals_ci(osAngUnitName, "microradian"))
         //    GTIFKeySet(psGTIF, GeogAngularUnitsGeoKey, TYPE_SHORT, 1,
         //               9109);
         else
@@ -3605,7 +3606,7 @@ CPLErr GTIFWktFromMemBufEx(int nSize, unsigned char *pabyBuffer,
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "TIFF/GeoTIFF structure is corrupt.");
-        VSIUnlink(osFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
         CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
         return CE_Failure;
     }
@@ -3743,7 +3744,7 @@ CPLErr GTIFWktFromMemBufEx(int nSize, unsigned char *pabyBuffer,
     XTIFFClose(hTIFF);
     CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
 
-    VSIUnlink(osFilename.c_str());
+    CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
 
     if (phSRS && *phSRS == nullptr)
         return CE_Failure;
@@ -3797,7 +3798,7 @@ CPLErr GTIFMemBufFromSRS(OGRSpatialReferenceH hSRS,
         CPLError(CE_Failure, CPLE_AppDefined,
                  "TIFF/GeoTIFF structure is corrupt.");
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpL));
-        VSIUnlink(osFilename.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));  // in-mem
         return CE_Failure;
     }
 
@@ -3904,22 +3905,30 @@ CPLErr GTIFMemBufFromSRS(OGRSpatialReferenceH hSRS,
     /* -------------------------------------------------------------------- */
     else if (nGCPCount > 0)
     {
-        double *padfTiePoints =
-            static_cast<double *>(CPLMalloc(6 * sizeof(double) * nGCPCount));
-
-        for (int iGCP = 0; iGCP < nGCPCount; iGCP++)
+        const int nGCPCountCapped = std::min(nGCPCount, knMAX_GCP_COUNT);
+        if (nGCPCountCapped < nGCPCount)
         {
-
-            padfTiePoints[iGCP * 6 + 0] = pasGCPList[iGCP].dfGCPPixel;
-            padfTiePoints[iGCP * 6 + 1] = pasGCPList[iGCP].dfGCPLine;
-            padfTiePoints[iGCP * 6 + 2] = 0;
-            padfTiePoints[iGCP * 6 + 3] = pasGCPList[iGCP].dfGCPX;
-            padfTiePoints[iGCP * 6 + 4] = pasGCPList[iGCP].dfGCPY;
-            padfTiePoints[iGCP * 6 + 5] = pasGCPList[iGCP].dfGCPZ;
+            CPLError(CE_Warning, CPLE_AppDefined,
+                     "Can only write %d GCPs instead of %d due to libtiff "
+                     "limitations",
+                     nGCPCountCapped, nGCPCount);
         }
 
-        TIFFSetField(hTIFF, TIFFTAG_GEOTIEPOINTS, 6 * nGCPCount, padfTiePoints);
-        CPLFree(padfTiePoints);
+        std::vector<double> adfTiePoints(6 * nGCPCountCapped);
+
+        for (int iGCP = 0; iGCP < nGCPCountCapped; iGCP++)
+        {
+            adfTiePoints[iGCP * 6 + 0] = pasGCPList[iGCP].dfGCPPixel;
+            adfTiePoints[iGCP * 6 + 1] = pasGCPList[iGCP].dfGCPLine;
+            adfTiePoints[iGCP * 6 + 2] = 0;
+            adfTiePoints[iGCP * 6 + 3] = pasGCPList[iGCP].dfGCPX;
+            adfTiePoints[iGCP * 6 + 4] = pasGCPList[iGCP].dfGCPY;
+            adfTiePoints[iGCP * 6 + 5] = pasGCPList[iGCP].dfGCPZ;
+        }
+
+        TIFFSetField(hTIFF, TIFFTAG_GEOTIEPOINTS,
+                     static_cast<int>(adfTiePoints.size()),
+                     adfTiePoints.data());
     }
 
     /* -------------------------------------------------------------------- */

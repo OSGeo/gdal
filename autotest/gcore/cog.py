@@ -1075,6 +1075,49 @@ def test_cog_sparse_mask(tmp_vsimem):
 
 
 ###############################################################################
+# Test SPARSE_OK=YES with huge empty src
+
+
+@pytest.mark.parametrize("sparse_opt", ["SPARSE_OK=YES", "SPARSE_OK=NO"])
+def test_cog_sparse_huge_empty_src(tmp_vsimem, sparse_opt):
+
+    filename = tmp_vsimem / "cog.tif"
+    src_ds = gdal.GetDriverByName("GTiff").Create(
+        tmp_vsimem / "src.tif",
+        10000,
+        10000,
+        options=["TILED=YES", "BLOCKXSIZE=512", "BLOCKYSIZE=512", "SPARSE_OK=YES"],
+    )
+    src_ds.GetRasterBand(1).SetNoDataValue(1)
+    src_ds.GetRasterBand(1).CreateMaskBand(gdal.GMF_PER_DATASET)
+    gdal.GetDriverByName("COG").CreateCopy(
+        filename, src_ds, options=[sparse_opt, "COMPRESS=LZW", "OVERVIEWS=NONE"]
+    )
+    _check_cog(filename)
+    ds = gdal.Open(filename)
+    if sparse_opt == "SPARSE_OK=YES":
+        assert ds.GetRasterBand(1).GetMetadataItem("BLOCK_OFFSET_0_0", "TIFF") is None
+        assert (
+            ds.GetRasterBand(1)
+            .GetMaskBand()
+            .GetMetadataItem("BLOCK_OFFSET_0_0", "TIFF")
+            is None
+        )
+    else:
+        assert (
+            ds.GetRasterBand(1).GetMetadataItem("BLOCK_OFFSET_0_0", "TIFF") is not None
+        )
+        assert (
+            ds.GetRasterBand(1)
+            .GetMaskBand()
+            .GetMetadataItem("BLOCK_OFFSET_0_0", "TIFF")
+            is not None
+        )
+    assert ds.GetRasterBand(1).ReadBlock(0, 0) == b"\x01" * (512 * 512)
+    assert ds.GetRasterBand(1).GetMaskBand().ReadBlock(0, 0) == b"\x00" * (512 * 512)
+
+
+###############################################################################
 # Test SPARSE_OK=YES with imagery at 0 and mask at 255
 
 
@@ -1680,6 +1723,10 @@ def test_cog_write_jpegxl_alpha(tmp_vsimem):
 )  # "libjxl > 0.8.1 required"
 def test_cog_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     drv = gdal.GetDriverByName("COG")
 
     src_ds = gdal.Open("data/stefan_full_rgba.tif")
@@ -2245,6 +2292,21 @@ def test_cog_create(tmp_vsimem):
 
     with pytest.raises(Exception, match="Attempt to create 0x0 dataset is illegal"):
         gdal.GetDriverByName("COG").Create(tmp_vsimem / "out.tif", 0, 0)
+
+
+###############################################################################
+
+
+def test_cog_create_band_description(tmp_vsimem):
+
+    with gdal.GetDriverByName("COG").Create(tmp_vsimem / "out.tif", 2, 1, 2) as ds:
+        ds.GetRasterBand(1).SetDescription("red")
+        ds.GetRasterBand(2).SetDescription("nir")
+        assert ds.GetRasterBand(1).GetDescription() == "red"
+
+    with gdal.Open(tmp_vsimem / "out.tif") as ds:
+        assert ds.GetRasterBand(1).GetDescription() == "red"
+        assert ds.GetRasterBand(2).GetDescription() == "nir"
 
 
 ###############################################################################

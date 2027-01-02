@@ -701,7 +701,7 @@ char **GDALLoadRPCFile(const CPLString &soFilePath)
                 while (*pszRPBVal == ' ' || *pszRPBVal == '\t')
                     pszRPBVal++;
                 soVal += pszRPBVal;
-                soVal += " ";
+                soVal += ' ';
             }
         }
         papszMD = CSLSetNameValue(papszMD, apszRPBMap[i], soVal.c_str());
@@ -726,7 +726,13 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
     osRPCFilename.replace(found, osRPCFilename.size() - found, "_RPC.TXT");
     if (papszMD == nullptr)
     {
-        VSIUnlink(osRPCFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(osRPCFilename) != 0 &&
+            VSIStatL(osRPCFilename, &sStatBuf) == 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     osRPCFilename.c_str());
+        }
         return CE_None;
     }
 
@@ -762,7 +768,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -780,7 +786,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPCTXTSingleValItems[i], osRPCFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -795,7 +801,7 @@ CPLErr GDALWriteRPCTXTFile(const char *pszFilename, CSLConstList papszMD)
                      apszRPCTXT20ValItems[i], osRPCFilename.c_str(),
                      apszRPCTXT20ValItems[i], pszRPCVal);
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPCFilename);
+            VSIUnlinkOrEmit(osRPCFilename, CE_Failure);
             CSLDestroy(papszItems);
             return CE_Failure;
         }
@@ -824,7 +830,13 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
     const CPLString osRPBFilename = CPLResetExtensionSafe(pszFilename, "RPB");
     if (papszMD == nullptr)
     {
-        VSIUnlink(osRPBFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIUnlink(osRPBFilename) != 0 &&
+            VSIStatL(osRPBFilename, &sStatBuf) == 0)
+        {
+            CPLError(CE_Failure, CPLE_FileIO, "Cannot delete %s",
+                     osRPBFilename.c_str());
+        }
         return CE_None;
     }
 
@@ -873,7 +885,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                      "%s field missing in metadata, %s file not written.",
                      apszRPBMap[i], osRPBFilename.c_str());
             CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-            VSIUnlink(osRPBFilename);
+            VSIUnlinkOrEmit(osRPBFilename, CE_Failure);
             return CE_Failure;
         }
 
@@ -902,7 +914,7 @@ CPLErr GDALWriteRPBFile(const char *pszFilename, CSLConstList papszMD)
                          apszRPBMap[i], osRPBFilename.c_str(), apszRPBMap[i],
                          pszRPBVal);
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fp));
-                VSIUnlink(osRPBFilename);
+                VSIUnlinkOrEmit(osRPBFilename, CE_Failure);
                 CSLDestroy(papszItems);
                 return CE_Failure;
             }
@@ -1161,11 +1173,13 @@ CPLErr GDALWriteIMDFile(const char *pszFilename, CSLConstList papszMD)
         /*      Close and/or start sections as needed. */
         /* --------------------------------------------------------------------
          */
-        if (!osCurSection.empty() && !EQUAL(osCurSection, osKeySection))
+        if (!osCurSection.empty() &&
+            !cpl::equals_ci(osCurSection, osKeySection))
             bOK &=
                 VSIFPrintfL(fp, "END_GROUP = %s\n", osCurSection.c_str()) > 0;
 
-        if (!osKeySection.empty() && !EQUAL(osCurSection, osKeySection))
+        if (!osKeySection.empty() &&
+            !cpl::equals_ci(osCurSection, osKeySection))
             bOK &=
                 VSIFPrintfL(fp, "BEGIN_GROUP = %s\n", osKeySection.c_str()) > 0;
 

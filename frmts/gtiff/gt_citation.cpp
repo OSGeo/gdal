@@ -363,10 +363,10 @@ void SetLinearUnitCitation(std::map<geokey_t, std::string> &oMapAsciiKeys,
     {
         size_t n = osCitation.size();
         if (osCitation[n - 1] != '|')
-            osCitation += "|";
+            osCitation += '|';
         osCitation += "LUnits = ";
         osCitation += pszLinearUOMName;
-        osCitation += "|";
+        osCitation += '|';
     }
     else
     {
@@ -397,7 +397,7 @@ void SetGeogCSCitation(GTIF *psGTIF,
         return;
 
     CPLString osCitation;
-    if (!STARTS_WITH_CI(osOriginalGeogCitation, "GCS Name = "))
+    if (!cpl::starts_with_ci(osOriginalGeogCitation, "GCS Name = "))
     {
         osCitation = "GCS Name = ";
         osCitation += std::move(osOriginalGeogCitation);
@@ -452,7 +452,7 @@ void SetGeogCSCitation(GTIF *psGTIF,
     }
 
     if (osCitation.back() != '|')
-        osCitation += "|";
+        osCitation += '|';
 
     if (bRewriteGeogCitation)
     {

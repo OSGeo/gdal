@@ -27,7 +27,7 @@ MMRPalettes::MMRPalettes(MMRRel &fRel, int nIBand) : m_pfRel(&fRel)
 
     m_osBandSection = poBand->GetBandSection();
 
-    if (EQUAL(poBand->GetColor_Const(), "1"))
+    if (poBand->GetColor_Const() == "1")
     {
         m_bIsConstantColor = true;
         if (!poBand->ValidConstantColorRGB())
@@ -42,7 +42,7 @@ MMRPalettes::MMRPalettes(MMRRel &fRel, int nIBand) : m_pfRel(&fRel)
     }
 
     // Is this an authomatic palette or has a color table (dbf, pal,...)?
-    if (EQUAL(poBand->GetColor_Paleta(), "<Automatic>") ||
+    if (cpl::equals_ci(poBand->GetColor_Paleta(), "<Automatic>") ||
         poBand->GetColor_Paleta().empty())
         m_bIsAutomatic = true;
 
@@ -56,7 +56,7 @@ MMRPalettes::MMRPalettes(MMRRel &fRel, int nIBand) : m_pfRel(&fRel)
     }
     else
     {
-        if (EQUAL(poBand->GetColor_TractamentVariable(), "Categoric"))
+        if (cpl::equals_ci(poBand->GetColor_TractamentVariable(), "Categoric"))
             SetIsCategorical(true);
         else
             SetIsCategorical(false);

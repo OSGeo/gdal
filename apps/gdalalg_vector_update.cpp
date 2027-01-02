@@ -155,7 +155,7 @@ bool GDALVectorUpdateAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
         m_key.push_back(SpecialFieldNames[SPF_FID]);
     for (const std::string &key : m_key)
     {
-        if (EQUAL(key.c_str(), SpecialFieldNames[SPF_FID]))
+        if (cpl::equals_ci(key, SpecialFieldNames[SPF_FID]))
         {
             srcKeyFieldIndices.push_back(
                 poSrcLayer->GetLayerDefn()->GetFieldCount() + SPF_FID);
@@ -209,7 +209,7 @@ bool GDALVectorUpdateAlgorithm::RunStep(GDALPipelineStepRunContext &ctxt)
     }
 
     const bool bFIDMatch = m_key.size() == 1 &&
-                           EQUAL(m_key[0].c_str(), SpecialFieldNames[SPF_FID]);
+                           cpl::equals_ci(m_key[0], SpecialFieldNames[SPF_FID]);
     const GIntBig nFeatureCount =
         ctxt.m_pfnProgress ? poSrcLayer->GetFeatureCount(true) : -1;
 

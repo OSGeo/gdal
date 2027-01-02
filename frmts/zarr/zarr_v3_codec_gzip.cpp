@@ -61,24 +61,8 @@ bool ZarrV3CodecGZip::InitFromConfiguration(
 
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec gzip: configuration is not an object");
+        if (!CheckConfigurationIsValid(configuration, {"level"}))
             return false;
-        }
-
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "level")
-            {
-                CPLError(
-                    CE_Failure, CPLE_AppDefined,
-                    "Codec gzip: configuration contains a unhandled member: %s",
-                    oChild.GetName().c_str());
-                return false;
-            }
-        }
 
         const auto oLevel = configuration.GetObj("level");
         if (oLevel.IsValid())

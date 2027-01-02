@@ -157,7 +157,7 @@ void GDALPamProxyDB::LoadDB()
         iNext++;
 
         CPLString osProxy = osProxyDBDir;
-        osProxy += "/";
+        osProxy += '/';
         osProxy += pszDBData + iNext;
 
         for (; iNext < nBufLength && pszDBData[iNext] != '\0'; iNext++)
@@ -225,7 +225,7 @@ void GDALPamProxyDB::SaveDB()
                  "Failed to write complete %s Pam Proxy DB.\n%s",
                  osDBName.c_str(), VSIStrerror(errno));
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpDB));
-        VSIUnlink(osDBName.c_str());
+        VSIUnlinkOrEmit(osDBName.c_str(), CE_Warning);
         if (hLock)
             CPLUnlockFile(hLock);
         return;
@@ -249,7 +249,7 @@ void GDALPamProxyDB::SaveDB()
                      "Failed to write complete %s Pam Proxy DB.\n%s",
                      osDBName.c_str(), VSIStrerror(errno));
             CPL_IGNORE_RET_VAL(VSIFCloseL(fpDB));
-            VSIUnlink(osDBName.c_str());
+            VSIUnlinkOrEmit(osDBName.c_str(), CE_Warning);
             if (hLock)
                 CPLUnlockFile(hLock);
             return;

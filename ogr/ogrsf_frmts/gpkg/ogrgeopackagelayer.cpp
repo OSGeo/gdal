@@ -371,13 +371,12 @@ OGRFeature *OGRGeoPackageLayer::TranslateFeature(sqlite3_stmt *hStmt)
             // coverity[tainted_data_return]
             const GByte *pabyGpkg = static_cast<const GByte *>(
                 sqlite3_column_blob(hStmt, m_iGeomCol));
-            OGRGeometry *poGeom =
-                GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr);
+            auto poGeom = GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr);
             if (poGeom == nullptr)
             {
                 // Try also spatialite geometry blobs
-                if (OGRSQLiteImportSpatiaLiteGeometry(pabyGpkg, iGpkgSize,
-                                                      &poGeom) != OGRERR_NONE)
+                poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyGpkg, iGpkgSize);
+                if (!poGeom)
                 {
                     CPLError(CE_Failure, CPLE_AppDefined,
                              "Unable to read geometry");
@@ -393,7 +392,7 @@ OGRFeature *OGRGeoPackageLayer::TranslateFeature(sqlite3_stmt *hStmt)
                 poGeom->assignSpatialReference(poSrs);
             }
 
-            poFeature->SetGeometryDirectly(poGeom);
+            poFeature->SetGeometry(std::move(poGeom));
         }
     }
 
@@ -519,7 +518,13 @@ OGRFeature *OGRGeoPackageLayer::TranslateFeature(sqlite3_stmt *hStmt)
                 break;
             }
 
-            default:
+            case OFTIntegerList:
+            case OFTRealList:
+            case OFTStringList:
+            case OFTWideString:
+            case OFTWideStringList:
+            case OFTTime:
+            case OFTInteger64List:
                 break;
         }
     }
@@ -677,19 +682,17 @@ int OGRGeoPackageLayer::GetNextArrowArray(struct ArrowArrayStream *stream,
                 }
                 else
                 {
-                    poGeom.reset(
-                        GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr));
+                    poGeom = GPkgGeometryToOGR(pabyGpkg, iGpkgSize, nullptr);
                     if (poGeom == nullptr)
                     {
                         // Try also spatialite geometry blobs
-                        OGRGeometry *poGeomPtr = nullptr;
-                        if (OGRSQLiteImportSpatiaLiteGeometry(
-                                pabyGpkg, iGpkgSize, &poGeomPtr) != OGRERR_NONE)
+                        poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyGpkg,
+                                                                   iGpkgSize);
+                        if (!poGeom)
                         {
                             CPLError(CE_Failure, CPLE_AppDefined,
                                      "Unable to read geometry");
                         }
-                        poGeom.reset(poGeomPtr);
                     }
                     else if (m_bUndoDiscardCoordLSBOnReading)
                     {
@@ -941,7 +944,13 @@ int OGRGeoPackageLayer::GetNextArrowArray(struct ArrowArrayStream *stream,
                     break;
                 }
 
-                default:
+                case OFTIntegerList:
+                case OFTRealList:
+                case OFTStringList:
+                case OFTWideString:
+                case OFTWideStringList:
+                case OFTTime:
+                case OFTInteger64List:
                     break;
             }
         }
@@ -1161,7 +1170,7 @@ void OGRGeoPackageLayer::BuildFeatureDefn(const char *pszLayerName,
                 const GByte *pabyGpkg = reinterpret_cast<const GByte *>(
                     sqlite3_column_blob(hStmt, iCol));
                 GPkgHeader oHeader;
-                OGRGeometry *poGeom = nullptr;
+                std::unique_ptr<OGRGeometry> poGeom;
                 int nSRID = 0;
 
                 if (GPkgHeaderFromWKB(pabyGpkg, nBytes, &oHeader) ==
@@ -1173,12 +1182,8 @@ void OGRGeoPackageLayer::BuildFeatureDefn(const char *pszLayerName,
                 else
                 {
                     // Try also spatialite geometry blobs
-                    if (OGRSQLiteImportSpatiaLiteGeometry(
-                            pabyGpkg, nBytes, &poGeom, &nSRID) != OGRERR_NONE)
-                    {
-                        delete poGeom;
-                        poGeom = nullptr;
-                    }
+                    poGeom = OGRSQLiteImportSpatiaLiteGeometry(pabyGpkg, nBytes,
+                                                               &nSRID);
                 }
 
                 if (poGeom)
@@ -1206,9 +1211,6 @@ void OGRGeoPackageLayer::BuildFeatureDefn(const char *pszLayerName,
                         }
                     }
                     oGeomField.SetType(eGeomType);
-
-                    delete poGeom;
-                    poGeom = nullptr;
 
                     m_poFeatureDefn->AddGeomFieldDefn(&oGeomField);
                     m_iGeomCol = iCol;

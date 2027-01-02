@@ -28,7 +28,7 @@ def test_gdalalg_vector_make_point_basic(make_point, use_z, use_m):
     nfeat = 3
 
     src_ds = gdal.GetDriverByName("MEM").CreateVector("")
-    src_lyr = src_ds.CreateLayer("test", geom_type=ogr.wkbNone)
+    src_lyr = src_ds.CreateLayer("test", geom_type=ogr.wkbNone, options=["FID=my_fid"])
 
     src_lyr.CreateField(ogr.FieldDefn("name", ogr.OFTString))
     src_lyr.CreateField(ogr.FieldDefn("my_x", ogr.OFTReal))
@@ -43,6 +43,7 @@ def test_gdalalg_vector_make_point_basic(make_point, use_z, use_m):
         feature["my_y"] = 2 * i
         feature["my_z"] = 3 * i
         feature["my_m"] = 4 * i
+        feature.SetFID(100 + i)
         src_lyr.CreateFeature(feature)
 
     make_point["input"] = src_ds
@@ -64,6 +65,7 @@ def test_gdalalg_vector_make_point_basic(make_point, use_z, use_m):
     out_lyr = out_ds.GetLayer(0)
 
     assert out_lyr.GetFeatureCount() == nfeat
+    assert out_lyr.GetFIDColumn() == "my_fid"
 
     out_defn = out_lyr.GetLayerDefn()
 
@@ -86,6 +88,7 @@ def test_gdalalg_vector_make_point_basic(make_point, use_z, use_m):
     assert len(features) == nfeat
 
     for i in range(nfeat):
+        assert features[i].GetFID() == 100 + i
         assert features[i]["name"] == f"feat_{i}"
         assert features[i]["my_x"] == i
         assert features[i]["my_y"] == 2 * i

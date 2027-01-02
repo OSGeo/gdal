@@ -52,18 +52,20 @@ void FileGDBTable::RemoveIndices()
 
         CPLString osUCIndexFieldName(poIndex->GetExpression());
         osUCIndexFieldName.toupper();
+        std::string osFilename;
         if (osUCIndexFieldName == osUCGeomFieldName)
         {
-            VSIUnlink(
-                CPLResetExtensionSafe(m_osFilename.c_str(), "spx").c_str());
+            osFilename =
+                CPLResetExtensionSafe(m_osFilename.c_str(), "spx").c_str();
         }
         else
         {
-            VSIUnlink(CPLResetExtensionSafe(
-                          m_osFilename.c_str(),
-                          (poIndex->GetIndexName() + ".atx").c_str())
-                          .c_str());
+            osFilename = CPLResetExtensionSafe(
+                             m_osFilename.c_str(),
+                             (poIndex->GetIndexName() + ".atx").c_str())
+                             .c_str();
         }
+        CPL_IGNORE_RET_VAL(VSIUnlink(osFilename.c_str()));
     }
 
     m_nHasSpatialIndex = false;
@@ -152,7 +154,7 @@ bool FileGDBTable::CreateIndex(const std::string &osIndexName,
     GetIndexCount();
     for (const auto &poIndex : m_apoIndexes)
     {
-        if (EQUAL(poIndex->GetIndexName().c_str(), osIndexName.c_str()))
+        if (cpl::equals_ci(poIndex->GetIndexName(), osIndexName))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "An index with same name already exists");
@@ -1310,7 +1312,7 @@ bool FileGDBTable::CreateSpatialIndex()
     if (!bRet)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during .spx generation");
-        VSIUnlink(osSPXFilename.c_str());
+        VSIUnlinkOrEmit(osSPXFilename.c_str(), CE_Failure);
     }
 
     return bRet;
@@ -1482,7 +1484,7 @@ bool FileGDBTable::CreateAttributeIndex(const FileGDBIndex *poIndex)
             std::vector<ValueOIDPair> asValues;
             bRet = true;
             const bool bIsLower =
-                STARTS_WITH_CI(poIndex->GetExpression().c_str(), "LOWER(");
+                cpl::starts_with_ci(poIndex->GetExpression(), "LOWER(");
             int maxStrSize = 0;
             for (int64_t iCurFeat = 0; iCurFeat < m_nTotalRecordCount;
                  ++iCurFeat)
@@ -1566,7 +1568,7 @@ bool FileGDBTable::CreateAttributeIndex(const FileGDBIndex *poIndex)
     {
         CPLError(CE_Failure, CPLE_FileIO, "Write error during %s generation",
                  osIdxFilename.c_str());
-        VSIUnlink(osIdxFilename.c_str());
+        VSIUnlinkOrEmit(osIdxFilename.c_str(), CE_Failure);
     }
 
     return bRet;

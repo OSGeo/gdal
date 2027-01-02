@@ -32,11 +32,11 @@ CPLErr WMSMiniDriver_TMS::Initialize(CPLXMLNode *config,
         if (base_url[0] != '\0')
         {
             m_base_url = base_url;
-            if (m_base_url.find("${") == std::string::npos)
+            if (!cpl::contains(m_base_url, "${"))
             {
                 if (m_base_url.back() != '/')
                 {
-                    m_base_url += "/";
+                    m_base_url += '/';
                 }
                 m_base_url += "${version}/${layer}/${z}/${x}/${y}.${format}";
             }

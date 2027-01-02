@@ -316,6 +316,18 @@ def test_ogr_s57_online_1():
     ds = None
 
 
+def skip_if_unreachable(url, try_read=False):
+    conn = gdaltest.gdalurlopen(url, timeout=4)
+    if conn is None:
+        pytest.skip("cannot open URL")
+    if try_read:
+        try:
+            conn.read()
+        except Exception:
+            pytest.skip("cannot read")
+    conn.close()
+
+
 ###############################################################################
 # Test with ENC 3.0 TDS - tile with updates.
 
@@ -325,11 +337,7 @@ def test_ogr_s57_online_1():
 def test_ogr_s57_enc_3_tds():
 
     url = "http://download.osgeo.org/gdal/data/s57/enctds/GB5X01SW.000"
-    if gdaltest.gdalurlopen(url) is None:
-        pytest.skip(f"cannot access {url}")
-
     ds = ogr.Open("/vsicurl/" + url)
-    assert ds is not None
 
     lyr = ds.GetLayerByName("LIGHTS")
     feat = lyr.GetFeature(542)
@@ -406,3 +414,53 @@ def test_ogr_s57_more_than_255_updates_to_feature():
             for feat in lyr:
                 cnt += 1
     assert cnt == 6863
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/15420
+
+
+@pytest.mark.network
+@pytest.mark.require_curl()
+def test_ogr_s57_issue_15420():
+
+    url = "https://github.com/user-attachments/files/33690683/US1EEZ3M.zip"
+    if gdaltest.gdalurlopen(url) is None:
+        pytest.skip(f"cannot access {url}")
+
+    ds = ogr.Open(f"/vsizip//vsicurl/{url}/ENC_ROOT/US1EEZ3M/US1EEZ3M.000")
+    cnt = 0
+    for lyr in ds:
+        for feat in lyr:
+            cnt += 1
+    assert cnt == 71
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/5306
+
+
+def test_ogr_s57_issue_5306_VRID_update_without_SGCC():
+
+    ds = ogr.Open("data/s57/fake_s57_straight_edge_update.000")
+    lyr = ds.GetLayerByName("COALNE")
+    f = lyr.GetNextFeature()
+    assert (
+        f.GetGeometryRef().ExportToWkt()
+        == "LINESTRING (1 50,1.03 50.02,1.07 50.02,1.1 50.0)"
+    )
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/5306
+
+
+def test_ogr_s57_issue_5306_VRID_update_with_SGCC():
+
+    ds = ogr.Open("data/s57/fake_s57_straight_edge_update_sgcc.000")
+    lyr = ds.GetLayerByName("COALNE")
+    f = lyr.GetNextFeature()
+    assert (
+        f.GetGeometryRef().ExportToWkt()
+        == "LINESTRING (1 50,1.03 50.02,1.07 50.02,1.1 50.0)"
+    )

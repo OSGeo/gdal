@@ -64,7 +64,7 @@ OGRGmtLayer::OGRGmtLayer(GDALDataset *poDS, const char *pszFilename,
                 break;
             }
 
-            if (STARTS_WITH_CI(osLine, "# REGION_STUB "))
+            if (cpl::starts_with_ci(osLine, "# REGION_STUB "))
                 nRegionOffset = nStartOfLine;
 
             for (int iKey = 0; papszKeyedValues != nullptr &&
@@ -742,8 +742,8 @@ OGRErr OGRGmtLayer::CompleteHeader(OGRGeometry *poThisGeom)
     {
         if (iField > 0)
         {
-            osFieldNames += "|";
-            osFieldTypes += "|";
+            osFieldNames += '|';
+            osFieldTypes += '|';
         }
 
         osFieldNames += poFeatureDefn->GetFieldDefn(iField)->GetNameRef();
@@ -842,7 +842,7 @@ OGRErr OGRGmtLayer::ICreateFeature(OGRFeature *poFeature)
             const char *pszRawValue = poFeature->GetFieldAsString(iField);
 
             if (iField > 0)
-                osFieldData += "|";
+                osFieldData += '|';
 
             // We do not want prefix spaces for numeric values.
             if (eFType == OFTInteger || eFType == OFTReal)
@@ -852,14 +852,14 @@ OGRErr OGRGmtLayer::ICreateFeature(OGRFeature *poFeature)
             if (strchr(pszRawValue, ' ') || strchr(pszRawValue, '|') ||
                 strchr(pszRawValue, '\t') || strchr(pszRawValue, '\n'))
             {
-                osFieldData += "\"";
+                osFieldData += '\"';
 
                 char *pszEscapedVal =
                     CPLEscapeString(pszRawValue, -1, CPLES_BackslashQuotable);
                 osFieldData += pszEscapedVal;
                 CPLFree(pszEscapedVal);
 
-                osFieldData += "\"";
+                osFieldData += '\"';
             }
             else
                 osFieldData += pszRawValue;

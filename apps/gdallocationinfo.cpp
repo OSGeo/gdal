@@ -257,7 +257,7 @@ MAIN_START(argc, argv)
     /* -------------------------------------------------------------------- */
     OGRSpatialReferenceH hSrcSRS = nullptr;
     OGRCoordinateTransformationH hCT = nullptr;
-    if (!osSourceSRS.empty() && !EQUAL(osSourceSRS.c_str(), "-geoloc"))
+    if (!osSourceSRS.empty() && !cpl::equals_ci(osSourceSRS, "-geoloc"))
     {
         hSrcSRS = OSRNewSpatialReference(nullptr);
         OGRErr err = OSRSetFromUserInput(hSrcSRS, osSourceSRS.c_str());

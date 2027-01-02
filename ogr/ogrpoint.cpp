@@ -567,12 +567,12 @@ std::string OGRPoint::exportToWkt(const OGRWktOptions &opts, OGRErr *err) const
     }
     else
     {
-        wkt += "(";
+        wkt += '(';
 
         bool measured = ((opts.variant == wkbVariantIso) && IsMeasured());
         wkt += OGRMakeWktCoordinateM(x, y, z, m, Is3D(), measured, opts);
 
-        wkt += ")";
+        wkt += ')';
     }
 
     if (err)

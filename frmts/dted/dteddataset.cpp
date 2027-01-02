@@ -338,7 +338,7 @@ GDALPamDataset *DTEDDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Create a corresponding GDALDataset.                             */
     /* -------------------------------------------------------------------- */
-    DTEDDataset *poDS = new DTEDDataset();
+    auto poDS = std::make_unique<DTEDDataset>();
     poDS->SetFileName(poOpenInfo->pszFilename);
 
     poDS->eAccess = poOpenInfo->eAccess;
@@ -352,7 +352,6 @@ GDALPamDataset *DTEDDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize))
     {
-        delete poDS;
         return nullptr;
     }
 
@@ -361,7 +360,7 @@ GDALPamDataset *DTEDDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     poDS->nBands = 1;
     for (int i = 0; i < poDS->nBands; i++)
-        poDS->SetBand(i + 1, new DTEDRasterBand(poDS, i + 1));
+        poDS->SetBand(i + 1, new DTEDRasterBand(poDS.get(), i + 1));
 
     /* -------------------------------------------------------------------- */
     /*      Collect any metadata available.                                 */
@@ -491,7 +490,7 @@ GDALPamDataset *DTEDDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
         if (bTryAux)
         {
             GDALDataset *poAuxDS = GDALFindAssociatedAuxFile(
-                poOpenInfo->pszFilename, GA_ReadOnly, poDS);
+                poOpenInfo->pszFilename, GA_ReadOnly, poDS.get());
             if (poAuxDS)
             {
                 const auto poSRS = poAuxDS->GetSpatialRef();
@@ -508,9 +507,9 @@ GDALPamDataset *DTEDDataset::OpenPAM(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Support overviews.                                              */
     /* -------------------------------------------------------------------- */
-    poDS->oOvManager.Initialize(poDS, poOpenInfo->pszFilename,
+    poDS->oOvManager.Initialize(poDS.get(), poOpenInfo->pszFilename,
                                 poOpenInfo->GetSiblingFiles());
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

@@ -79,7 +79,7 @@ CPLErr OGRIDBTableLayer::Initialize(const char *pszTableName,
                           " and si.part2 = 0"  // only one-column keys
                           " and st.tabname='";
         osSql += pszTableName;
-        osSql += "'";
+        osSql += '\'';
 
         if (oGetKey.Prepare(osSql.c_str()) && oGetKey.Open(ITCursor::ReadOnly))
         {
@@ -222,7 +222,7 @@ OGRErr OGRIDBTableLayer::ResetQuery()
     if (pszGeomColumn)
     {
         if (!osFields.empty())
-            osFields += ",";
+            osFields += ',';
 
         osFields += "st_asbinary(";
         osFields += pszGeomColumn;
@@ -233,7 +233,7 @@ OGRErr OGRIDBTableLayer::ResetQuery()
     for (int i = 0; i < poFeatureDefn->GetFieldCount(); i++)
     {
         if (!osFields.empty())
-            osFields += ",";
+            osFields += ',';
 
         osFields += poFeatureDefn->GetFieldDefn(i)->GetNameRef();
     }
@@ -338,7 +338,7 @@ OGRFeature *OGRIDBTableLayer::GetFeature(GIntBig nFeatureId)
     if (pszGeomColumn)
     {
         if (!osFields.empty())
-            osFields += ",";
+            osFields += ',';
 
         osFields += "st_asbinary(";
         osFields += pszGeomColumn;
@@ -349,7 +349,7 @@ OGRFeature *OGRIDBTableLayer::GetFeature(GIntBig nFeatureId)
     for (int i = 0; i < poFeatureDefn->GetFieldCount(); i++)
     {
         if (!osFields.empty())
-            osFields += ",";
+            osFields += ',';
 
         osFields += poFeatureDefn->GetFieldDefn(i)->GetNameRef();
     }
@@ -558,7 +558,7 @@ OGRErr OGRIDBTableLayer::ISetFeature( OGRFeature *poFeature )
 
         if ( ! osFields.empty() )
         {
-            osFields += ",";
+            osFields += ',';
         }
 
         osFields += pszFieldName;
@@ -787,11 +787,11 @@ OGRErr OGRIDBTableLayer::ISetFeature(OGRFeature *poFeature)
 
         if (!osFields.empty())
         {
-            osFields += ",";
+            osFields += ',';
         }
 
         osFields += pszFieldName;
-        osFields += "=";
+        osFields += '=';
 
         if (!poFeature->IsFieldSetAndNotNull(i))
         {
@@ -956,8 +956,8 @@ OGRErr OGRIDBTableLayer::ICreateFeature(OGRFeature *poFeature)
 
         if (!osFields.empty())
         {
-            osFields += ",";
-            osValues += ",";
+            osFields += ',';
+            osValues += ',';
         }
 
         osFields += pszFieldName;

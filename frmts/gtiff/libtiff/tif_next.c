@@ -22,6 +22,11 @@
  * OF THIS SOFTWARE.
  */
 
+/**
+ * @file tif_next.c
+ * @brief Implement the NeXT 2-bit greyscale decoder.
+ */
+
 #include "tiffiop.h"
 #ifdef NEXT_SUPPORT
 /*
@@ -30,31 +35,84 @@
  * NeXT 2-bit Grey Scale Compression Algorithm Support
  */
 
+/**
+ * @brief Store a 2-bit pixel into the packed output byte at op.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Statement macro used by the run branch of NeXTDecode(). Increments the
+ * caller local npixels and, by its previous value mod 4, places v in bits
+ * 7-6 (assigning op[0], which clears the rest), 5-4, 3-2 or 1-0 (ORing into
+ * op[0]). After the fourth pixel it advances op and increments the caller
+ * local op_offset. Performs no bounds check: the caller loop stops when
+ * npixels reaches the image width or op_offset reaches the scanline size.
+ * v is evaluated once and must fit in 2 bits. The `break` statements belong
+ * to the macro's internal switch; no hidden control flow.
+ *
+ * @param[in,out] op Output byte-pointer lvalue, advanced every fourth pixel.
+ * @param[in] v Pixel value 0-3.
+ */
 #define SETPIXEL(op, v)                                                        \
+    do                                                                         \
     {                                                                          \
         switch (npixels++ & 3)                                                 \
         {                                                                      \
             case 0:                                                            \
-                op[0] = (unsigned char)((v) << 6);                             \
+                (op)[0] = (unsigned char)((v) << 6);                           \
                 break;                                                         \
             case 1:                                                            \
-                op[0] |= (unsigned char)((v) << 4);                            \
+                (op)[0] |= (unsigned char)((v) << 4);                          \
                 break;                                                         \
             case 2:                                                            \
-                op[0] |= (unsigned char)((v) << 2);                            \
+                (op)[0] |= (unsigned char)((v) << 2);                          \
                 break;                                                         \
             case 3:                                                            \
-                *op++ |= (unsigned char)(v);                                   \
+                *(op)++ |= (unsigned char)(v);                                 \
                 op_offset++;                                                   \
                 break;                                                         \
             default:                                                           \
                 break;                                                         \
         }                                                                      \
-    }
+    } while (0)
 
+/**
+ * @brief NeXT row opcode: the scanline follows as td_scanlinesize literal
+ * bytes.
+ * @ingroup libtiff_private_basic_codecs
+ */
 #define LITERALROW 0x00
+/**
+ * @brief NeXT row opcode: a 16-bit big-endian offset and length precede a
+ * literal byte span within the white scanline.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Any other leading byte starts a sequence of grey runs.
+ */
 #define LITERALSPAN 0x40
 
+/**
+ * @brief Expand NeXT literal rows spans and grayscale runs.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Initialises the whole requested output to white, then checks complete
+ * scanline divisibility and decodes available cached input. Requires
+ * positive cached row size, nonnegative output extent, matching width and
+ * disjoint storage. Fractional output diagnoses, zeroes the whole output and
+ * returns zero. Malformed spans/runs diagnose and return zero without
+ * generally committing local raw cursor progress; rows decoded before the
+ * failed one are kept, and the failed row and every row after it are zeroed.
+ * Input exhaustion between rows can end the loop with a successful status and
+ * white remaining rows. Normal completion commits raw cursor/counts. No
+ * allocation/client I/O or ownership transfer.
+ *
+ * @param[in,out] tif Non-NULL live handle with validated two-bit geometry
+ * whose raw cursor and count are updated on success; serialise access.
+ * @param[out] buf Borrowed writable decoded output covering the requested
+ * byte extent.
+ * @param[in] occ Nonnegative decoded output byte extent.
+ * @param[in] s Sample plane (ignored).
+ * @return One on normal loop exit, including between-row input exhaustion;
+ * zero on detected fractional/malformed/truncated row.
+ */
 static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     static const char module[] = "NeXTDecode";
@@ -70,7 +128,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
      * of ``min-is-black'').
      */
     for (op = (unsigned char *)buf, cc = occ; cc-- > 0;)
+    {
         *op++ = 0xff;
+    }
 
     bp = (unsigned char *)tif->tif_rawcp;
     cc = tif->tif_rawcc;
@@ -78,6 +138,7 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
     if (occ % scanline)
     {
         TIFFErrorExtR(tif, module, "Fractional scanlines cannot be read");
+        _TIFFmemset(buf, 0, occ);
         return (0);
     }
     for (row = buf; cc > 0 && occ > 0; occ -= scanline, row += scanline)
@@ -91,7 +152,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                  * The entire scanline is given as literal values.
                  */
                 if (cc < scanline)
+                {
                     goto bad;
+                }
                 _TIFFmemcpy(row, bp, scanline);
                 bp += scanline;
                 cc -= scanline;
@@ -104,11 +167,15 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                  * offset.
                  */
                 if (cc < 4)
+                {
                     goto bad;
+                }
                 off = (bp[0] * 256) + bp[1];
                 n = (bp[2] * 256) + bp[3];
                 if (cc < 4 + n || off + n > scanline)
+                {
                     goto bad;
+                }
                 _TIFFmemcpy(row + off, bp + 4, n);
                 bp += 4 + n;
                 cc -= 4 + n;
@@ -120,7 +187,9 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                 tmsize_t op_offset = 0;
                 uint32_t imagewidth = tif->tif_dir.td_imagewidth;
                 if (isTiled(tif))
+                {
                     imagewidth = tif->tif_dir.td_tilewidth;
+                }
 
                 /*
                  * The scanline is composed of a sequence of constant
@@ -140,18 +209,24 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
                      */
                     while (n-- > 0 && npixels < imagewidth &&
                            op_offset < scanline)
+                    {
                         SETPIXEL(op, grey);
+                    }
                     if (npixels >= imagewidth)
+                    {
                         break;
+                    }
                     if (op_offset >= scanline)
                     {
                         TIFFErrorExtR(tif, module,
                                       "Invalid data for scanline %" PRIu32,
                                       tif->tif_dir.td_row);
-                        return (0);
+                        goto fail;
                     }
                     if (cc == 0)
+                    {
                         goto bad;
+                    }
                     n = *bp++;
                     cc--;
                 }
@@ -165,9 +240,30 @@ static int NeXTDecode(TIFF *tif, uint8_t *buf, tmsize_t occ, uint16_t s)
 bad:
     TIFFErrorExtR(tif, module, "Not enough data for scanline %" PRIu32,
                   tif->tif_dir.td_row);
+fail:
+    /*
+     * Do not leave the white pre-fill or a partly decoded row in the
+     * caller's buffer: zero the failed row and every row after it, as the
+     * other decoders zero the output they did not decode.  occ still counts
+     * the bytes from the start of the failed row to the end of the buffer.
+     */
+    _TIFFmemset(row, 0, occ);
     return (0);
 }
 
+/**
+ * @brief Validate two-bit single-plane NeXT decoding.
+ * @ingroup libtiff_private_basic_codecs
+ *
+ * Requires BitsPerSample two and either one sample or separate planes.
+ * Diagnoses unsupported settings; no allocation, I/O, buffer changes or
+ * ownership transfer.
+ *
+ * @param[in] tif Non-NULL live handle whose BitsPerSample, SamplesPerPixel
+ * and PlanarConfiguration are checked; serialise access.
+ * @param[in] s Sample plane (ignored).
+ * @return One for accepted layout, zero otherwise.
+ */
 static int NeXTPreDecode(TIFF *tif, uint16_t s)
 {
     static const char module[] = "NeXTPreDecode";
@@ -178,6 +274,14 @@ static int NeXTPreDecode(TIFF *tif, uint16_t s)
     {
         TIFFErrorExtR(tif, module, "Unsupported BitsPerSample = %" PRIu16,
                       td->td_bitspersample);
+        return (0);
+    }
+    if (td->td_samplesperpixel != 1 &&
+        td->td_planarconfig != PLANARCONFIG_SEPARATE)
+    {
+        TIFFErrorExtR(tif, module,
+                      "Samples/pixel shall be 1 for NeXT decoding, "
+                      "or PlanarConfiguration must be set to Separate.");
         return (0);
     }
     return (1);

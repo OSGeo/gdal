@@ -450,10 +450,8 @@ void ZarrGroupBase::NotifyArrayRenamed(const std::string &osOldName,
 bool ZarrGroupBase::IsValidObjectName(const std::string &osName)
 {
     return !(osName.empty() || osName == "." || osName == ".." ||
-             osName.find('/') != std::string::npos ||
-             osName.find('\\') != std::string::npos ||
-             osName.find(':') != std::string::npos ||
-             STARTS_WITH(osName.c_str(), ".z"));
+             cpl::contains(osName, '/') || cpl::contains(osName, '\\') ||
+             cpl::contains(osName, ':') || cpl::starts_with(osName, ".z"));
 }
 
 /************************************************************************/

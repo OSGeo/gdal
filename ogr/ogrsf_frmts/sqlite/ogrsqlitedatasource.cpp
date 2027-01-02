@@ -722,9 +722,9 @@ void OGRSQLiteBaseDataSource::LoadRelationshipsFromForeignKeys(
             "JOIN pragma_foreign_key_list(m.name) p ON m.name != p.\"table\" "
             "WHERE m.type = 'table' "
             // skip over foreign keys which relate to private GPKG tables
-            "AND base_table_name NOT LIKE 'gpkg_%' "
+            "AND base_table_name NOT LIKE 'gpkg\\_%' ESCAPE '\\'"
             // Same with NGA GeoInt system tables
-            "AND base_table_name NOT LIKE 'nga_%' "
+            "AND base_table_name NOT LIKE 'nga\\_%' ESCAPE '\\'"
             // Same with Spatialite system tables
             "AND base_table_name NOT IN ('geometry_columns', "
             "'spatial_ref_sys', 'views_geometry_columns', "
@@ -1092,7 +1092,7 @@ void OGRSQLiteDataSource::SaveStatistics()
                 pszNow);
         }
 
-        SQLCommand(hDB, pszSQL);
+        CPL_IGNORE_RET_VAL(SQLCommand(hDB, pszSQL));
     }
 }
 
@@ -1383,7 +1383,7 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
 #endif
 
         m_osFilenameForSQLiteOpen += osFilenameForURI;
-        m_osFilenameForSQLiteOpen += "?";
+        m_osFilenameForSQLiteOpen += '?';
         if (bNoLock)
             m_osFilenameForSQLiteOpen += "nolock=1";
         if (bImmutable)
@@ -1406,7 +1406,7 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     // This code enables support for named memory databases in SQLite.
     // SQLITE_USE_URI is checked only to enable backward compatibility, in
     // case we accidentally hijacked some other format.
-    if (STARTS_WITH(m_osFilenameForSQLiteOpen.c_str(), "file:") &&
+    if (cpl::starts_with(m_osFilenameForSQLiteOpen, "file:") &&
         CPLTestBool(CPLGetConfigOption("SQLITE_USE_URI", "YES")))
     {
         flags |= SQLITE_OPEN_URI;
@@ -1658,8 +1658,8 @@ bool OGRSQLiteBaseDataSource::OpenOrCreateDB(int flagsIn,
     }
 
     if (m_osFilenameForSQLiteOpen != m_pszFilename &&
-        (m_osFilenameForSQLiteOpen.find("?nolock=1") != std::string::npos ||
-         m_osFilenameForSQLiteOpen.find("&nolock=1") != std::string::npos))
+        (cpl::contains(m_osFilenameForSQLiteOpen, "?nolock=1") ||
+         cpl::contains(m_osFilenameForSQLiteOpen, "&nolock=1")))
     {
         m_bNoLock = true;
         CPLDebug("SQLite", "%s open in nolock mode", m_pszFilename);
@@ -1770,7 +1770,7 @@ void OGRSQLiteDataSource::PostInitSpatialite()
             AreSpatialiteTriggersSafe())
         {
             CPLDebug("SQLITE", "Setting PRAGMA trusted_schema = 1");
-            SQLCommand(hDB, "PRAGMA trusted_schema = 1");
+            CPL_IGNORE_RET_VAL(SQLCommand(hDB, "PRAGMA trusted_schema = 1"));
         }
     }
 #endif
@@ -3325,9 +3325,9 @@ OGRLayer *OGRSQLiteDataSource::ExecuteSQL(const char *pszSQLCommand,
     if (osSQLCommand.ifind("SELECT ") == 0 &&
         CPLString(osSQLCommand.substr(1)).ifind("SELECT ") ==
             std::string::npos &&
-        osSQLCommand.ifind(" UNION ") == std::string::npos &&
-        osSQLCommand.ifind(" INTERSECT ") == std::string::npos &&
-        osSQLCommand.ifind(" EXCEPT ") == std::string::npos)
+        !cpl::contains_ci(osSQLCommand, " UNION ") &&
+        !cpl::contains_ci(osSQLCommand, " INTERSECT ") &&
+        !cpl::contains_ci(osSQLCommand, " EXCEPT "))
     {
         size_t nOrderByPos = osSQLCommand.ifind(" ORDER BY ");
         if (nOrderByPos != std::string::npos)
@@ -4206,19 +4206,19 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
 {
     bool retVal = true;
 
-    if (EQUAL(osSQLCommand.c_str(), "BEGIN"))
+    if (cpl::equals_ci(osSQLCommand, "BEGIN"))
     {
         SoftStartTransaction();
     }
-    else if (EQUAL(osSQLCommand.c_str(), "COMMIT"))
+    else if (cpl::equals_ci(osSQLCommand, "COMMIT"))
     {
         SoftCommitTransaction();
     }
-    else if (EQUAL(osSQLCommand.c_str(), "ROLLBACK"))
+    else if (cpl::equals_ci(osSQLCommand, "ROLLBACK"))
     {
         SoftRollbackTransaction();
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "SAVEPOINT"))
+    else if (cpl::starts_with_ci(osSQLCommand, "SAVEPOINT"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4231,7 +4231,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "RELEASE"))
+    else if (cpl::starts_with_ci(osSQLCommand, "RELEASE"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)
@@ -4249,7 +4249,7 @@ bool OGRSQLiteBaseDataSource::ProcessTransactionSQL(
             retVal = false;
         }
     }
-    else if (STARTS_WITH_CI(osSQLCommand.c_str(), "ROLLBACK"))
+    else if (cpl::starts_with_ci(osSQLCommand, "ROLLBACK"))
     {
         const CPLStringList aosTokens(SQLTokenize(osSQLCommand.c_str()));
         if (aosTokens.size() == 2)

@@ -509,8 +509,10 @@ bool BAGRasterBand::Initialize(hid_t hDatasetIDIn, const char *pszName)
                                        static_cast<hsize_t>(0),
                                        static_cast<hsize_t>(0)};
             const int nDimSize = H5Pget_chunk(listid, 3, panChunkDims);
-            nBlockXSize = static_cast<int>(panChunkDims[nDimSize - 1]);
-            nBlockYSize = static_cast<int>(panChunkDims[nDimSize - 2]);
+            nBlockXSize = static_cast<int>(
+                std::min<hsize_t>(panChunkDims[nDimSize - 1], INT_MAX));
+            nBlockYSize = static_cast<int>(
+                std::min<hsize_t>(panChunkDims[nDimSize - 2], INT_MAX));
         }
 
         H5D_fill_value_t fillType = H5D_FILL_VALUE_UNDEFINED;
@@ -775,7 +777,7 @@ CPLErr BAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
             std::max(0, nRasterYSize - (nBlockYOff + 1) * nBlockYSize)),
         static_cast<H5OFFSET_TYPE>(nXOff)};
 
-    const int nSizeOfData = static_cast<int>(H5Tget_size(m_hNative));
+    const size_t nSizeOfData = H5Tget_size(m_hNative);
     memset(pImage, 0,
            static_cast<size_t>(nBlockXSize) * nBlockYSize * nSizeOfData);
 
@@ -820,8 +822,10 @@ CPLErr BAGRasterBand::IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage)
 
     // Y flip the data.
     const int nLinesToFlip = static_cast<int>(count[0]);
-    const int nLineSize = nSizeOfData * nBlockXSize;
-    GByte *const pabyTemp = static_cast<GByte *>(CPLMalloc(nLineSize));
+    const size_t nLineSize = nSizeOfData * nBlockXSize;
+    GByte *const pabyTemp = static_cast<GByte *>(VSI_MALLOC_VERBOSE(nLineSize));
+    if (!pabyTemp)
+        return CE_Failure;
     GByte *const pbyImage = static_cast<GByte *>(pImage);
 
     for (int iY = 0; iY < nLinesToFlip / 2; iY++)
@@ -1742,7 +1746,13 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
 
     // Maximum distance of candidate source nodes to the point to be
     // interpolated
-    const double dfMaxDistance = 0.5 * std::max(dfLowResResX, dfLowResResY);
+    const double dfBaseRes = std::max(dfLowResResX, dfLowResResY);
+    // Default 0.5 * dfBaseRes covers diagonal gaps up to 0.35 * dfBaseRes
+    // sqrt(0.35^2 + 0.35^2) ~= 0.495, for coarser grids (>0.35 spacing)
+    // expand to 1.2 * dfBaseRes to cover a (0.5, 1.0) spacing
+    // sqrt(0.5^2 + 1^2) ~= 1.118
+    const double dfDefaultMaxDistance = 0.5 * dfBaseRes;
+    const double dfExpandedMaxDistance = 1.2 * dfBaseRes;
 
     for (int y = 0; y < nReqCountY; ++y)
     {
@@ -1778,6 +1788,10 @@ CPLErr BAGInterpolatedBand::IReadBlock(int nBlockXOff, int nBlockYOff,
             {
                 continue;
             }
+            const double dfMaxDistance =
+                (static_cast<double>(gridRes) > 0.35 * dfBaseRes)
+                    ? dfExpandedMaxDistance
+                    : dfDefaultMaxDistance;
 
             // (dfMinRefinedX, dfMinRefinedY) is the georeferenced coordinate
             // of the bottom-left corner of the refinement grid
@@ -5043,7 +5057,7 @@ bool BAGCreator::Close()
     bool ret = true;
     if (m_bagRoot >= 0)
     {
-        ret = (H5_CHECK(H5Gclose(m_bagRoot)) >= 0) && ret;
+        ret = H5_CHECK(H5Gclose(m_bagRoot)) >= 0;
         m_bagRoot = -1;
     }
     if (m_hdf5 >= 0)

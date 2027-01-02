@@ -15,6 +15,7 @@
 
 import array
 import base64
+import os
 import struct
 
 import gdaltest
@@ -2575,3 +2576,23 @@ def test_grib_small_raster_nodata(tmp_vsimem):
             assert d == 9999
         else:
             assert d == pytest.approx(s, 1e-5)
+
+
+###############################################################################
+# Test bugfix for various crashes
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "data/grib/poc_gh_15704.grb2",
+    ],
+)
+def test_grib_crashes(filename):
+
+    assert os.path.exists(filename)
+    with gdaltest.disable_exceptions(), gdal.quiet_errors():
+        ds = gdal.Open(filename)
+        if ds:
+            for i in range(ds.RasterCount):
+                ds.GetRasterBand(i + 1).Checksum()

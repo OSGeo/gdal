@@ -137,7 +137,10 @@ void MVTTileLayerValue::setStringValue(const std::string &osValue)
     {
         m_eType = ValueType::STRING_MAX_8;
         if (nSize)
+        {
+            // cppcheck-suppress bufferAccessOutOfBounds
             memcpy(m_achValue, osValue.c_str(), nSize);
+        }
         if (nSize < 8)
             m_achValue[nSize] = 0;
     }

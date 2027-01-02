@@ -78,10 +78,10 @@ MAIN_START(argc, argv)
                                    psOptions, &bUsageError);
     if (bUsageError == TRUE)
         Usage();
-    int nRetCode = hOutDS ? 0 : 1;
 
-    GDALClose(hInDS);
-    GDALClose(hOutDS);
+    CPL_IGNORE_RET_VAL(GDALClose(hInDS));
+    const int nRetCode = (hOutDS && GDALClose(hOutDS) == CE_None) ? 0 : 1;
+
     GDALGridOptionsFree(psOptions);
 
     OGRCleanupAll();

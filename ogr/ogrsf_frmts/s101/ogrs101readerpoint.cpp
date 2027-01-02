@@ -53,7 +53,7 @@ bool OGRS101Reader::CreatePointFeatureDefns()
         poFDefn->GetGeomFieldDefn(0)->SetCoordinatePrecision(
             m_coordinatePrecision);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             poFDefn->AddFieldDefn(&oFieldDefn);
         }
         {
@@ -79,17 +79,17 @@ bool OGRS101Reader::CreatePointFeatureDefns()
 /** Return the CRS id for a given Point record, or INVALID_CRS_ID on error */
 OGRS101Reader::CRSId
 OGRS101Reader::GetCRSIdForPointRecord(const DDFRecord *poRecord, int iRecord,
-                                      int nRecordID) const
+                                      uint32_t nRecordID) const
 {
-    if (nRecordID < 0)
-        nRecordID = poRecord->GetIntSubfield(PRID_FIELD, 0, RCID_SUBFIELD, 0);
+    if (nRecordID == UINT32_MAX)
+        nRecordID = poRecord->GetUIntSubfield(PRID_FIELD, 0, RCID_SUBFIELD, 0);
 
     const auto GetErrorContext = [iRecord, nRecordID]()
     {
         if (iRecord >= 0)
             return CPLSPrintf("Record index=%d of PRID", iRecord);
         else
-            return CPLSPrintf("Record ID=%d of PRID", nRecordID);
+            return CPLSPrintf("Record ID=%u of PRID", nRecordID);
     };
 
     if (poRecord->FindField(C3IT_FIELD))
@@ -146,8 +146,8 @@ OGRS101Reader::CreateMapCRSIdToRecordIdxForPoints(bool &bError) const
     for (int iRecord = 0; iRecord < nRecords; ++iRecord)
     {
         const auto poRecord = m_oPointRecordIndex.GetByIndex(iRecord);
-        const CRSId nCRSId =
-            GetCRSIdForPointRecord(poRecord, iRecord, /* nRecordID = */ -1);
+        const CRSId nCRSId = GetCRSIdForPointRecord(
+            poRecord, iRecord, /* nRecordID = */ UINT32_MAX);
         if (nCRSId == INVALID_CRS_ID)
         {
             if (m_bStrict)
@@ -170,7 +170,7 @@ OGRS101Reader::CreateMapCRSIdToRecordIdxForPoints(bool &bError) const
 /************************************************************************/
 
 std::unique_ptr<OGRPoint> OGRS101Reader::ReadPointGeometryInternal(
-    const DDFRecord *poRecord, int iRecord, int nRecordID, int iPnt,
+    const DDFRecord *poRecord, int iRecord, uint32_t nRecordID, int iPnt,
     const OGRSpatialReference *poSRS, const bool bIs3D,
     const DDFField *poCoordField, const char *pszRecordFieldName) const
 {
@@ -180,7 +180,7 @@ std::unique_ptr<OGRPoint> OGRS101Reader::ReadPointGeometryInternal(
             return CPLSPrintf("Record index=%d of %s", iRecord,
                               pszRecordFieldName);
         else
-            return CPLSPrintf("Record ID=%d of %s", nRecordID,
+            return CPLSPrintf("Record ID=%u of %s", nRecordID,
                               pszRecordFieldName);
     };
 
@@ -247,7 +247,7 @@ std::unique_ptr<OGRPoint> OGRS101Reader::ReadPointGeometryInternal(
 
 std::unique_ptr<OGRPoint>
 OGRS101Reader::ReadPointGeometry(const DDFRecord *poRecord, int iRecord,
-                                 int nRecordID,
+                                 uint32_t nRecordID,
                                  const OGRSpatialReference *poSRS) const
 {
     const DDFField *poCoordField = poRecord->FindField(C3IT_FIELD);
@@ -303,8 +303,8 @@ bool OGRS101Reader::ProcessUpdateRecordPoint(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     if (const auto poC2ITFieldUpdate = poUpdateRecord->FindField(C2IT_FIELD))
     {
@@ -312,7 +312,7 @@ bool OGRS101Reader::ProcessUpdateRecordPoint(const DDFRecord *poUpdateRecord,
         if (!poC2ITFieldTarget)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: cannot find C2IT field in target "
+                "%s, RCNM=%d, RCID=%u: cannot find C2IT field in target "
                 "record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }
@@ -337,7 +337,7 @@ bool OGRS101Reader::ProcessUpdateRecordPoint(const DDFRecord *poUpdateRecord,
         if (!poC3ITFieldTarget)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: cannot find C3IT field in target "
+                "%s, RCNM=%d, RCID=%u: cannot find C3IT field in target "
                 "record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }

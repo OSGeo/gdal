@@ -36,6 +36,7 @@
 #include "ogresrijsongeometry.h"
 
 #include <map>
+#include <string>
 #include <utility>
 
 // #include "symbol_renames.h"
@@ -99,18 +100,56 @@ void OGRESRIJSONReader::ReadLayers(OGRGeoJSONDataSource *poDS,
         return;
     }
 
-    OGRSpatialReference *poSRS = OGRESRIJSONReadSpatialReference(poGJObject_);
-
     std::string osName = "ESRIJSON";
     if (eSourceType == eGeoJSONSourceFile)
     {
         osName = poDS->GetDescription();
-        if (STARTS_WITH_CI(osName.c_str(), "ESRIJSON:"))
+        if (cpl::starts_with_ci(osName, "ESRIJSON:"))
             osName = osName.substr(strlen("ESRIJSON:"));
         osName = CPLGetBasenameSafe(osName.c_str());
     }
 
-    auto eGeomType = OGRESRIJSONGetGeometryType(poGJObject_);
+    json_object *poLayers = OGRGeoJSONFindMemberByName(poGJObject_, "layers");
+    if (poLayers && json_object_get_type(poLayers) == json_type_array)
+    {
+        const auto nLayers = json_object_array_length(poLayers);
+        for (auto i = decltype(nLayers){0}; i < nLayers; ++i)
+        {
+            json_object *poObjLayer = json_object_array_get_idx(poLayers, i);
+            if (poObjLayer == nullptr ||
+                json_object_get_type(poObjLayer) != json_type_object)
+                continue;
+
+            // Name the layer after the service layer id, as found in ArcGIS
+            // query responses, falling back to the position in the array.
+            std::string osLayerName = osName + "_";
+            json_object *poObjId = OGRGeoJSONFindMemberByName(poObjLayer, "id");
+            if (poObjId && json_object_get_type(poObjId) == json_type_int)
+                osLayerName += std::to_string(json_object_get_int64(poObjId));
+            else
+                osLayerName += std::to_string(i);
+            ReadLayer(poDS, poObjLayer, osLayerName.c_str());
+        }
+    }
+    else
+    {
+        ReadLayer(poDS, poGJObject_, osName.c_str());
+    }
+}
+
+/************************************************************************/
+/*                             ReadLayer()                              */
+/************************************************************************/
+
+void OGRESRIJSONReader::ReadLayer(OGRGeoJSONDataSource *poDS,
+                                  json_object *poObj, const char *pszName)
+{
+    CPLAssert(nullptr == poLayer_);
+    CPLAssert(nullptr != poObj);
+
+    OGRSpatialReference *poSRS = OGRESRIJSONReadSpatialReference(poObj);
+
+    auto eGeomType = OGRESRIJSONGetGeometryType(poObj);
     if (eGeomType == wkbNone)
     {
         if (poSRS)
@@ -120,7 +159,7 @@ void OGRESRIJSONReader::ReadLayers(OGRGeoJSONDataSource *poDS,
         else
         {
             json_object *poObjFeatures =
-                OGRGeoJSONFindMemberByName(poGJObject_, "features");
+                OGRGeoJSONFindMemberByName(poObj, "features");
             if (poObjFeatures &&
                 json_type_array == json_object_get_type(poObjFeatures))
             {
@@ -146,25 +185,26 @@ void OGRESRIJSONReader::ReadLayers(OGRGeoJSONDataSource *poDS,
         }
     }
 
-    poLayer_ =
-        new OGRGeoJSONLayer(osName.c_str(), poSRS, eGeomType, poDS, nullptr);
+    poLayer_ = new OGRGeoJSONLayer(pszName, poSRS, eGeomType, poDS, nullptr);
     poLayer_->SetSupportsMGeometries(true);
     if (poSRS != nullptr)
         poSRS->Release();
 
-    if (!GenerateLayerDefn())
+    if (!GenerateLayerDefn(poObj))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Layer schema generation failed.");
 
         delete poLayer_;
+        poLayer_ = nullptr;
         return;
     }
 
-    OGRGeoJSONLayer *poThisLayer = ReadFeatureCollection(poGJObject_);
+    OGRGeoJSONLayer *poThisLayer = ReadFeatureCollection(poObj);
     if (poThisLayer == nullptr)
     {
         delete poLayer_;
+        poLayer_ = nullptr;
         return;
     }
 
@@ -172,15 +212,16 @@ void OGRESRIJSONReader::ReadLayers(OGRGeoJSONDataSource *poDS,
 
     poLayer_->DetectGeometryType();
     poDS->AddLayer(poLayer_);
+    poLayer_ = nullptr;
 }
 
 /************************************************************************/
 /*                        GenerateFeatureDefn()                         */
 /************************************************************************/
 
-bool OGRESRIJSONReader::GenerateLayerDefn()
+bool OGRESRIJSONReader::GenerateLayerDefn(json_object *poObj)
 {
-    CPLAssert(nullptr != poGJObject_);
+    CPLAssert(nullptr != poObj);
 
     bool bSuccess = true;
 
@@ -192,7 +233,7 @@ bool OGRESRIJSONReader::GenerateLayerDefn()
     /* -------------------------------------------------------------------- */
     /*      Scan all features and generate layer definition.                */
     /* -------------------------------------------------------------------- */
-    json_object *poFields = OGRGeoJSONFindMemberByName(poGJObject_, "fields");
+    json_object *poFields = OGRGeoJSONFindMemberByName(poObj, "fields");
     if (nullptr != poFields &&
         json_type_array == json_object_get_type(poFields))
     {
@@ -207,8 +248,8 @@ bool OGRESRIJSONReader::GenerateLayerDefn()
             }
         }
     }
-    else if ((poFields = OGRGeoJSONFindMemberByName(
-                  poGJObject_, "fieldAliases")) != nullptr &&
+    else if ((poFields = OGRGeoJSONFindMemberByName(poObj, "fieldAliases")) !=
+                 nullptr &&
              json_object_get_type(poFields) == json_type_object)
     {
         json_object_iter it;
@@ -226,7 +267,7 @@ bool OGRESRIJSONReader::GenerateLayerDefn()
         // Guess the fields' schema from the content of the features' "attributes"
         // element
         json_object *poObjFeatures =
-            OGRGeoJSONFindMemberByName(poGJObject_, "features");
+            OGRGeoJSONFindMemberByName(poObj, "features");
         if (poObjFeatures &&
             json_type_array == json_object_get_type(poObjFeatures))
         {
@@ -331,9 +372,20 @@ bool OGRESRIJSONReader::ParseField(json_object *poObj)
         OGRFieldSubType eFieldSubType = OFSTNone;
         const char *pszObjName = json_object_get_string(poObjName);
         const char *pszObjType = json_object_get_string(poObjType);
+
+        json_object *const poObjLength =
+            OGRGeoJSONFindMemberByName(poObj, "length");
+
         if (strcmp(pszObjType, "esriFieldTypeOID") == 0)
         {
             eFieldType = OFTInteger;
+            if (poObjLength != nullptr &&
+                json_object_get_type(poObjLength) == json_type_int)
+            {
+                const int nWidth = json_object_get_int(poObjLength);
+                if (nWidth == 8)
+                    eFieldType = OFTInteger64;
+            }
             poLayer_->SetFIDColumn(pszObjName);
         }
         else
@@ -355,10 +407,9 @@ bool OGRESRIJSONReader::ParseField(json_object *poObj)
         OGRFieldDefn fldDefn(pszObjName, eFieldType);
         fldDefn.SetSubType(eFieldSubType);
 
-        if (eFieldType != OFTDateTime)
+        if (eFieldType != OFTDateTime &&
+            strcmp(pszObjType, "esriFieldTypeOID") != 0)
         {
-            json_object *const poObjLength =
-                OGRGeoJSONFindMemberByName(poObj, "length");
             if (poObjLength != nullptr &&
                 json_object_get_type(poObjLength) == json_type_int)
             {
@@ -457,7 +508,7 @@ OGRFeature *OGRESRIJSONReader::ReadFeature(json_object *poObj)
                 if (poFieldDefn && it.val != nullptr)
                 {
                     if (EQUAL(it.key, poLayer_->GetFIDColumn()))
-                        poFeature->SetFID(json_object_get_int(it.val));
+                        poFeature->SetFID(json_object_get_int64(it.val));
                     switch (poLayer_->GetLayerDefn()
                                 ->GetFieldDefn(nField)
                                 ->GetType())
@@ -466,6 +517,13 @@ OGRFeature *OGRESRIJSONReader::ReadFeature(json_object *poObj)
                         {
                             poFeature->SetField(nField,
                                                 json_object_get_int(it.val));
+                            break;
+                        }
+                        case OFTInteger64:
+                        {
+                            poFeature->SetField(
+                                nField, static_cast<GIntBig>(
+                                            json_object_get_int64(it.val)));
                             break;
                         }
                         case OFTReal:

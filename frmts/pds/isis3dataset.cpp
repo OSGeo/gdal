@@ -514,33 +514,33 @@ static void RemapNoData(GDALDataType eDataType, void *pBuffer, int nItems,
 {
     if (eDataType == GDT_UInt8)
     {
-        RemapNoDataT(reinterpret_cast<GByte *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GByte *>(pBuffer), nItems,
                      static_cast<GByte>(dfSrcNoData),
                      static_cast<GByte>(dfDstNoData));
     }
     else if (eDataType == GDT_UInt16)
     {
-        RemapNoDataT(reinterpret_cast<GUInt16 *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GUInt16 *>(pBuffer), nItems,
                      static_cast<GUInt16>(dfSrcNoData),
                      static_cast<GUInt16>(dfDstNoData));
     }
     else if (eDataType == GDT_Int16)
     {
-        RemapNoDataT(reinterpret_cast<GInt16 *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<GInt16 *>(pBuffer), nItems,
                      static_cast<GInt16>(dfSrcNoData),
                      static_cast<GInt16>(dfDstNoData));
     }
     else if (eDataType == GDT_Float32)
     {
         CPLAssert(eDataType == GDT_Float32);
-        RemapNoDataT(reinterpret_cast<float *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<float *>(pBuffer), nItems,
                      static_cast<float>(dfSrcNoData),
                      static_cast<float>(dfDstNoData));
     }
     else
     {
         CPLAssert(eDataType == GDT_Float64);
-        RemapNoDataT(reinterpret_cast<double *>(pBuffer), nItems,
+        RemapNoDataT(static_cast<double *>(pBuffer), nItems,
                      static_cast<double>(dfSrcNoData),
                      static_cast<double>(dfDstNoData));
     }
@@ -785,8 +785,8 @@ CPLErr ISIS3RawRasterBand::IRasterIO(GDALRWFlag eRWFlag, int nXOff, int nYOff,
         }
         else
         {
-            const GByte *pabySrc = reinterpret_cast<GByte *>(pData);
-            GByte *pabyTemp = reinterpret_cast<GByte *>(
+            const GByte *pabySrc = static_cast<GByte *>(pData);
+            GByte *pabyTemp = static_cast<GByte *>(
                 VSI_MALLOC3_VERBOSE(nDTSize, nBufXSize, nBufYSize));
             for (int i = 0; i < nBufYSize; i++)
             {
@@ -1126,8 +1126,8 @@ CPLErr ISIS3WrapperRasterBand::IRasterIO(
         }
         else
         {
-            const GByte *pabySrc = reinterpret_cast<GByte *>(pData);
-            GByte *pabyTemp = reinterpret_cast<GByte *>(
+            const GByte *pabySrc = static_cast<GByte *>(pData);
+            GByte *pabyTemp = static_cast<GByte *>(
                 VSI_MALLOC3_VERBOSE(nDTSize, nBufXSize, nBufYSize));
             for (int i = 0; i < nBufYSize; i++)
             {
@@ -1866,7 +1866,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int tileSizeX = 0;
     int tileSizeY = 0;
 
-    if (EQUAL(osFormat, "Tile"))
+    if (cpl::equals_ci(osFormat, "Tile"))
     {
         poDS->m_bIsTiled = true;
         /******* Get Tile Sizes *********/
@@ -1879,7 +1879,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
             return nullptr;
         }
     }
-    else if (!EQUAL(osFormat, "BandSequential") && !EQUAL(osFormat, "GeoTIFF"))
+    else if (!cpl::equals_ci(osFormat, "BandSequential") &&
+             !cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         CPLError(CE_Failure, CPLE_OpenFailed, "%s format not supported.",
                  osFormat.c_str());
@@ -1993,7 +1994,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Open target binary file.                                        */
     /* -------------------------------------------------------------------- */
-    if (EQUAL(osFormat, "GeoTIFF"))
+    if (cpl::equals_ci(osFormat, "GeoTIFF"))
     {
         if (nSkipBytes != 0)
         {
@@ -2041,7 +2042,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
 
         // Sanity checks in case the external raw file appears to be a
         // TIFF file
-        if (EQUAL(CPLGetExtensionSafe(osQubeFile).c_str(), "tif"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(osQubeFile), "tif"))
         {
             const char *const apszAllowedDrivers[] = {"GTiff", nullptr};
             auto poTIF_DS = std::unique_ptr<GDALDataset>(GDALDataset::Open(
@@ -2137,7 +2138,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
     int nPixelOffset = 0;
     vsi_l_offset nBandOffset = 0;
 
-    if (EQUAL(osFormat, "BandSequential"))
+    if (cpl::equals_ci(osFormat, "BandSequential"))
     {
         const int nItemSize = GDALGetDataTypeSizeBytes(eDataType);
         nPixelOffset = nItemSize;
@@ -2188,7 +2189,7 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                         std::string::npos)
                     {
                         // Use "name" in priority
-                        if (EQUAL(child.GetName().c_str(), "name"))
+                        if (cpl::equals_ci(child.GetName(), "name"))
                         {
                             aosBandNames.clear();
                         }
@@ -2224,7 +2225,8 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandSuffixUnit") &&
+                    else if (cpl::equals_ci(child.GetName(),
+                                            "BandSuffixUnit") &&
                              child.GetType() == CPLJSONObject::Type::Array)
                     {
                         auto oArray = child.ToArray();
@@ -2246,25 +2248,25 @@ GDALDataset *ISIS3Dataset::Open(GDALOpenInfo *poOpenInfo)
                             }
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinCenter") ||
-                             EQUAL(child.GetName().c_str(), "Center"))
+                    else if (cpl::equals_ci(child.GetName(), "BandBinCenter") ||
+                             cpl::equals_ci(child.GetName(), "Center"))
                     {
                         GetValueAndUnits(child, adfWavelengths,
                                          aosWavelengthsUnit, nBands);
                     }
-                    else if (EQUAL(child.GetName().c_str(), "BandBinUnit") &&
+                    else if (cpl::equals_ci(child.GetName(), "BandBinUnit") &&
                              child.GetType() == CPLJSONObject::Type::String)
                     {
                         CPLString unit(child.ToString());
-                        if (STARTS_WITH_CI(unit, "micromet") ||
-                            EQUAL(unit, "um") ||
-                            STARTS_WITH_CI(unit, "nanomet") ||
-                            EQUAL(unit, "nm"))
+                        if (cpl::starts_with_ci(unit, "micromet") ||
+                            cpl::equals_ci(unit, "um") ||
+                            cpl::starts_with_ci(unit, "nanomet") ||
+                            cpl::equals_ci(unit, "nm"))
                         {
                             aosWavelengthsUnit.push_back(child.ToString());
                         }
                     }
-                    else if (EQUAL(child.GetName().c_str(), "Width"))
+                    else if (cpl::equals_ci(child.GetName(), "Width"))
                     {
                         GetValueAndUnits(child, adfBandwidth, aosBandwidthUnit,
                                          nBands);
@@ -3098,11 +3100,11 @@ void ISIS3Dataset::BuildLabel()
             if (!m_osExternalFilename.empty())
             {
                 CPLString osDstFilename(CPLGetBasenameSafe(GetDescription()));
-                osDstFilename += ".";
+                osDstFilename += '.';
                 osDstFilename += osContainerName;
                 if (!osName.empty())
                 {
-                    osDstFilename += ".";
+                    osDstFilename += '.';
                     osDstFilename += osName;
                 }
 
@@ -3218,13 +3220,13 @@ void ISIS3Dataset::BuildHistory()
     if (m_bAddGDALHistory && !m_osGDALHistory.empty())
     {
         if (!osHistory.empty())
-            osHistory += "\n";
+            osHistory += '\n';
         osHistory += m_osGDALHistory;
     }
     else if (m_bAddGDALHistory)
     {
         if (!osHistory.empty())
-            osHistory += "\n";
+            osHistory += '\n';
 
         CPLJSONObject oHistoryObj;
         char szFullFilename[2048] = {0};
@@ -3409,7 +3411,7 @@ void ISIS3Dataset::WriteLabel()
             for (int i = 0; i < nBands; i++)
             {
                 ISISTiledBand *poBand =
-                    reinterpret_cast<ISISTiledBand *>(GetRasterBand(i + 1));
+                    cpl::down_cast<ISISTiledBand *>(GetRasterBand(i + 1));
                 poBand->m_nFirstTileOffset += nLabelSize;
             }
         }
@@ -3418,8 +3420,7 @@ void ISIS3Dataset::WriteLabel()
             for (int i = 0; i < nBands; i++)
             {
                 ISIS3RawRasterBand *poBand =
-                    reinterpret_cast<ISIS3RawRasterBand *>(
-                        GetRasterBand(i + 1));
+                    cpl::down_cast<ISIS3RawRasterBand *>(GetRasterBand(i + 1));
                 poBand->nImgOffset += nLabelSize;
             }
         }
@@ -3563,7 +3564,7 @@ CPLString ISIS3Dataset::SerializeAsPDL(const CPLJSONObject &oObj)
     VSIFCloseL(fpTmp);
     CPLString osContent(reinterpret_cast<char *>(
         VSIGetMemFileBuffer(osTmpFile, nullptr, FALSE)));
-    VSIUnlink(osTmpFile);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFile));  // in-mem
     return osContent;
 }
 
@@ -3586,8 +3587,10 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
     for (const CPLJSONObject &oChild : aoChildren)
     {
         const CPLString osKey = oChild.GetName();
-        if (EQUAL(osKey, "_type") || EQUAL(osKey, "_container_name") ||
-            EQUAL(osKey, "_filename") || EQUAL(osKey, "_data"))
+        if (cpl::equals_ci(osKey, "_type") ||
+            cpl::equals_ci(osKey, "_container_name") ||
+            cpl::equals_ci(osKey, "_filename") ||
+            cpl::equals_ci(osKey, "_data"))
         {
             continue;
         }
@@ -3642,7 +3645,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
 
     for (const auto &[osKey, oChild] : aoChildren2)
     {
-        if (STARTS_WITH(osKey, "_comment"))
+        if (cpl::starts_with(osKey, "_comment"))
         {
             if (oChild.GetType() == CPLJSONObject::Type::String)
             {
@@ -3670,7 +3673,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
             if (oType.GetType() == CPLJSONObject::Type::String)
             {
                 const CPLString osType = oType.ToString();
-                if (EQUAL(osType, "Object"))
+                if (cpl::equals_ci(osType, "Object"))
                 {
                     if (nDepth == 0 && VSIFTellL(fp) != 0)
                         VSIFPrintfL(fp, "\n");
@@ -3679,7 +3682,7 @@ void ISIS3Dataset::SerializeAsPDL(VSILFILE *fp, const CPLJSONObject &oObj,
                     SerializeAsPDL(fp, oChild, nDepth + 1);
                     VSIFPrintfL(fp, "%sEnd_Object\n", osIndentation.c_str());
                 }
-                else if (EQUAL(osType, "Group"))
+                else if (cpl::equals_ci(osType, "Group"))
                 {
                     VSIFPrintfL(fp, "\n");
                     VSIFPrintfL(fp, "%sGroup = %s\n", osIndentation.c_str(),
@@ -3977,7 +3980,7 @@ GDALDataset *ISIS3Dataset::Create(const char *pszFilename, int nXSize,
     const int nBlockYSize = std::max(
         1, atoi(CSLFetchNameValueDef(papszOptions, "BLOCKYSIZE", "256")));
     if (!EQUAL(pszDataLocation, "LABEL") &&
-        !EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "LBL"))
+        !cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "LBL"))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
                  "For DATA_LOCATION=%s, "
@@ -4219,7 +4222,7 @@ GDALDataset *ISIS3Dataset::CreateCopy(const char *pszFilename,
     const int nYSize = poSrcDS->GetRasterYSize();
     const int nBands = poSrcDS->GetRasterCount();
     GDALDataType eType = poSrcDS->GetRasterBand(1)->GetRasterDataType();
-    ISIS3Dataset *poDS = reinterpret_cast<ISIS3Dataset *>(
+    ISIS3Dataset *poDS = cpl::down_cast<ISIS3Dataset *>(
         Create(pszFilename, nXSize, nYSize, nBands, eType, papszOptions));
     if (poDS == nullptr)
         return nullptr;

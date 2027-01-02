@@ -312,7 +312,7 @@ GDALDataset *DOQ2Dataset::Open(GDALOpenInfo *poOpenInfo)
                     continue;
 
                 if (iToken > 1)
-                    osMetaDataValue += " ";
+                    osMetaDataValue += ' ';
                 osMetaDataValue += papszTokens[iToken];
             }
             papszMetadata =

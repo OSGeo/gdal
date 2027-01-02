@@ -734,6 +734,32 @@ extern "C++"
     bool CPL_DLL equals(std::string_view str1, std::string_view str2);
     bool CPL_DLL equals_ci(std::string_view str1, std::string_view str2);
 
+    /** Check whether a substring is found in a given string,
+     *  considering case.
+     *
+     * @param str string to be searched ("haystack")
+     * @param substr string to be searched for ("needle")
+     * @return true if the substring is found within the string
+     *
+     * @since GDAL 3.14
+     */
+    template <class T, class U>
+    inline auto contains(const T &str, const U &substr)
+        -> decltype(std::string_view(str).find(substr) !=
+                    std::string_view::npos)
+    {
+        if constexpr (std::is_same_v<T, std::string>)
+        {
+            return str.find(substr) != T::npos;
+        }
+        else
+        {
+            return std::string_view(str).find(substr) != std::string_view::npos;
+        }
+    }
+
+    bool CPL_DLL contains_ci(std::string_view str1, std::string_view str2);
+
     std::string_view CPL_DLL trim(std::string_view str);
     std::string_view CPL_DLL rtrim(std::string_view str);
     std::string_view CPL_DLL ltrim(std::string_view str);
@@ -755,8 +781,9 @@ extern "C++"
     std::pair<std::string_view, std::string_view>
     parse_name_value(std::string &&) = delete;
 
-    CPLStringList tokenize_string(std::string_view str,
-                                  std::string_view delimiters, int nCSLTFlags);
+    CPLStringList CPL_DLL tokenize_string(std::string_view str,
+                                          std::string_view delimiters,
+                                          int nCSLTFlags);
 #endif
 
     /** Iterator for a CSLConstList */

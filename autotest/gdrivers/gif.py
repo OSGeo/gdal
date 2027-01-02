@@ -12,6 +12,8 @@
 # SPDX-License-Identifier: MIT
 ###############################################################################
 
+import os
+
 import gdaltest
 import pytest
 
@@ -188,3 +190,52 @@ def test_gif_10():
     tst = gdaltest.GDALTest("GIF", "byte.tif", 1, 4672, options=["INTERLACING=YES"])
 
     tst.testCreateCopy(vsimem=1)
+
+
+###############################################################################
+# Test extracting georeferencing from a .TAB file
+
+
+@pytest.mark.require_driver("MapInfo File")
+def test_gif_11(tmp_path):
+
+    gdal.GetDriverByName("GIF").CreateCopy(
+        tmp_path / "gif_read_from_tab.gif", gdal.Open("data/byte.tif")
+    )
+
+    f = open(tmp_path / "gif_read_from_tab.tab", "wt")
+    f.write("""!table
+!version 300
+!charset WindowsLatin1
+
+Definition Table
+  File "gif_read_from_tab.gif"
+  Type "RASTER"
+  (400000,1200000) (0,4000) Label "Pt 1",
+  (500000,1200000) (4000,4000) Label "Pt 2",
+  (500000,1300000) (4000,0) Label "Pt 3",
+  (400000,1300000) (0,0) Label "Pt 4"
+  CoordSys Earth Projection 8, 79, "m", -2, 49, 0.9996012717, 400000, -100000
+  Units "m"
+""")
+    f.close()
+
+    ds = gdal.Open(tmp_path / "gif_read_from_tab.gif")
+    gt = ds.GetGeoTransform()
+    wkt = ds.GetProjectionRef()
+    ds = None
+
+    gdal.GetDriverByName("GIF").Delete(tmp_path / "gif_read_from_tab.gif")
+
+    assert not os.path.exists(tmp_path / "gif_read_from_tab.tab")
+
+    assert gt == (
+        400000.0,
+        25.0,
+        0.0,
+        1300000.0,
+        0.0,
+        -25.0,
+    ), "did not get expected geotransform"
+
+    assert "_1936" in wkt, "did not get expected SRS"

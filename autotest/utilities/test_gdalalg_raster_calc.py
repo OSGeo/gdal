@@ -14,6 +14,7 @@
 import functools
 import math
 import re
+import struct
 
 import gdaltest
 import pytest
@@ -194,6 +195,26 @@ def test_gdalalg_raster_calc_nodata_variable(calc, tmp_vsimem):
     result = calc["output"].GetDataset().ReadAsMaskedArray()
 
     assert np.all(result.mask)
+
+
+def test_gdalalg_raster_calc_no_source_band(calc, tmp_vsimem):
+
+    infile = tmp_vsimem / "in.tif"
+    outfile = tmp_vsimem / "out.tif"
+
+    with gdal.GetDriverByName("GTiff").Create(infile, 1, 2) as ds:
+        ds.SetGeoTransform([0, 1, 0, 60, 0, -30])
+
+    calc["input"] = [f"A={infile}"]
+    calc["output"] = outfile
+    calc["calc"] = ["sin(_CENTER_Y_ * 0.0174533)"]
+
+    assert calc.Run()
+
+    with gdal.Open(outfile) as ds:
+        assert list(struct.unpack("dd", ds.ReadRaster())) == pytest.approx(
+            [math.sin(45 * 0.0174533), math.sin(15 * 0.0174533)]
+        )
 
 
 def test_gdalalg_raster_calc_creation_options(calc, tmp_vsimem):
@@ -763,7 +784,7 @@ def test_gdalalg_raster_calc_invalid_formula(calc, tmp_vsimem, output_format, ex
         calc["output-format"] = output_format
         calc["output"] = tmp_vsimem / "out"
     calc["calc"] = "invalid"
-    with pytest.raises(Exception, match="invalid variable name"):
+    with pytest.raises(Exception, match='Unexpected token "invalid"'):
         calc.Run()
 
 

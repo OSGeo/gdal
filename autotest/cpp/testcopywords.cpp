@@ -668,6 +668,27 @@ TEST_F(TestCopyWords, GDT_Float16only)
     }
 
     {
+        GFloat16 in_value = -cpl::NumericLimits<GFloat16>::infinity();
+        int32_t out_value = 0;
+        GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_Int32, 0, 1);
+        EXPECT_EQ(out_value, INT32_MIN);
+    }
+
+    {
+        GFloat16 in_value = cpl::NumericLimits<GFloat16>::infinity();
+        int32_t out_value = 0;
+        GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_Int32, 0, 1);
+        EXPECT_EQ(out_value, INT32_MAX);
+    }
+
+    {
+        GFloat16 in_value = -cpl::NumericLimits<GFloat16>::infinity();
+        int64_t out_value = 0;
+        GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_Int64, 0, 1);
+        EXPECT_EQ(out_value, INT64_MIN);
+    }
+
+    {
         GFloat16 in_value = cpl::NumericLimits<GFloat16>::infinity();
         int64_t out_value = 0;
         GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_Int64, 0, 1);
@@ -701,6 +722,13 @@ TEST_F(TestCopyWords, GDT_Float16only)
         uint64_t out_value = 0;
         GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_UInt64, 0, 1);
         EXPECT_EQ(out_value, 65504);
+    }
+
+    {
+        GFloat16 in_value = cpl::NumericLimits<GFloat16>::infinity();
+        uint32_t out_value = 0;
+        GDALCopyWords(&in_value, GDT_Float16, 0, &out_value, GDT_UInt32, 0, 1);
+        EXPECT_EQ(out_value, UINT32_MAX);
     }
 
     {

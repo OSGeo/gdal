@@ -114,15 +114,20 @@ std::unique_ptr<IcechunkRepo> IcechunkRepo::OpenV1(const char *pszRootPath)
 /*                           ProcessConfig()                            */
 /************************************************************************/
 
-static void ProcessConfig(const CPLJSONObject &oConfig)
+static void
+ProcessConfig(const CPLJSONObject &oConfig,
+              std::map<std::string, std::string> &oMapVCCNameToPrefix)
 {
     const auto oVCC = oConfig["virtual_chunk_containers"];
     if (oVCC.GetType() == CPLJSONObject::Type::Object)
     {
         for (const auto &oVCCChild : oVCC.GetChildren())
         {
+            const auto osName = oVCCChild.GetString("name");
             const auto osURLPrefix = oVCCChild.GetString("url_prefix");
             const auto oStore = oVCCChild["store"];
+            if (!osName.empty())
+                oMapVCCNameToPrefix[osName] = osURLPrefix;
             if (cpl::starts_with(osURLPrefix, "s3://") &&
                 oStore.GetType() == CPLJSONObject::Type::Object)
             {
@@ -367,7 +372,7 @@ std::unique_ptr<IcechunkRepo> IcechunkRepo::Open(const char *pszFilename,
                      "%s: invalid configuration: %s", pszFilename, val.c_str());
             return nullptr;
         }
-        ProcessConfig(oDoc.GetRoot());
+        ProcessConfig(oDoc.GetRoot(), repo->m_oMapVCCNameToPrefix);
     }
 
     const auto snapshots = repoPtr->snapshots();
@@ -504,11 +509,7 @@ IcechunkRepo::OpenSnapshotOnBranch(const std::string &name,
         return nullptr;
     }
     const auto &snapshotId = oIter->second;
-
-    std::string osSnapshotFilename = CPLFormFilenameSafe(
-        CPLFormFilenameSafe(m_osRootPath.c_str(), "snapshots", nullptr).c_str(),
-        snapshotId.c_str(), nullptr);
-    return IcechunkSnapshot::Open(osSnapshotFilename.c_str());
+    return OpenSnapshotOnId(snapshotId);
 }
 
 /************************************************************************/
@@ -528,7 +529,23 @@ IcechunkRepo::OpenSnapshotOnTag(const std::string &name,
         return nullptr;
     }
     const auto &snapshotId = oIter->second;
+    return OpenSnapshotOnId(snapshotId);
+}
 
+/************************************************************************/
+/*                   IcechunkRepo::OpenSnapshotOnId()                   */
+/************************************************************************/
+
+/** Open the snapshot corresponding to the passed id. */
+std::unique_ptr<IcechunkSnapshot>
+IcechunkRepo::OpenSnapshotOnId(const std::string &snapshotId) const
+{
+    if (snapshotId.find_first_of("/\\") != std::string::npos)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Invalid snapshot id '%s'",
+                 snapshotId.c_str());
+        return nullptr;
+    }
     std::string osSnapshotFilename = CPLFormFilenameSafe(
         CPLFormFilenameSafe(m_osRootPath.c_str(), "snapshots", nullptr).c_str(),
         snapshotId.c_str(), nullptr);

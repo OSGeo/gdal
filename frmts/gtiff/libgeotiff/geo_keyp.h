@@ -122,7 +122,8 @@ typedef enum {
 } gtiff_flags;
 
 #define MAX_KEYINDEX 65535   /* largest possible key    */
-#define MAX_KEYS 100         /* maximum keys in a file  */
+#define MAX_KEYS 100         /* maximum keys when adding */
 #define MAX_VALUES 1000      /* maximum values in a tag */
+#define MAX_FILE_KEYS (MAX_VALUES / 4) /* maximum keys GTIFNew() accepts */
 
 #endif /* LIBGEOTIFF_GEO_KEYP_H_ */

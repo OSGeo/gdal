@@ -60,6 +60,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *buf, size_t len)
     CSLDestroy(papszOptions);
     if (psNode)
         CPLDestroyXMLNode(psNode);
-    VSIUnlink(MEM_FILENAME);
+    CPL_IGNORE_RET_VAL(VSIUnlink(MEM_FILENAME));
     return 0;
 }

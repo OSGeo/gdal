@@ -2392,3 +2392,44 @@ bool OGRIsGeoJSONMediaType(const char *pszMediaType)
            // Below is deprecated
            EQUAL(pszMediaType, "application/vnd.geo+json");
 }
+
+/************************************************************************/
+/*             OGRHasODBCConnectionStringFileBasedDriver()              */
+/************************************************************************/
+
+bool OGRHasODBCConnectionStringFileBasedDriver(const char *pszStr)
+{
+    const CPLStringList aosTokens(
+        CSLTokenizeString2(pszStr, ";", CSLT_HONOURSTRINGS));
+    for (const auto [pszKey, pszValue] : cpl::IterateNameValue(aosTokens))
+    {
+        if (EQUAL(pszKey, "DRIVER"))
+        {
+            std::string osDriverName(pszValue);
+            if (!osDriverName.empty() && osDriverName.front() == '{' &&
+                osDriverName.back() == '}')
+            {
+                osDriverName = osDriverName.substr(1, osDriverName.size() - 2);
+            }
+            VSIStatBufL sStatBuf;
+            if (VSIStatL(osDriverName.c_str(), &sStatBuf) == 0)
+            {
+                const char *pszAllow = CPLGetConfigOption(
+                    "OGR_ODBC_ALLOW_DRIVER_FILENAME", nullptr);
+                if (!pszAllow || !CPLTestBool(pszAllow))
+                {
+                    CPLError(
+                        CE_Failure, CPLE_AppDefined,
+                        "Cannot load ODBC driver specified with a filename%s",
+                        pszAllow
+                            ? " (disabled by OGR_ODBC_ALLOW_DRIVER_FILENAME "
+                              "configuration option)"
+                            : ". Set OGR_ODBC_ALLOW_DRIVER_FILENAME=YES "
+                              "configuration option to allow it.");
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}

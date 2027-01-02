@@ -466,8 +466,7 @@ bool ZarrV2Group::InitFromZGroup(const CPLJSONObject &obj)
         const auto IsValidName = [](const std::string &s)
         {
             return !s.empty() && s != "." && s != ".." &&
-                   s.find("/") == std::string::npos &&
-                   s.find("\\") == std::string::npos;
+                   !cpl::contains(s, "/") && !cpl::contains(s, "\\");
         };
 
         // Create dimensions first, as they will be potentially patched

@@ -135,7 +135,7 @@ void GDALDimension::ParentDeleted()
 void GDALDimension::ParentRenamed(const std::string &osNewParentFullName)
 {
     m_osFullName = osNewParentFullName;
-    m_osFullName += "/";
+    m_osFullName += '/';
     m_osFullName += m_osName;
 }
 

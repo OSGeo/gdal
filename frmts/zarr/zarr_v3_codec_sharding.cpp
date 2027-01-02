@@ -87,14 +87,10 @@ bool ZarrV3CodecShardingIndexed::InitFromConfiguration(
     m_oConfiguration = configuration.Clone();
     m_oInputArrayMetadata = oInputArrayMetadata;
 
-    if (!configuration.IsValid() ||
-        configuration.GetType() != CPLJSONObject::Type::Object)
-    {
-        CPLError(
-            CE_Failure, CPLE_AppDefined,
-            "Codec sharding_indexed: configuration missing or not an object");
+    if (!CheckConfigurationIsValid(
+            configuration,
+            {"codecs", "chunk_shape", "index_codecs", "index_location"}))
         return false;
-    }
 
     const auto oChunkShape = configuration["chunk_shape"].ToArray();
     if (!oChunkShape.IsValid() ||
@@ -667,7 +663,7 @@ bool ZarrV3CodecShardingIndexed::Decode(const ZarrByteVectorQuickResize &abySrc,
     else
     {
         abyIndex.insert(abyIndex.end(), abySrc.begin(),
-                        abySrc.end() + nIndexEncodedSize);
+                        abySrc.begin() + nIndexEncodedSize);
     }
 
     if (!m_poIndexCodecSequence->Decode(abyIndex))

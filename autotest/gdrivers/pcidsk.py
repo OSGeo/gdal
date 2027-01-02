@@ -722,6 +722,18 @@ def test_pcidsk_tile_v2_overview():
 
 
 ###############################################################################
+# Test GetNoDataValue() on overview bands
+
+
+def test_pcidsk_overview_nodata(tmp_vsimem):
+
+    ds = gdal.Open("data/pcidsk/tile_v2.pix")
+    assert ds.GetRasterBand(1).GetOverview(0).GetNoDataValue() is None
+
+    gdal.Translate(tmp_vsimem / "out.tif", ds, format="COG")
+
+
+###############################################################################
 # Test RPC
 
 
@@ -808,3 +820,52 @@ def test_pcidsk_tiled_type_mismatch(tmp_path):
         match=r"Tiled channel .* data type .* does not match image header pixel type",
     ):
         gdal.Open(filename)
+
+
+def test_pcidsk_tiled_write_after_flush(tmp_path):
+
+    filename = str(tmp_path / "test.pix")
+    ds = gdal.GetDriverByName("PCIDSK").Create(
+        filename, 32, 16, 1, options=["INTERLEAVING=TILED", "TILESIZE=16"]
+    )
+    ds.GetRasterBand(1).WriteRaster(0, 0, 16, 16, bytes(range(256)))
+    ds.FlushCache()
+    ds.GetRasterBand(1).WriteRaster(16, 0, 16, 16, bytes(range(256))[::-1])
+    ds.Close()
+
+    with gdal.Open(filename) as ds:
+        assert ds.GetRasterBand(1).ReadRaster(16, 0, 16, 16) == bytes(range(256))[::-1]
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef() on mix of raster and vector
+
+
+def test_pcidsk_getspatialref_mix(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("PCIDSK").Create(tmp_vsimem / "tmp.pix", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_pcidsk_getspatialref_raster(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("PCIDSK").Create(tmp_vsimem / "tmp.pix", 1, 1)
+    ds.SetSpatialRef(osr.SpatialReference(epsg=3857))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "3857"
+
+
+###############################################################################
+# Test Dataset.GetSpatialRef()
+
+
+def test_pcidsk_getspatialref_vector(tmp_vsimem):
+
+    ds = gdal.GetDriverByName("PCIDSK").CreateVector(tmp_vsimem / "tmp.pix")
+    ds.CreateLayer("test", srs=osr.SpatialReference(epsg=4326))
+    assert ds.GetSpatialRef().GetAuthorityCode() == "4326"

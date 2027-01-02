@@ -382,7 +382,7 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     }
 
     /* Create a fresh dataset for us to work with */
-    COASPDataset *poDS = new COASPDataset();
+    auto poDS = std::make_unique<COASPDataset>();
 
     /* Steal the file pointer for the header */
     poDS->fpHdr = poOpenInfo->fpL;
@@ -400,7 +400,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         VSIFree(pszDir);
         VSIFree(pszBaseName);
-        delete poDS;
         return nullptr;
     }
     char *pszBase = (char *)CPLMalloc(nNull);
@@ -428,7 +427,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
                  "Unable to recognize file as COASP.");
         VSIFree(pszBase);
         VSIFree(pszDir);
-        delete poDS;
         return nullptr;
     }
 
@@ -442,7 +440,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         VSIFree(pszBase);
         VSIFree(pszDir);
-        delete poDS;
         return nullptr;
     }
     char *nValue = poItem->GetItemValue();
@@ -456,7 +453,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         VSIFree(pszBase);
         VSIFree(pszDir);
-        delete poDS;
         return nullptr;
     }
     nValue = poItem->GetItemValue();
@@ -468,7 +464,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     {
         VSIFree(pszBase);
         VSIFree(pszDir);
-        delete poDS;
         return nullptr;
     }
 
@@ -482,8 +477,8 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     if (poDS->fpBinHH != nullptr)
     {
         /* Set raster band */
-        poDS->SetBand(
-            1, new COASPRasterBand(poDS, GDT_CFloat32, hh, poDS->fpBinHH));
+        poDS->SetBand(1, std::make_unique<COASPRasterBand>(
+                             poDS.get(), GDT_CFloat32, hh, poDS->fpBinHH));
     }
 
     /* Horizontal transmit, vertical receive */
@@ -495,8 +490,8 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (poDS->fpBinHV != nullptr)
     {
-        poDS->SetBand(
-            2, new COASPRasterBand(poDS, GDT_CFloat32, hv, poDS->fpBinHV));
+        poDS->SetBand(2, std::make_unique<COASPRasterBand>(
+                             poDS.get(), GDT_CFloat32, hv, poDS->fpBinHV));
     }
 
     /* Vertical transmit, horizontal receive */
@@ -508,8 +503,8 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (poDS->fpBinVH != nullptr)
     {
-        poDS->SetBand(
-            3, new COASPRasterBand(poDS, GDT_CFloat32, vh, poDS->fpBinVH));
+        poDS->SetBand(3, std::make_unique<COASPRasterBand>(
+                             poDS.get(), GDT_CFloat32, vh, poDS->fpBinVH));
     }
 
     /* Vertical transmit, vertical receive */
@@ -521,8 +516,8 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (poDS->fpBinVV != nullptr)
     {
-        poDS->SetBand(
-            4, new COASPRasterBand(poDS, GDT_CFloat32, vv, poDS->fpBinVV));
+        poDS->SetBand(4, std::make_unique<COASPRasterBand>(
+                             poDS.get(), GDT_CFloat32, vv, poDS->fpBinVV));
     }
 
     /* Oops, missing all the data? */
@@ -532,7 +527,6 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLError(CE_Failure, CPLE_AppDefined, "Unable to find any data!");
         VSIFree(pszBase);
         VSIFree(pszDir);
-        delete poDS;
         return nullptr;
     }
 
@@ -544,7 +538,7 @@ GDALDataset *COASPDataset::Open(GDALOpenInfo *poOpenInfo)
     VSIFree(pszBase);
     VSIFree(pszDir);
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

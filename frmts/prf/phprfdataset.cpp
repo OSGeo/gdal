@@ -71,7 +71,7 @@ int PhPrfBand::GetOverviewCount()
 
 class PhPrfDataset final : public VRTDataset
 {
-    std::vector<GDALDataset *> osSubTiles{};
+    std::vector<std::unique_ptr<GDALDataset>> m_apoSubTiles{};
 
   public:
     PhPrfDataset(GDALAccess eAccess, int nSizeX, int nSizeY, int nBandCount,
@@ -96,8 +96,8 @@ PhPrfDataset::PhPrfDataset(GDALAccess _eAccess, int nSizeX, int nSizeY,
 
     for (int i = 0; i != nBandCount; ++i)
     {
-        PhPrfBand *poBand = new PhPrfBand(this, i + 1, eType, nSizeX, nSizeY);
-        SetBand(i + 1, poBand);
+        SetBand(i + 1, std::make_unique<PhPrfBand>(this, i + 1, eType, nSizeX,
+                                                   nSizeY));
     }
 }
 
@@ -110,9 +110,8 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
                            int nWidth, int nHeight, int nOffsetX, int nOffsetY,
                            int nScale)
 {
-    GDALProxyPoolDataset *poTileDataset;
-    poTileDataset = new GDALProxyPoolDataset(pszPartName, nWidth, nHeight,
-                                             eAccessType, FALSE);
+    auto poTileDataset = std::make_unique<GDALProxyPoolDataset>(
+        pszPartName, nWidth, nHeight, eAccessType, FALSE);
 
     for (int nBand = 1; nBand != GetRasterCount() + 1; ++nBand)
     {
@@ -120,7 +119,6 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
 
         if (poBand == nullptr)
         {
-            delete poTileDataset;
             return false;
         }
 
@@ -141,7 +139,7 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
         }
     }
 
-    osSubTiles.push_back(poTileDataset);
+    m_apoSubTiles.push_back(std::move(poTileDataset));
 
     return true;
 }
@@ -149,13 +147,9 @@ bool PhPrfDataset::AddTile(const char *pszPartName, GDALAccess eAccessType,
 int PhPrfDataset::CloseDependentDatasets()
 {
     int bDroppedRef = VRTDataset::CloseDependentDatasets();
-    for (std::vector<GDALDataset *>::iterator ii(osSubTiles.begin());
-         ii != osSubTiles.end(); ++ii)
-    {
-        delete (*ii);
+    if (!m_apoSubTiles.empty())
         bDroppedRef = TRUE;
-    }
-    osSubTiles.clear();
+    m_apoSubTiles.clear();
     return bDroppedRef;
 }
 
@@ -218,7 +212,7 @@ static CPLString GetXmlAttribute(const CPLXMLNode *psElt,
         {
             continue;
         }
-        if (EQUAL(psAttr->pszValue, osAttrName))
+        if (cpl::equals_ci(psAttr->pszValue, osAttrName))
         {
             return psAttr->psChild->pszValue;
         }
@@ -239,7 +233,7 @@ static bool ParseGeoref(const CPLXMLNode *psGeorefElt, GDALGeoTransform &gt)
         GetXmlNameValuePair(elt, osName, osValue);
         for (int k = 0; k != 6; ++k)
         {
-            if (EQUAL(osName, apszGeoKeys[k]))
+            if (cpl::equals_ci(osName, apszGeoKeys[k]))
             {
                 gt[k] = CPLAtof(osValue);
                 abOk[k] = true;
@@ -276,7 +270,7 @@ static bool ParseDemShift(const CPLXMLNode *psDemShiftElt, double *padfDemShift)
         GetXmlNameValuePair(elt, osName, osValue);
         for (int k = 0; k != 3; ++k)
         {
-            if (EQUAL(osName, apszDemShiftKeys[k]))
+            if (cpl::equals_ci(osName, apszDemShiftKeys[k]))
             {
                 padfDemShift[k] = CPLAtof(osValue);
                 abOk[k] = true;
@@ -305,15 +299,15 @@ static GDALDataType ParseChannelsInfo(const CPLXMLNode *psElt)
 
         GetXmlNameValuePair(psChild, osName, osValue);
 
-        if (EQUAL(osName, "type"))
+        if (cpl::equals_ci(osName, "type"))
         {
             osType = std::move(osValue);
         }
-        else if (EQUAL(osName, "bytes_ps"))
+        else if (cpl::equals_ci(osName, "bytes_ps"))
         {
             osBytesPS = std::move(osValue);
         }
-        else if (EQUAL(osName, "channels"))
+        else if (cpl::equals_ci(osName, "channels"))
         {
             osChannels = std::move(osValue);
         }
@@ -425,7 +419,7 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
 
         GetXmlNameValuePair(psElt, osName, osValue);
 
-        if (EQUAL(osName, "parts_ext"))
+        if (cpl::equals_ci(osName, "parts_ext"))
         {
             osPartsExt = "." + osValue;
         }
@@ -439,27 +433,27 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
 
         GetXmlNameValuePair(psElt, osName, osValue);
 
-        if (EQUAL(osName, "ChannelsInfo"))
+        if (cpl::equals_ci(osName, "ChannelsInfo"))
         {
             eResultDatatype = ParseChannelsInfo(psElt);
         }
-        else if (EQUAL(osName, "Width"))
+        else if (cpl::equals_ci(osName, "Width"))
         {
             nSizeX = atoi(osValue);
         }
-        else if (EQUAL(osName, "Height"))
+        else if (cpl::equals_ci(osName, "Height"))
         {
             nSizeY = atoi(osValue);
         }
-        else if (EQUAL(osName, "QChans"))
+        else if (cpl::equals_ci(osName, "QChans"))
         {
             nBandCount = atoi(osValue);
         }
-        else if (EQUAL(osName, "GeoRef"))
+        else if (cpl::equals_ci(osName, "GeoRef"))
         {
             bGeoTransOk = ParseGeoref(psElt, gt);
         }
-        else if (EQUAL(osName, "DemShift"))
+        else if (cpl::equals_ci(osName, "DemShift"))
         {
             bDemShiftOk = ParseDemShift(psElt, adfDemShift);
         }
@@ -467,7 +461,7 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         {
             for (int n = 0; n != nDemMDCount; ++n)
             {
-                if (EQUAL(osName, apszDemKeys[n]))
+                if (cpl::equals_ci(osName, apszDemKeys[n]))
                 {
                     adfDemMetadata[n] = CPLAtof(osValue);
                     abDemMetadataOk[n] = true;
@@ -488,14 +482,13 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    PhPrfDataset *poDataset =
-        new PhPrfDataset(GA_ReadOnly, nSizeX, nSizeY, nBandCount,
-                         eResultDatatype, poOpenInfo->pszFilename);
+    auto poDataset = std::make_unique<PhPrfDataset>(GA_ReadOnly, nSizeX, nSizeY,
+                                                    nBandCount, eResultDatatype,
+                                                    poOpenInfo->pszFilename);
 
     if (!GDALCheckDatasetDimensions(poDataset->GetRasterXSize(),
                                     poDataset->GetRasterYSize()))
     {
-        delete poDataset;
         return nullptr;
     }
 
@@ -516,23 +509,23 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
 
             GetXmlNameValuePair(psItem, osName, osValue);
 
-            if (EQUAL(osName, "Width"))
+            if (cpl::equals_ci(osName, "Width"))
             {
                 nWidth = atoi(osValue);
             }
-            else if (EQUAL(osName, "Height"))
+            else if (cpl::equals_ci(osName, "Height"))
             {
                 nHeight = atoi(osValue);
             }
-            else if (EQUAL(osName, "DispX"))
+            else if (cpl::equals_ci(osName, "DispX"))
             {
                 nOffsetX = atoi(osValue);
             }
-            else if (EQUAL(osName, "DispY"))
+            else if (cpl::equals_ci(osName, "DispY"))
             {
                 nOffsetY = atoi(osValue);
             }
-            else if (EQUAL(osName, "Scale"))
+            else if (cpl::equals_ci(osName, "Scale"))
             {
                 nScale = atoi(osValue);
             }
@@ -549,7 +542,6 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         if (!poDataset->AddTile(osPartName, GA_ReadOnly, nWidth, nHeight,
                                 nOffsetX, nOffsetY, nScale))
         {
-            delete poDataset;
             return nullptr;
         }
     }
@@ -632,7 +624,7 @@ GDALDataset *PhPrfDataset::Open(GDALOpenInfo *poOpenInfo)
         CPLFree(pszWKT);
     }
 
-    return poDataset;
+    return poDataset.release();
 }
 
 void GDALRegister_PRF()

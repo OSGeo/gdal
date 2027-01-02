@@ -49,24 +49,8 @@ bool ZarrV3CodecBytes::InitFromConfiguration(
 
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec endian: configuration is not an object");
+        if (!CheckConfigurationIsValid(configuration, {"endian"}))
             return false;
-        }
-
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "endian")
-            {
-                CPLError(CE_Failure, CPLE_AppDefined,
-                         "Codec endian: configuration contains a unhandled "
-                         "member: %s",
-                         oChild.GetName().c_str());
-                return false;
-            }
-        }
 
         const auto oEndian = configuration.GetObj("endian");
         if (oEndian.IsValid())

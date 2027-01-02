@@ -280,7 +280,7 @@ void OGRCircularString::ExtendEnvelopeWithCircular(
                         psEnvelope->MinX = std::min(psEnvelope->MinX, cx - R);
                         break;
                     case 3:
-                        psEnvelope->MinY = std::min(psEnvelope->MaxY, cy - R);
+                        psEnvelope->MinY = std::min(psEnvelope->MinY, cy - R);
                         break;
                     default:
                         CPLAssert(false);

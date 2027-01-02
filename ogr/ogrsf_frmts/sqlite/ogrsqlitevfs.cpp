@@ -60,7 +60,13 @@ static int OGRSQLiteIOClose(sqlite3_file *pFile)
 #endif
     VSIFCloseL(pMyFile->fp);
     if (pMyFile->bDeleteOnClose)
-        VSIUnlink(pMyFile->pszFilename);
+    {
+        if (VSIUnlink(pMyFile->pszFilename) != 0)
+        {
+            CPLError(CE_Warning, CPLE_FileIO, "Cannot delete %s",
+                     pMyFile->pszFilename);
+        }
+    }
     CPLFree(pMyFile->pszFilename);
     return SQLITE_OK;
 }
@@ -288,8 +294,7 @@ static int OGRSQLiteVFSDelete(DEBUG_ONLY sqlite3_vfs *pVFS, const char *zName,
 #ifdef DEBUG_IO
     CPLDebug("SQLITE", "OGRSQLiteVFSDelete(%s)", zName);
 #endif
-    VSIUnlink(zName);
-    return SQLITE_OK;
+    return VSIUnlink(zName) == 0 ? SQLITE_OK : SQLITE_ERROR;
 }
 
 static int OGRSQLiteVFSAccess(DEBUG_ONLY sqlite3_vfs *pVFS, const char *zName,

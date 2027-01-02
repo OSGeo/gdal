@@ -58,7 +58,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
         {
             CPLDebug("DXF", "Do not copy final DXF when 'suppress on close'.");
             VSIFCloseL(fpTemp);
-            VSIUnlink(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
             fpTemp = nullptr;
         }
 
@@ -87,7 +87,7 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
             /* --------------------------------------------------------------------
              */
             VSIFCloseL(fpTemp);
-            VSIUnlink(osTempFilename);
+            VSIUnlinkOrEmit(osTempFilename, CE_Warning);
         }
 
         /* --------------------------------------------------------------------
@@ -125,9 +125,9 @@ OGRDXFWriterDS::~OGRDXFWriterDS()
     CSLDestroy(papszLayersToCreate);
 
     if (m_bHeaderFileIsTemp)
-        VSIUnlink(osHeaderFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osHeaderFile.c_str()));
     if (m_bTrailerFileIsTemp)
-        VSIUnlink(osTrailerFile.c_str());
+        CPL_IGNORE_RET_VAL(VSIUnlink(osTrailerFile.c_str()));
 }
 
 /************************************************************************/
@@ -267,8 +267,9 @@ int OGRDXFWriterDS::Open(const char *pszFilename, CSLConstList papszOptions)
     nNextFID = 131072;
 #endif
 
-    if (CSLFetchNameValue(papszOptions, "FIRST_ENTITY") != nullptr)
-        nNextFID = atoi(CSLFetchNameValue(papszOptions, "FIRST_ENTITY"));
+    if (const char *pszFirstEntity =
+            CSLFetchNameValue(papszOptions, "FIRST_ENTITY"))
+        nNextFID = atoi(pszFirstEntity);
 
     m_osINSUNITS =
         CSLFetchNameValueDef(papszOptions, "INSUNITS", m_osINSUNITS.c_str());
@@ -1118,10 +1119,11 @@ bool OGRDXFWriterDS::WriteNewBlockDefinitions(VSILFILE *fpIn)
         /*      Write out following features if they are the same block. */
         /* --------------------------------------------------------------------
          */
-        while (iBlock < poBlocksLayer->apoBlocks.size() - 1 &&
-               EQUAL(poBlocksLayer->apoBlocks[iBlock + 1]->GetFieldAsString(
-                         "Block"),
-                     osBlockName))
+        while (
+            iBlock < poBlocksLayer->apoBlocks.size() - 1 &&
+            cpl::equals_ci(
+                poBlocksLayer->apoBlocks[iBlock + 1]->GetFieldAsString("Block"),
+                osBlockName))
         {
             iBlock++;
 

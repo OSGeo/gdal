@@ -20,7 +20,8 @@
 /*                          ZarrV3CodecZstd()                           */
 /************************************************************************/
 
-ZarrV3CodecZstd::ZarrV3CodecZstd() : ZarrV3CodecAbstractCompressor(NAME)
+ZarrV3CodecZstd::ZarrV3CodecZstd(const char *name)
+    : ZarrV3CodecAbstractCompressor(name)
 {
 }
 
@@ -64,24 +65,8 @@ bool ZarrV3CodecZstd::InitFromConfiguration(
 
     if (configuration.IsValid())
     {
-        if (configuration.GetType() != CPLJSONObject::Type::Object)
-        {
-            CPLError(CE_Failure, CPLE_AppDefined,
-                     "Codec zstd: configuration is not an object");
+        if (!CheckConfigurationIsValid(configuration, {"level", "checksum"}))
             return false;
-        }
-
-        for (const auto &oChild : configuration.GetChildren())
-        {
-            if (oChild.GetName() != "level" && oChild.GetName() != "checksum")
-            {
-                CPLError(
-                    CE_Failure, CPLE_AppDefined,
-                    "Codec zstd: configuration contains a unhandled member: %s",
-                    oChild.GetName().c_str());
-                return false;
-            }
-        }
 
         const auto oLevel = configuration.GetObj("level");
         if (oLevel.IsValid())

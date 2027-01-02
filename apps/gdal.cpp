@@ -16,6 +16,7 @@
 
 #include "gdal.h"
 
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -41,7 +42,7 @@ static void EmitCompletion(std::unique_ptr<GDALAlgorithm> rootAlg,
     std::string ret;
     if (!args.empty() &&
         (args.back() == "--config" ||
-         STARTS_WITH(args.back().c_str(), "--config=") ||
+         cpl::starts_with(args.back(), "--config=") ||
          (args.size() >= 2 && args[args.size() - 2] == "--config")))
     {
         if (args.back() == "--config=" || args.back().back() != '=')
@@ -101,7 +102,8 @@ MAIN_START(argc, argv)
                     if (strcmp(line.c_str(), "--config\n") == 0 &&
                         fgets(line.data(), LINE_SIZE, stdin))
                     {
-                        std::string osLine(line.c_str());
+                        const size_t nLen = strlen(line.c_str());
+                        std::string osLine(line.substr(0, nLen));
                         if (!osLine.empty() && osLine.back() == '\n')
                         {
                             osLine.pop_back();
@@ -254,7 +256,7 @@ MAIN_START(argc, argv)
     if (retCodeArg && retCodeArg->GetType() == GAAT_INTEGER &&
         retCodeArg->IsOutput())
     {
-        ret = retCodeArg->Get<int>();
+        ret = std::min(retCodeArg->Get<int>(), 255);
     }
 
     alg.reset();

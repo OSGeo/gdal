@@ -599,7 +599,7 @@ void ACAdjustText(const double dfAngle, const double dfScaleX,
 
     CPLString osOldStyle = poFeature->GetStyleString();
 
-    if (!STARTS_WITH(osOldStyle, "LABEL("))
+    if (!cpl::starts_with(osOldStyle, "LABEL("))
         return;
 
     // Split the style string up into its parts
@@ -696,10 +696,10 @@ void ACAdjustText(const double dfAngle, const double dfScaleX,
     while (papszTokens[iIndex])
     {
         if (iIndex > 0)
-            osNewStyle += ",";
+            osNewStyle += ',';
         osNewStyle += papszTokens[iIndex++];
     }
-    osNewStyle += ")";
+    osNewStyle += ')';
 
     poFeature->SetStyleString(osNewStyle);
 

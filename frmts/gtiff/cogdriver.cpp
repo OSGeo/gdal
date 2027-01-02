@@ -75,7 +75,7 @@ static CPLString GetTmpFilename(const char *pszFilename, const char *pszExt)
         osTmpFilename = pszFilename;
     osTmpFilename += '.';
     osTmpFilename += pszExt;
-    VSIUnlink(osTmpFilename);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilename));
     return osTmpFilename;
 }
 
@@ -131,10 +131,10 @@ static bool COGGetTargetSRS(const char *const *papszOptions,
     osTargetSRS = CSLFetchNameValueDef(papszOptions, "TARGET_SRS", "");
     CPLString osTilingScheme(
         CSLFetchNameValueDef(papszOptions, "TILING_SCHEME", "CUSTOM"));
-    if (EQUAL(osTargetSRS, "") && EQUAL(osTilingScheme, "CUSTOM"))
+    if (osTargetSRS.empty() && cpl::equals_ci(osTilingScheme, "CUSTOM"))
         return false;
 
-    if (!EQUAL(osTilingScheme, "CUSTOM"))
+    if (!cpl::equals_ci(osTilingScheme, "CUSTOM"))
     {
         poTM = gdal::TileMatrixSet::parse(osTilingScheme);
         if (poTM == nullptr)
@@ -627,9 +627,7 @@ static std::unique_ptr<GDALDataset> CreateReprojectedDS(
                         "size and resolution not consistent enough");
     }
 
-    int bHasNoData = FALSE;
-    poSrcDS->GetRasterBand(1)->GetNoDataValue(&bHasNoData);
-    if (!bHasNoData &&
+    if (!poSrcDS->GetRasterBand(1)->GetNoDataValue<double>() &&
         CPLTestBool(CSLFetchNameValueDef(papszOptions, "ADD_ALPHA", "YES")))
     {
         papszArg = CSLAddString(papszArg, "-dstalpha");
@@ -735,15 +733,15 @@ GDALCOGCreator::~GDALCOGCreator()
         {
             CPLString osProjectedDSName(m_poReprojectedDS->GetDescription());
             m_poReprojectedDS.reset();
-            VSIUnlink(osProjectedDSName);
+            VSIUnlinkOrEmit(osProjectedDSName, CE_Failure);
         }
         if (!m_osTmpOverviewFilename.empty())
         {
-            VSIUnlink(m_osTmpOverviewFilename);
+            VSIUnlinkOrEmit(m_osTmpOverviewFilename, CE_Failure);
         }
         if (!m_osTmpMskOverviewFilename.empty())
         {
-            VSIUnlink(m_osTmpMskOverviewFilename);
+            VSIUnlinkOrEmit(m_osTmpMskOverviewFilename, CE_Failure);
         }
     }
 }
@@ -772,7 +770,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
 
     const char *pszInterleave =
         CSLFetchNameValueDef(papszOptions, GDALMD_INTERLEAVE, "PIXEL");
-    if (EQUAL(osCompress, "WEBP"))
+    if (cpl::equals_ci(osCompress, "WEBP"))
     {
         if (!EQUAL(pszInterleave, "PIXEL"))
         {
@@ -901,7 +899,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
         }
     }
 
-    if (EQUAL(osCompress, "JPEG") && EQUAL(pszInterleave, "PIXEL") &&
+    if (cpl::equals_ci(osCompress, "JPEG") && EQUAL(pszInterleave, "PIXEL") &&
         (poCurDS->GetRasterCount() == 2 || poCurDS->GetRasterCount() == 4) &&
         poCurDS->GetRasterBand(poCurDS->GetRasterCount())
                 ->GetColorInterpretation() == GCI_AlphaBand)
@@ -1017,7 +1015,8 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
     CPLString osOverviews =
         CSLFetchNameValueDef(papszOptions, "OVERVIEWS", "AUTO");
     const bool bUseExistingOrNone =
-        EQUAL(osOverviews, "FORCE_USE_EXISTING") || EQUAL(osOverviews, "NONE");
+        cpl::equals_ci(osOverviews, "FORCE_USE_EXISTING") ||
+        cpl::equals_ci(osOverviews, "NONE");
 
     const int nOverviewCount =
         atoi(CSLFetchNameValueDef(papszOptions, "OVERVIEW_COUNT", "-1"));
@@ -1026,13 +1025,13 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
         !bUseExistingOrNone && bHasMask &&
         (nXSize > nOvrThresholdSize || nYSize > nOvrThresholdSize ||
          nOverviewCount > 0) &&
-        (EQUAL(osOverviews, "IGNORE_EXISTING") ||
+        (cpl::equals_ci(osOverviews, "IGNORE_EXISTING") ||
          poFirstBand->GetMaskBand()->GetOverviewCount() == 0);
     const bool bGenerateOvr =
         !bUseExistingOrNone &&
         (nXSize > nOvrThresholdSize || nYSize > nOvrThresholdSize ||
          nOverviewCount > 0) &&
-        (EQUAL(osOverviews, "IGNORE_EXISTING") ||
+        (cpl::equals_ci(osOverviews, "IGNORE_EXISTING") ||
          poFirstBand->GetOverviewCount() == 0);
 
     std::vector<std::pair<int, int>> asOverviewDims;
@@ -1227,35 +1226,37 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
     }
 
     const char *pszQuality = CSLFetchNameValue(papszOptions, "QUALITY");
-    if (EQUAL(osCompress, "JPEG"))
+    if (cpl::equals_ci(osCompress, "JPEG"))
     {
         aosOptions.SetNameValue("JPEG_QUALITY", pszQuality);
         if (nBands == 3 && EQUAL(pszInterleave, "PIXEL"))
             aosOptions.SetNameValue("PHOTOMETRIC", "YCBCR");
     }
-    else if (EQUAL(osCompress, "WEBP"))
+    else if (cpl::equals_ci(osCompress, "WEBP"))
     {
         if (pszQuality && atoi(pszQuality) == 100)
             aosOptions.SetNameValue("WEBP_LOSSLESS", "YES");
         aosOptions.SetNameValue("WEBP_LEVEL", pszQuality);
     }
-    else if (EQUAL(osCompress, "DEFLATE") || EQUAL(osCompress, "LERC_DEFLATE"))
+    else if (cpl::equals_ci(osCompress, "DEFLATE") ||
+             cpl::equals_ci(osCompress, "LERC_DEFLATE"))
     {
         aosOptions.SetNameValue("ZLEVEL",
                                 CSLFetchNameValue(papszOptions, "LEVEL"));
     }
-    else if (EQUAL(osCompress, "ZSTD") || EQUAL(osCompress, "LERC_ZSTD"))
+    else if (cpl::equals_ci(osCompress, "ZSTD") ||
+             cpl::equals_ci(osCompress, "LERC_ZSTD"))
     {
         aosOptions.SetNameValue("ZSTD_LEVEL",
                                 CSLFetchNameValue(papszOptions, "LEVEL"));
     }
-    else if (EQUAL(osCompress, "LZMA"))
+    else if (cpl::equals_ci(osCompress, "LZMA"))
     {
         aosOptions.SetNameValue("LZMA_PRESET",
                                 CSLFetchNameValue(papszOptions, "LEVEL"));
     }
 
-    if (STARTS_WITH_CI(osCompress, "LERC"))
+    if (cpl::starts_with_ci(osCompress, "LERC"))
     {
         aosOptions.SetNameValue("MAX_Z_ERROR",
                                 CSLFetchNameValue(papszOptions, "MAX_Z_ERROR"));
@@ -1264,7 +1265,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
             CSLFetchNameValue(papszOptions, "MAX_Z_ERROR_OVERVIEW"));
     }
 
-    if (STARTS_WITH_CI(osCompress, "JXL"))
+    if (cpl::starts_with_ci(osCompress, "JXL"))
     {
         for (const char *pszKey : {"JXL_LOSSLESS", "JXL_EFFORT", "JXL_DISTANCE",
                                    "JXL_ALPHA_DISTANCE"})
@@ -1273,6 +1274,14 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
             if (pszValue)
                 aosOptions.SetNameValue(pszKey, pszValue);
         }
+    }
+
+    if (cpl::equals_ci(osCompress, "JPEG2000"))
+    {
+        constexpr const char *pszKey = "JPEG2000_RATIO";
+        const char *pszValue = CSLFetchNameValue(papszOptions, pszKey);
+        if (pszValue)
+            aosOptions.SetNameValue(pszKey, pszValue);
     }
 
     aosOptions.SetNameValue("BIGTIFF",
@@ -1286,7 +1295,7 @@ GDALCOGCreator::Create(const char *pszFilename, GDALDataset *const poSrcDS,
     aosOptions.SetNameValue(GDALMD_NBITS,
                             CSLFetchNameValue(papszOptions, GDALMD_NBITS));
 
-    if (EQUAL(osOverviews, "NONE"))
+    if (cpl::equals_ci(osOverviews, "NONE"))
     {
         aosOptions.SetNameValue("@OVERVIEW_DATASET", "");
     }
@@ -1439,6 +1448,16 @@ class COGProxyRasterBand final : public GDALProxyRasterBand
         poUnderlyingRasterBand->GetBlockSize(&nBlockXSize, &nBlockYSize);
     }
 
+    const char *GetDescription() const override
+    {
+        return m_poUnderlyingBand->GetDescription();
+    }
+
+    void SetDescription(const char *pszDescription) override
+    {
+        m_poUnderlyingBand->SetDescription(pszDescription);
+    }
+
   protected:
     GDALRasterBand *RefUnderlyingRasterBand(bool /*bForceOpen*/) const override;
 
@@ -1572,9 +1591,11 @@ static GDALDataset *COGCreate(const char *pszFilename, int nXSize, int nYSize,
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
-    CPL_IGNORE_RET_VAL(GTiffGetCompressValues(bHasLZW, bHasDEFLATE, bHasLZMA,
-                                              bHasZSTD, bHasJPEG, bHasWebP,
-                                              bHasLERC, true /* bForCOG */));
+    bool bHasJPEG2000 = false;
+    bool bHasJXL = false;
+    CPL_IGNORE_RET_VAL(GTiffGetCompressValues(
+        bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
+        bHasJPEG2000, bHasJXL, true /* bForCOG */));
     aosOptions.SetNameValue("COMPRESS", bHasZSTD ? "ZSTD" : "LZW");
 
     auto poGTiffTmpDS = std::unique_ptr<GDALDataset>(GTiffDataset::Create(
@@ -1604,6 +1625,8 @@ class GDALCOGDriver final : public GDALDriver
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
+    bool bHasJPEG2000 = false;
+    bool bHasJXL = false;
     std::string osCompressValues{};
 
     void InitializeCreationOptionList();
@@ -1628,9 +1651,9 @@ GDALCOGDriver::GDALCOGDriver()
     // released libtiff versions where there was a bug (now fixed) in
     // TIFFGetConfiguredCODECs(), this wouldn't work properly if the LERC codec
     // had been registered in between
-    osCompressValues = GTiffGetCompressValues(bHasLZW, bHasDEFLATE, bHasLZMA,
-                                              bHasZSTD, bHasJPEG, bHasWebP,
-                                              bHasLERC, true /* bForCOG */);
+    osCompressValues = GTiffGetCompressValues(
+        bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
+        bHasJPEG2000, bHasJXL, true /* bForCOG */);
     gbHasLZW = bHasLZW;
 }
 
@@ -1718,24 +1741,37 @@ void GDALCOGDriver::InitializeCreationOptionList()
             "description='Maximum error for LERC compression in overviews' "
             "default='0'/>";
     }
-#ifdef HAVE_JXL
-    osOptions +=
-        ""
-        "   <Option name='JXL_LOSSLESS' type='boolean' description='Whether "
-        "JPEGXL compression should be lossless' default='YES'/>"
-        "   <Option name='JXL_EFFORT' type='int' description='Level of effort "
-        "1(fast)-9(slow)' min='1' max='9' default='5'/>"
-        "   <Option name='JXL_DISTANCE' type='float' description='Distance "
-        "level for lossy compression (0=mathematically lossless, 1.0=visually "
-        "lossless, usual range [0.5,3])' default='1.0' min='0.01' max='25.0'/>";
-#ifdef HAVE_JxlEncoderSetExtraChannelDistance
-    osOptions += "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
-                 "description='Distance level for alpha channel "
-                 "(-1=same as non-alpha channels, "
-                 "0=mathematically lossless, 1.0=visually lossless, "
-                 "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
+    if (bHasJXL)
+    {
+        osOptions +=
+            ""
+            "   <Option name='JXL_LOSSLESS' type='boolean' "
+            "description='Whether "
+            "JPEGXL compression should be lossless' default='YES'/>"
+            "   <Option name='JXL_EFFORT' type='int' "
+            "description='Level of effort "
+            "1(fast)-9(slow)' min='1' max='9' default='5'/>"
+            "   <Option name='JXL_DISTANCE' type='float' description='Distance "
+            "level for lossy compression (0=mathematically lossless, "
+            "1.0=visually "
+            "lossless, usual range [0.5,3])' default='1.0' min='0.01' "
+            "max='25.0'/>";
+#if !defined(INTERNAL_LIBTIFF) ||                                              \
+    defined(HAVE_JxlEncoderSetExtraChannelDistance)
+        osOptions += ""
+                     "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
+                     "description='Distance level for alpha channel "
+                     "(-1=same as non-alpha channels, "
+                     "0=mathematically lossless, 1.0=visually lossless, "
+                     "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
-#endif
+    }
+    if (bHasJPEG2000)
+    {
+        osOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                     "description='Compression ratio (0=lossless)' min='0' "
+                     "default='0'/>";
+    }
     osOptions +=
         "   <Option name='NUM_THREADS' type='string' "
         "description='Number of worker threads for compression. "

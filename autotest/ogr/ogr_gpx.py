@@ -576,3 +576,38 @@ def test_ogr_gpx_trkpt_extensions(use_extensions_config):
     f = lyr.GetNextFeature()
     assert f.GetFieldAsString("gpxdata_hr") == "92"
     assert f.GetFieldAsString("gpxdata_cadence") == "82"
+
+
+###############################################################################
+# Test that newlines in <extensions> text values are preserved
+
+
+def test_ogr_gpx_extensions_multiline_value(tmp_vsimem):
+
+    filename = tmp_vsimem / "test.gpx"
+    with ogr.GetDriverByName("GPX").CreateDataSource(
+        filename, options=["GPX_USE_EXTENSIONS=YES"]
+    ) as ds:
+        lyr = ds.CreateLayer("waypoints", geom_type=ogr.wkbPoint)
+        lyr.CreateField(ogr.FieldDefn("note", ogr.OFTString))
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["note"] = "line1\nline2"
+        f.SetGeometry(ogr.CreateGeometryFromWkt("POINT (2 1)"))
+        lyr.CreateFeature(f)
+
+    with ogr.Open(filename) as ds:
+        f = ds.GetLayerByName("waypoints").GetNextFeature()
+        assert f["ogr_note"] == "line1\nline2"
+
+    # Formatting newlines between nested elements are still skipped
+    gdal.FileFromMemBuffer(
+        filename,
+        """<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ogr="http://osgeo.org/gdal">
+<wpt lat="1" lon="2"><extensions><ogr:nested>
+<a>x</a>
+</ogr:nested></extensions></wpt>
+</gpx>""",
+    )
+    with ogr.Open(filename) as ds:
+        f = ds.GetLayerByName("waypoints").GetNextFeature()
+        assert f["ogr_nested"] == "<a>x</a>"

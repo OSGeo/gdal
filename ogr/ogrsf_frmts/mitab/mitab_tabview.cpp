@@ -658,11 +658,11 @@ int TABView::Close()
         m_pszFname[strlen(m_pszFname) - 4] = '\0';
         char *pszFile = CPLStrdup(CPLSPrintf("%s2.map", m_pszFname));
         TABAdjustFilenameExtension(pszFile);
-        VSIUnlink(pszFile);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFile));
 
         snprintf(pszFile, strlen(pszFile) + 1, "%s2.id", m_pszFname);
         TABAdjustFilenameExtension(pszFile);
-        VSIUnlink(pszFile);
+        CPL_IGNORE_RET_VAL(VSIUnlink(pszFile));
 
         CPLFree(pszFile);
     }

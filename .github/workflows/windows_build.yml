@@ -212,7 +212,7 @@ jobs:
     runs-on: windows-2022
     env:
       generator: MinGW Makefiles
-      cache-name: cmake-mingw64
+      cache-name: cmake-ucrt64
     defaults:
       run:
         shell: msys2 {0}
@@ -228,18 +228,18 @@ jobs:
         with:
           persist-credentials: false
       - name: Install development packages
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
-          # Disable mingw-w64-x86_64-crypto++ as it crashes at runtime on eedai_3 test. Likely a build issue with crypto++ itself
+          # Disable mingw-w64-ucrt-x86_64-crypto++ as it crashes at runtime on eedai_3 test. Likely a build issue with crypto++ itself
           install: |
-            base-devel git mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-ccache
-            mingw-w64-x86_64-pcre mingw-w64-x86_64-xerces-c mingw-w64-x86_64-zstd mingw-w64-x86_64-libarchive
-            mingw-w64-x86_64-geos mingw-w64-x86_64-libspatialite mingw-w64-x86_64-proj
-            mingw-w64-x86_64-cgal mingw-w64-x86_64-libfreexl mingw-w64-x86_64-hdf5 mingw-w64-x86_64-muparser mingw-w64-x86_64-netcdf mingw-w64-x86_64-poppler  mingw-w64-x86_64-podofo mingw-w64-x86_64-postgresql
-            mingw-w64-x86_64-libgeotiff mingw-w64-x86_64-libpng mingw-w64-x86_64-libtiff mingw-w64-x86_64-openjpeg2
-            mingw-w64-x86_64-python-pip mingw-w64-x86_64-python-numpy mingw-w64-x86_64-python-pytest mingw-w64-x86_64-python-setuptools mingw-w64-x86_64-swig mingw-w64-x86_64-python-psutil mingw-w64-x86_64-blosc mingw-w64-x86_64-libavif
+            base-devel git mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-pcre2 mingw-w64-ucrt-x86_64-xerces-c mingw-w64-ucrt-x86_64-zstd mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-geos mingw-w64-ucrt-x86_64-libspatialite mingw-w64-ucrt-x86_64-proj
+            mingw-w64-ucrt-x86_64-cgal mingw-w64-ucrt-x86_64-libfreexl mingw-w64-ucrt-x86_64-hdf5 mingw-w64-ucrt-x86_64-muparser mingw-w64-ucrt-x86_64-netcdf mingw-w64-ucrt-x86_64-poppler  mingw-w64-ucrt-x86_64-podofo mingw-w64-ucrt-x86_64-postgresql
+            mingw-w64-ucrt-x86_64-libgeotiff mingw-w64-ucrt-x86_64-libpng mingw-w64-ucrt-x86_64-libtiff mingw-w64-ucrt-x86_64-openjpeg2
+            mingw-w64-ucrt-x86_64-python-pip mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pytest mingw-w64-ucrt-x86_64-python-setuptools mingw-w64-ucrt-x86_64-swig mingw-w64-ucrt-x86_64-python-psutil mingw-w64-ucrt-x86_64-blosc mingw-w64-ucrt-x86_64-libavif mingw-w64-ucrt-x86_64-make
       - name: Setup cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache
@@ -267,6 +267,9 @@ jobs:
       # Disable mySQL since C:/mysql/lib/mysqlclient.lib (unrelated to msys) is found, which causes linking issues
       # Set explicitly CMAKE_C|CXX_COMPILER otherwise C:/ProgramData/chocolatey/bin/gcc.exe would be used
       # Disable GDAL_ENABLE_DRIVER_HDF5 because of https://github.com/OSGeo/gdal/issues/11181
+      # Disable Python bindings because of error:
+      #   Generating osgeo/_gdal.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gdalconst.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gnm.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_ogr.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_osr.cp314-mingw_x86_64_ucrt_gnu.pyd, osgeo/_gdal_array.cp314-mingw_x86_64_ucrt_gnu.pyd
+      #   cmake -E env: no command given
       - name: Configure
         run: |
           cmake -S . -B build -G "${generator}" -Werror=dev \
@@ -276,11 +279,12 @@ jobs:
             -DWERROR_DEV_FLAG=-Werror=dev \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_PREFIX_PATH=/mingw64 \
+            -DCMAKE_PREFIX_PATH=D:/a/_temp/msys64/ucrt64 \
             -DCMAKE_INSTALL_PREFIX=$PWD/install-gdal \
             "-DCMAKE_UNITY_BUILD=${CMAKE_UNITY_BUILD}" \
             -DGDAL_USE_MYSQL:BOOL=OFF \
-            -DGDAL_ENABLE_DRIVER_HDF5=OFF
+            -DGDAL_ENABLE_DRIVER_HDF5=OFF \
+            -DBUILD_PYTHON_BINDINGS=OFF
         working-directory: ${{ github.workspace }}
       - name: Build
         run: cmake --build build -j 3
@@ -354,7 +358,7 @@ jobs:
             cfitsio freexl geotiff libjpeg-turbo libpq libspatialite libwebp-base pcre pcre2 postgresql \
             sqlite tiledb zstd cryptopp cgal "doxygen!=1.18.0" librttopo openssl liblzma-devel \
             openjdk ant qhull armadillo blas blas-devel libblas libcblas liblapack liblapacke blosc libarchive \
-            libarrow pyarrow geoarrow-pyarrow libaec libheif libavif muparser cmake fsspec
+            libarrow pyarrow geoarrow-pyarrow libaec libheif libavif muparser cmake fsspec m2-unzip
         pip install -r doc/requirements.txt
     - name: Check CMake version
       shell: bash -l {0}

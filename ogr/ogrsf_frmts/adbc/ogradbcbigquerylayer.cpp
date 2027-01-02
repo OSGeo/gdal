@@ -74,9 +74,8 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
     std::map<std::string, bool> oMapIsNullable;
 
     const bool bIsLikelyTableExtract =
-        !m_bInternalUse &&
-        STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT ") &&
-        !STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT COUNT(");
+        !m_bInternalUse && cpl::starts_with_ci(m_osBaseStatement, "SELECT ") &&
+        !cpl::starts_with_ci(m_osBaseStatement, "SELECT COUNT(");
     if (bIsLikelyTableExtract)
     {
         std::string osDatasetId;
@@ -94,9 +93,9 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
                 "c.column_name = keys.column_name "
                 "WHERE c.table_name='%s' AND c.is_hidden = 'NO' "
                 "ORDER BY c.ordinal_position",
-                OGRDuplicateCharacter(osDatasetId.c_str(), '`').c_str(),
-                OGRDuplicateCharacter(osDatasetId.c_str(), '`').c_str(),
-                OGRDuplicateCharacter(osTableId.c_str(), '\'').c_str()));
+                OGRDuplicateCharacter(osDatasetId, '`').c_str(),
+                OGRDuplicateCharacter(osDatasetId, '`').c_str(),
+                OGRDuplicateCharacter(osTableId, '\'').c_str()));
             if (poColumnList->GetLayerDefn()->GetFieldCount() == 5)
             {
                 for (auto &&f : *poColumnList)
@@ -237,7 +236,7 @@ void OGRADBCBigQueryLayer::BuildLayerDefn()
                         break;
                     }
                 }
-                if (STARTS_WITH_CI(osType.c_str(), "ST_"))
+                if (cpl::starts_with_ci(osType, "ST_"))
                 {
                     poGFldDefn->SetType(
                         OGRFromOGCGeomType(osType.c_str() + strlen("ST_")));
@@ -319,7 +318,7 @@ OGRErr OGRADBCBigQueryLayer::IGetExtent(int iGeomField, OGREnvelope *psExtent,
     osSQL += OGRDuplicateCharacter(pszGeomColName, '`');
     osSQL += "`) FROM (";
     osSQL += m_osBaseStatement;
-    osSQL += ")";
+    osSQL += ')';
     auto poExtentLayer = m_poDS->CreateInternalLayer(osSQL.c_str());
     if (poExtentLayer->GetLayerDefn()->GetFieldCount() == 4)
     {
@@ -479,9 +478,9 @@ OGRErr OGRADBCBigQueryLayer::CreateField(const OGRFieldDefn *poField,
         }
 
         std::string osSQL = "ALTER TABLE `";
-        osSQL += OGRDuplicateCharacter(osDatasetId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
-        osSQL += OGRDuplicateCharacter(osTableId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osTableId, '`');
         osSQL += "` ADD COLUMN `";
         osSQL += OGRDuplicateCharacter(poField->GetNameRef(), '`');
         osSQL += "` ";
@@ -637,8 +636,8 @@ OGRErr OGRADBCBigQueryLayer::ICreateFeature(OGRFeature *poFeature)
 
     std::string osDatasetId;
     std::string osTableId;
-    if (!STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+    if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
@@ -656,7 +655,7 @@ OGRErr OGRADBCBigQueryLayer::ICreateFeature(OGRFeature *poFeature)
             if (m_nMaxFeatureID < 0)
             {
                 std::string osSQL = "SELECT MAX(`";
-                osSQL += OGRDuplicateCharacter(m_osFIDColName.c_str(), '`');
+                osSQL += OGRDuplicateCharacter(m_osFIDColName, '`');
                 osSQL += "`) FROM (";
                 osSQL += m_osBaseStatement;
                 osSQL += ')';
@@ -780,8 +779,8 @@ OGRErr OGRADBCBigQueryLayer::ISetFeature(OGRFeature *poFeature)
 
     std::string osDatasetId;
     std::string osTableId;
-    if (!STARTS_WITH_CI(m_osBaseStatement.c_str(), "SELECT * FROM ") ||
-        CPLString(m_osBaseStatement).ifind(" WHERE ") != std::string::npos ||
+    if (!cpl::starts_with_ci(m_osBaseStatement, "SELECT * FROM ") ||
+        cpl::contains_ci(m_osBaseStatement, " WHERE ") ||
         !GetBigQueryDatasetAndTableId(osDatasetId, osTableId))
     {
         CPLError(CE_Failure, CPLE_NotSupported,
@@ -938,15 +937,15 @@ bool OGRADBCBigQueryLayer::RunDeferredCreation()
             GetBigQueryDatasetAndTableId(osDatasetId, osTableId));
 
         std::string osSQL = "CREATE TABLE `";
-        osSQL += OGRDuplicateCharacter(osDatasetId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osDatasetId, '`');
         osSQL += "`.`";
-        osSQL += OGRDuplicateCharacter(osTableId.c_str(), '`');
+        osSQL += OGRDuplicateCharacter(osTableId, '`');
         osSQL += "` (";
         bool bAddComma = false;
         if (!m_osFIDColName.empty())
         {
             osSQL += '`';
-            osSQL += OGRDuplicateCharacter(m_osFIDColName.c_str(), '`');
+            osSQL += OGRDuplicateCharacter(m_osFIDColName, '`');
             osSQL += "` INT64 PRIMARY KEY NOT ENFORCED";
             bAddComma = true;
         }

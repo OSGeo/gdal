@@ -4266,6 +4266,38 @@ def test_ogr_parquet_geoarrow_fixed_size_list(tmp_vsimem, wkt, covering_bbox):
 
 
 ###############################################################################
+# Attribute filter with GeoArrow-encoded geometry
+
+
+@pytest.mark.require_driver("Parquet")
+@gdaltest.enable_exceptions()
+def test_ogr_parquet_geoarrow_attribute_filter(tmp_path):
+
+    fname = tmp_path / "src.parquet"
+
+    with gdal.GetDriverByName("Parquet").CreateVector(fname) as ds:
+        layer = ds.CreateLayer(
+            "test",
+            geom_type=ogr.wkbPoint,
+            options={"GEOMETRY_ENCODING": "GEOARROW", "ROW_GROUP_SIZE": 1},
+        )
+        layer.CreateField(ogr.FieldDefn("id", ogr.OFTInteger))
+
+        for i, fid in enumerate((0, 3999, 4000)):
+            f = ogr.Feature(layer.GetLayerDefn())
+            f.SetField("id", fid)
+            f.SetGeometry(ogr.CreateGeometryFromWkt(f"POINT ({i} {i})"))
+            layer.CreateFeature(f)
+
+    with gdal.Open(fname) as ds:
+        lyr = ds.GetLayer(0)
+        lyr.SetAttributeFilter("id < 4000")
+        matching_ids = [f.GetField("id") for f in lyr]
+
+    assert matching_ids == [0, 3999]
+
+
+###############################################################################
 # Test reading a file with an extension on a regular field not registered with
 # PyArrow
 
@@ -5048,6 +5080,89 @@ def test_ogr_parquet_timestamp_with_offset(
 ###############################################################################
 
 
+def test_ogr_parquet_create_field_from_arrow_schema_preserve_width(tmp_vsimem):
+
+    src_ds = gdal.GetDriverByName("MEM").CreateDataSource("")
+    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    field = ogr.FieldDefn("str", ogr.OFTString)
+    field.SetWidth(10)
+    src_lyr.CreateField(field)
+
+    f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetField("str", "value")
+    src_lyr.CreateFeature(f)
+
+    ds = gdal.GetDriverByName("Parquet").CreateDataSource(tmp_vsimem / "test.parquet")
+    dst_lyr = ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    stream = src_lyr.GetArrowStream()
+    schema = stream.GetSchema()
+
+    for i in range(schema.GetChildrenCount()):
+        dst_lyr.CreateFieldFromArrowSchema(schema.GetChild(i))
+
+    while True:
+        array = stream.GetNextRecordBatch()
+        if array is None:
+            break
+        dst_lyr.WriteArrowBatch(schema, array)
+
+    ds = None
+
+    with ogr.Open(tmp_vsimem / "test.parquet") as ds:
+        lyr = ds.GetLayer(0)
+        field_index = lyr.GetLayerDefn().GetFieldIndex("str")
+        assert lyr.GetLayerDefn().GetFieldDefn(field_index).GetWidth() == 10
+        f = lyr.GetNextFeature()
+        assert f["str"] == "value"
+
+
+###############################################################################
+
+
+def test_ogr_parquet_create_field_from_arrow_schema_preserve_datetime_as_string(
+    tmp_vsimem,
+):
+
+    src_ds = gdal.GetDriverByName("MEM").CreateDataSource("")
+    src_lyr = src_ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    field = ogr.FieldDefn("dt", ogr.OFTDateTime)
+    src_lyr.CreateField(field)
+
+    f = ogr.Feature(src_lyr.GetLayerDefn())
+    f.SetField("dt", "2022-05-31T12:34:56.789Z")
+    src_lyr.CreateFeature(f)
+
+    ds = gdal.GetDriverByName("Parquet").CreateDataSource(tmp_vsimem / "test.parquet")
+    dst_lyr = ds.CreateLayer("lyr", geom_type=ogr.wkbNone)
+
+    stream = src_lyr.GetArrowStream(["DATETIME_AS_STRING=YES"])
+    schema = stream.GetSchema()
+
+    for i in range(schema.GetChildrenCount()):
+        dst_lyr.CreateFieldFromArrowSchema(schema.GetChild(i))
+
+    while True:
+        array = stream.GetNextRecordBatch()
+        if array is None:
+            break
+        dst_lyr.WriteArrowBatch(schema, array)
+
+    ds = None
+
+    with ogr.Open(tmp_vsimem / "test.parquet") as ds:
+        lyr = ds.GetLayer(0)
+        field_index = lyr.GetLayerDefn().GetFieldIndex("dt")
+        assert lyr.GetLayerDefn().GetFieldDefn(field_index).GetType() == ogr.OFTDateTime
+        f = lyr.GetNextFeature()
+        assert f["dt"] == "2022/05/31 12:34:56.789+00"
+
+
+###############################################################################
+
+
 def test_ogr_parquet_create_metadata_file_alg(tmp_vsimem):
 
     assert gdal.alg.vsi.copy(
@@ -5199,3 +5314,65 @@ def test_ogr_parquet_read_gh_14610():
     lyr = ds.GetLayer(0)
     lyr.SetIgnoredFields(["OGR_GEOMETRY"])
     assert lyr.GetNextFeature()
+
+
+###############################################################################
+# Check that we don’t modify input WKB buffer if changing polygon orientation
+# See https://github.com/OSGeo/gdal/issues/15491
+
+
+@gdaltest.enable_exceptions()
+@pytest.mark.parametrize("orientation", ("UNMODIFIED", "COUNTERCLOCKWISE"))
+def test_ogr_parquet_write_gh_15491(tmp_vsimem, orientation):
+
+    pa = pytest.importorskip("pyarrow")
+
+    poly_cw = ogr.CreateGeometryFromWkt("POLYGON ((0 0, 0 10, 10 10, 10 0, 0 0))")
+    poly_ccw = ogr.CreateGeometryFromWkt("POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))")
+
+    poly_cw_wkb = bytes(poly_cw.ExportToWkb())
+    poly_ccw_wkb = bytes(poly_ccw.ExportToWkb())
+
+    geom_array = pa.array([poly_cw_wkb, poly_ccw_wkb], type=pa.binary())
+    geom_array_2 = pa.array([poly_cw_wkb, poly_ccw_wkb], type=pa.binary())
+
+    schema = pa.schema(
+        [
+            pa.field("fid", pa.int64()),
+            pa.field("name", pa.string()),
+            pa.field(
+                "geometry", pa.binary(), metadata={"ARROW:extension:name": "ogc_wkb"}
+            ),
+        ]
+    )
+    table = pa.table(
+        {
+            "fid": pa.array([1, 2], type=pa.int64()),
+            "name": pa.array(["poly_cw", "poly_ccw"], type=pa.string()),
+            "geometry": geom_array,
+        },
+        schema=schema,
+    )
+
+    with gdal.GetDriverByName("Parquet").CreateVector(tmp_vsimem / "out.parquet") as ds:
+        lyr = ds.CreateLayer(
+            "test",
+            geom_type=ogr.wkbPolygon,
+            options={"POLYGON_ORIENTATION": orientation},
+        )
+        lyr.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+
+        assert lyr.WritePyArrow(table, {"FID": "fid"}) == ogr.OGRERR_NONE
+
+    with gdal.Open(tmp_vsimem / "out.parquet") as ds:
+        lyr = ds.GetLayer(0)
+        f = [fi for fi in lyr]
+
+    if orientation == "COUNTERCLOCKWISE":
+        ogrtest.check_feature_geometry(f[0], poly_ccw, max_error=0)
+        ogrtest.check_feature_geometry(f[1], poly_ccw, max_error=0)
+    else:
+        ogrtest.check_feature_geometry(f[0], poly_cw, max_error=0)
+        ogrtest.check_feature_geometry(f[1], poly_ccw, max_error=0)
+
+    assert geom_array == geom_array_2

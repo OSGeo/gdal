@@ -25,7 +25,7 @@ OGRSpatialReference ProjToSRS(const CPLString &proj)
     {
         sr.importFromEPSG(3857);
     }
-    else if (EQUAL(proj.c_str(), "EPSG:NONE"))
+    else if (cpl::equals_ci(proj, "EPSG:NONE"))
     {
         // do nothing
     }
@@ -41,7 +41,7 @@ OGRSpatialReference ProjToSRS(const CPLString &proj)
 // Terminates an URL base with either ? or &, so extra args can be appended
 void URLPrepare(CPLString &url)
 {
-    if (url.find("?") == std::string::npos)
+    if (!cpl::contains(url, "?"))
     {
         url.append("?");
     }

@@ -1007,6 +1007,7 @@ def test_mem_md_array_slice():
         assert not ar.GetView("[1:2:3:4]")
         assert not ar.GetView("[...,...]")
         assert not ar.GetView("[...,0,...]")
+        assert not ar.GetView("[...,1,1,1,1]")
         assert not ar.GetView("[-3]")
         assert not ar.GetView("[2]")
         assert not ar.GetView("[::0]")
@@ -1030,6 +1031,26 @@ def test_mem_md_array_slice():
     sliced_ar = ar[1, 2, 3]
     assert sliced_ar.GetDimensionCount() == 0
     assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 2, 3], count=[1, 1, 1])
+
+    sliced_ar = ar[-1, -2, -3]
+    assert sliced_ar.GetDimensionCount() == 0
+    assert sliced_ar.Read() == ar.Read(
+        array_start_idx=[dim_2.GetSize() - 1, dim_3.GetSize() - 2, dim_4.GetSize() - 3],
+        count=[1, 1, 1],
+    )
+
+    sliced_ar = ar[-1:, -2:, -3:]
+    assert sliced_ar.GetDimensionCount() == 3
+    assert sliced_ar.Read() == ar.Read(
+        array_start_idx=[dim_2.GetSize() - 1, dim_3.GetSize() - 2, dim_4.GetSize() - 3],
+        count=[1, 2, 3],
+    )
+
+    sliced_ar = ar[
+        -dim_2.GetSize() - 1 :, -dim_3.GetSize() - 1 :, -dim_4.GetSize() - 1 :
+    ]
+    assert sliced_ar.GetDimensionCount() == 3
+    assert sliced_ar.Read() == ar.Read()
 
     sliced_ar = ar[1, "newaxis", 2, 3]
     assert sliced_ar.GetDimensionCount() == 1
@@ -1095,6 +1116,18 @@ def test_mem_md_array_slice():
     sliced_ar = ar[1, ..., 2]
     assert sliced_ar.GetDimensionCount() == ar.GetDimensionCount() - 2
     assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 0, 2], count=[1, 3, 1])
+
+    sliced_ar = ar.GetView("[...,newaxis]")
+    assert [dim.GetSize() for dim in sliced_ar.GetDimensions()] == [2, 3, 4, 1]
+    assert sliced_ar.Read() == ar.Read()
+
+    sliced_ar = ar.GetView("[newaxis,...,1]")
+    assert [dim.GetSize() for dim in sliced_ar.GetDimensions()] == [1, 2, 3]
+    assert sliced_ar.Read() == ar.Read(array_start_idx=[0, 0, 1], count=[2, 3, 1])
+
+    sliced_ar = ar.GetView("[newaxis,1,2,...,3]")
+    assert sliced_ar.GetDimensionCount() == 1
+    assert sliced_ar.Read() == ar.Read(array_start_idx=[1, 2, 3], count=[1, 1, 1])
 
     sliced_ar = ar.GetView("[:]")
     assert sliced_ar.GetDimensionCount() == ar.GetDimensionCount()
@@ -1192,6 +1225,7 @@ def test_mem_md_band_as_mdarray():
         band.WriteRaster(0, 0, 10, 5, struct.pack("H", 1), 1, 1)
         band.WriteRaster(0, 1, 1, 1, struct.pack("H", 2))
         band.WriteRaster(1, 0, 1, 1, struct.pack("H", 3))
+        band.WriteRaster(1, 2, 1, 1, struct.pack("H", 4))
         return (band.AsMDArray(), band.ReadRaster())
 
     ar, expected_data = get_array()
@@ -1242,6 +1276,18 @@ def test_mem_md_band_as_mdarray():
             array_start_idx=[1, 1], count=[2, 2], array_step=[-1, -1]
         ),
     ) == (1, 3, 2, 1)
+    assert struct.unpack("H" * 10, ar[1::2, 1::2].Read()) == (
+        4,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+    )
     assert ar.Write(expected_data) == gdal.CE_None
     assert ar.Read() == expected_data
     assert ar.GetUnit() == "foo"

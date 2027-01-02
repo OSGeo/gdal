@@ -362,12 +362,19 @@ OGRTileDBDataset::ICreateLayer(const char *pszName,
     {
         osFilename =
             CPLFormFilenameSafe(m_osGroupName.c_str(), "layers", nullptr);
-        if (!STARTS_WITH(m_osGroupName.c_str(), "s3://") &&
-            !STARTS_WITH(m_osGroupName.c_str(), "gcs://"))
+        if (!cpl::starts_with(m_osGroupName, "s3://") &&
+            !cpl::starts_with(m_osGroupName, "gcs://"))
         {
             VSIStatBufL sStat;
             if (VSIStatL(osFilename.c_str(), &sStat) != 0)
-                VSIMkdir(osFilename.c_str(), 0755);
+            {
+                if (VSIMkdir(osFilename.c_str(), 0755) != 0)
+                {
+                    CPLError(CE_Failure, CPLE_FileIO, "Cannot create %s",
+                             osFilename.c_str());
+                    return nullptr;
+                }
+            }
         }
         osFilename = CPLFormFilenameSafe(osFilename.c_str(), pszName, nullptr);
     }
@@ -1190,7 +1197,7 @@ bool OGRTileDBLayer::InitFromStorage(tiledb::Context *poCtx,
             {
                 std::string osStr;
                 osStr.append(static_cast<const char *>(v_r), v_num);
-                if (osStr.find("$schema") != std::string::npos)
+                if (cpl::contains(osStr, "$schema"))
                 {
                     // PROJJSON typically
                     CPLJSONDocument oDoc;

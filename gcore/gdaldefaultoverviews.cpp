@@ -1728,7 +1728,7 @@ int GDALDefaultOverviews::HaveMaskFile(char **papszSiblingFiles,
         pszBasename = poDS->GetDescription();
 
     // Don't bother checking for masks of masks.
-    if (EQUAL(CPLGetExtensionSafe(pszBasename).c_str(), "msk"))
+    if (cpl::equals_ci(CPLGetExtensionSafe(pszBasename), "msk"))
         return FALSE;
 
     if (!GDALCanFileAcceptSidecarFile(pszBasename))

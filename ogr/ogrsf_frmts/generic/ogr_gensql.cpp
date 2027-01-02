@@ -20,6 +20,7 @@
 #include "ogrlayerarrow.h"
 #include "cpl_time.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <set>
@@ -225,7 +226,7 @@ OGRGenSQLResultsLayer::OGRGenSQLResultsLayer(
             if (psColDef->table_name[0])
             {
                 osName = psColDef->table_name;
-                osName += ".";
+                osName += '.';
             }
             osName += psColDef->field_name;
 
@@ -1383,7 +1384,7 @@ static CPLString GetFilterForJoin(swq_expr_node *poExpr, OGRFeature *poSrcFeat,
                             -1, CPLES_SQL);
                         osRes = "'";
                         osRes += pszEscaped;
-                        osRes += "'";
+                        osRes += '\'';
                         CPLFree(pszEscaped);
                         break;
                     }
@@ -1420,7 +1421,7 @@ static CPLString GetFilterForJoin(swq_expr_node *poExpr, OGRFeature *poSrcFeat,
                             CPLES_SQL);
                         osRet = "'";
                         osRet += pszEscaped;
-                        osRet += "'";
+                        osRet += '\'';
                         CPLFree(pszEscaped);
                         break;
                     }
@@ -2481,6 +2482,13 @@ void OGRGenSQLResultsLayer::SortIndexSection(const OGRField *pasIndexFields,
 
 template <class T> static inline int ComparePrimitive(const T &a, const T &b)
 {
+    if constexpr (std::is_same_v<T, double>)
+    {
+        if (std::isnan(a) && !std::isnan(b))
+            return -1;
+        if (std::isnan(b) && !std::isnan(a))
+            return 1;
+    }
     if (a < b)
         return -1;
     if (a > b)

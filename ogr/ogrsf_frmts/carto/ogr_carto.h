@@ -152,11 +152,11 @@ class OGRCARTOTableLayer final : public OGRCARTOLayer
 
     bool TestCapability(const char *) const override;
 
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
+                           int bApproxOK = TRUE) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
 
     OGRErr DeleteField(int iField) override;
 

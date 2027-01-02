@@ -239,8 +239,8 @@ void kml2featurestyle(FeaturePtr poKmlFeature, OGRLIBKMLDataSource *poOgrDS,
                     }
                     const std::string osStyleFilename(osUrlTmp);
 
-                    if (STARTS_WITH(osUrlTmp.c_str(), "http://") ||
-                        STARTS_WITH(osUrlTmp.c_str(), "https://"))
+                    if (cpl::starts_with(osUrlTmp, "http://") ||
+                        cpl::starts_with(osUrlTmp, "https://"))
                     {
                         osUrlTmp =
                             std::string("/vsicurl_streaming/").append(osUrlTmp);

@@ -25,7 +25,6 @@
 #include "gdalsubdatasetinfo.h"
 #include "gtiffdataset.h"
 #include "tiffio.h"
-#include "tif_jxl.h"
 #include "xtiffio.h"
 #include <cctype>
 #include <cmath>
@@ -266,7 +265,27 @@ void GTIFFSetMaxZError(GDALDatasetH hGTIFFDS, double dfMaxZError)
     }
 }
 
-#if HAVE_JXL
+/************************************************************************/
+/*                        GTIFFSetJPEG2000Ratio()                       */
+/* Called by GTIFFBuildOverviews() to set the JPEG2000 compression      */
+/* ratio on the IFD of the .ovr file.                                   */
+/************************************************************************/
+
+void GTIFFSetJPEG2000Ratio(GDALDatasetH hGTIFFDS, double dfRatio)
+{
+    CPLAssert(
+        EQUAL(GDALGetDriverShortName(GDALGetDatasetDriver(hGTIFFDS)), "GTIFF"));
+
+    GTiffDataset *const poDS = static_cast<GTiffDataset *>(hGTIFFDS);
+    poDS->m_dfJPEG2000Ratio = dfRatio;
+
+    poDS->ScanDirectories();
+
+    for (auto &poOvrDS : poDS->m_apoOverviewDS)
+    {
+        poOvrDS->m_dfJPEG2000Ratio = poDS->m_dfJPEG2000Ratio;
+    }
+}
 
 /************************************************************************/
 /*                       GTIFFSetJXLLossless()                          */
@@ -347,8 +366,6 @@ void GTIFFSetJXLAlphaDistance(GDALDatasetH hGTIFFDS, float fAlphaDistance)
     for (auto &poOvrDS : poDS->m_apoOverviewDS)
         poOvrDS->m_fJXLAlphaDistance = poDS->m_fJXLAlphaDistance;
 }
-
-#endif  // HAVE_JXL
 
 /************************************************************************/
 /*                         GTiffGetAlphaValue()                         */
@@ -702,7 +719,7 @@ void GTiffWriteJPEGTables(TIFF *hTIFF, const char *pszPhotometric,
         XTIFFClose(hTIFFTmp);
         CPL_IGNORE_RET_VAL(VSIFCloseL(fpTmp));
     }
-    VSIUnlink(osTmpFilenameIn);
+    CPL_IGNORE_RET_VAL(VSIUnlink(osTmpFilenameIn));  // in-mem
 }
 
 #if !defined(SUPPORTS_LIBTIFF_OPEN_OPTIONS)
@@ -886,10 +903,6 @@ static void GTiffTagExtender(TIFF *tif)
 /************************************************************************/
 
 static std::mutex oDeleteMutex;
-#ifdef HAVE_JXL
-static TIFFCodec *pJXLCodec = nullptr;
-static TIFFCodec *pJXLCodecDNG17 = nullptr;
-#endif
 
 void GTiffOneTimeInit()
 
@@ -901,15 +914,6 @@ void GTiffOneTimeInit()
         return;
 
     bOneTimeInitDone = true;
-
-#ifdef HAVE_JXL
-    if (pJXLCodec == nullptr)
-    {
-        pJXLCodec = TIFFRegisterCODEC(COMPRESSION_JXL, "JXL", TIFFInitJXL);
-        pJXLCodecDNG17 =
-            TIFFRegisterCODEC(COMPRESSION_JXL_DNG_1_7, "JXL", TIFFInitJXL);
-    }
-#endif
 
     _ParentExtender = TIFFSetTagExtender(GTiffTagExtender);
 
@@ -928,14 +932,6 @@ void GTiffOneTimeInit()
 static void GDALDeregister_GTiff(GDALDriver *)
 
 {
-#ifdef HAVE_JXL
-    if (pJXLCodec)
-        TIFFUnRegisterCODEC(pJXLCodec);
-    pJXLCodec = nullptr;
-    if (pJXLCodecDNG17)
-        TIFFUnRegisterCODEC(pJXLCodecDNG17);
-    pJXLCodecDNG17 = nullptr;
-#endif
 }
 
 #define COMPRESSION_ENTRY(x, bWriteSupported)                                  \
@@ -970,6 +966,7 @@ static const struct
     {COMPRESSION_JXL_DNG_1_7, "JXL", true},
     {COMPRESSION_JXL, "JXL",
      true},  // deprecated. No longer used for writing since GDAL 3.11
+    {COMPRESSION_JP2000, "JPEG2000", true},
 
     // Compression methods in read-only
     COMPRESSION_ENTRY(OJPEG, false),
@@ -983,7 +980,6 @@ static const struct
     COMPRESSION_ENTRY(JBIG, false),
     COMPRESSION_ENTRY(SGILOG, false),
     COMPRESSION_ENTRY(SGILOG24, false),
-    COMPRESSION_ENTRY(JP2000, false),
 };
 
 /************************************************************************/
@@ -1045,7 +1041,9 @@ int GTIFFGetCompressionMethod(const char *pszValue, const char *pszVariableName)
 
 CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
                                  bool &bHasLZMA, bool &bHasZSTD, bool &bHasJPEG,
-                                 bool &bHasWebP, bool &bHasLERC, bool bForCOG)
+                                 bool &bHasWebP, bool &bHasLERC,
+                                 bool &bHasJPEG2000, bool &bHasJXL,
+                                 bool bForCOG)
 {
     bHasLZW = false;
     bHasDEFLATE = false;
@@ -1054,6 +1052,8 @@ CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
     bHasJPEG = false;
     bHasWebP = false;
     bHasLERC = false;
+    bHasJPEG2000 = false;
+    bHasJXL = false;
 
     /* -------------------------------------------------------------------- */
     /*      Determine which compression codecs are available that we        */
@@ -1116,6 +1116,16 @@ CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
         {
             bHasLERC = true;
         }
+        else if (c->scheme == COMPRESSION_JP2000)
+        {
+            bHasJPEG2000 = true;
+            osCompressValues += "       <Value>JPEG2000</Value>";
+        }
+        else if (c->scheme == COMPRESSION_JXL_DNG_1_7)
+        {
+            bHasJXL = true;
+            osCompressValues += "       <Value>JXL</Value>";
+        }
     }
     if (bHasLERC)
     {
@@ -1126,9 +1136,6 @@ CPLString GTiffGetCompressValues(bool &bHasLZW, bool &bHasDEFLATE,
             osCompressValues += "       <Value>LERC_ZSTD</Value>";
         }
     }
-#ifdef HAVE_JXL
-    osCompressValues += "       <Value>JXL</Value>";
-#endif
     _TIFFfree(codecs);
 
     return osCompressValues;
@@ -1153,7 +1160,7 @@ struct GTiffDriverSubdatasetInfo final : public GDALSubdatasetInfo
 
 void GTiffDriverSubdatasetInfo::parseFileName()
 {
-    if (!STARTS_WITH_CI(m_fileName.c_str(), "GTIFF_DIR:"))
+    if (!cpl::starts_with_ci(m_fileName, "GTIFF_DIR:"))
     {
         return;
     }
@@ -1229,9 +1236,11 @@ void GDALRegister_GTiff()
     bool bHasJPEG = false;
     bool bHasWebP = false;
     bool bHasLERC = false;
+    bool bHasJPEG2000 = false;
+    bool bHasJXL = false;
     CPLString osCompressValues(GTiffGetCompressValues(
         bHasLZW, bHasDEFLATE, bHasLZMA, bHasZSTD, bHasJPEG, bHasWebP, bHasLERC,
-        false /* bForCOG */));
+        bHasJPEG2000, bHasJXL, false /* bForCOG */));
 
     GDALDriver *poDriver = new GDALDriver();
 
@@ -1319,24 +1328,37 @@ void GDALRegister_GTiff()
             "level. Low values result in higher compression ratios' "
             "default='" XSTRINGIFY(DEFAULT_WEBP_LEVEL) "'/>";
     }
-#ifdef HAVE_JXL
-    osOptions +=
-        ""
-        "   <Option name='JXL_LOSSLESS' type='boolean' description='Whether "
-        "JPEGXL compression should be lossless' default='YES'/>"
-        "   <Option name='JXL_EFFORT' type='int' description='Level of effort "
-        "1(fast)-9(slow)' min='1' max='9' default='5'/>"
-        "   <Option name='JXL_DISTANCE' type='float' description='Distance "
-        "level for lossy compression (0=mathematically lossless, 1.0=visually "
-        "lossless, usual range [0.5,3])' default='1.0' min='0.01' max='25.0'/>";
-#ifdef HAVE_JxlEncoderSetExtraChannelDistance
-    osOptions += "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
-                 "description='Distance level for alpha channel "
-                 "(-1=same as non-alpha channels, "
-                 "0=mathematically lossless, 1.0=visually lossless, "
-                 "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
+    if (bHasJXL)
+    {
+        osOptions +=
+            ""
+            "   <Option name='JXL_LOSSLESS' type='boolean' "
+            "description='Whether JPEGXL compression should be lossless' "
+            "default='YES'/>"
+            "   <Option name='JXL_EFFORT' type='int' "
+            "description='Level of effort 1(fast)-9(slow)' min='1' max='9' "
+            "default='5'/>"
+            "   <Option name='JXL_DISTANCE' type='float' "
+            "description='Distance level for lossy compression "
+            "(0=mathematically lossless, 1.0=visually lossless, "
+            "usual range [0.5,3])' default='1.0' min='0.01' "
+            "max='25.0'/>";
+#if !defined(INTERNAL_LIBTIFF) ||                                              \
+    defined(HAVE_JxlEncoderSetExtraChannelDistance)
+        osOptions += ""
+                     "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
+                     "description='Distance level for alpha channel "
+                     "(-1=same as non-alpha channels, "
+                     "0=mathematically lossless, 1.0=visually lossless, "
+                     "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
-#endif
+    }
+    if (bHasJPEG2000)
+    {
+        osOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                     "description='Compression ratio (0=lossless)' min='0' "
+                     "default='0'/>";
+    }
     osOptions +=
         ""
         "   <Option name='NUM_THREADS' type='string' description='Number of "
@@ -1525,24 +1547,38 @@ void GDALRegister_GTiff()
             "level. Low values result in higher compression ratios' "
             "default='" XSTRINGIFY(DEFAULT_WEBP_LEVEL) "'/>";
     }
-#ifdef HAVE_JXL
-    osOvrOptions +=
-        ""
-        "   <Option name='JXL_LOSSLESS' type='boolean' description='Whether "
-        "JPEGXL compression should be lossless' default='YES'/>"
-        "   <Option name='JXL_EFFORT' type='int' description='Level of effort "
-        "1(fast)-9(slow)' min='1' max='9' default='5'/>"
-        "   <Option name='JXL_DISTANCE' type='float' description='Distance "
-        "level for lossy compression (0=mathematically lossless, 1.0=visually "
-        "lossless, usual range [0.5,3])' default='1.0' min='0.01' max='25.0'/>";
-#ifdef HAVE_JxlEncoderSetExtraChannelDistance
-    osOvrOptions += "   <Option name='JXL_ALPHA_DISTANCE' type='float' "
-                    "description='Distance level for alpha channel "
-                    "(-1=same as non-alpha channels, "
-                    "0=mathematically lossless, 1.0=visually lossless, "
-                    "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
+    if (bHasJXL)
+    {
+        osOvrOptions +=
+            ""
+            "   <Option name='JXL_LOSSLESS' type='boolean' "
+            "description='Whether "
+            "JPEGXL compression should be lossless' default='YES'/>"
+            "   <Option name='JXL_EFFORT' type='int' "
+            "description='Level of effort "
+            "1(fast)-9(slow)' min='1' max='9' default='5'/>"
+            "   <Option name='JXL_DISTANCE' type='float' description='Distance "
+            "level for lossy compression (0=mathematically lossless, "
+            "1.0=visually "
+            "lossless, usual range [0.5,3])' default='1.0' min='0.01' "
+            "max='25.0'/>";
+#if !defined(INTERNAL_LIBTIFF) ||                                              \
+    defined(HAVE_JxlEncoderSetExtraChannelDistance)
+        osOvrOptions +=
+            ""
+            "  <Option name='JXL_ALPHA_DISTANCE' type='float' "
+            "description='Distance level for alpha channel "
+            "(-1=same as non-alpha channels, "
+            "0=mathematically lossless, 1.0=visually lossless, "
+            "usual range [0.5,3])' default='-1' min='-1' max='25.0'/>";
 #endif
-#endif
+    }
+    if (bHasJPEG2000)
+    {
+        osOvrOptions += "   <Option name='JPEG2000_RATIO' type='float' "
+                        "description='Compression ratio (0=lossless)' min='0' "
+                        "default='0'/>";
+    }
     osOvrOptions +=
         "   <Option name='INTERLEAVE' type='string-select' default='PIXEL'>"
         "       <Value>BAND</Value>"

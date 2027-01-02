@@ -583,11 +583,14 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
 
     CPLErrorReset();
 
+    const int nLayerCount = poSrcDS->GetLayerCount();
+
     /* -------------------------------------------------------------------- */
     /*      Use multidimensional raster API if available.                   */
     /* -------------------------------------------------------------------- */
     auto poSrcGroup = poSrcDS->GetRootGroup();
-    if (poSrcGroup != nullptr && GetMetadataItem(GDAL_DCAP_MULTIDIM_RASTER))
+    if (poSrcGroup != nullptr && GetMetadataItem(GDAL_DCAP_MULTIDIM_RASTER) &&
+        nLayerCount == 0)
     {
         CPLStringList aosDatasetCO;
         for (const char *pszOption : cpl::Iterate(papszOptions))
@@ -618,7 +621,6 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
 
     CPLDebug("GDAL", "Using default GDALDriver::CreateCopy implementation.");
 
-    const int nLayerCount = poSrcDS->GetLayerCount();
     if (nBands == 0 && nLayerCount == 0 &&
         GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr)
     {
@@ -626,9 +628,11 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
                  "GDALDriver::DefaultCreateCopy does not support zero band");
         return nullptr;
     }
-    if (poSrcDS->GetDriver() != nullptr &&
-        poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
-        poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr &&
+
+    auto poSrcDriver = poSrcDS->GetDriver();
+    if (poSrcDriver != nullptr &&
+        poSrcDriver->GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
+        poSrcDriver->GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr &&
         GetMetadataItem(GDAL_DCAP_RASTER) == nullptr &&
         GetMetadataItem(GDAL_DCAP_VECTOR) != nullptr)
     {
@@ -637,11 +641,9 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
                  "vector-only");
         return nullptr;
     }
-    else if (poSrcDS->GetDriver() != nullptr &&
-             poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_RASTER) ==
-                 nullptr &&
-             poSrcDS->GetDriver()->GetMetadataItem(GDAL_DCAP_VECTOR) !=
-                 nullptr &&
+    else if (poSrcDriver != nullptr &&
+             poSrcDriver->GetMetadataItem(GDAL_DCAP_RASTER) == nullptr &&
+             poSrcDriver->GetMetadataItem(GDAL_DCAP_VECTOR) != nullptr &&
              GetMetadataItem(GDAL_DCAP_RASTER) != nullptr &&
              GetMetadataItem(GDAL_DCAP_VECTOR) == nullptr)
     {
@@ -814,6 +816,9 @@ GDALDataset *GDALDriver::DefaultCreateCopy(const char *pszFilename,
         dfValue = poSrcBand->GetScale(&bSuccess);
         if (bSuccess && dfValue != 1.0)
             poDstBand->SetScale(dfValue);
+
+        if (poSrcBand->GetUnitType()[0] != '\0')
+            poDstBand->SetUnitType(poSrcBand->GetUnitType());
 
         GDALCopyNoDataValue(poDstBand, poSrcBand);
 
@@ -1091,7 +1096,7 @@ CPLErr GDALDriver::QuietDeleteForCreateCopy(const char *pszFilename,
                 if (!cpl::contains(oSetExistingDestFilesFoundInSource,
                                    osFilename))
                 {
-                    VSIUnlink(osFilename.c_str());
+                    VSIUnlinkOrEmit(osFilename.c_str(), CE_Warning);
                 }
             }
         }
@@ -3224,7 +3229,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
     CPLStringList aosMissingDriverNames;
 
     std::string osExt = CPLGetExtensionSafe(pszDestDataset);
-    if (EQUAL(osExt.c_str(), "zip"))
+    if (cpl::equals_ci(osExt, "zip"))
     {
         const CPLString osLower(CPLString(pszDestDataset).tolower());
         if (osLower.endsWith(".shp.zip"))
@@ -3236,7 +3241,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
             osExt = "gpkg.zip";
         }
     }
-    else if (EQUAL(osExt.c_str(), "json"))
+    else if (cpl::equals_ci(osExt, "json"))
     {
         const CPLString osLower(CPLString(pszDestDataset).tolower());
         if (osLower.endsWith(".gdalg.json"))
@@ -3304,7 +3309,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
 
     // GMT is registered before netCDF for opening reasons, but we want
     // netCDF to be used by default for output.
-    if (EQUAL(osExt.c_str(), "nc") && aosDriverNames.size() == 2 &&
+    if (cpl::equals_ci(osExt, "nc") && aosDriverNames.size() == 2 &&
         EQUAL(aosDriverNames[0], "GMT") && EQUAL(aosDriverNames[1], "netCDF"))
     {
         aosDriverNames.Clear();
@@ -3337,7 +3342,7 @@ char **GDALGetOutputDriversForDatasetName(const char *pszDestDataset,
                 aosDriverNames.AddString(osDrvName.c_str());
             }
         }
-        else if (EQUAL(osExt.c_str(), "gdb") &&
+        else if (cpl::equals_ci(osExt, "gdb") &&
                  IsOnlyExpectedGDBDrivers(aosDriverNames))
         {
             // Do not warn about that case given that FileGDB write support
@@ -3411,7 +3416,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
     if (const char *pszInstallationMsg = poMissingPluginDriver->GetMetadataItem(
             GDAL_DMD_PLUGIN_INSTALLATION_MESSAGE))
     {
-        osMsg += " ";
+        osMsg += ' ';
         osMsg += pszInstallationMsg;
     }
 
@@ -3422,7 +3427,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
         if (VSIStat(pszGDALDriverPath, &sStat) != 0)
         {
             if (osMsg.back() != '.')
-                osMsg += ".";
+                osMsg += '.';
             osMsg += " Directory '";
             osMsg += pszGDALDriverPath;
             osMsg += "' pointed by GDAL_DRIVER_PATH does not exist.";
@@ -3431,7 +3436,7 @@ GDALGetMessageAboutMissingPluginDriver(GDALDriver *poMissingPluginDriver)
     else
     {
         if (osMsg.back() != '.')
-            osMsg += ".";
+            osMsg += '.';
 #ifdef INSTALL_PLUGIN_FULL_DIR
         if (VSIStat(INSTALL_PLUGIN_FULL_DIR, &sStat) != 0)
         {

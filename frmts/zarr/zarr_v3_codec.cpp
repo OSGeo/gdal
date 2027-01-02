@@ -40,3 +40,39 @@ bool ZarrV3Codec::DecodePartial(VSIVirtualHandle *,
              "Codec %s does not support partial decoding", m_osName.c_str());
     return false;
 }
+
+/************************************************************************/
+/*               ZarrV3Codec::CheckConfigurationIsValid()               */
+/************************************************************************/
+
+bool ZarrV3Codec::CheckConfigurationIsValid(
+    const CPLJSONObject &configuration,
+    const std::set<std::string> &oSetValidMembers) const
+{
+    if (!configuration.IsValid())
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "Codec %s: configuration missing",
+                 m_osName.c_str());
+        return false;
+    }
+
+    if (configuration.GetType() != CPLJSONObject::Type::Object)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined,
+                 "Codec %s: configuration is not an object", m_osName.c_str());
+        return false;
+    }
+
+    for (const auto &oChild : configuration.GetChildren())
+    {
+        if (!cpl::contains(oSetValidMembers, oChild.GetName()))
+        {
+            CPLError(CE_Failure, CPLE_AppDefined,
+                     "Codec %s: configuration contains a unhandled member: %s",
+                     m_osName.c_str(), oChild.GetName().c_str());
+            return false;
+        }
+    }
+
+    return true;
+}

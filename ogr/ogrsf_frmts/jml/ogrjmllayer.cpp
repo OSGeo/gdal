@@ -746,11 +746,11 @@ void OGRJMLLayer::endElementLoadSchemaCbk(const char * /* pszName */)
         if (bIsOK)
         {
             OGRFieldType eType = OFTString;
-            if (EQUAL(oCurColumn.osType, "INTEGER"))
+            if (cpl::equals_ci(oCurColumn.osType, "INTEGER"))
                 eType = OFTInteger;
-            else if (EQUAL(oCurColumn.osType, "DOUBLE"))
+            else if (cpl::equals_ci(oCurColumn.osType, "DOUBLE"))
                 eType = OFTReal;
-            else if (EQUAL(oCurColumn.osType, "DATE"))
+            else if (cpl::equals_ci(oCurColumn.osType, "DATE"))
                 eType = OFTDateTime;
             OGRFieldDefn oField(oCurColumn.osName, eType);
 

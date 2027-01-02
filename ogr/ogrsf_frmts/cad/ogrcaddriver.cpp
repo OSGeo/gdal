@@ -41,7 +41,7 @@ static GDALDataset *OGRCADDriverOpen(GDALOpenInfo *poOpenInfo)
         for (int i = 1; i < nTokens - 2; ++i)
         {
             if (osFilename.empty())
-                osFilename += ":";
+                osFilename += ':';
             osFilename += papszTokens[i];
         }
 

@@ -779,7 +779,7 @@ CPLErr WCSDataset110::ParseCapabilities(CPLXMLNode *Capabilities,
         }
     }
     // if DescribeCoverageURL looks wrong, we change it
-    if (DescribeCoverageURL.find("localhost") != std::string::npos)
+    if (cpl::contains(DescribeCoverageURL, "localhost"))
     {
         DescribeCoverageURL = URLRemoveKey(url.c_str(), "request");
     }

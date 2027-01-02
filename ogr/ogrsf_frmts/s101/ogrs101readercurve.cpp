@@ -38,7 +38,7 @@ bool OGRS101Reader::CreateCurveFeatureDefn()
         m_poFeatureDefnCurve->GetGeomFieldDefn(0)->SetCoordinatePrecision(
             m_coordinatePrecision);
         {
-            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger);
+            OGRFieldDefn oFieldDefn(OGR_FIELD_NAME_RECORD_ID, OFTInteger64);
             m_poFeatureDefnCurve->AddFieldDefn(&oFieldDefn);
         }
         {
@@ -61,7 +61,7 @@ bool OGRS101Reader::CreateCurveFeatureDefn()
 
 std::unique_ptr<OGRLineString>
 OGRS101Reader::ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
-                                 int nRecordID,
+                                 uint32_t nRecordID,
                                  const OGRSpatialReference *poSRS) const
 {
     const DDFField *poSEGHField = poRecord->FindField(SEGH_FIELD);
@@ -128,6 +128,13 @@ OGRS101Reader::ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
                                                     pszSubFieldName, iPTAS);
                 };
 
+                const auto GetUIntSubfield =
+                    [poRecord, poPTASField, iPTAS](const char *pszSubFieldName)
+                {
+                    return poRecord->GetUIntSubfield(poPTASField,
+                                                     pszSubFieldName, iPTAS);
+                };
+
                 const RecordName nRRNM = GetIntSubfield(RRNM_SUBFIELD);
                 constexpr RecordName nExpectedRRNM = RECORD_NAME_POINT;
                 if (nRRNM != nExpectedRRNM &&
@@ -161,13 +168,13 @@ OGRS101Reader::ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
                     return nullptr;
                 }
 
-                const int nRRID = GetIntSubfield(RRID_SUBFIELD);
+                const uint32_t nRRID = GetUIntSubfield(RRID_SUBFIELD);
                 const auto poPointRecord =
                     m_oPointRecordIndex.FindRecord(nRRID);
                 if (!poPointRecord &&
                     !EMIT_ERROR_OR_WARNING(CPLSPrintf(
                         "Record index %d of CRID: No point record matching "
-                        "RRID=%d value of %d instance of PTAS field.",
+                        "RRID=%u value of %d instance of PTAS field.",
                         iRecord, nRRID, iPTAS)))
                 {
                     return nullptr;
@@ -187,7 +194,7 @@ OGRS101Reader::ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
                                                          YCOO_SUBFIELD, 0))
                         {
                             if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                    "Record index %d of CRID: Point record %d "
+                                    "Record index %d of CRID: Point record %u "
                                     "pointed by %d instance of PTAS field does "
                                     "not match first point of curve.",
                                     iRecord, nRRID, iPTAS)))
@@ -212,7 +219,7 @@ OGRS101Reader::ReadCurveGeometry(const DDFRecord *poRecord, int iRecord,
                                                          nCoordCount - 1))
                         {
                             if (!EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                                    "Record index %d of CRID: Point record %d "
+                                    "Record index %d of CRID: Point record %u "
                                     "pointed by %d instance of PTAS field does "
                                     "not match end point of curve.",
                                     iRecord, nRRID, iPTAS)))
@@ -254,8 +261,8 @@ bool OGRS101Reader::FillFeatureCurve(const DDFRecordIndex &oIndex, int iRecord,
 
     const OGRSpatialReference *poSRS =
         oFeature.GetDefnRef()->GetGeomFieldDefn(0)->GetSpatialRef();
-    auto poLS =
-        ReadCurveGeometry(poRecord, iRecord, /* nRecordID = */ -1, poSRS);
+    auto poLS = ReadCurveGeometry(poRecord, iRecord,
+                                  /* nRecordID = */ UINT32_MAX, poSRS);
     if (!poLS)
     {
         if (m_bStrict)
@@ -287,8 +294,8 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
         poUpdateRecord->GetIntSubfield(poIDField, RCNM_SUBFIELD, 0);
 
     // Record identifier
-    const int nRCID =
-        poUpdateRecord->GetIntSubfield(poIDField, RCID_SUBFIELD, 0);
+    const uint32_t nRCID =
+        poUpdateRecord->GetUIntSubfield(poIDField, RCID_SUBFIELD, 0);
 
     const auto poUpdatePTASField = poUpdateRecord->FindField(PTAS_FIELD);
     if (poUpdatePTASField)
@@ -297,7 +304,7 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
         if (!poTargetPTASField)
         {
             return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-                "%s, RCNM=%d, RCID=%d: missing PTAS field in "
+                "%s, RCNM=%d, RCID=%u: missing PTAS field in "
                 "target record",
                 m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
         }
@@ -318,7 +325,7 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
     if (!poUpdateC2ILField)
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: missing C2IL field in "
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: missing C2IL field in "
                        "update record",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
     }
@@ -327,7 +334,7 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
     if (!poTargetC2ILField)
     {
         return EMIT_ERROR_OR_WARNING(
-            CPLSPrintf("%s, RCNM=%d, RCID=%d: missing C2IL field in "
+            CPLSPrintf("%s, RCNM=%d, RCID=%u: missing C2IL field in "
                        "target record",
                        m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID));
     }
@@ -338,19 +345,19 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
     if (SEUI == INSTRUCTION_INSERT)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: SEUI=%d (insert) not supported",
+            "%s, RCNM=%d, RCID=%u: SEUI=%d (insert) not supported",
             m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, SEUI));
     }
     else if (SEUI == INSTRUCTION_DELETE)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: SEUI=%d (delete) not supported",
+            "%s, RCNM=%d, RCID=%u: SEUI=%d (delete) not supported",
             m_osFilename.c_str(), static_cast<int>(nRCNM), nRCID, SEUI));
     }
     else if (SEUI != INSTRUCTION_UPDATE)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid SEUI = %d", m_osFilename.c_str(),
+            "%s, RCNM=%d, RCID=%u: invalid SEUI = %d", m_osFilename.c_str(),
             static_cast<int>(nRCNM), nRCID, SEUI));
     }
 
@@ -359,7 +366,7 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
     if (SEIX != 1)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid SEIX = %d", m_osFilename.c_str(),
+            "%s, RCNM=%d, RCID=%u: invalid SEIX = %d", m_osFilename.c_str(),
             static_cast<int>(nRCNM), nRCID, SEIX));
     }
 
@@ -368,7 +375,7 @@ bool OGRS101Reader::ProcessUpdateRecordCurve(const DDFRecord *poUpdateRecord,
     if (NSEG != 1)
     {
         return EMIT_ERROR_OR_WARNING(CPLSPrintf(
-            "%s, RCNM=%d, RCID=%d: invalid NSEG = %d", m_osFilename.c_str(),
+            "%s, RCNM=%d, RCID=%u: invalid NSEG = %d", m_osFilename.c_str(),
             static_cast<int>(nRCNM), nRCID, NSEG));
     }
 

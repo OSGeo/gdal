@@ -27,6 +27,11 @@
  *
  * Builtin Compression Scheme Configuration Support.
  */
+/**
+ * @file tif_codec.c
+ * @brief Define the built-in codec table and unconfigured-codec stubs.
+ */
+
 #include "tiffiop.h"
 
 static int NotConfigured(TIFF *, int);
@@ -79,6 +84,13 @@ static int NotConfigured(TIFF *, int);
 #ifndef WEBP_SUPPORT
 #define TIFFInitWebP NotConfigured
 #endif
+#ifndef JPEG2000_SUPPORT
+#define TIFFInitJPEG2000 NotConfigured
+#endif
+#ifndef JXL_SUPPORT
+/** \brief Dummy initialisation for JPEG-XL */
+#define TIFFInitJXL NotConfigured
+#endif
 
 /*
  * Compression schemes statically built into the library.
@@ -96,6 +108,8 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
     {"CCITT Group 3", COMPRESSION_CCITTFAX3, TIFFInitCCITTFax3},
     {"CCITT Group 4", COMPRESSION_CCITTFAX4, TIFFInitCCITTFax4},
     {"ISO JBIG", COMPRESSION_JBIG, TIFFInitJBIG},
+    {"T.85 JBIG", COMPRESSION_T85, TIFFInitJBIG},
+    {"T.43 JBIG", COMPRESSION_T43, TIFFInitJBIG},
     {"Deflate", COMPRESSION_DEFLATE, TIFFInitZIP},
     {"AdobeDeflate", COMPRESSION_ADOBE_DEFLATE, TIFFInitZIP},
     {"PixarLog", COMPRESSION_PIXARLOG, TIFFInitPixarLog},
@@ -105,21 +119,53 @@ const TIFFCodec _TIFFBuiltinCODECS[] = {
     {"ZSTD", COMPRESSION_ZSTD, TIFFInitZSTD},
     {"WEBP", COMPRESSION_WEBP, TIFFInitWebP},
     {"LERC", COMPRESSION_LERC, TIFFInitLERC},
+    {"JPEG2000", COMPRESSION_JP2000, TIFFInitJPEG2000},
+    {"Aperio JPEG2000 MIL", COMPRESSION_APERIO_JP2000_MIL, TIFFInitJPEG2000},
+    {"Bio-Formats JPEG2000", COMPRESSION_JP2000_BIOFORMATS, TIFFInitJPEG2000},
+    {"Aperio JPEG2000 Kakadu", COMPRESSION_APERIO_JP2000_KAKADU,
+     TIFFInitJPEG2000},
+    {"JXL", COMPRESSION_JXL_DNG_1_7, TIFFInitJXL},
+    {"JXL (pre DNG 1.7)", COMPRESSION_JXL, TIFFInitJXL},
     {NULL, 0, NULL}};
 
+/**
+ * @brief Report that the current compression support was not built.
+ * @ingroup libtiff_private_codecs
+ *
+ * Looks up a display name and dispatches handle diagnostics; no allocation,
+ * pixel I/O, or buffer ownership transfer.
+ *
+ * @param[in] tif Non-NULL live handle; td_compression and tif_name are read
+ * for the diagnostic and codec state is unchanged.
+ * @return Zero unconditionally.
+ */
 static int _notConfigured(TIFF *tif)
 {
+    static const char module[] = "_notConfigured";
     const TIFFCodec *c = TIFFFindCODEC(tif->tif_dir.td_compression);
     char compression_code[20];
 
     snprintf(compression_code, sizeof(compression_code), "%" PRIu16,
              tif->tif_dir.td_compression);
-    TIFFErrorExtR(tif, tif->tif_name,
-                  "%s compression support is not configured",
-                  c ? c->name : compression_code);
+    TIFFErrorExtR(tif, module, "%s: %s compression support is not configured",
+                  tif->tif_name, c ? c->name : compression_code);
     return (0);
 }
 
+/**
+ * @brief Install unavailable-codec setup methods while accepting metadata
+ * access.
+ * @ingroup libtiff_private_codecs
+ *
+ * Sets fixup/setup callbacks to _notConfigured and clears encode/decode
+ * status. Does not allocate state, access payload, or diagnose until
+ * callbacks are used.
+ *
+ * @param[in,out] tif Non-NULL live handle whose fixup/setup callbacks and
+ * encode/decode status flags are replaced; serialise access externally.
+ * @param[in] scheme Unused compression identifier.
+ * @return One unconditionally.
+ */
 static int NotConfigured(TIFF *tif, int scheme)
 {
     (void)scheme;
@@ -136,12 +182,7 @@ static int NotConfigured(TIFF *tif, int scheme)
 /*                       TIFFIsCODECConfigured()                        */
 /************************************************************************/
 
-/**
- * Check whether we have working codec for the specific coding scheme.
- *
- * @return returns 1 if the codec is configured and working. Otherwise
- * 0 will be returned.
- */
+/* The public contract is documented with the declaration in tiffio.h. */
 
 int TIFFIsCODECConfigured(uint16_t scheme)
 {
@@ -161,3 +202,110 @@ int TIFFIsCODECConfigured(uint16_t scheme)
     }
     return 0;
 }
+
+/**
+ * @def TIFFInitLZW
+ * @brief When LZW_SUPPORT is not defined, alias TIFFInitLZW to NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitPackBits
+ * @brief When PACKBITS_SUPPORT is not defined, alias TIFFInitPackBits to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitThunderScan
+ * @brief When THUNDER_SUPPORT is not defined, alias TIFFInitThunderScan to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitNeXT
+ * @brief When NEXT_SUPPORT is not defined, alias TIFFInitNeXT to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitJPEG
+ * @brief When JPEG_SUPPORT is not defined, alias TIFFInitJPEG to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitOJPEG
+ * @brief When OJPEG_SUPPORT is not defined, alias TIFFInitOJPEG to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitCCITTRLE
+ * @brief When CCITT_SUPPORT is not defined, alias TIFFInitCCITTRLE to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitCCITTRLEW
+ * @brief When CCITT_SUPPORT is not defined, alias TIFFInitCCITTRLEW to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitCCITTFax3
+ * @brief When CCITT_SUPPORT is not defined, alias TIFFInitCCITTFax3 to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitCCITTFax4
+ * @brief When CCITT_SUPPORT is not defined, alias TIFFInitCCITTFax4 to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitJBIG
+ * @brief When JBIG_SUPPORT is not defined, alias TIFFInitJBIG to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitZIP
+ * @brief When ZIP_SUPPORT is not defined, alias TIFFInitZIP to NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitPixarLog
+ * @brief When PIXARLOG_SUPPORT is not defined, alias TIFFInitPixarLog to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitSGILog
+ * @brief When LOGLUV_SUPPORT is not defined, alias TIFFInitSGILog to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitLERC
+ * @brief When LERC_SUPPORT is not defined, alias TIFFInitLERC to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitLZMA
+ * @brief When LZMA_SUPPORT is not defined, alias TIFFInitLZMA to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitZSTD
+ * @brief When ZSTD_SUPPORT is not defined, alias TIFFInitZSTD to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */
+/**
+ * @def TIFFInitWebP
+ * @brief When WEBP_SUPPORT is not defined, alias TIFFInitWebP to
+ * NotConfigured().
+ * @ingroup libtiff_private_codecs
+ */

@@ -101,7 +101,7 @@ std::shared_ptr<ZarrGroupBase> ZarrSharedResource::OpenRootGroup()
         // Detect Kerchunk Parquet reference files before creating a v2
         // group.  Kerchunk .zmetadata has a "record_size" field that
         // regular consolidated metadata does not.
-        if (!STARTS_WITH(m_osRootDirectoryName.c_str(), "/vsikerchunk"))
+        if (!cpl::starts_with(m_osRootDirectoryName, "/vsikerchunk"))
         {
             const std::string osZmetadataFilename(CPLFormFilenameSafe(
                 m_osRootDirectoryName.c_str(), ".zmetadata", nullptr));
@@ -348,8 +348,8 @@ void ZarrSharedResource::SetZMetadataItem(const std::string &osFilename,
 
         CPLString osNormalizedFilename(osFilename);
         osNormalizedFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedFilename,
+                                   m_osRootDirectoryName + '/'));
 
         if (m_eConsolidatedMetadataKind == ConsolidatedMetadataKind::INTERNAL)
         {
@@ -385,8 +385,8 @@ void ZarrSharedResource::DeleteZMetadataItemRecursive(
 
         CPLString osNormalizedFilename(osFilename);
         osNormalizedFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedFilename,
+                                   m_osRootDirectoryName + '/'));
 
         if (m_eConsolidatedMetadataKind == ConsolidatedMetadataKind::INTERNAL)
         {
@@ -405,7 +405,7 @@ void ZarrSharedResource::DeleteZMetadataItemRecursive(
             auto oMetadata = m_oObjConsolidatedMetadata["metadata"];
             for (auto &item : oMetadata.GetChildren())
             {
-                if (STARTS_WITH(item.GetName().c_str(), pszKey))
+                if (cpl::starts_with(item.GetName(), pszKey))
                 {
                     oMetadata.DeleteNoSplitName(item.GetName());
                 }
@@ -427,13 +427,13 @@ void ZarrSharedResource::RenameZMetadataRecursive(
 
         CPLString osNormalizedOldFilename(osOldFilename);
         osNormalizedOldFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedOldFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedOldFilename,
+                                   m_osRootDirectoryName + '/'));
 
         CPLString osNormalizedNewFilename(osNewFilename);
         osNormalizedNewFilename.replaceAll('\\', '/');
-        CPLAssert(STARTS_WITH(osNormalizedNewFilename.c_str(),
-                              (m_osRootDirectoryName + '/').c_str()));
+        CPLAssert(cpl::starts_with(osNormalizedNewFilename,
+                                   m_osRootDirectoryName + '/'));
 
         m_bConsolidatedMetadataModified = true;
 
@@ -445,7 +445,7 @@ void ZarrSharedResource::RenameZMetadataRecursive(
         auto oMetadata = m_oObjConsolidatedMetadata["metadata"];
         for (auto &item : oMetadata.GetChildren())
         {
-            if (STARTS_WITH(item.GetName().c_str(), pszOldKeyRadix))
+            if (cpl::starts_with(item.GetName(), pszOldKeyRadix))
             {
                 oMetadata.DeleteNoSplitName(item.GetName());
                 std::string osNewKey(pszNewKeyRadix);

@@ -1443,14 +1443,14 @@ const char *OGRStyleTool::GetStyleString(const OGRStyleParamId *pasStyleParam,
             }
 
             if (bFound)
-                osCurrent += ",";
+                osCurrent += ',';
             bFound = true;
 
             osCurrent += pasStyleParam[i].pszToken;
             switch (pasStyleParam[i].eType)
             {
                 case OGRSTypeString:
-                    osCurrent += ":";
+                    osCurrent += ':';
                     osCurrent += pasStyleValue[i].pszValue;
                     break;
                 case OGRSTypeDouble:
@@ -1472,7 +1472,7 @@ const char *OGRStyleTool::GetStyleString(const OGRStyleParamId *pasStyleParam,
                 switch (pasStyleValue[i].eUnit)
                 {
                     case OGRSTUGround:
-                        osCurrent += "g";
+                        osCurrent += 'g';
                         break;
                     case OGRSTUPixel:
                         osCurrent += "px";
@@ -1492,7 +1492,7 @@ const char *OGRStyleTool::GetStyleString(const OGRStyleParamId *pasStyleParam,
                         break;  // imp
                 }
         }
-        osCurrent += ")";
+        osCurrent += ')';
 
         m_pszStyleString = CPLStrdup(osCurrent);
 

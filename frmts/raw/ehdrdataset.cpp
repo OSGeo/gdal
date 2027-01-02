@@ -536,7 +536,9 @@ void EHdrDataset::RewriteCLR(GDALRasterBand *poBand) const
     }
     else
     {
-        VSIUnlink(osCLRFilename);
+        VSIStatBufL sStatBuf;
+        if (VSIStatL(osCLRFilename.c_str(), &sStatBuf) == 0)
+            VSIUnlinkOrEmit(osCLRFilename, CE_Failure);
     }
 }
 
@@ -707,8 +709,7 @@ CPLErr EHdrDataset::RewriteSTX() const
     bool bOK = true;
     for (int i = 0; bOK && i < nBands; ++i)
     {
-        EHdrRasterBand *poBand =
-            reinterpret_cast<EHdrRasterBand *>(papoBands[i]);
+        EHdrRasterBand *poBand = cpl::down_cast<EHdrRasterBand *>(papoBands[i]);
         bOK &= VSIFPrintfL(fp, "%d %.10f %.10f ", i + 1, poBand->dfMin,
                            poBand->dfMax) >= 0;
         if (poBand->minmaxmeanstddev & HAS_MEAN_FLAG)
@@ -755,7 +756,7 @@ CPLErr EHdrDataset::ReadSTX() const
             if (i > 0 && i <= nBands)
             {
                 EHdrRasterBand *poBand =
-                    reinterpret_cast<EHdrRasterBand *>(papoBands[i - 1]);
+                    cpl::down_cast<EHdrRasterBand *>(papoBands[i - 1]);
                 poBand->dfMin = CPLAtof(papszTokens[1]);
                 poBand->dfMax = CPLAtof(papszTokens[2]);
 
@@ -846,8 +847,7 @@ CPLString EHdrDataset::GetImageRepFilename(const char *pszFilename)
                 CPLFree(cwd);
             }
         }
-        while (dirName[0] != 0 && EQUAL(dirName, ".") == FALSE &&
-               EQUAL(dirName, "/") == FALSE)
+        while (!dirName.empty() && dirName != "." && dirName != "/")
         {
             osImageRepFilename =
                 CPLFormCIFilenameSafe(dirName.c_str(), "image", "rep");
@@ -856,7 +856,7 @@ CPLString EHdrDataset::GetImageRepFilename(const char *pszFilename)
                 return osImageRepFilename;
 
             // Don't try to recurse above the 'image' subdirectory.
-            if (EQUAL(dirName, "image"))
+            if (cpl::equals_ci(dirName, "image"))
             {
                 break;
             }
@@ -961,7 +961,8 @@ GDALDataset *EHdrDataset::Open(GDALOpenInfo *poOpenInfo, bool bFileSizeCheck)
         osHDRFilename = CPLFormCIFilenameSafe(osPath, osName, pszHeaderExt);
     }
 
-    const bool bSelectedHDR = EQUAL(osHDRFilename, poOpenInfo->pszFilename);
+    const bool bSelectedHDR =
+        cpl::equals_ci(osHDRFilename, poOpenInfo->pszFilename);
 
     // Do we have a .hdr file?
     VSILFILE *fp = VSIFOpenL(osHDRFilename, "r");

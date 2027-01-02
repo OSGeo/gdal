@@ -93,7 +93,7 @@ struct JPGDatasetOpenArgs
 class JPGDatasetCommon;
 
 #if defined(JPEG_DUAL_MODE_8_12) && !defined(JPGDataset)
-JPGDatasetCommon *JPEGDataset12Open(JPGDatasetOpenArgs *psArgs);
+std::unique_ptr<JPGDatasetCommon> JPEGDataset12Open(JPGDatasetOpenArgs *psArgs);
 GDALDataset *JPEGDataset12CreateCopy(const char *pszFilename,
                                      GDALDataset *poSrcDS, int bStrict,
                                      CSLConstList papszOptions,
@@ -101,7 +101,8 @@ GDALDataset *JPEGDataset12CreateCopy(const char *pszFilename,
                                      void *pProgressData);
 #endif
 
-GDALRasterBand *JPGCreateBand(JPGDatasetCommon *poDS, int nBand);
+std::unique_ptr<GDALRasterBand> JPGCreateBand(JPGDatasetCommon *poDS,
+                                              int nBand);
 
 typedef void (*my_jpeg_write_m_header)(void *cinfo, int marker,
                                        unsigned int datalen);
@@ -231,7 +232,7 @@ class JPGDatasetCommon CPL_NON_FINAL : public GDALPamDataset
     GDALDataset *OpenEmbeddedImage(const char *pszConnectionString);
 
     bool bHasCheckedForMask{};
-    JPGMaskBand *poMaskBand{};
+    std::unique_ptr<JPGMaskBand> poMaskBand{};
     GByte *pabyBitMask{};
     bool bMaskLSBOrder{true};
 
@@ -344,14 +345,14 @@ class JPGDataset final : public JPGDatasetCommon
 #endif
     void SetScaleNumAndDenom();
 
-    static JPGDatasetCommon *OpenStage2(JPGDatasetOpenArgs *psArgs,
-                                        JPGDataset *&poDS);
+    static std::unique_ptr<JPGDatasetCommon>
+    OpenStage2(JPGDatasetOpenArgs *psArgs, std::unique_ptr<JPGDataset> poDS);
 
   public:
     JPGDataset();
     ~JPGDataset() override;
 
-    static JPGDatasetCommon *Open(JPGDatasetOpenArgs *psArgs);
+    static std::unique_ptr<JPGDatasetCommon> Open(JPGDatasetOpenArgs *psArgs);
     static GDALDataset *CreateCopy(const char *pszFilename,
                                    GDALDataset *poSrcDS, int bStrict,
                                    CSLConstList papszOptions,

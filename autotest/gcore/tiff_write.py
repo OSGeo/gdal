@@ -1121,10 +1121,11 @@ def test_tiff_write_25():
 
     src_ds = gdal.Open("data/cielab.tif")
     assert src_ds.RasterCount == 4
-    assert src_ds.GetRasterBand(1).Checksum() == 6
-    assert src_ds.GetRasterBand(2).Checksum() == 3
-    assert src_ds.GetRasterBand(3).Checksum() == 0
-    assert src_ds.GetRasterBand(4).Checksum() == 3
+    # [2, 3, 0, 3] is libtiff > 4.7.2
+    assert [src_ds.GetRasterBand(i + 1).Checksum() for i in range(4)] in [
+        [6, 3, 0, 3],
+        [2, 3, 0, 3],
+    ]
     assert src_ds.GetRasterBand(1).GetRasterColorInterpretation() == gdal.GCI_RedBand
     assert src_ds.GetRasterBand(2).GetRasterColorInterpretation() == gdal.GCI_GreenBand
     assert src_ds.GetRasterBand(3).GetRasterColorInterpretation() == gdal.GCI_BlueBand
@@ -2232,6 +2233,36 @@ def test_tiff_write_60(tmp_vsimem):
         gdaltest.tiff_drv.Delete(tmp_vsimem / "tiff_write_60.tif")
 
         assert not os.path.exists(options_tuple[1])
+
+
+###############################################################################
+# Test fix for https://github.com/OSGeo/gdal/issues/15823
+
+
+def test_tiff_write_world_file_excessive_precision(tmp_vsimem):
+
+    gdal.GetDriverByName("GTiff").Create(tmp_vsimem / "in.tif", 1, 1)
+    gdal.FileFromMemBuffer(
+        tmp_vsimem / "in.tfw",
+        """0.100000
+0.000000
+0.000000
+-0.100000
+2511000.050000
+1141999.950000""",
+    )
+
+    src_ds = gdal.Open(tmp_vsimem / "in.tif")
+    assert src_ds.GetGeoTransform() == (2511000.0, 0.1, 0.0, 1142000.0, 0.0, -0.1)
+    gdal.GetDriverByName("GTiff").CreateCopy(
+        tmp_vsimem / "out.tif", src_ds, options=["WORLDFILE=YES"]
+    )
+
+    with gdal.VSIFile(tmp_vsimem / "out.wld", "rb") as f:
+        assert (
+            f.read()
+            == b"0.100000000000000\n0.000000000000000\n0.000000000000000\n-0.100000000000000\n2511000.050000000000000\n1141999.950000000000000\n"
+        )
 
 
 ###############################################################################
@@ -9747,6 +9778,10 @@ def test_tiff_write_jpegxl_distance_warning(tmp_vsimem):
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     drv = gdal.GetDriverByName("GTiff")
 
     src_ds = gdal.Open("data/stefan_full_rgba.tif")
@@ -9781,6 +9816,10 @@ def test_tiff_write_jpegxl_alpha_distance_zero(tmp_vsimem):
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_five_bands_lossy(tmp_vsimem):
 
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
+
     outfilename = str(tmp_vsimem / "test_tiff_write_jpegxl_five_bands_lossy.tif")
 
     gdal.Translate(
@@ -9799,6 +9838,10 @@ def test_tiff_write_jpegxl_five_bands_lossy(tmp_vsimem):
 
 @pytest.mark.require_creation_option("GTiff", "JXL_ALPHA_DISTANCE")
 def test_tiff_write_jpegxl_five_bands_lossless(tmp_vsimem):
+
+    md = gdal.GetDriverByName("GTiff").GetMetadata()
+    if md["LIBTIFF"] != "INTERNAL":
+        pytest.skip("Test for internal libtiff")
 
     outfilename = str(tmp_vsimem / "test_tiff_write_jpegxl_five_bands_lossy.tif")
     gdal.Translate(
@@ -10422,12 +10465,15 @@ def test_tiff_write_uint64(tmp_vsimem):
 ###############################################################################
 
 
-def test_tiff_write_uint64_nodata():
+@pytest.mark.parametrize("check_after_set", [True, False])
+def test_tiff_write_uint64_nodata(check_after_set):
 
     filename = "/vsimem/test_tiff_write_uint64_nodata.tif"
     ds = gdal.GetDriverByName("GTiff").Create(filename, 1, 1, 1, gdal.GDT_UInt64)
     val = (1 << 64) - 1
     assert ds.GetRasterBand(1).SetNoDataValue(val) == gdal.CE_None
+    if check_after_set:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
     ds = None
 
     filename_copy = "/vsimem/test_tiff_write_uint64_nodata_filename_copy.tif"
@@ -10458,12 +10504,16 @@ def test_tiff_write_int64(tmp_vsimem):
 ###############################################################################
 
 
-def test_tiff_write_int64_nodata():
+@pytest.mark.parametrize("check_after_set", [True, False])
+def test_tiff_write_int64_nodata(check_after_set):
 
     filename = "/vsimem/test_tiff_write_int64_nodata.tif"
+
     ds = gdal.GetDriverByName("GTiff").Create(filename, 1, 1, 1, gdal.GDT_Int64)
     val = -(1 << 63)
     assert ds.GetRasterBand(1).SetNoDataValue(val) == gdal.CE_None
+    if check_after_set:
+        assert ds.GetRasterBand(1).GetNoDataValue() == val
     ds = None
 
     filename_copy = "/vsimem/test_tiff_write_int64_nodata_filename_copy.tif"
@@ -12604,3 +12654,251 @@ def test_tiff_write_10bit_roundtrip(tmp_vsimem, width):
     with gdal.Open(fname) as ds:
         read = ds.GetRasterBand(1).ReadAsArray().flatten()
     assert np.array_equal(data, read)
+
+
+@pytest.mark.parametrize("width", [1, 2, 3, 4, 5, 7, 8, 100, 101, 103, 256])
+def test_tiff_write_12bit_roundtrip(tmp_vsimem, width):
+
+    gdaltest.importorskip_gdal_array()
+    np = pytest.importorskip("numpy")
+
+    fname = tmp_vsimem / f"test_12bit_{width}.tif"
+    ds = gdaltest.tiff_drv.Create(
+        fname, width, 3, 1, gdal.GDT_UInt16, options=["NBITS=12"]
+    )
+    data = (np.arange(width * 3, dtype=np.uint32) * 4093 % 4096).astype(np.uint16)
+    ds.GetRasterBand(1).WriteArray(data.reshape(3, width))
+    ds = None  # flush to disk before re-opening
+
+    with gdal.Open(fname) as ds:
+        read = ds.GetRasterBand(1).ReadAsArray().flatten()
+    assert np.array_equal(data, read)
+
+
+def test_tiff_write_12bit_clip_last_pixel_of_odd_width(tmp_vsimem):
+
+    gdaltest.importorskip_gdal_array()
+    np = pytest.importorskip("numpy")
+
+    fname = tmp_vsimem / "test_12bit_clip.tif"
+    with gdaltest.error_raised(gdal.CE_Warning, "clipped to fit 12 bit domain"):
+        ds = gdaltest.tiff_drv.Create(
+            fname, 3, 1, 1, gdal.GDT_UInt16, options=["NBITS=12"]
+        )
+        ds.GetRasterBand(1).WriteArray(np.array([[0, 1, 4096]], dtype=np.uint16))
+        ds = None
+
+    with gdal.Open(fname) as ds:
+        read = ds.GetRasterBand(1).ReadAsArray().flatten()
+    assert list(read) == [0, 1, 4095]
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_default_lossless(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/byte.tif")
+    gdaltest.tiff_drv.CreateCopy(fname, src_ds, options=["COMPRESS=JPEG2000"])
+
+    size = gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+        assert (
+            ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE")
+            == "LOSSLESS"
+        )
+        assert ds.GetRasterBand(1).Checksum() == src_ds.GetRasterBand(1).Checksum()
+        ds.WriteRaster(0, 0, 20, 20, src_ds.ReadRaster())
+
+    assert size == gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        ds.BuildOverviews("NEAR", [2])
+
+    ref_ds = gdaltest.tiff_drv.CreateCopy(tmp_vsimem / "test2.tif", src_ds)
+    ref_ds.BuildOverviews("NEAR", [2])
+
+    with gdal.Open(fname) as ds:
+        assert (
+            ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+            == ref_ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+        )
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_rgb_default_lossless(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/rgbsmall.tif")
+    gdaltest.tiff_drv.CreateCopy(fname, src_ds, options=["COMPRESS=JPEG2000"])
+    ds = gdal.Open(fname)
+    assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+    assert (
+        ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE") == "LOSSLESS"
+    )
+    assert [ds.GetRasterBand(i + 1).Checksum() for i in range(3)] == [
+        src_ds.GetRasterBand(i + 1).Checksum() for i in range(3)
+    ]
+
+
+@pytest.mark.require_creation_option("GTiff", "JPEG2000")
+def test_tiff_write_jpeg2000_lossy(tmp_vsimem):
+
+    fname = tmp_vsimem / "test.tif"
+    src_ds = gdal.Open("data/byte.tif")
+    gdaltest.tiff_drv.CreateCopy(
+        fname, src_ds, options=["COMPRESS=JPEG2000", "JPEG2000_RATIO=10"]
+    )
+
+    size = gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        assert ds.GetMetadataItem("COMPRESSION", "IMAGE_STRUCTURE") == "JPEG2000"
+        assert (
+            ds.GetMetadataItem("COMPRESSION_REVERSIBILITY", "IMAGE_STRUCTURE")
+            == "LOSSY"
+        )
+        assert ds.GetMetadataItem("JPEG2000_RATIO", "IMAGE_STRUCTURE") == "10.000000"
+        cs = ds.GetRasterBand(1).Checksum()
+        assert cs != src_ds.GetRasterBand(1).Checksum()
+        ds.WriteRaster(0, 0, 20, 20, src_ds.ReadRaster())
+
+    assert size == gdal.VSIStatL(fname).size
+
+    with gdal.Open(fname) as ds:
+        assert ds.GetRasterBand(1).Checksum() == cs
+
+    with gdal.Open(fname, gdal.GA_Update) as ds:
+        ds.BuildOverviews("NEAR", [2])
+
+    ref_ds = gdaltest.tiff_drv.CreateCopy(tmp_vsimem / "test2.tif", src_ds)
+    ref_ds.BuildOverviews("NEAR", [2])
+
+    with gdal.Open(fname) as ds:
+        assert (
+            ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+            != ref_ds.GetRasterBand(1).GetOverview(0).ReadRaster()
+        )
+
+
+###############################################################################
+# Test that a failed write of data buffered by the GTiff I/O layer is reported
+# when closing the dataset, instead of leaving a truncated file behind
+
+
+@pytest.mark.skipif(
+    sys.platform not in ("linux", "darwin"), reason="requires setrlimit()"
+)
+@pytest.mark.parametrize(
+    "operation,limit_kb,expected",
+    [
+        ("translate", 200, 3),
+        ("translate", 240, 3),
+        ("overviews", 300, 2),
+    ],
+)
+def test_tiff_write_buffered_write_error(tmp_path, operation, limit_kb, expected):
+
+    resource = pytest.importorskip("resource")
+    import signal
+    import subprocess
+
+    src_filename = str(tmp_path / "src.tif")
+    # About 262 KB uncompressed, so larger than the file size limit
+    gdal.Translate(src_filename, "data/byte.tif", width=512, height=512)
+    out_filename = str(tmp_path / "out.tif")
+
+    if operation == "translate":
+        action = "ds = gdal.Translate(sys.argv[2], sys.argv[1])"
+    else:
+        action = (
+            "ds = gdal.Open(sys.argv[2], gdal.GA_Update)\n"
+            "ds.BuildOverviews('NEAREST', [2, 4, 8, 16])"
+        )
+    script = (
+        "import sys\n"
+        "from osgeo import gdal\n"
+        "gdal.DontUseExceptions()\n"
+        f"{action}\n"
+        "if ds is None:\n"
+        "    sys.exit(3)\n"
+        "sys.exit(0 if ds.Close() == 0 else 2)\n"
+    )
+
+    def run(limit_kb):
+        def limit_file_size():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            if limit_kb:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (limit_kb * 1024,) * 2)
+
+        if operation == "overviews":
+            shutil.copy(src_filename, out_filename)
+        return subprocess.run(
+            [sys.executable, "-c", script, src_filename, out_filename],
+            preexec_fn=limit_file_size,
+            capture_output=True,
+        )
+
+    # Without a file size limit, both operations should succeed.
+    # With a limit, Translate() fails with 3 or Close() fails with 2.
+    assert run(None).returncode == 0
+    ret = run(limit_kb)
+    assert ret.returncode == expected, ret.stderr
+
+
+@pytest.mark.skipif(
+    sys.platform not in ("linux", "darwin"), reason="requires setrlimit()"
+)
+@pytest.mark.parametrize("resampling,limit_kb", [("NEAREST", 60), ("NONE", 125)])
+def test_tiff_write_external_overview_error(tmp_path, resampling, limit_kb):
+    resource = pytest.importorskip("resource")
+    import signal
+    import subprocess
+
+    filename = str(tmp_path / "src.tif")
+
+    if resampling == "NONE":
+        ds = gdal.GetDriverByName("GTiff").Create(
+            filename,
+            60000,
+            60000,
+            options=["TILED=YES", "SPARSE_OK=YES"],
+        )
+    else:
+        ds = gdal.Translate(filename, "data/byte.tif", width=512, height=512)
+
+    assert ds is not None
+    assert ds.Close() == 0
+
+    script = (
+        "import sys\n"
+        "from osgeo import gdal\n"
+        "gdal.DontUseExceptions()\n"
+        "ds = gdal.Open(sys.argv[1], gdal.GA_ReadOnly)\n"
+        "if ds is None:\n"
+        "    sys.exit(3)\n"
+        "err = ds.BuildOverviews(sys.argv[2], [2, 4, 8, 16])\n"
+        "ds.Close()\n"
+        "sys.exit(2 if err != 0 else 0)\n"
+    )
+
+    def run(limit_kb):
+        def limit_file_size():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            if limit_kb:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (limit_kb * 1024,) * 2)
+
+        return subprocess.run(
+            [sys.executable, "-c", script, filename, resampling],
+            preexec_fn=limit_file_size,
+            capture_output=True,
+        )
+
+    ret = run(None)
+    assert ret.returncode == 0, ret.stderr
+
+    os.unlink(filename + ".ovr")
+
+    ret = run(limit_kb)
+    assert ret.returncode == 2, ret.stderr

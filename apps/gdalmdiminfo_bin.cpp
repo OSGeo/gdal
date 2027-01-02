@@ -84,7 +84,7 @@ MAIN_START(argc, argv)
     int nRet = pszGDALInfoOutput != nullptr ? 0 : 1;
     CPLFree(pszGDALInfoOutput);
 
-    GDALClose(hDataset);
+    CPL_IGNORE_RET_VAL(GDALClose(hDataset));
 
     GDALDestroy();
 

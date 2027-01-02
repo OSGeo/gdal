@@ -4156,6 +4156,42 @@ def test_ogr_geojson_read_from_http():
 
 
 ###############################################################################
+# Test that the result of a successful HTTP retry is used
+
+
+@pytest.mark.require_curl()
+def test_ogr_geojson_http_retry():
+
+    import webserver
+
+    webserver_process, webserver_port = webserver.launch(
+        handler=webserver.DispatcherHttpHandler
+    )
+    if webserver_port == 0:
+        pytest.skip()
+
+    handler = webserver.SequentialHandler()
+    handler.add("GET", "/foo", 503)
+    handler.add(
+        "GET",
+        "/foo",
+        200,
+        {},
+        b'{"type":"Feature","geometry":{"type":"Point","coordinates":[2,49]},"properties":{}}',
+    )
+
+    try:
+        with webserver.install_http_handler(handler), gdal.config_options(
+            {"GDAL_HTTP_MAX_RETRY": "1", "GDAL_HTTP_RETRY_DELAY": "0.01"}
+        ), gdal.quiet_errors():
+            ds = ogr.Open("http://localhost:%d/foo" % webserver_port)
+        assert ds is not None
+        assert ds.GetLayer(0).GetFeatureCount() == 1
+    finally:
+        webserver.server_stop(webserver_process, webserver_port)
+
+
+###############################################################################
 # Test reading http:// resource with GDAL_HTTP_HEADERS config option set
 
 

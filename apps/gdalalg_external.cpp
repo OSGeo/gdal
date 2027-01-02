@@ -33,12 +33,14 @@ GDALExternalAlgorithmBase::~GDALExternalAlgorithmBase()
 {
     if (!m_osTempInputFilename.empty())
     {
-        VSIUnlink(m_osTempInputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempInputFilename.c_str(), CE_Failure);
     }
+    VSIStatBufL sStatBuf;
     if (!m_osTempOutputFilename.empty() &&
-        m_osTempOutputFilename != m_osTempInputFilename)
+        m_osTempOutputFilename != m_osTempInputFilename &&
+        VSIStatL(m_osTempOutputFilename.c_str(), &sStatBuf) == 0)
     {
-        VSIUnlink(m_osTempOutputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempOutputFilename.c_str(), CE_Failure);
     }
 }
 
@@ -60,10 +62,9 @@ bool GDALExternalAlgorithmBase::Run(
         return false;
     }
 
-    const bool bHasInput = m_command.find("<INPUT>") != std::string::npos;
-    const bool bHasInputOutput =
-        m_command.find("<INPUT-OUTPUT>") != std::string::npos;
-    const bool bHasOutput = m_command.find("<OUTPUT>") != std::string::npos;
+    const bool bHasInput = cpl::contains(m_command, "<INPUT>");
+    const bool bHasInputOutput = cpl::contains(m_command, "<INPUT-OUTPUT>");
+    const bool bHasOutput = cpl::contains(m_command, "<OUTPUT>");
 
     const std::string osTempDirname =
         CPLGetDirnameSafe(CPLGenerateTempFilenameSafe(nullptr).c_str());
@@ -164,7 +165,7 @@ bool GDALExternalAlgorithmBase::Run(
             ->Set(osDriverName.c_str());
         poMaterializeStep->GetArg(GDAL_ARG_NAME_OUTPUT)
             ->Set(m_osTempInputFilename);
-        if (EQUAL(osDriverName.c_str(), "GTIFF"))
+        if (cpl::equals_ci(osDriverName, "GTIFF"))
             poMaterializeStep->GetArg(GDAL_ARG_NAME_CREATION_OPTION)
                 ->Set("COPY_SRC_OVERVIEWS=NO");
         if (!poMaterializeStep->Run() || !poMaterializeStep->Finalize())
@@ -261,10 +262,10 @@ bool GDALExternalAlgorithmBase::Run(
         ret = WEXITSTATUS(ret);
 #endif
 
-    if (m_osTempInputFilename.empty() &&
+    if (!m_osTempInputFilename.empty() &&
         m_osTempInputFilename != m_osTempOutputFilename)
     {
-        VSIUnlink(m_osTempInputFilename.c_str());
+        VSIUnlinkOrEmit(m_osTempInputFilename.c_str(), CE_Warning);
         m_osTempInputFilename.clear();
     }
 

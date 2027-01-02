@@ -75,7 +75,7 @@ MMRBand::MMRBand(MMRRel &fRel, const CPLString &osBandSectionIn)
 
         CPLString osExtension =
             CPLString(CPLGetExtensionSafe(m_osBandFileName).c_str());
-        if (!EQUAL(osExtension, pszExtRaster + 1))
+        if (!cpl::equals_ci(osExtension, pszExtRaster + 1))
             return;
     }
 
@@ -708,7 +708,7 @@ void MMRBand::UpdateSimbolizationInfo(const CPLString &osSection)
     m_pfRel->GetMetadataValue(SECTION_COLOR_TEXT, osSection, "Color_Const",
                               m_osColor_Const);
 
-    if (EQUAL(m_osColor_Const, "1"))
+    if (m_osColor_Const == "1")
     {
         if (CE_None == m_pfRel->UpdateGDALColorEntryFromBand(
                            osSection, m_sConstantColorRGB))
@@ -733,7 +733,7 @@ void MMRBand::UpdateSimbolizationInfo(const CPLString &osSection)
     }
     else
     {
-        if (EQUAL(m_osTractamentVariable, "Categoric"))
+        if (cpl::equals_ci(m_osTractamentVariable, "Categoric"))
             m_bIsCategorical = true;
         else
             m_bIsCategorical = false;
@@ -2339,7 +2339,7 @@ int MMRBand::WriteAttributeTable(GDALDataset &oSrcDS)
         osSection.append(MMField.FieldName);
         pRATRel->AddSectionStart(osSection);
 
-        if (EQUAL(MMField.FieldName, m_osValue))
+        if (cpl::equals_ci(MMField.FieldName, m_osValue))
         {
             pRATRel->AddKeyValue("visible", "0");
             pRATRel->AddKeyValue(KEY_TractamentVariable, "Categoric");

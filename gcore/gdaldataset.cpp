@@ -51,6 +51,9 @@
 
 #ifdef CAN_DETECT_AVX2_FMA_AT_RUNTIME
 #include "gdal_matrix_avx2_fma.h"
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 #endif
 
 #include "gdalsubdatasetinfo.h"
@@ -1361,7 +1364,9 @@ static thread_local int tlsEnableLayersInGetSpatialRefCounter = 0;
  *
  * Since GDAL 3.12, the default implementation of this method will iterate over
  * vector layers and return their SRS if all geometry columns of all layers use
- * the same SRS, or nullptr otherwise.
+ * the same SRS, or nullptr otherwise. Since GDAL 3.14, if the raster has a
+ * spatial reference, it will be returned, and layers will not be taken
+ * into account.
  *
  * @since GDAL 3.0
  *
@@ -2086,7 +2091,9 @@ void GDALDataset::CleanupPostFileClosing()
     {
         char **papszFileList = GetFileList();
         for (int i = 0; papszFileList && papszFileList[i]; ++i)
-            VSIUnlink(papszFileList[i]);
+        {
+            VSIUnlinkOrEmit(papszFileList[i], CE_Warning);
+        }
         CSLDestroy(papszFileList);
     }
 }
@@ -3974,6 +3981,19 @@ static GDALDataset *GetSharedDS(const char *pszFilename,
  * parent directory. If the target object does not have filesystem semantics
  * then the file list should be NULL.
  *
+ * Starting with GDAL 3.14, if papszAllowedDrivers is NULL, the
+ * GDAL_ALLOWED_DRIVERS_ON_OPEN configuration option will be examined to get
+ * the list of allowed drivers. Its value is a comma separated string of
+ * driver short names. An empty list disables all drivers.
+ * The GDAL_BLOCKED_DRIVERS_ON_OPEN configuration option
+ * will be examined to get the list of drivers that are disabled to open a
+ * dataset. Its value is a comma separated string of driver short names.
+ * That list applies on top of drivers allowed/blocked through
+ * papszAllowedDrivers or GDAL_ALLOWED_DRIVERS_ON_OPEN.
+ * The difference with the GDAL_SKIP configuration option
+ * is that drivers allowed with GDAL_ALLOWED_DRIVERS_ON_OPEN / blocked with
+ * GDAL_BLOCKED_DRIVERS_ON_OPEN are only for dataset opening, and not creation.
+ *
  * @param pszFilename the name of the file to access.  In the case of
  * exotic drivers this may not refer to a physical file, but instead contain
  * information for the driver on how to access a dataset.  It should be in UTF-8
@@ -4142,6 +4162,19 @@ GDALDatasetH CPL_STDCALL GDALOpenEx(const char *pszFilename,
  * .tar/.tar.gz/.tgz archive (see VSIInstallTarFileHandler()) or on a HTTP / FTP
  * server (see VSIInstallCurlFileHandler())
  *
+ * Starting with GDAL 3.14, if papszAllowedDrivers is NULL, the
+ * GDAL_ALLOWED_DRIVERS_ON_OPEN configuration option will be examined to get
+ * the list of allowed drivers. Its value is a comma separated string of
+ * driver short names. An empty list disables all drivers.
+ * The GDAL_BLOCKED_DRIVERS_ON_OPEN configuration option
+ * will be examined to get the list of drivers that are disabled to open a
+ * dataset. Its value is a comma separated string of driver short names.
+ * That list applies on top of drivers allowed/blocked through
+ * papszAllowedDrivers or GDAL_ALLOWED_DRIVERS_ON_OPEN.
+ * The difference with the GDAL_SKIP configuration option
+ * is that drivers allowed with GDAL_ALLOWED_DRIVERS_ON_OPEN / blocked with
+ * GDAL_BLOCKED_DRIVERS_ON_OPEN are only for dataset opening, and not creation.
+ *
  * @param poOpenInfo a pointer to an open info instance. Must NOT be NULL,
  * and the GDAL_OF_SHARED flag must NOT be set in poOpenInfo->nOpenFlags.
  * If shared dataset is needed, use GDALOpenEx() or the other variant of
@@ -4188,6 +4221,52 @@ GDALDataset::Open(GDALOpenInfo *poOpenInfo,
     GDALDriverManager *poDM = GetGDALDriverManager();
 
     CPLAssert(nullptr != poDM);
+
+    CPLStringList aosAllowedDriversFromConfigOption;  // keep in that scope
+    if (!papszAllowedDrivers)
+    {
+        const char *papszAllowedDriversFromConfigOption =
+            CPLGetConfigOption("GDAL_ALLOWED_DRIVERS_ON_OPEN", nullptr);
+        if (papszAllowedDriversFromConfigOption)
+        {
+            aosAllowedDriversFromConfigOption =
+                CSLTokenizeString2(papszAllowedDriversFromConfigOption, ",", 0);
+            if (aosAllowedDriversFromConfigOption.empty())
+            {
+                static const char *const empty[] = {nullptr};
+                papszAllowedDrivers = empty;
+            }
+            else
+            {
+                papszAllowedDrivers = aosAllowedDriversFromConfigOption.List();
+                for (const char *pszDriverName :
+                     cpl::Iterate(papszAllowedDrivers))
+                {
+                    if (poDM->GetDriverByName(pszDriverName) == nullptr)
+                    {
+                        CPLDebug(
+                            "GDAL",
+                            "Driver '%s' listed in "
+                            "GDAL_ALLOWED_DRIVERS_ON_OPEN is not registered",
+                            pszDriverName);
+                    }
+                }
+            }
+        }
+    }
+
+    const CPLStringList aosBlockerDrivers(CSLTokenizeString2(
+        CPLGetConfigOption("GDAL_BLOCKED_DRIVERS_ON_OPEN", nullptr), ",", 0));
+    for (const char *pszDriverName : aosBlockerDrivers)
+    {
+        if (poDM->GetDriverByName(pszDriverName) == nullptr)
+        {
+            CPLDebug("GDAL",
+                     "Driver '%s' listed in GDAL_BLOCKED_DRIVERS_ON_OPEN is "
+                     "not registered",
+                     pszDriverName);
+        }
+    }
 
     GDALOpenInfo &oOpenInfo = *poOpenInfo;
     const char *pszFilename = poOpenInfo->pszFilename;
@@ -4271,7 +4350,7 @@ retry:
         {
             bool bDriverMatchedPositively = false;
             bool bDriverMatchedNegatively = false;
-            bool bOnlyExcludedDrivers = true;
+            bool bOnlyExcludedDrivers = *papszAllowedDrivers != nullptr;
             for (const char *pszAllowedDriver :
                  cpl::Iterate(papszAllowedDrivers))
             {
@@ -4294,6 +4373,8 @@ retry:
                 continue;
             }
         }
+        if (pszDriverName && aosBlockerDrivers.FindString(pszDriverName) >= 0)
+            continue;
 
         if (poDriver->GetMetadataItem(GDAL_DCAP_OPEN) == nullptr)
             continue;
@@ -4426,9 +4507,10 @@ retry:
             {
                 CPLString osVal(
                     CSLFetchNameValue(papszOpenOptions, "OVERVIEW_LEVEL"));
-                const int nOvrLevel = EQUAL(osVal, "NONE") ? -1 : atoi(osVal);
+                const int nOvrLevel =
+                    cpl::equals_ci(osVal, "NONE") ? -1 : atoi(osVal);
                 const bool bThisLevelOnly =
-                    nOvrLevel == -1 || osVal.ifind("only") != std::string::npos;
+                    nOvrLevel == -1 || cpl::contains_ci(osVal, "only");
                 GDALDataset *poOvrDS =
                     GDALCreateOverviewDataset(poDS, nOvrLevel, bThisLevelOnly);
                 if (poOvrDS && (nOpenFlags & GDAL_OF_SHARED) != 0)
@@ -7446,7 +7528,7 @@ GDALDataset::ExecuteSQL(const char *pszStatement, OGRGeometry *poSpatialFilter,
                 {
                     osDialectList += ", '";
                     osDialectList += aosTokens[i];
-                    osDialectList += "'";
+                    osDialectList += '\'';
                 }
             }
         }
@@ -10783,8 +10865,8 @@ bool GDALDatasetUpdateRelationship(GDALDatasetH hDS,
 {
     VALIDATE_POINTER1(hDS, __func__, false);
     VALIDATE_POINTER1(hRelationship, __func__, false);
-    std::unique_ptr<GDALRelationship> poRelationship(
-        new GDALRelationship(*GDALRelationship::FromHandle(hRelationship)));
+    auto poRelationship = std::make_unique<GDALRelationship>(
+        *GDALRelationship::FromHandle(hRelationship));
     std::string failureReason;
     const bool bRet = GDALDataset::FromHandle(hDS)->UpdateRelationship(
         std::move(poRelationship), failureReason);
@@ -11881,47 +11963,18 @@ class GDALMDArrayFromDataset final : public GDALMDArray
                 m_osUnit.clear();
 
             std::vector<GByte> abyNoData;
-            int bHasNoData = false;
-            switch (poBand->GetRasterDataType())
+            if (const auto noData = poBand->GetNoDataValueAsVariant())
             {
-                case GDT_Int64:
-                {
-                    const auto nNoData =
-                        poBand->GetNoDataValueAsInt64(&bHasNoData);
-                    if (bHasNoData)
+                std::visit(
+                    [this, &abyNoData](const auto &v)
                     {
+                        using T = std::decay_t<decltype(v)>;
                         abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&nNoData, GDT_Int64, 0, &abyNoData[0],
+                        GDALCopyWords64(&v, gdal::CXXTypeTraits<T>::gdal_type,
+                                        0, abyNoData.data(),
                                         m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
-
-                case GDT_UInt64:
-                {
-                    const auto nNoData =
-                        poBand->GetNoDataValueAsUInt64(&bHasNoData);
-                    if (bHasNoData)
-                    {
-                        abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&nNoData, GDT_UInt64, 0, &abyNoData[0],
-                                        m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
-
-                default:
-                {
-                    const auto dfNoData = poBand->GetNoDataValue(&bHasNoData);
-                    if (bHasNoData)
-                    {
-                        abyNoData.resize(m_dt.GetSize());
-                        GDALCopyWords64(&dfNoData, GDT_Float64, 0,
-                                        &abyNoData[0],
-                                        m_dt.GetNumericDataType(), 0, 1);
-                    }
-                    break;
-                }
+                    },
+                    *noData);
             }
 
             if (i == 1)
@@ -12305,17 +12358,11 @@ class GDALMDArrayFromDataset final : public GDALMDArray
     GetAttributes(CSLConstList) const override
     {
         std::vector<std::shared_ptr<GDALAttribute>> res;
-        auto papszMD = m_poDS->GetMetadata();
-        for (auto iter = papszMD; iter && iter[0]; ++iter)
+        CSLConstList papszMD = m_poDS->GetMetadata();
+        for (const auto [pszKey, pszValue] : cpl::IterateNameValue(papszMD))
         {
-            char *pszKey = nullptr;
-            const char *pszValue = CPLParseNameValue(*iter, &pszKey);
-            if (pszKey && pszValue)
-            {
-                res.emplace_back(
-                    std::make_shared<GDALMDIAsAttribute>(pszKey, pszValue));
-            }
-            CPLFree(pszKey);
+            res.emplace_back(
+                std::make_shared<GDALMDIAsAttribute>(pszKey, pszValue));
         }
         return res;
     }
@@ -12394,31 +12441,33 @@ bool GDALMDArrayFromDataset::ReadWrite(
 {
     const auto eDT(bufferDataType.GetNumericDataType());
     const auto nDTSize(GDALGetDataTypeSizeBytes(eDT));
-    const int nX =
-        arrayStep[m_iXDim] > 0
-            ? static_cast<int>(arrayStartIdx[m_iXDim])
-            : static_cast<int>(arrayStartIdx[m_iXDim] -
-                               (count[m_iXDim] - 1) * -arrayStep[m_iXDim]);
-    const int nY =
-        arrayStep[m_iYDim] > 0
-            ? static_cast<int>(arrayStartIdx[m_iYDim])
-            : static_cast<int>(arrayStartIdx[m_iYDim] -
-                               (count[m_iYDim] - 1) * -arrayStep[m_iYDim]);
+    const int nCountX = std::max(1, static_cast<int>(count[m_iXDim]));
+    const int nCountY = std::max(1, static_cast<int>(count[m_iYDim]));
+    const int nX = arrayStep[m_iXDim] > 0
+                       ? static_cast<int>(arrayStartIdx[m_iXDim])
+                       : static_cast<int>(arrayStartIdx[m_iXDim] -
+                                          (nCountX - 1) * -arrayStep[m_iXDim]);
+    const int nY = arrayStep[m_iYDim] > 0
+                       ? static_cast<int>(arrayStartIdx[m_iYDim])
+                       : static_cast<int>(arrayStartIdx[m_iYDim] -
+                                          (nCountY - 1) * -arrayStep[m_iYDim]);
     const int nSizeX =
-        static_cast<int>(count[m_iXDim] * std::abs(arrayStep[m_iXDim]));
+        std::clamp(static_cast<int>(nCountX * std::abs(arrayStep[m_iXDim])), 1,
+                   m_poDS->GetRasterXSize() - nX);
     const int nSizeY =
-        static_cast<int>(count[m_iYDim] * std::abs(arrayStep[m_iYDim]));
+        std::clamp(static_cast<int>(nCountY * std::abs(arrayStep[m_iYDim])), 1,
+                   m_poDS->GetRasterYSize() - nY);
     GByte *pabyBuffer = static_cast<GByte *>(pBuffer);
     int nStrideXSign = 1;
     if (arrayStep[m_iXDim] < 0)
     {
-        pabyBuffer += (count[m_iXDim] - 1) * bufferStride[m_iXDim] * nDTSize;
+        pabyBuffer += (nCountX - 1) * bufferStride[m_iXDim] * nDTSize;
         nStrideXSign = -1;
     }
     int nStrideYSign = 1;
     if (arrayStep[m_iYDim] < 0)
     {
-        pabyBuffer += (count[m_iYDim] - 1) * bufferStride[m_iYDim] * nDTSize;
+        pabyBuffer += (nCountY - 1) * bufferStride[m_iYDim] * nDTSize;
         nStrideYSign = -1;
     }
     const GSpacing nPixelSpace =
@@ -12432,12 +12481,10 @@ bool GDALMDArrayFromDataset::ReadWrite(
         anBandList.push_back(1 + static_cast<int>(arrayStartIdx[m_iBandDim]) +
                              i * static_cast<int>(arrayStep[m_iBandDim]));
 
-    return m_poDS->RasterIO(eRWFlag, nX, nY, nSizeX, nSizeY, pabyBuffer,
-                            static_cast<int>(count[m_iXDim]),
-                            static_cast<int>(count[m_iYDim]), eDT,
-                            static_cast<int>(count[m_iBandDim]),
-                            anBandList.data(), nPixelSpace, nLineSpace,
-                            nBandSpace, nullptr) == CE_None;
+    return m_poDS->RasterIO(
+               eRWFlag, nX, nY, nSizeX, nSizeY, pabyBuffer, nCountX, nCountY,
+               eDT, static_cast<int>(count[m_iBandDim]), anBandList.data(),
+               nPixelSpace, nLineSpace, nBandSpace, nullptr) == CE_None;
 }
 
 /************************************************************************/
@@ -13019,6 +13066,32 @@ std::vector<double> GDALDataset::ComputeInterBandCovarianceMatrix(
 /*              ComputeInterBandCovarianceMatrixInternal()              */
 /************************************************************************/
 
+#ifdef CAN_DETECT_AVX2_FMA_AT_RUNTIME
+/** Returns whether the CPU supports the AVX2 and FMA instruction sets.
+ *
+ * This does not check whether the OS saves the AVX registers, which
+ * CPLHaveRuntimeAVX() does.
+ */
+static bool GDALHasCPUAVX2AndFMA()
+{
+#ifdef _MSC_VER
+    // __builtin_cpu_supports() reads __cpu_model from compiler-rt, which is
+    // not linked for MSVC targets (e.g. clang-cl), so query CPUID directly
+    int anRegs[4];  // EAX, EBX, ECX, EDX
+    __cpuid(anRegs, 0);
+    if (anRegs[0] < 7)
+        return false;
+    __cpuid(anRegs, 1);
+    const bool bHasFMA = (anRegs[2] & (1 << 12)) != 0;
+    __cpuidex(anRegs, 7, 0);
+    const bool bHasAVX2 = (anRegs[1] & (1 << 5)) != 0;
+    return bHasFMA && bHasAVX2;
+#else
+    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
+#endif
+}
+#endif
+
 template <class T>
 // CPL_NOSANITIZE_UNSIGNED_INT_OVERFLOW because it seems the uses of openmp-simd
 // causes that to happen
@@ -13223,9 +13296,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
 #endif
 
 #ifdef CAN_DETECT_AVX2_FMA_AT_RUNTIME
-    const bool bHasAVX2_FMA = CPLHaveRuntimeAVX() &&
-                              __builtin_cpu_supports("avx2") &&
-                              __builtin_cpu_supports("fma");
+    const bool bHasAVX2_FMA = CPLHaveRuntimeAVX() && GDALHasCPUAVX2AndFMA();
 #endif
 
     // Iterate over all blocks
@@ -13274,7 +13345,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
             const T *padfI =
                 adfCurBlockPixelsAllBands.data() + i * nThisBlockPixelCount;
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfSum)
+#pragma omp simd reduction(+ : dfSum, nCount)
 #endif
             for (size_t iPixel = 0; iPixel < nThisBlockPixelCount; ++iPixel)
             {
@@ -13475,7 +13546,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                 {
                     // Floating-point code path with no nodata and no mask
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)
@@ -13493,7 +13564,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                     const T shiftedNoDataJ = adfNoData[j] - adfCurBlockMean[j];
 
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)
@@ -13515,7 +13586,7 @@ ComputeInterBandCovarianceMatrixInternal(GDALDataset *poDS,
                     const T shiftedNoDataJ = adfNoData[j] - adfCurBlockMean[j];
 
 #ifdef HAVE_OPENMP_SIMD
-#pragma omp simd reduction(+ : dfComoment)
+#pragma omp simd reduction(+ : dfComoment, nCount)
 #endif
                     for (size_t iPixel = 0; iPixel < nThisBlockPixelCount;
                          ++iPixel)

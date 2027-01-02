@@ -13,6 +13,7 @@
 ###############################################################################
 
 import contextlib
+import json
 
 import gdaltest
 import ogrtest
@@ -822,5 +823,335 @@ def test_ogr_esrijson_read_from_http_POST():
         assert ds is not None
         lyr = ds.GetLayer(0)
         assert lyr.GetFeatureCount() == 1
+
+        # Open options must also apply to the URL of a feature service layer
+        handler = webserver.SequentialHandler()
+        handler.add(
+            "POST",
+            "/FeatureServer/0/query",
+            200,
+            {},
+            response,
+            expected_body=b"where=1%3D1&outFields=*&f=json",
+        )
+        with webserver.install_http_handler(handler):
+            ds = gdal.OpenEx(
+                f"http://localhost:{webserver_port}/FeatureServer/0",
+                gdal.OF_VECTOR,
+                open_options=["HTTP_METHOD=POST"],
+            )
+        assert ds is not None
+        assert ds.GetLayer(0).GetFeatureCount() == 1
     finally:
         webserver.server_stop(webserver_process, webserver_port)
+
+
+# Test opening directly the URL of a layer of a feature service
+
+
+def _feature_server_page(oids, exceeded=False):
+    return json.dumps(
+        {
+            "objectIdFieldName": "objectid",
+            "geometryType": "esriGeometryPoint",
+            "fields": [{"name": "objectid", "type": "esriFieldTypeOID"}],
+            "exceededTransferLimit": exceeded,
+            "features": [
+                {"geometry": {"x": i, "y": 49}, "attributes": {"objectid": i}}
+                for i in oids
+            ],
+        }
+    ).encode("ascii")
+
+
+@pytest.fixture(scope="module")
+def http_port():
+
+    import webserver
+
+    process, port = webserver.launch(handler=webserver.DispatcherHttpHandler)
+    if port == 0:
+        pytest.skip()
+    yield port
+    webserver.server_stop(process, port)
+
+
+@pytest.mark.require_curl()
+@pytest.mark.parametrize("prefix", ["", "ESRIJSON:"])
+@pytest.mark.parametrize(
+    "suffix,expected_query",
+    [
+        ("FeatureServer/0", "where=1%3D1&outFields=*&f=json"),
+        ("FeatureServer/0/", "where=1%3D1&outFields=*&f=json"),
+        ("FeatureServer/0#foo", "where=1%3D1&outFields=*&f=json"),
+        (
+            "FeatureServer/0?token=abc",
+            "token=abc&where=1%3D1&outFields=*&f=json",
+        ),
+        (
+            "FeatureServer/0/?where=a%3D2&outFields=a,b",
+            "where=a%3D2&outFields=a,b&f=json",
+        ),
+        # Without rewriting, this would return the description of the layer
+        ("FeatureServer/0?f=pjson", "f=json&where=1%3D1&outFields=*"),
+    ],
+)
+def test_ogr_esrijson_feature_server_layer_url(
+    http_port, prefix, suffix, expected_query
+):
+
+    import webserver
+
+    url = f"{prefix}http://localhost:{http_port}/services/foo/{suffix}"
+    path = "/services/foo/FeatureServer/0/query?" + expected_query
+
+    handler = webserver.SequentialHandler()
+    handler.add("GET", path, 200, {}, _feature_server_page([1], exceeded=True))
+    handler.add(
+        "GET",
+        path + "&resultRecordCount=1&resultOffset=1",
+        200,
+        {},
+        _feature_server_page([2]),
+    )
+    with webserver.install_http_handler(handler):
+        ds = ogr.Open(url)
+        assert ds is not None
+        assert ds.GetDescription() == url
+        assert ds.GetDriver().GetName() == "ESRIJSON"
+        lyr = ds.GetLayer(0)
+        assert lyr.GetName() == "ESRIJSON"
+        # The second page is requested while iterating
+        assert [f.GetFID() for f in lyr] == [1, 2]
+
+
+@pytest.mark.require_curl()
+@pytest.mark.require_driver("GeoJSON")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/FeatureServer",
+        "/FeatureServer/",
+        "/FeatureServer/0a",
+        "/FeatureServerX/0",
+        "/MyFeatureServer/0",
+        "/MapServer/0",
+        "/FeatureServer/0/query?where=1%3D1&f=geojson",
+        "/foo?url=/FeatureServer/0",
+    ],
+)
+def test_ogr_esrijson_not_feature_server_layer_url(http_port, path):
+
+    import webserver
+
+    handler = webserver.SequentialHandler()
+    handler.add("GET", path, 200, {}, b'{"type": "FeatureCollection", "features": []}')
+    with webserver.install_http_handler(handler):
+        ds = gdal.OpenEx(
+            f"http://localhost:{http_port}{path}",
+            gdal.OF_VECTOR,
+            allowed_drivers=["ESRIJSON", "GeoJSON"],
+        )
+    assert ds is not None
+    assert ds.GetDriver().GetDescription() == "GeoJSON"
+
+
+##########################################################################
+# Test errors returned in the body of a HTTP 200 response while paging
+
+
+@pytest.mark.require_curl()
+@pytest.mark.parametrize(
+    "error_code,max_retry,num_errors,success",
+    [
+        pytest.param(504, 1, 1, True, id="retry_succeeds"),
+        pytest.param(504, 1, 2, False, id="retries_exhausted"),
+        pytest.param(504, 0, 1, False, id="retry_disabled"),
+        pytest.param(400, 1, 1, False, id="non_retryable_code"),
+    ],
+)
+def test_ogr_esrijson_paging_error_in_body(
+    http_port, error_code, max_retry, num_errors, success
+):
+
+    import webserver
+
+    error = json.dumps(
+        {"error": {"code": error_code, "message": "Something failed.", "details": []}}
+    ).encode()
+    page1_url = "/query?f=json&resultRecordCount=1&resultOffset=1"
+    handler = webserver.SequentialHandler()
+    handler.add(
+        "GET", "/query?f=json", 200, {}, _feature_server_page([10], exceeded=True)
+    )
+    for _ in range(num_errors):
+        handler.add("GET", page1_url, 200, {}, error)
+    if success:
+        handler.add("GET", page1_url, 200, {}, _feature_server_page([11]))
+
+    error_msg = f"Server returned error {error_code}: Something failed."
+    messages = []
+
+    with webserver.install_http_handler(handler), gdal.config_options(
+        {"GDAL_HTTP_MAX_RETRY": str(max_retry), "GDAL_HTTP_RETRY_DELAY": "0.01"}
+    ), gdaltest.enable_exceptions(), gdaltest.error_handler(
+        lambda err_class, err_no, msg: messages.append((err_class, msg))
+    ):
+        ds = ogr.Open(f"ESRIJSON:http://localhost:{http_port}/query?f=json")
+        lyr = ds.GetLayer(0)
+        assert lyr.GetNextFeature().GetFID() == 10
+        if success:
+            # Check that the error of the first attempt does not cause an
+            # exception
+            assert lyr.GetNextFeature().GetFID() == 11
+            assert lyr.GetNextFeature() is None
+        else:
+            with pytest.raises(RuntimeError) as exc_info:
+                lyr.GetNextFeature()
+            assert str(exc_info.value) == error_msg
+
+    # One warning per retry
+    num_retries = num_errors if success else num_errors - 1
+    assert (
+        messages
+        == [(gdal.CE_Warning, f"{error_msg} (retrying again in 0.0 secs)")]
+        * num_retries
+    )
+
+
+###############################################################################
+# Test for https://github.com/OSGeo/gdal/issues/15694
+
+
+def test_ogr_esrijson_objectid_64bit():
+
+    ds = ogr.Open("data/esrijson/objectid_64bit.json")
+    lyr = ds.GetLayer(0)
+    f = lyr.GetNextFeature()
+    assert f.GetFID() == 2147483648
+    assert f["OBJECTID"] == 2147483648
+
+
+###############################################################################
+# Test reading a top-level "layers" array: one OGR layer per object element
+
+
+def test_ogr_esrijson_read_layers_array():
+
+    data = """
+        {
+        "layers" : [
+            {
+            "id" : 7,
+            "objectIdFieldName" : "objectid",
+            "geometryType" : "esriGeometryPoint",
+            "spatialReference" : { "wkid" : 4326 },
+            "fields" : [
+                { "name" : "objectid", "type" : "esriFieldTypeOID" },
+                { "name" : "label", "type" : "esriFieldTypeString" }
+            ],
+            "features" : [
+                { "geometry" : { "x" : 2, "y" : 49 },
+                  "attributes" : { "objectid" : 10, "label" : "a" } },
+                { "geometry" : { "x" : 3, "y" : 50 },
+                  "attributes" : { "objectid" : 11, "label" : "b" } }
+            ]
+            },
+            "not an object",
+            {
+            "id" : 5,
+            "geometryType" : "esriGeometryPolyline",
+            "spatialReference" : { "wkid" : 3857 },
+            "fieldAliases" : { "code" : "Code" },
+            "features" : [
+                { "geometry" : { "paths" : [ [ [0, 0], [1, 1] ] ] },
+                  "attributes" : { "code" : "X" } }
+            ]
+            },
+            {
+            "geometryType" : "esriGeometryPoint",
+            "fields" : [],
+            "features" : []
+            }
+        ]
+        }
+        """
+
+    ds = ogr.Open(data)
+    assert ds is not None
+    assert ds.GetDriver().GetName() == "ESRIJSON"
+    assert ds.GetLayerCount() == 3
+
+    # First layer: named after its (non-sequential) id, with its own fields
+    # and OID column
+    lyr = ds.GetLayer(0)
+    assert lyr.GetName() == "ESRIJSON_7"
+    assert lyr.GetGeomType() == ogr.wkbPoint
+    assert lyr.GetSpatialRef().GetAuthorityCode() == "4326"
+    assert lyr.GetFIDColumn() == "objectid"
+    lyr_defn = lyr.GetLayerDefn()
+    assert lyr_defn.GetFieldCount() == 2
+    assert lyr_defn.GetFieldIndex("code") < 0
+    assert lyr.GetFeatureCount() == 2
+    f = lyr.GetNextFeature()
+    assert f.GetFID() == 10
+    assert f["label"] == "a"
+    ogrtest.check_feature_geometry(f, "POINT (2 49)")
+
+    # Second layer (the non-object element at index 1 is skipped): its schema
+    # comes from its own "fieldAliases", not from the first layer or the root
+    # object.
+    lyr = ds.GetLayer(1)
+    assert lyr.GetName() == "ESRIJSON_5"
+    assert lyr.GetGeomType() == ogr.wkbLineString
+    assert lyr.GetSpatialRef().GetAuthorityCode() == "3857"
+    assert lyr.GetFIDColumn() == ""
+    lyr_defn = lyr.GetLayerDefn()
+    assert lyr_defn.GetFieldCount() == 1
+    assert lyr_defn.GetFieldIndex("objectid") < 0
+    assert lyr.GetFeatureCount() == 1
+    f = lyr.GetNextFeature()
+    assert f["code"] == "X"
+    ogrtest.check_feature_geometry(f, "LINESTRING (0 0,1 1)")
+
+    # Third layer has no id, so it is named after its index in the array
+    lyr = ds.GetLayer(2)
+    assert lyr.GetName() == "ESRIJSON_3"
+    assert lyr.GetFeatureCount() == 0
+
+
+###############################################################################
+# Test reading a real ArcGIS multi-layer query response from a file
+
+
+def test_ogr_esrijson_read_layers_array_file():
+
+    ds = ogr.Open("data/esrijson/multilayer.json")
+    assert ds is not None
+    assert ds.GetDriver().GetName() == "ESRIJSON"
+    assert ds.GetLayerCount() == 2
+
+    for idx, count in ((0, 2), (1, 1)):
+        lyr = ds.GetLayer(idx)
+        assert lyr.GetName() == f"multilayer_{idx}"
+        assert lyr.GetGeomType() == ogr.wkbPolygon
+        assert lyr.GetSpatialRef().GetAuthorityCode() == "4326"
+        assert lyr.GetFIDColumn() == "OBJECTID"
+        assert lyr.GetLayerDefn().GetFieldCount() == 4
+        assert lyr.GetFeatureCount() == count
+
+    lyr = ds.GetLayer(0)
+    fld_defn = lyr.GetLayerDefn().GetFieldDefn(
+        lyr.GetLayerDefn().GetFieldIndex("web_name")
+    )
+    assert fld_defn.GetAlternativeName() == "Web Name"
+    assert fld_defn.GetWidth() == 742
+    f = lyr.GetFeature(2)
+    assert f["hcap_input"] == 355
+    assert f["pop"] == 179157
+    ogrtest.check_feature_geometry(
+        f, "POLYGON ((-82 28,-82 28.5,-81.5 28.5,-81.5 28,-82 28))"
+    )
+
+    lyr = ds.GetLayer(1)
+    assert lyr.GetExtent() == (-80, -79.5, 27, 27.5)

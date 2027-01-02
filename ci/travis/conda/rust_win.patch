@@ -1,0 +1,12 @@
+diff --git a/recipe/build_core.bat b/recipe/build_core.bat
+index cd9ba91..a62e288 100644
+--- a/recipe/build_core.bat
++++ b/recipe/build_core.bat
+@@ -20,6 +20,7 @@ cmake -G "Ninja" ^
+       -DBUILD_CSHARP_BINDINGS:BOOL=OFF ^
+       -DGDAL_USE_TIFF_INTERNAL:BOOL=ON ^
+       -DGDAL_USE_GEOTIFF_INTERNAL:BOOL=ON ^
++      -DGDAL_USE_PCODEC:BOOL=ON ^
+       -DGDAL_USE_MYSQL:BOOL=OFF ^
+       -DGDAL_USE_MSSQL_ODBC:BOOL=OFF ^
+       -DGDAL_USE_PARQUET=OFF ^

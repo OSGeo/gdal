@@ -1057,7 +1057,7 @@ void GMLReader::SetFeaturePropertyDirectly(const char *pszElement,
             // Does this conflict with an existing property name?
             for (int i = 0; poClass->GetProperty(osFieldName) != nullptr; i++)
             {
-                osFieldName += "_";
+                osFieldName += '_';
                 if (i == 10)
                 {
                     CPLDebug("GML", "Too many conflicting property names : %s.",
@@ -1310,9 +1310,8 @@ bool GMLReader::PrescanForSchema(bool bGetExtents, bool bOnlyDetectSRS)
     {
         GMLFeatureClass *poClass = poFeature->GetClass();
 
-        if (knownClasses.find(poClass) == knownClasses.end())
+        if (knownClasses.insert(poClass).second)
         {
-            knownClasses.insert(poClass);
             if (m_pszGlobalSRSName && GML_IsLegitSRSName(m_pszGlobalSRSName))
             {
                 poClass->SetSRSName(m_pszGlobalSRSName);

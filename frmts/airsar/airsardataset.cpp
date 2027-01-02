@@ -513,43 +513,55 @@ GDALDataset *AirSARDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
 
     /* -------------------------------------------------------------------- */
-    /*      Parse the header fields.  We turn all the transform the         */
-    /*      keywords by converting spaces to underscores so they will be    */
-    /*      "well behaved" as metadata keywords.                            */
-    /* -------------------------------------------------------------------- */
-    char **papszMD = ReadHeader(poOpenInfo->fpL, 0, "MH", 20);
-
-    if (papszMD == nullptr)
-        return nullptr;
-
-    /* -------------------------------------------------------------------- */
     /*      Confirm the requested access is supported.                      */
     /* -------------------------------------------------------------------- */
     if (poOpenInfo->eAccess == GA_Update)
     {
         ReportUpdateNotSupportedByDriver("AIRSAR");
-        CSLDestroy(papszMD);
         return nullptr;
     }
+
+    /* -------------------------------------------------------------------- */
+    /*      Parse the header fields.  We turn all the transform the         */
+    /*      keywords by converting spaces to underscores so they will be    */
+    /*      "well behaved" as metadata keywords.                            */
+    /* -------------------------------------------------------------------- */
+    CPLStringList aosMD(ReadHeader(poOpenInfo->fpL, 0, "MH", 20));
+
+    if (aosMD.empty())
+        return nullptr;
+
     /* -------------------------------------------------------------------- */
     /*      Create a corresponding GDALDataset.                             */
     /* -------------------------------------------------------------------- */
-    AirSARDataset *poDS = new AirSARDataset();
+    auto poDS = std::make_unique<AirSARDataset>();
 
     /* -------------------------------------------------------------------- */
     /*      Extract some key information.                                   */
     /* -------------------------------------------------------------------- */
 
     poDS->nRasterXSize =
-        atoi(CSLFetchNameValue(papszMD, "MH_NUMBER_OF_SAMPLES_PER_RECORD"));
+        atoi(aosMD.FetchNameValueDef("MH_NUMBER_OF_SAMPLES_PER_RECORD", "-1"));
     poDS->nRasterYSize =
-        atoi(CSLFetchNameValue(papszMD, "MH_NUMBER_OF_LINES_IN_IMAGE"));
+        atoi(aosMD.FetchNameValueDef("MH_NUMBER_OF_LINES_IN_IMAGE", "-1"));
 
     poDS->nRecordLength =
-        atoi(CSLFetchNameValue(papszMD, "MH_RECORD_LENGTH_IN_BYTES"));
+        atoi(aosMD.FetchNameValueDef("MH_RECORD_LENGTH_IN_BYTES", "-1"));
 
-    poDS->nDataStart =
-        atoi(CSLFetchNameValue(papszMD, "MH_BYTE_OFFSET_OF_FIRST_DATA_RECORD"));
+    poDS->nDataStart = atoi(
+        aosMD.FetchNameValueDef("MH_BYTE_OFFSET_OF_FIRST_DATA_RECORD", "-1"));
+
+    if (poDS->nRasterXSize < 0 || poDS->nRasterYSize < 0 ||
+        poDS->nRecordLength < 0 || poDS->nDataStart < 0)
+        return nullptr;
+
+    // asserted in LoadLine()
+    if (poDS->nRasterXSize > INT_MAX / 10 ||
+        poDS->nRecordLength != poDS->nRasterXSize * 10)
+    {
+        CPLError(CE_Failure, CPLE_AppDefined, "AirSAR: invalid record length");
+        return nullptr;
+    }
 
     /* -------------------------------------------------------------------- */
     /*      Adopt the openinfo file pointer.                                */
@@ -563,17 +575,16 @@ GDALDataset *AirSARDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     vsi_l_offset nPHOffset = 0;
 
-    if (CSLFetchNameValue(papszMD, "MH_BYTE_OFFSET_OF_PARAMETER_HEADER") !=
-        nullptr)
+    if (aosMD.FetchNameValue("MH_BYTE_OFFSET_OF_PARAMETER_HEADER") != nullptr)
     {
         nPHOffset = std::strtoull(
-            CSLFetchNameValue(papszMD, "MH_BYTE_OFFSET_OF_PARAMETER_HEADER"),
-            nullptr, 0);
-        char **papszPHInfo = ReadHeader(poDS->fp, nPHOffset, "PH", 100);
+            aosMD.FetchNameValue("MH_BYTE_OFFSET_OF_PARAMETER_HEADER"), nullptr,
+            0);
 
-        papszMD = CSLInsertStrings(papszMD, CSLCount(papszMD), papszPHInfo);
-
-        CSLDestroy(papszPHInfo);
+        const CPLStringList aosPHInfo(
+            ReadHeader(poDS->fp, nPHOffset, "PH", 100));
+        for (const char *pszItem : cpl::Iterate(aosPHInfo))
+            aosMD.push_back(pszItem);
     }
 
     /* -------------------------------------------------------------------- */
@@ -582,29 +593,26 @@ GDALDataset *AirSARDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     if (nPHOffset != 0)
     {
-        char **papszCHInfo =
-            ReadHeader(poDS->fp, nPHOffset + poDS->nRecordLength, "CH", 18);
-
-        papszMD = CSLInsertStrings(papszMD, CSLCount(papszMD), papszCHInfo);
-
-        CSLDestroy(papszCHInfo);
+        const CPLStringList aosCHInfo(
+            ReadHeader(poDS->fp, nPHOffset + poDS->nRecordLength, "CH", 18));
+        for (const char *pszItem : cpl::Iterate(aosCHInfo))
+            aosMD.push_back(pszItem);
     }
 
     /* -------------------------------------------------------------------- */
     /*      Assign metadata to dataset.                                     */
     /* -------------------------------------------------------------------- */
-    poDS->SetMetadata(papszMD);
-    CSLDestroy(papszMD);
+    poDS->SetMetadata(aosMD.StealList());
 
     /* -------------------------------------------------------------------- */
     /*      Create band information objects.                                */
     /* -------------------------------------------------------------------- */
-    poDS->SetBand(1, new AirSARRasterBand(poDS, 1));
-    poDS->SetBand(2, new AirSARRasterBand(poDS, 2));
-    poDS->SetBand(3, new AirSARRasterBand(poDS, 3));
-    poDS->SetBand(4, new AirSARRasterBand(poDS, 4));
-    poDS->SetBand(5, new AirSARRasterBand(poDS, 5));
-    poDS->SetBand(6, new AirSARRasterBand(poDS, 6));
+    poDS->SetBand(1, new AirSARRasterBand(poDS.get(), 1));
+    poDS->SetBand(2, new AirSARRasterBand(poDS.get(), 2));
+    poDS->SetBand(3, new AirSARRasterBand(poDS.get(), 3));
+    poDS->SetBand(4, new AirSARRasterBand(poDS.get(), 4));
+    poDS->SetBand(5, new AirSARRasterBand(poDS.get(), 5));
+    poDS->SetBand(6, new AirSARRasterBand(poDS.get(), 6));
 
     poDS->SetMetadataItem("MATRIX_REPRESENTATION", "SYMMETRIZED_COVARIANCE");
 
@@ -614,9 +622,9 @@ GDALDataset *AirSARDataset::Open(GDALOpenInfo *poOpenInfo)
     poDS->SetDescription(poOpenInfo->pszFilename);
     poDS->TryLoadXML();
 
-    poDS->oOvManager.Initialize(poDS, poOpenInfo->pszFilename);
+    poDS->oOvManager.Initialize(poDS.get(), poOpenInfo->pszFilename);
 
-    return poDS;
+    return poDS.release();
 }
 
 /************************************************************************/

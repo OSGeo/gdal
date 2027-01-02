@@ -532,11 +532,10 @@ bool OGRJSONFGDataset::ReadFromService(GDALOpenInfo *poOpenInfo,
     /* -------------------------------------------------------------------- */
     /*      Fetch the result.                                               */
     /* -------------------------------------------------------------------- */
-    char *papsOptions[] = {
-        const_cast<char *>("HEADERS=Accept: text/plain, application/json"),
-        nullptr};
+    const char *const apszOptions[] = {
+        "HEADERS=Accept: text/plain, application/json", nullptr};
 
-    CPLHTTPResult *pResult = CPLHTTPFetch(pszSource, papsOptions);
+    CPLHTTPResult *pResult = CPLHTTPFetch(pszSource, apszOptions);
 
     /* -------------------------------------------------------------------- */
     /*      Try to handle CURL/HTTP errors.                                 */
@@ -848,9 +847,9 @@ OGRJSONFGDataset::ICreateLayer(const char *pszNameIn,
     else if (eGType != wkbNone)
     {
         if (OGR_GT_HasZ(eGType))
-            osCoordRefSys = "http://www.opengis.net/def/crs/OGC/0/CRS84h";
+            osCoordRefSys = "\"http://www.opengis.net/def/crs/OGC/0/CRS84h\"";
         else
-            osCoordRefSys = "http://www.opengis.net/def/crs/OGC/0/CRS84";
+            osCoordRefSys = "\"http://www.opengis.net/def/crs/OGC/0/CRS84\"";
         CPLError(CE_Warning, CPLE_AppDefined,
                  "No SRS set on layer. Assuming it is long/lat on WGS84 "
                  "ellipsoid");

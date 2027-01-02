@@ -760,9 +760,9 @@ CPLString GDALEEDALayer::BuildFilter(swq_expr_node *poNode, bool bIsAndTopLevel)
         const int nFieldIdx = poNode->papoSubExpr[0]->field_index;
         CPLString osFilter(
             m_poFeatureDefn->GetFieldDefn(nFieldIdx)->GetNameRef());
-        osFilter += " ";
+        osFilter += ' ';
         osFilter += GetOperatorText(poNode->nOperation);
-        osFilter += " ";
+        osFilter += ' ';
         if (poNode->papoSubExpr[1]->field_type == SWQ_INTEGER ||
             poNode->papoSubExpr[1]->field_type == SWQ_INTEGER64)
         {
@@ -776,9 +776,9 @@ CPLString GDALEEDALayer::BuildFilter(swq_expr_node *poNode, bool bIsAndTopLevel)
         }
         else
         {
-            osFilter += "\"";
+            osFilter += '\"';
             osFilter += poNode->papoSubExpr[1]->string_value;
-            osFilter += "\"";
+            osFilter += '\"';
         }
         return osFilter;
     }
@@ -867,9 +867,9 @@ CPLString GDALEEDALayer::BuildFilter(swq_expr_node *poNode, bool bIsAndTopLevel)
             }
             else
             {
-                osFilter += "\"";
+                osFilter += '\"';
                 osFilter += poNode->papoSubExpr[i]->string_value;
-                osFilter += "\"";
+                osFilter += '\"';
             }
         }
 

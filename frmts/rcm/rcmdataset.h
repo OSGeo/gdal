@@ -194,6 +194,8 @@ class RCMCalibRasterBand final : public GDALPamRasterBand
     int numberOfValuesNoiseLevels = 0;
     int m_nTableNoiseLevelsSize = 0;
 
+    bool m_bIsValid = false;
+
     void ReadLUT();
     void ReadNoiseLevels();
 
@@ -205,6 +207,11 @@ class RCMCalibRasterBand final : public GDALPamRasterBand
                        eCalibration eCalib, const char *pszLUT,
                        const char *pszNoiseLevels, GDALDataType eOriginalType);
     ~RCMCalibRasterBand() override;
+
+    bool IsValid() const
+    {
+        return m_bIsValid;
+    }
 
     CPLErr IReadBlock(int nBlockXOff, int nBlockYOff, void *pImage) override;
 };

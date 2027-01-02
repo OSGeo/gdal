@@ -41,6 +41,7 @@ constexpr const char *MD_GDAL_OGR_COMMENT = "GDAL:OGR:comment";
 constexpr const char *MD_GDAL_OGR_DEFAULT = "GDAL:OGR:default";
 constexpr const char *MD_GDAL_OGR_SUBTYPE = "GDAL:OGR:subtype";
 constexpr const char *MD_GDAL_OGR_WIDTH = "GDAL:OGR:width";
+constexpr const char *MD_GDAL_OGR_PRECISION = "GDAL:OGR:precision";
 constexpr const char *MD_GDAL_OGR_UNIQUE = "GDAL:OGR:unique";
 constexpr const char *MD_GDAL_OGR_DOMAIN_NAME = "GDAL:OGR:domain_name";
 
@@ -81,7 +82,7 @@ static inline bool IsFixedWidthBinary(const char *format)
     return format[0] == 'w' && format[1] == ':';
 }
 
-static inline int GetFixedWithBinary(const char *format)
+static inline int GetFixedWidthBinary(const char *format)
 {
     return atoi(format + strlen("w:"));
 }
@@ -242,7 +243,7 @@ static inline const char *GetTimestampTimezone(const char *format)
 
 inline bool TestBit(const uint8_t *pabyData, size_t nIdx)
 {
-    return (pabyData[nIdx / 8] & (1 << (nIdx % 8))) != 0;
+    return OGRArrowArrayHelper::IsBitSet(pabyData, nIdx);
 }
 
 /************************************************************************/
@@ -649,10 +650,16 @@ int OGRLayer::GetArrowSchema(struct ArrowArrayStream *,
             oMetadata.emplace_back(std::pair(
                 MD_GDAL_OGR_SUBTYPE, OGR_GetFieldSubTypeName(eSubType)));
         }
-        if (eType == OFTString && poFieldDefn->GetWidth() > 0)
+        if (poFieldDefn->GetWidth() > 0)
         {
             oMetadata.emplace_back(std::pair(
                 MD_GDAL_OGR_WIDTH, CPLSPrintf("%d", poFieldDefn->GetWidth())));
+        }
+        if (poFieldDefn->GetPrecision() > 0)
+        {
+            oMetadata.emplace_back(
+                std::pair(MD_GDAL_OGR_PRECISION,
+                          CPLSPrintf("%d", poFieldDefn->GetPrecision())));
         }
         if (poFieldDefn->IsUnique())
         {
@@ -1115,7 +1122,7 @@ FillListArray(struct ArrowArray *psChild,
         if (IsValidField(psRawField))
         {
             const unsigned nCount = GetFromList::getCount(psRawField);
-            if (nCount > static_cast<size_t>(nMemLimit - nOffset))
+            if (nCount > static_cast<size_t>(nMemLimit / sizeof(T) - nOffset))
             {
                 if (nFeatCount == 0)
                     return 0;
@@ -1208,7 +1215,7 @@ FillListArrayBool(struct ArrowArray *psChild,
         if (IsValidField(psRawField))
         {
             const unsigned nCount = GetFromList::getCount(psRawField);
-            if (nCount > static_cast<size_t>(nMemLimit - nOffset))
+            if (nCount > static_cast<uint64_t>(nMemLimit) * 8 - nOffset)
             {
                 if (nFeatCount == 0)
                     return 0;
@@ -2647,7 +2654,12 @@ const char *OGRLayer::GetLastErrorArrowArrayStream(struct ArrowArrayStream *)
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetPrecision()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -2857,7 +2869,12 @@ bool OGRLayer::GetArrowStream(struct ArrowArrayStream *out_stream,
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetPrecision()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -3965,7 +3982,7 @@ static bool CompactArray(const struct ArrowSchema *schema,
     }
     else if (IsFixedWidthBinary(format))
     {
-        const int nWidth = GetFixedWithBinary(format);
+        const int nWidth = GetFixedWidthBinary(format);
         CompactFixedWidthArray(schema, array, nWidth, iStart,
                                abyValidityFromFilters, nNewLength);
     }
@@ -4107,7 +4124,7 @@ BuildMapFieldNameToArrowPath(const struct ArrowSchema *schema,
         {
             std::string osNewPrefix(osPrefix);
             osNewPrefix += psChild->name;
-            osNewPrefix += ".";
+            osNewPrefix += '.';
             BuildMapFieldNameToArrowPath(psChild, oMap, osNewPrefix,
                                          anArrowPath);
         }
@@ -4435,7 +4452,7 @@ static void AddToArray(CPLJSONArray &oArray, const struct ArrowSchema *schema,
         oArray.Add(GetBinaryAsBase64<uint64_t>(array, nIdx));
     else if (IsFixedWidthBinary(schema->format))
         oArray.Add(GetValueFixedWithBinaryAsBase64(
-            array, GetFixedWithBinary(schema->format), nIdx));
+            array, GetFixedWidthBinary(schema->format), nIdx));
     else if (IsDecimal(schema->format))
     {
         int nPrecision = 0;
@@ -4561,7 +4578,7 @@ static void AddToDict(CPLJSONObject &oDict, const std::string &osKey,
         oDict.Add(osKey, GetBinaryAsBase64<uint64_t>(array, nIdx));
     else if (IsFixedWidthBinary(schema->format))
         oDict.Add(osKey, GetValueFixedWithBinaryAsBase64(
-                             array, GetFixedWithBinary(schema->format), nIdx));
+                             array, GetFixedWidthBinary(schema->format), nIdx));
     else if (IsDecimal(schema->format))
     {
         int nPrecision = 0;
@@ -4724,7 +4741,7 @@ static bool SetFieldForOtherFormats(OGRFeature &oFeature,
     else if (IsFixedWidthBinary(format))
     {
         // Fixed width binary
-        const int nWidth = GetFixedWithBinary(format);
+        const int nWidth = GetFixedWidthBinary(format);
         oFeature.SetField(iOGRFieldIndex, nWidth,
                           static_cast<const GByte *>(array->buffers[1]) +
                               nOffsettedIndex * nWidth);
@@ -5690,7 +5707,9 @@ static bool OGRCloneArrowArray(const struct ArrowSchema *schema,
     const size_t nLength =
         static_cast<size_t>(src_array->length) - nParentOffset;
     out_array->length = nLength;
-    out_array->null_count = src_array->null_count;
+    out_array->null_count = nParentOffset > 0 && src_array->null_count > 0
+                                ? -1
+                                : src_array->null_count;
     out_array->release = OGRLayerDefaultReleaseArray;
 
     bool bRet = true;
@@ -5775,7 +5794,7 @@ static bool OGRCloneArrowArray(const struct ArrowSchema *schema,
             }
             else if (IsFixedWidthBinary(format))
             {
-                nEltSize = GetFixedWithBinary(format);
+                nEltSize = GetFixedWidthBinary(format);
             }
             else if (IsDecimal(format))
             {
@@ -6209,7 +6228,7 @@ static bool IsArrowSchemaSupportedInternal(const struct ArrowSchema *schema,
     const auto AppendError = [&osErrorMsg](const std::string &osMsg)
     {
         if (!osErrorMsg.empty())
-            osErrorMsg += " ";
+            osErrorMsg += ' ';
         osErrorMsg += osMsg;
     };
 
@@ -6603,6 +6622,8 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
                 }
                 else if (oIter.first == MD_GDAL_OGR_WIDTH)
                     oFieldDefn.SetWidth(atoi(oIter.second.c_str()));
+                else if (oIter.first == MD_GDAL_OGR_PRECISION)
+                    oFieldDefn.SetPrecision(atoi(oIter.second.c_str()));
                 else if (oIter.first == MD_GDAL_OGR_UNIQUE)
                     oFieldDefn.SetUnique(oIter.second == "true");
                 else if (oIter.first == MD_GDAL_OGR_DOMAIN_NAME)
@@ -6667,7 +6688,7 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
 
     if (IsFixedWidthBinary(format))
     {
-        return AddField(OFTBinary, OFSTNone, GetFixedWithBinary(format), 0);
+        return AddField(OFTBinary, OFSTNone, GetFixedWidthBinary(format), 0);
     }
 
     if (IsList(format) || IsLargeList(format) || IsFixedSizeList(format))
@@ -6695,7 +6716,7 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
                                     nWidthInBytes))
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "%s",
-                         (std::string("Invalid field format ") + format +
+                         (std::string("Invalid field format ") + childFormat +
                           " for field " + osFieldPrefix + fieldName)
                              .c_str());
                 return false;
@@ -6774,13 +6795,19 @@ bool OGRLayer::CreateFieldFromArrowSchemaInternal(
  * Additional field metadata can be specified through the ArrowSchema::metadata
  * field with the potential following items:
  * <ul>
+ * <li>"GDAL:OGR:type": value of OGRFieldDefn::GetType()</li>
  * <li>"GDAL:OGR:alternative_name": value of
  *     OGRFieldDefn::GetAlternativeNameRef()</li>
  * <li>"GDAL:OGR:comment": value of OGRFieldDefn::GetComment()</li>
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetWidth()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -6820,13 +6847,19 @@ bool OGRLayer::CreateFieldFromArrowSchema(const struct ArrowSchema *schema,
  * Additional field metadata can be specified through the ArrowSchema::metadata
  * field with the potential following items:
  * <ul>
+ * <li>"GDAL:OGR:type": value of OGRFieldDefn::GetType()</li>
  * <li>"GDAL:OGR:alternative_name": value of
  *     OGRFieldDefn::GetAlternativeNameRef()</li>
  * <li>"GDAL:OGR:comment": value of OGRFieldDefn::GetComment()</li>
  * <li>"GDAL:OGR:default": value of OGRFieldDefn::GetDefault()</li>
  * <li>"GDAL:OGR:subtype": value of OGRFieldDefn::GetSubType()</li>
  * <li>"GDAL:OGR:width": value of OGRFieldDefn::GetWidth() (serialized as a
- *     string)</li>
+ *     string). Note that for floating point data type, the semantics of the
+ *     width (if it includes the sign and decimal point) is driver dependent.
+ *     Consult https://gdal.org/en/stable/development/rfc/rfc94_field_precision_width_metadata.html
+ * </li>
+ * <li>"GDAL:OGR:precision": (since 3.14) value of OGRFieldDefn::GetWidth()
+ *     (serialized as a string)</li>
  * <li>"GDAL:OGR:unique": value of OGRFieldDefn::IsUnique() (serialized as
  *     "true" or "false")</li>
  * <li>"GDAL:OGR:domain_name": value of OGRFieldDefn::GetDomainName()</li>
@@ -6890,12 +6923,14 @@ static bool BuildOGRFieldInfo(
 {
     const char *fieldName = schema->name;
     const char *format = schema->format;
+
+    FieldInfo sInfo;
+    sInfo.osName = osFieldPrefix + fieldName;
+
     if (IsStructure(format))
     {
         if (IsArrowTimeStampWithOffsetField(schema))
         {
-            FieldInfo sInfo;
-            sInfo.osName = fieldName;
             sInfo.format = "+s";
             sInfo.eNominalFieldType = OFTDateTime;
             const std::string &osExpectedOGRFieldName =
@@ -6937,8 +6972,6 @@ static bool BuildOGRFieldInfo(
         return true;
     }
 
-    FieldInfo sInfo;
-
     if (schema->dictionary &&
         !IsKnownCodedFieldDomain(poLayer, schema->metadata))
     {
@@ -6956,7 +6989,6 @@ static bool BuildOGRFieldInfo(
         array = array->dictionary;
     }
 
-    sInfo.osName = osFieldPrefix + fieldName;
     sInfo.format = format;
     if (pszFIDName && sInfo.osName == pszFIDName)
     {

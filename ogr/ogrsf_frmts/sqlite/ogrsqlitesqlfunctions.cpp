@@ -101,15 +101,14 @@ static void OGR2SQLITE_Transform(sqlite3_context *pContext, int argc,
     const GByte *pabySLBLOB =
         reinterpret_cast<const GByte *>(sqlite3_value_blob(argv[0]));
     int nBLOBLen = sqlite3_value_bytes(argv[0]);
-    OGRGeometry *poGeom = nullptr;
     GByte *pabyOutBlob = nullptr;
     int nOutBlobLen = 0;
-    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen,
-                                                 &poGeom) == OGRERR_NONE &&
-        poGeom->transform(poCT) == OGRERR_NONE &&
-        OGRSQLiteLayer::ExportSpatiaLiteGeometry(poGeom, nDstSRSId, wkbNDR,
-                                                 FALSE, FALSE, &pabyOutBlob,
-                                                 &nOutBlobLen) == OGRERR_NONE)
+    auto poGeom =
+        OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen);
+    if (poGeom && poGeom->transform(poCT) == OGRERR_NONE &&
+        OGRSQLiteLayer::ExportSpatiaLiteGeometry(
+            poGeom.get(), nDstSRSId, wkbNDR, FALSE, FALSE, &pabyOutBlob,
+            &nOutBlobLen) == OGRERR_NONE)
     {
         sqlite3_result_blob(pContext, pabyOutBlob, nOutBlobLen, CPLFree);
     }
@@ -117,7 +116,6 @@ static void OGR2SQLITE_Transform(sqlite3_context *pContext, int argc,
     {
         sqlite3_result_null(pContext);
     }
-    delete poGeom;
 }
 
 /************************************************************************/
@@ -368,15 +366,8 @@ OGR2SQLITE_GetGeom(sqlite3_context * /*pContext*/, int /* argc */,
     const GByte *pabySLBLOB =
         reinterpret_cast<const GByte *>(sqlite3_value_blob(argv[0]));
     int nBLOBLen = sqlite3_value_bytes(argv[0]);
-    OGRGeometry *poGeom = nullptr;
-    if (OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen, &poGeom,
-                                                 pnSRSId) != OGRERR_NONE)
-    {
-        delete poGeom;
-        return nullptr;
-    }
-
-    return std::unique_ptr<OGRGeometry>(poGeom);
+    return OGRSQLiteLayer::ImportSpatiaLiteGeometry(pabySLBLOB, nBLOBLen,
+                                                    pnSRSId);
 }
 
 /************************************************************************/
@@ -529,7 +520,7 @@ static void OGR2SQLITE_ogr_datasource_load_layers(sqlite3_context *pContext,
         if (pszPrefix != nullptr)
         {
             osTableName = pszPrefix;
-            osTableName += "_";
+            osTableName += '_';
             osTableName += SQLEscapeName(pszLayerName);
         }
         else
@@ -537,12 +528,15 @@ static void OGR2SQLITE_ogr_datasource_load_layers(sqlite3_context *pContext,
             osTableName = SQLEscapeName(pszLayerName);
         }
 
-        SQLCommand(
-            hDB,
-            CPLSPrintf(
-                "CREATE VIRTUAL TABLE \"%s\" USING VirtualOGR('%s', %d, '%s')",
-                osTableName.c_str(), osEscapedDataSource.c_str(), bUpdate,
-                osEscapedLayerName.c_str()));
+        if (SQLCommand(hDB, CPLSPrintf("CREATE VIRTUAL TABLE \"%s\" USING "
+                                       "VirtualOGR('%s', %d, '%s')",
+                                       osTableName.c_str(),
+                                       osEscapedDataSource.c_str(), bUpdate,
+                                       osEscapedLayerName.c_str())) !=
+            OGRERR_NONE)
+        {
+            return;
+        }
     }
 
     sqlite3_result_int(pContext, 1);

@@ -68,8 +68,8 @@ int OGRTABDataSource::Create(const char *pszName, CSLConstList papszOptions)
     const char *pszOpt = CSLFetchNameValue(papszOptions, "FORMAT");
     if (pszOpt != nullptr && EQUAL(pszOpt, "MIF"))
         m_bCreateMIF = TRUE;
-    else if (EQUAL(CPLGetExtensionSafe(pszName).c_str(), "mif") ||
-             EQUAL(CPLGetExtensionSafe(pszName).c_str(), "mid"))
+    else if (cpl::equals_ci(CPLGetExtensionSafe(pszName), "mif") ||
+             cpl::equals_ci(CPLGetExtensionSafe(pszName), "mid"))
         m_bCreateMIF = TRUE;
 
     if ((pszOpt = CSLFetchNameValue(papszOptions, "SPATIAL_INDEX_MODE")) !=
@@ -200,8 +200,8 @@ int OGRTABDataSource::Open(GDALOpenInfo *poOpenInfo, int bTestOpen)
             const std::string osExtension =
                 CPLGetExtensionSafe(papszFileList[iFile]);
 
-            if (!EQUAL(osExtension.c_str(), "tab") &&
-                !EQUAL(osExtension.c_str(), "mif"))
+            if (!cpl::equals_ci(osExtension, "tab") &&
+                !cpl::equals_ci(osExtension, "mif"))
                 continue;
 
             char *pszSubFilename =
@@ -500,8 +500,8 @@ char **OGRTABDataSource::GetFileList()
         static const char *const apszTABExtensions[] = {"tab", "map", "ind",
                                                         "dat", "id",  nullptr};
         const char *const *papszExtensions = nullptr;
-        if (EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "mif") ||
-            EQUAL(CPLGetExtensionSafe(GetDescription()).c_str(), "mid"))
+        if (cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "mif") ||
+            cpl::equals_ci(CPLGetExtensionSafe(GetDescription()), "mid"))
         {
             papszExtensions = apszMIFExtensions;
         }

@@ -1109,22 +1109,23 @@ HDF4Group::GetAttributes(CSLConstList) const
                    &iNumType, &nValues);
         osAttrName.resize(strlen(osAttrName.c_str()));
 
-        if (STARTS_WITH_CI(osAttrName.c_str(), "coremetadata") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "archivemetadata.") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "productmetadata.") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "badpixelinformation") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "product_summary") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "dem_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "bts_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "etse_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "dst_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "acv_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "act_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "etst_specific") ||
-            STARTS_WITH_CI(osAttrName.c_str(), "level_1_carryover"))
+        if (cpl::starts_with_ci(osAttrName, "coremetadata") ||
+            cpl::starts_with_ci(osAttrName, "archivemetadata.") ||
+            cpl::starts_with_ci(osAttrName, "productmetadata.") ||
+            cpl::starts_with_ci(osAttrName, "badpixelinformation") ||
+            cpl::starts_with_ci(osAttrName, "product_summary") ||
+            cpl::starts_with_ci(osAttrName, "dem_specific") ||
+            cpl::starts_with_ci(osAttrName, "bts_specific") ||
+            cpl::starts_with_ci(osAttrName, "etse_specific") ||
+            cpl::starts_with_ci(osAttrName, "dst_specific") ||
+            cpl::starts_with_ci(osAttrName, "acv_specific") ||
+            cpl::starts_with_ci(osAttrName, "act_specific") ||
+            cpl::starts_with_ci(osAttrName, "etst_specific") ||
+            cpl::starts_with_ci(osAttrName, "level_1_carryover"))
         {
             char **papszMD = HDF4Dataset::TranslateHDF4EOSAttributes(
-                m_poShared->GetSDHandle(), iAttribute, nValues, nullptr);
+                m_poShared->GetSDHandle(), iAttribute, iNumType, nValues,
+                nullptr);
             for (char **iter = papszMD; iter && *iter; ++iter)
             {
                 char *pszKey = nullptr;
@@ -1141,7 +1142,7 @@ HDF4Group::GetAttributes(CSLConstList) const
 
         // Skip "StructMetadata.N" records. We will fetch information
         // from them using HDF-EOS API
-        else if (STARTS_WITH_CI(osAttrName.c_str(), "structmetadata."))
+        else if (cpl::starts_with_ci(osAttrName, "structmetadata."))
         {
             continue;
         }
@@ -1622,7 +1623,8 @@ HDF4SwathArray::GetAttributes(CSLConstList) const
 
 union ReadFunc
 {
-    intn (*pReadField)(int32, const char *, int32[], int32[], int32[], VOIDP);
+    intn (*pReadField)(int32, const char *, int32[], int32[], int32[], VOIDP,
+                       size_t);
     intn (*pReadData)(int32, int32[], int32[], int32[], VOIDP);
 };
 
@@ -1693,7 +1695,8 @@ static bool ReadPixels(const GUInt64 *arrayStartIdx, const size_t *count,
         auto status =
             pszFieldName
                 ? readFunc.pReadField(handle, pszFieldName, &sw_start[0],
-                                      &sw_stride[0], &sw_edge[0], pabyDstBuffer)
+                                      &sw_stride[0], &sw_edge[0], pabyDstBuffer,
+                                      nExpectedStride * nBufferDataTypeSize)
                 : readFunc.pReadData(handle, &sw_start[0], &sw_stride[0],
                                      &sw_edge[0], pabyDstBuffer);
         return status == 0;
@@ -1704,7 +1707,8 @@ static bool ReadPixels(const GUInt64 *arrayStartIdx, const size_t *count,
         return false;
     auto status =
         pszFieldName ? readFunc.pReadField(handle, pszFieldName, &sw_start[0],
-                                           &sw_stride[0], &sw_edge[0], pabyTemp)
+                                           &sw_stride[0], &sw_edge[0], pabyTemp,
+                                           dt.GetSize() * nExpectedStride)
                      : readFunc.pReadData(handle, &sw_start[0], &sw_stride[0],
                                           &sw_edge[0], pabyTemp);
     if (status != 0)

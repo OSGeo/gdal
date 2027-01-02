@@ -199,9 +199,8 @@ void OGRElasticDataSource::FetchMapping(
                     {
                         CPLString osLayerName(pszIndexName + CPLString("_") +
                                               aosMappings[i]);
-                        if (oSetLayers.find(osLayerName) == oSetLayers.end())
+                        if (oSetLayers.insert(osLayerName).second)
                         {
-                            oSetLayers.insert(osLayerName);
                             OGRElasticLayer *poLayer = new OGRElasticLayer(
                                 osLayerName, pszIndexName, aosMappings[i], this,
                                 papszOpenOptions);
@@ -266,7 +265,7 @@ OGRLayer *OGRElasticDataSource::GetLayerByName(const char *pszName)
             }
             for (auto &poLayer : m_apoLayers)
             {
-                if (EQUAL(poLayer->GetIndexName(), pszName))
+                if (cpl::equals_ci(poLayer->GetIndexName(), pszName))
                 {
                     return poLayer.get();
                 }
@@ -821,7 +820,7 @@ bool OGRElasticDataSource::Open(GDALOpenInfo *poOpenInfo)
         const char *pszHost = CSLFetchNameValueDef(poOpenInfo->papszOpenOptions,
                                                    "HOST", "localhost");
         m_osURL = pszHost;
-        m_osURL += ":";
+        m_osURL += ':';
         const char *pszPort =
             CSLFetchNameValueDef(poOpenInfo->papszOpenOptions, "PORT", "9200");
         m_osURL += pszPort;

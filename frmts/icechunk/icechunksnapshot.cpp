@@ -185,10 +185,8 @@ IcechunkSnapshot::Open(const char *pszFilename)
         // Additional checks to avoid later issues. Might not be strictly
         // necessary, but if removing them, VSIIcechunkFileSystem should be
         // reviewed against risks of path traversal.
-        if (path.find('\\') != std::string::npos ||
-            path.find("/./") != std::string::npos ||
-            path.find("/../") != std::string::npos ||
-            cpl::ends_with(path, "/.."))
+        if (cpl::contains(path, '\\') || cpl::contains(path, "/./") ||
+            cpl::contains(path, "/../") || cpl::ends_with(path, "/.."))
         {
             CPLError(CE_Failure, CPLE_AppDefined,
                      "%s: path traversal pattern in node path '%s'",

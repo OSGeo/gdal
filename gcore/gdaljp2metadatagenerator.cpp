@@ -138,10 +138,10 @@ void GDALGMLJP2Expr::ReportError(const char *pszOriStr, const char *pszStr,
         }
     }
     osErrMsg += osInvalidExpr;
-    osErrMsg += "\n";
+    osErrMsg += '\n';
     for (size_t i = 0; i < nDist; ++i)
-        osErrMsg += " ";
-    osErrMsg += "^";
+        osErrMsg += ' ';
+    osErrMsg += '^';
     CPLError(CE_Failure, CPLE_AppDefined, "%s", osErrMsg.c_str());
 }
 
@@ -449,18 +449,18 @@ static void GDALGMLJP2XPathUUID(xmlXPathParserContextPtr ctxt, int nargs)
 
     for (int i = 0; i < 4; i++)
         osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);
-    osRet += "-";
+    osRet += '-';
     osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);
     osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);
-    osRet += "-";
+    osRet += '-';
     // Set the version number bits (4 == random).
     osRet += GDALGMLJP2HexFormatter((fakeRand() & 0x0F) | 0x40);
     osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);
-    osRet += "-";
+    osRet += '-';
     // Set the variant bits.
     osRet += GDALGMLJP2HexFormatter((fakeRand() & 0x3F) | 0x80);
     osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);
-    osRet += "-";
+    osRet += '-';
     for (int i = 0; i < 6; ++i)
     {
         osRet += GDALGMLJP2HexFormatter(fakeRand() & 0xFF);

@@ -68,7 +68,7 @@ bool FileGDBTable::Create(const char *pszFilename, int nTablxOffsetSize,
     m_bGeomTypeHasM = bGeomTypeHasM;
     m_bHasReadGDBIndexes = TRUE;
 
-    if (!EQUAL(CPLGetExtensionSafe(pszFilename).c_str(), "gdbtable"))
+    if (!cpl::equals_ci(CPLGetExtensionSafe(pszFilename), "gdbtable"))
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "FileGDB table extension must be gdbtable");
@@ -1186,7 +1186,7 @@ bool FileGDBTable::EncodeGeometry(const FileGDBGeomField *poGeomField,
             if (eErr != OGRERR_NONE)
                 return false;
 
-            WriteUInt8(m_abyGeomBuffer, static_cast<uint8_t>(SHPT_MULTIPATCH));
+            WriteVarUInt(m_abyGeomBuffer, SHPT_GENERALMULTIPATCH | 0x80000000U);
             WriteVarUInt(m_abyGeomBuffer, nPoints);
             if (nPoints != 0)
             {
@@ -1203,6 +1203,10 @@ bool FileGDBTable::EncodeGeometry(const FileGDBGeomField *poGeomField,
                 nShapeBufferSize += 8 * 2 * nPoints;  // xy points.
                 nShapeBufferSize += 16;               // z bbox.
                 nShapeBufferSize += 8 * nPoints;      // z points.
+
+                // magic. see https://github.com/OSGeo/gdal/issues/15786
+                nShapeBufferSize += 20;
+
                 WriteVarUInt(m_abyGeomBuffer, nShapeBufferSize);
 
                 WriteVarUInt(m_abyGeomBuffer, nParts);
@@ -1800,6 +1804,9 @@ bool FileGDBTable::CreateFeature(const std::vector<OGRField> &asRawFields,
         nObjectID = static_cast<int>(m_nTotalRecordCount + 1);
     }
 
+    // EncodeFeature() overwrites the current row buffer
+    m_nCurRow = -1;
+
     try
     {
         if (!EncodeFeature(asRawFields, poGeom, -1))
@@ -2146,15 +2153,15 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         if (CPLCopyFile(m_osBackupGdbTable.c_str(),
                         m_oTable.m_osFilename.c_str()) != 0)
         {
-            VSIUnlink(m_osBackupGdbTable.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
             m_osBackupGdbTable.clear();
             return false;
         }
 
         if (CPLCopyFile(m_osBackupGdbTablx.c_str(), m_osGdbTablx.c_str()) != 0)
         {
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
             m_osBackupGdbTable.clear();
             m_osBackupGdbTablx.clear();
             return false;
@@ -2168,9 +2175,9 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         m_fpOldGdbtable = VSIFOpenL(m_osBackupGdbTable.c_str(), "rb");
         if (m_fpOldGdbtable == nullptr)
         {
-            VSIUnlink(m_osBackupValidFilename.c_str());
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
             m_osBackupValidFilename.clear();
             m_osBackupGdbTable.clear();
             m_osBackupGdbTablx.clear();
@@ -2202,7 +2209,7 @@ bool FileGDBTable::WholeFileRewriter::Begin()
         {
             VSIFCloseL(m_fpTable);
             m_fpTable = nullptr;
-            VSIUnlink(m_osTmpGdbTable.c_str());
+            VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
             return false;
         }
 
@@ -2212,8 +2219,8 @@ bool FileGDBTable::WholeFileRewriter::Begin()
             m_fpTable = nullptr;
             VSIFCloseL(m_fpTableX);
             m_fpTableX = nullptr;
-            VSIUnlink(m_osTmpGdbTable.c_str());
-            VSIUnlink(m_osTmpGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osTmpGdbTablx.c_str(), CE_Failure);
             m_osTmpGdbTable.clear();
             m_osTmpGdbTablx.clear();
             return false;
@@ -2264,9 +2271,9 @@ bool FileGDBTable::WholeFileRewriter::Commit()
     if (m_bModifyInPlace)
     {
         VSIFCloseL(m_fpOldGdbtable);
-        VSIUnlink(m_osBackupValidFilename.c_str());
-        VSIUnlink(m_osBackupGdbTable.c_str());
-        VSIUnlink(m_osBackupGdbTablx.c_str());
+        VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
     }
     else
     {
@@ -2345,8 +2352,8 @@ bool FileGDBTable::WholeFileRewriter::Commit()
             m_oTable.m_fpTable =
                 VSIFOpenL(m_oTable.m_osFilename.c_str(), "rb+");
             m_oTable.m_fpTableX = VSIFOpenL(m_osGdbTablx.c_str(), "rb+");
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
         }
     }
 
@@ -2381,9 +2388,9 @@ void FileGDBTable::WholeFileRewriter::Rollback()
                         m_osBackupGdbTable.c_str()) == 0 &&
             CPLCopyFile(m_osGdbTablx.c_str(), m_osBackupGdbTablx.c_str()) == 0)
         {
-            VSIUnlink(m_osBackupValidFilename.c_str());
-            VSIUnlink(m_osBackupGdbTable.c_str());
-            VSIUnlink(m_osBackupGdbTablx.c_str());
+            VSIUnlinkOrEmit(m_osBackupValidFilename.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTable.c_str(), CE_Failure);
+            VSIUnlinkOrEmit(m_osBackupGdbTablx.c_str(), CE_Failure);
         }
         else
         {
@@ -2401,8 +2408,8 @@ void FileGDBTable::WholeFileRewriter::Rollback()
         VSIFCloseL(m_fpTableX);
         m_fpTable = nullptr;
         m_fpTableX = nullptr;
-        VSIUnlink(m_osTmpGdbTable.c_str());
-        VSIUnlink(m_osTmpGdbTablx.c_str());
+        VSIUnlinkOrEmit(m_osTmpGdbTable.c_str(), CE_Failure);
+        VSIUnlinkOrEmit(m_osTmpGdbTablx.c_str(), CE_Failure);
     }
 
     m_oTable.m_nFileSize = m_nOldFileSize;

@@ -1006,8 +1006,8 @@ bool ISGDataset::ParseHeader(const char *pszHeader, const char *)
 /*                             CommonOpen()                             */
 /************************************************************************/
 
-GDALDataset *AAIGDataset::CommonOpen(GDALOpenInfo *poOpenInfo,
-                                     GridFormat eFormat)
+GDALPamDataset *AAIGDataset::CommonOpen(GDALOpenInfo *poOpenInfo,
+                                        GridFormat eFormat)
 {
     if (poOpenInfo->fpL == nullptr)
         return nullptr;
@@ -1247,7 +1247,7 @@ GDALDataset *AAIGDataset::CommonOpen(GDALOpenInfo *poOpenInfo,
             // If geographic values are in seconds, we must transform.
             // Is there a code for minutes too?
             if (oSRS.IsGeographic() &&
-                EQUAL(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
+                cpl::equals_ci(OSR_GDS(poDS->papszPrj, "Units", ""), "DS"))
             {
                 poDS->m_gt.xorig /= 3600.0;
                 poDS->m_gt.xscale /= 3600.0;
@@ -1546,7 +1546,8 @@ GDALDataset *AAIGDataset::CreateCopy(const char *pszFilename,
 
     // Try to write projection file.
     const char *pszOriginalProjection = poSrcDS->GetProjectionRef();
-    if (!EQUAL(pszOriginalProjection, ""))
+    if (!EQUAL(pszOriginalProjection, "") &&
+        strcmp(pszFilename, "/vsistdout/") != 0)
     {
         char *pszDirname = CPLStrdup(CPLGetPathSafe(pszFilename).c_str());
         char *pszBasename = CPLStrdup(CPLGetBasenameSafe(pszFilename).c_str());
@@ -1580,17 +1581,16 @@ GDALDataset *AAIGDataset::CreateCopy(const char *pszFilename,
 
     // If writing to stdout, we can't reopen it, so return
     // a fake dataset to make the caller happy.
-    CPLPushErrorHandler(CPLQuietErrorHandler);
-    GDALPamDataset *poDS =
-        cpl::down_cast<GDALPamDataset *>(GDALDataset::Open(pszFilename));
-    CPLPopErrorHandler();
-    if (poDS)
     {
-        poDS->CloneInfo(poSrcDS, GCIF_PAM_DEFAULT);
-        return poDS;
+        CPLErrorStateBackuper oBackuper(CPLQuietErrorHandler);
+        GDALOpenInfo oOpenInfo(pszFilename, GA_ReadOnly);
+        auto poDS = CommonOpen(&oOpenInfo, FORMAT_AAIG);
+        if (poDS)
+        {
+            poDS->CloneInfo(poSrcDS, GCIF_PAM_DEFAULT);
+            return poDS;
+        }
     }
-
-    CPLErrorReset();
 
     AAIGDataset *poAAIG_DS = new AAIGDataset();
     poAAIG_DS->nRasterXSize = nXSize;

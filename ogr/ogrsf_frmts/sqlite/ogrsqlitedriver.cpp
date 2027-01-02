@@ -46,11 +46,12 @@ static int OGRSQLiteDriverIdentify(GDALOpenInfo *poOpenInfo)
     }
 
     CPLString osExt(CPLGetExtensionSafe(poOpenInfo->pszFilename));
-    if (EQUAL(osExt, "gpkg") && GDALGetDriverByName("GPKG") != nullptr)
+    if (cpl::equals_ci(osExt, "gpkg") && GDALGetDriverByName("GPKG") != nullptr)
     {
         return FALSE;
     }
-    if (EQUAL(osExt, "mbtiles") && GDALGetDriverByName("MBTILES") != nullptr)
+    if (cpl::equals_ci(osExt, "mbtiles") &&
+        GDALGetDriverByName("MBTILES") != nullptr)
     {
         if (CSLCount(poOpenInfo->papszAllowedDrivers) == 1 &&
             EQUAL(poOpenInfo->papszAllowedDrivers[0], "SQLite"))
@@ -61,7 +62,7 @@ static int OGRSQLiteDriverIdentify(GDALOpenInfo *poOpenInfo)
     }
 
     if (STARTS_WITH_CI(poOpenInfo->pszFilename, "VirtualShape:") &&
-        EQUAL(osExt, "shp"))
+        cpl::equals_ci(osExt, "shp"))
     {
         return TRUE;
     }

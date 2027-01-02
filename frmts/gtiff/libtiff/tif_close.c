@@ -25,6 +25,11 @@
 /*
  * TIFF Library.
  */
+/**
+ * @file tif_close.c
+ * @brief Release TIFF handle state and invoke client resource cleanup.
+ */
+
 #include "tiffiop.h"
 #include <string.h>
 
@@ -32,22 +37,15 @@
 /*                            TIFFCleanup()                             */
 /************************************************************************/
 
-/**
- * Auxiliary function to free the TIFF structure. Given structure will be
- * completely freed, so you should save opened file handle and pointer
- * to the close procedure in external variables before calling
- * _TIFFCleanup(), if you will need these ones to close the file.
- *
- * @param tif A TIFF pointer.
- */
-
 void TIFFCleanup(TIFF *tif)
 {
     /*
      * Flush buffered data and directory (if dirty).
      */
     if (tif->tif_mode != O_RDONLY)
+    {
         TIFFFlush(tif);
+    }
     TIFFFreeDirectory(tif);
 
     _TIFFCleanupIFDOffsetAndNumberMaps(tif);
@@ -65,9 +63,19 @@ void TIFFCleanup(TIFF *tif)
     }
 
     if (tif->tif_rawdata && (tif->tif_flags & TIFF_MYBUFFER))
+    {
         _TIFFfreeExt(tif, tif->tif_rawdata);
-    if (isMapped(tif))
+        tif->tif_rawdata = NULL;
+        tif->tif_rawdatasize = 0;
+    }
+    /* Release the mapping even if it is no longer used: the JBIG codec
+     * clears TIFF_MAPPED without releasing it (#975). */
+    if (tif->tif_base != NULL)
+    {
         TIFFUnmapFileContents(tif, tif->tif_base, (toff_t)tif->tif_size);
+        tif->tif_base = NULL;
+        tif->tif_size = 0;
+    }
 
     /*
      * Clean up custom fields.
@@ -78,7 +86,7 @@ void TIFFCleanup(TIFF *tif)
 
         for (i = 0; i < tif->tif_nfields; i++)
         {
-            TIFFField *fld = tif->tif_fields[i];
+            const TIFFField *fld = tif->tif_fields[i];
             if (fld->field_name != NULL)
             {
                 if (fld->field_bit == FIELD_CUSTOM &&
@@ -88,23 +96,28 @@ void TIFFCleanup(TIFF *tif)
                      */
                     TIFFFieldIsAnonymous(fld))
                 {
-                    _TIFFfreeExt(tif, (void *)fld->field_name);
-                    _TIFFfreeExt(tif, fld);
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld->field_name));
+                    _TIFFfreeExt(tif, TIFF_CONST_CAST(void *, fld));
                 }
             }
         }
 
-        _TIFFfreeExt(tif, tif->tif_fields);
+        _TIFFfreeExt(tif, (void *)tif->tif_fields);
     }
 
-    if (tif->tif_nfieldscompat > 0)
+    /* Freed even without entries: TIFFMergeFieldInfo() can leave spare,
+     * reserved capacity. */
+    if (tif->tif_fieldscompat != NULL)
     {
         uint32_t i;
 
         for (i = 0; i < tif->tif_nfieldscompat; i++)
         {
             if (tif->tif_fieldscompat[i].allocated_size)
-                _TIFFfreeExt(tif, tif->tif_fieldscompat[i].fields);
+            {
+                _TIFFfreeExt(tif, TIFF_CONST_CAST(
+                                      void *, tif->tif_fieldscompat[i].fields));
+            }
         }
         _TIFFfreeExt(tif, tif->tif_fieldscompat);
     }
@@ -141,16 +154,6 @@ void _TIFFCleanupIFDOffsetAndNumberMaps(TIFF *tif)
 /************************************************************************/
 /*                             TIFFClose()                              */
 /************************************************************************/
-
-/**
- * Close a previously opened TIFF file.
- *
- * TIFFClose closes a file that was previously opened with TIFFOpen().
- * Any buffered data are flushed to the file, including the contents of
- * the current directory (if modified); and all resources are reclaimed.
- *
- * @param tif A TIFF pointer.
- */
 
 void TIFFClose(TIFF *tif)
 {

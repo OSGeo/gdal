@@ -160,7 +160,7 @@ MAIN_START(argc, argv)
                      sOptionsForBinary.aosSrcFiles[i]);
             while (nSrcCount--)
             {
-                GDALClose(pahSrcDS[nSrcCount]);
+                CPL_IGNORE_RET_VAL(GDALClose(pahSrcDS[nSrcCount]));
                 pahSrcDS[nSrcCount] = nullptr;
             }
             CPLFree(pahSrcDS);
@@ -220,7 +220,7 @@ MAIN_START(argc, argv)
 
     if (hDstDS != nullptr && sOptionsForBinary.bOverwrite)
     {
-        GDALClose(hDstDS);
+        CPL_IGNORE_RET_VAL(GDALClose(hDstDS));
         hDstDS = nullptr;
     }
 
@@ -232,7 +232,7 @@ MAIN_START(argc, argv)
         if (sOptionsForBinary.aosCreateOptions.FetchBool("APPEND_SUBDATASET",
                                                          false))
         {
-            GDALClose(hDstDS);
+            CPL_IGNORE_RET_VAL(GDALClose(hDstDS));
             hDstDS = nullptr;
             bCheckExistingDstFile = false;
         }
@@ -264,7 +264,7 @@ MAIN_START(argc, argv)
                      "Output dataset %s exists, but cannot be opened in update "
                      "mode\n",
                      sOptionsForBinary.osDstFilename.c_str());
-            GDALClose(hDstDS);
+            CPL_IGNORE_RET_VAL(GDALClose(hDstDS));
             GDALExit(1);
         }
     }
@@ -292,7 +292,7 @@ MAIN_START(argc, argv)
 
     for (int i = 0; i < nSrcCount; i++)
     {
-        GDALClose(pahSrcDS[i]);
+        CPL_IGNORE_RET_VAL(GDALClose(pahSrcDS[i]));
     }
     CPLFree(pahSrcDS);
 

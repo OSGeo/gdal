@@ -57,7 +57,7 @@ GDALGPKGMBTilesLikePseudoDataset::~GDALGPKGMBTilesLikePseudoDataset()
     {
         sqlite3_close(m_hTempDB);
         m_hTempDB = nullptr;
-        VSIUnlink(m_osTempDBFilename);
+        VSIUnlinkOrEmit(m_osTempDBFilename, CE_Warning);
         if (m_pMyVFS)
         {
             sqlite3_vfs_unregister(m_pMyVFS);
@@ -257,7 +257,7 @@ GDALColorTable *GDALGPKGMBTilesLikeRasterBand::GetColorTable()
                     else
                         bRetry = true;
 
-                    VSIUnlink(osMemFileName);
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
                 }
             }
             sqlite3_free(pszSQL);
@@ -603,7 +603,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::ReadTile(
             const GByte c4 = pabyTileData[i + 3 * nBlockPixels];
             GUInt32 nVal = c1 + (c2 << 8) + (c3 << 16);
             if (nTileBandCount == 4)
-                nVal += (c4 << 24);
+                nVal += (static_cast<GUInt32>(c4) << 24);
             if (nVal == 0)
                 // In most cases we will reach that point at partial tiles.
                 pabyTileData[i] = static_cast<GByte>(iBestEntryFor0);
@@ -908,7 +908,7 @@ GByte *GDALGPKGMBTilesLikePseudoDataset::ReadTile(int nRow, int nCol,
         GetTileOffsetAndScale(nTileId, dfTileOffset, dfTileScale);
         ReadTile(osMemFileName, pabyData, dfTileOffset, dfTileScale,
                  pbIsLossyFormat);
-        VSIUnlink(osMemFileName);
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
         sqlite3_finalize(hStmt);
     }
     else if (rc == SQLITE_BUSY)
@@ -1453,17 +1453,17 @@ bool GDALGPKGMBTilesLikePseudoDataset::DeleteFromGriddedTileAncillary(
 
 template <class T>
 static void ProcessInt16UInt16Tile(
-    const void *pabyData, GPtrDiff_t nPixels, bool bIsInt16, bool bHasNoData,
+    const void *pabyData, size_t nPixels, bool bIsInt16, bool bHasNoData,
     double dfNoDataValue, GUInt16 usGPKGNull, double m_dfOffset,
     double m_dfScale, GUInt16 *pTempTileBuffer, double &dfTileOffset,
     double &dfTileScale, double &dfTileMin, double &dfTileMax,
-    double &dfTileMean, double &dfTileStdDev, GPtrDiff_t &nValidPixels)
+    double &dfTileMean, double &dfTileStdDev, size_t &nValidPixels)
 {
     const T *pSrc = reinterpret_cast<const T *>(pabyData);
     T nMin = 0;
     T nMax = 0;
     double dfM2 = 0.0;
-    for (int i = 0; i < nPixels; i++)
+    for (size_t i = 0; i < nPixels; i++)
     {
         const T nVal = pSrc[i];
         if (bHasNoData && nVal == dfNoDataValue)
@@ -1524,7 +1524,7 @@ static void ProcessInt16UInt16Tile(
         dfTileScale = 1.0;
     }
 
-    for (GPtrDiff_t i = 0; i < nPixels; i++)
+    for (size_t i = 0; i < nPixels; i++)
     {
         const T nVal = pSrc[i];
         if (bHasNoData && nVal == dfNoDataValue)
@@ -1740,7 +1740,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
     if (bAllDirty && m_eDT == GDT_UInt8 && m_poCT == nullptr && nAlphaBand != 0)
     {
         GByte byFirstAlphaVal =
-            m_pabyCachedTiles[(nAlphaBand - 1) * nBlockXSize * nBlockYSize];
+            m_pabyCachedTiles[static_cast<GPtrDiff_t>(nAlphaBand - 1) *
+                              nBlockXSize * nBlockYSize];
         GPtrDiff_t i = 1;
         for (; i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize; i++)
         {
@@ -1893,8 +1894,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         GDALDriver::FromHandle(GDALGetDriverByName(pszDriverName));
     if (l_poDriver != nullptr)
     {
-        auto poMEMDS = MEMDataset::Create("", nBlockXSize, nBlockYSize, 0,
-                                          eTileDT, nullptr);
+        auto poMEMDS = std::unique_ptr<MEMDataset>(MEMDataset::Create(
+            "", nBlockXSize, nBlockYSize, 0, eTileDT, nullptr));
         int nTileBands = nBands;
         if (bPartialTile && nBands == 1 && m_poCT == nullptr &&
             bTileDriverSupports2Bands)
@@ -1961,7 +1962,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         }
 
         GUInt16 *pTempTileBuffer = nullptr;
-        GPtrDiff_t nValidPixels = 0;
+        size_t nValidPixels = 0;
         double dfTileMin = 0.0;
         double dfTileMax = 0.0;
         double dfTileMean = 0.0;
@@ -1972,12 +1973,16 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         {
             pTempTileBuffer = static_cast<GUInt16 *>(
                 VSI_MALLOC3_VERBOSE(2, nBlockXSize, nBlockYSize));
+            if (!pTempTileBuffer)
+                return CE_Failure;
+
+            const size_t nPixelCount =
+                static_cast<size_t>(nBlockXSize) * nBlockYSize;
 
             if (m_eDT == GDT_Int16)
             {
                 ProcessInt16UInt16Tile<GInt16>(
-                    m_pabyCachedTiles,
-                    static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize, true,
+                    m_pabyCachedTiles, nPixelCount, true,
                     CPL_TO_BOOL(bHasNoData), dfNoDataValue, m_usGPKGNull,
                     m_dfOffset, m_dfScale, pTempTileBuffer, dfTileOffset,
                     dfTileScale, dfTileMin, dfTileMax, dfTileMean, dfTileStdDev,
@@ -1986,8 +1991,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             else if (m_eDT == GDT_UInt16)
             {
                 ProcessInt16UInt16Tile<GUInt16>(
-                    m_pabyCachedTiles,
-                    static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize, false,
+                    m_pabyCachedTiles, nPixelCount, false,
                     CPL_TO_BOOL(bHasNoData), dfNoDataValue, m_usGPKGNull,
                     m_dfOffset, m_dfScale, pTempTileBuffer, dfTileOffset,
                     dfTileScale, dfTileMin, dfTileMax, dfTileMean, dfTileStdDev,
@@ -2000,9 +2004,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 float fMin = 0.0f;
                 float fMax = 0.0f;
                 double dfM2 = 0.0;
-                for (GPtrDiff_t i = 0;
-                     i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
-                     i++)
+                for (size_t i = 0; i < nPixelCount; i++)
                 {
                     const float fVal = pSrc[i];
                     if (bHasNanNoData)
@@ -2066,9 +2068,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                     dfTileOffset = dfGlobalMin;
                 }
 
-                for (GPtrDiff_t i = 0;
-                     i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize;
-                     i++)
+                for (size_t i = 0; i < nPixelCount; i++)
                 {
                     const float fVal = pSrc[i];
                     if (bHasNanNoData)
@@ -2106,18 +2106,19 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
 
             auto hBand = MEMCreateRasterBandEx(
-                poMEMDS, 1, reinterpret_cast<GByte *>(pTempTileBuffer),
+                poMEMDS.get(), 1, reinterpret_cast<GByte *>(pTempTileBuffer),
                 GDT_UInt16, 0, 0, false);
             poMEMDS->AddMEMBand(hBand);
         }
         else if (m_eTF == GPKG_TF_TIFF_32BIT_FLOAT)
         {
+            const size_t nPixelCount =
+                static_cast<size_t>(nBlockXSize) * nBlockYSize;
             const float *pSrc = reinterpret_cast<float *>(m_pabyCachedTiles);
             float fMin = 0.0f;
             float fMax = 0.0f;
             double dfM2 = 0.0;
-            for (GPtrDiff_t i = 0;
-                 i < static_cast<GPtrDiff_t>(nBlockXSize) * nBlockYSize; i++)
+            for (size_t i = 0; i < nPixelCount; i++)
             {
                 const float fVal = pSrc[i];
                 if (bHasNanNoData)
@@ -2151,8 +2152,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             if (nValidPixels)
                 dfTileStdDev = sqrt(dfM2 / nValidPixels);
 
-            auto hBand = MEMCreateRasterBandEx(poMEMDS, 1, m_pabyCachedTiles,
-                                               GDT_Float32, 0, 0, false);
+            auto hBand = MEMCreateRasterBandEx(
+                poMEMDS.get(), 1, m_pabyCachedTiles, GDT_Float32, 0, 0, false);
             poMEMDS->AddMEMBand(hBand);
         }
         else
@@ -2170,8 +2171,9 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                     iSrc = (i < 3) ? 0 : 1;
 
                 auto hBand = MEMCreateRasterBandEx(
-                    poMEMDS, i + 1,
-                    m_pabyCachedTiles + iSrc * nBlockXSize * nBlockYSize,
+                    poMEMDS.get(), i + 1,
+                    m_pabyCachedTiles + static_cast<GPtrDiff_t>(iSrc) *
+                                            nBlockXSize * nBlockYSize,
                     GDT_UInt8, 0, 0, false);
                 poMEMDS->AddMEMBand(hBand);
 
@@ -2194,7 +2196,6 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
 
             CPLFree(pTempTileBuffer);
-            delete poMEMDS;
             return CE_None;
         }
 
@@ -2202,13 +2203,14 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
         {
             CPLAssert(bAllDirty);
 
-            auto poMEM_RGB_DS = MEMDataset::Create("", nBlockXSize, nBlockYSize,
-                                                   0, GDT_UInt8, nullptr);
+            auto poMEM_RGB_DS = std::unique_ptr<MEMDataset>(MEMDataset::Create(
+                "", nBlockXSize, nBlockYSize, 0, GDT_UInt8, nullptr));
             for (int i = 0; i < 3; i++)
             {
-                auto hBand = MEMCreateRasterBandEx(
-                    poMEMDS, i + 1, m_pabyCachedTiles + i * nBandBlockSize,
-                    GDT_UInt8, 0, 0, false);
+                auto hBand = MEMCreateRasterBandEx(poMEMDS.get(), i + 1,
+                                                   m_pabyCachedTiles +
+                                                       i * nBandBlockSize,
+                                                   GDT_UInt8, 0, 0, false);
                 poMEM_RGB_DS->AddMEMBand(hBand);
             }
 
@@ -2222,7 +2224,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                         VSIMalloc2(256 * 256 * 256, sizeof(GUInt32));
             }
 
-            GDALColorTable *poCT = new GDALColorTable();
+            GDALColorTable oCT;
             GDALComputeMedianCutPCTInternal(
                 poMEM_RGB_DS->GetRasterBand(1), poMEM_RGB_DS->GetRasterBand(2),
                 poMEM_RGB_DS->GetRasterBand(3),
@@ -2233,18 +2235,16 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 8,   /* bit depth */
                 static_cast<GUInt32 *>(
                     m_pabyHugeColorArray), /* preallocated histogram */
-                poCT, nullptr, nullptr);
+                &oCT, nullptr, nullptr);
 
             GDALDitherRGB2PCTInternal(
                 poMEM_RGB_DS->GetRasterBand(1), poMEM_RGB_DS->GetRasterBand(2),
-                poMEM_RGB_DS->GetRasterBand(3), poMEMDS->GetRasterBand(1), poCT,
+                poMEM_RGB_DS->GetRasterBand(3), poMEMDS->GetRasterBand(1), &oCT,
                 8, /* bit depth */
                 static_cast<GInt16 *>(
                     m_pabyHugeColorArray), /* pasDynamicColorMap */
                 m_bDither, nullptr, nullptr);
-            poMEMDS->GetRasterBand(1)->SetColorTable(poCT);
-            delete poCT;
-            GDALClose(poMEM_RGB_DS);
+            poMEMDS->GetRasterBand(1)->SetColorTable(&oCT);
         }
         else if (nBands == 1 && m_poCT != nullptr && nTileBands > 1)
         {
@@ -2329,53 +2329,48 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
         }
 
-        char **papszDriverOptions =
-            CSLSetNameValue(nullptr, "_INTERNAL_DATASET", "YES");
+        CPLStringList aosDriverOptions;
+        aosDriverOptions.SetNameValue("_INTERNAL_DATASET", "YES");
         if (EQUAL(pszDriverName, "JPEG") || EQUAL(pszDriverName, "WEBP"))
         {
             // If not all bands are dirty, then use lossless WEBP
             if (!bAllDirty && EQUAL(pszDriverName, "WEBP"))
             {
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "LOSSLESS", "YES");
+                aosDriverOptions.SetNameValue("LOSSLESS", "YES");
             }
             else
             {
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "QUALITY",
-                                    CPLSPrintf("%d", m_nQuality));
+                aosDriverOptions.SetNameValue("QUALITY",
+                                              CPLSPrintf("%d", m_nQuality));
             }
         }
         else if (EQUAL(pszDriverName, "PNG"))
         {
-            papszDriverOptions = CSLSetNameValue(papszDriverOptions, "ZLEVEL",
-                                                 CPLSPrintf("%d", m_nZLevel));
+            aosDriverOptions.SetNameValue("ZLEVEL",
+                                          CPLSPrintf("%d", m_nZLevel));
         }
         else if (EQUAL(pszDriverName, "GTiff"))
         {
-            papszDriverOptions =
-                CSLSetNameValue(papszDriverOptions, "COMPRESS", "LZW");
-            if (nBlockXSize * nBlockYSize <= 512 * 512)
+            aosDriverOptions.SetNameValue("COMPRESS", "LZW");
+            if (static_cast<int64_t>(nBlockXSize) * nBlockYSize <= 512 * 512)
             {
                 // If tile is not too big, create it as single-strip TIFF
-                papszDriverOptions =
-                    CSLSetNameValue(papszDriverOptions, "BLOCKYSIZE",
-                                    CPLSPrintf("%d", nBlockYSize));
+                aosDriverOptions.SetNameValue("BLOCKYSIZE",
+                                              CPLSPrintf("%d", nBlockYSize));
             }
         }
 #ifdef DEBUG
         VSIStatBufL sStat;
         CPLAssert(VSIStatL(osMemFileName, &sStat) != 0);
 #endif
-        GDALDataset *poOutDS =
-            l_poDriver->CreateCopy(osMemFileName, poMEMDS, FALSE,
-                                   papszDriverOptions, nullptr, nullptr);
-        CSLDestroy(papszDriverOptions);
+        auto poOutDS = std::unique_ptr<GDALDataset>(
+            l_poDriver->CreateCopy(osMemFileName, poMEMDS.get(), FALSE,
+                                   aosDriverOptions.List(), nullptr, nullptr));
         CPLFree(pTempTileBuffer);
 
         if (poOutDS)
         {
-            GDALClose(poOutDS);
+            poOutDS.reset();
             vsi_l_offset nBlobSize = 0;
             GByte *pabyBlob =
                 VSIGetMemFileBuffer(osMemFileName, &nBlobSize, TRUE);
@@ -2393,8 +2388,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
                 {
                     poMainDS->m_nTileInsertionCount = -1;
                     CPLFree(pabyBlob);
-                    VSIUnlink(osMemFileName);
-                    delete poMEMDS;
+                    CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
                     return CE_Failure;
                 }
                 poMainDS->IStartTransaction();
@@ -2487,8 +2481,7 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteTileInternal()
             }
         }
 
-        VSIUnlink(osMemFileName);
-        delete poMEMDS;
+        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
     }
     else
     {
@@ -2713,7 +2706,7 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
                             m_pabyCachedTiles + nTileBands * nBandBlockSize;
                         ReadTile(osMemFileName, pabyTemp, dfTileOffset,
                                  dfTileScale);
-                        VSIUnlink(osMemFileName);
+                        CPL_IGNORE_RET_VAL(VSIUnlink(osMemFileName));
 
                         int iYQuadrantMax = (m_nShiftYPixelsMod) ? 1 : 0;
                         int iXQuadrantMax = (m_nShiftXPixelsMod) ? 1 : 0;
@@ -2824,7 +2817,7 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
                 CPLDebug("GPKG", "%s", pszSQL);
 #endif
                 if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
-                    eErr = CE_None;
+                    eErr = CE_Failure;
             }
         }
         else
@@ -2876,7 +2869,8 @@ GDALGPKGMBTilesLikePseudoDataset::FlushRemainingShiftedTiles(bool bPartialFlush)
 #ifdef DEBUG_VERBOSE
         CPLDebug("GPKG", "%s", pszSQL);
 #endif
-        SQLCommand(m_hTempDB, pszSQL);
+        if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
+            eErr = CE_Failure;
     }
 
     return eErr;
@@ -2941,9 +2935,13 @@ GDALGPKGMBTilesLikePseudoDataset::DoPartialFlushOfPartialTilesIfNecessary()
             {
                 return CE_Failure;
             }
-            SQLCommand(m_hTempDB,
-                       "DELETE FROM partial_tiles WHERE zoom_level < 0");
-            SQLCommand(m_hTempDB, "VACUUM");
+            if (SQLCommand(m_hTempDB,
+                           "DELETE FROM partial_tiles WHERE zoom_level < 0") !=
+                    OGRERR_NONE ||
+                SQLCommand(m_hTempDB, "VACUUM") != OGRERR_NONE)
+            {
+                return CE_Failure;
+            }
         }
     }
     return CE_None;
@@ -2971,11 +2969,11 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
         m_osTempDBFilename =
             CPLResetExtensionSafe(pszBaseFilename, "partial_tiles.db");
         CPLPushErrorHandler(CPLQuietErrorHandler);
-        VSIUnlink(m_osTempDBFilename);
+        CPL_IGNORE_RET_VAL(VSIUnlink(m_osTempDBFilename));
         CPLPopErrorHandler();
         m_hTempDB = nullptr;
         int rc = 0;
-        if (STARTS_WITH(m_osTempDBFilename, "/vsi"))
+        if (cpl::starts_with(m_osTempDBFilename, "/vsi"))
         {
             m_pMyVFS = OGRSQLiteCreateVFS(nullptr, nullptr);
             sqlite3_vfs_register(m_pMyVFS, 0);
@@ -2993,26 +2991,33 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
             CPLError(CE_Failure, CPLE_AppDefined,
                      "Cannot create temporary database %s",
                      m_osTempDBFilename.c_str());
+            sqlite3_close(m_hTempDB);
             return CE_Failure;
         }
-        SQLCommand(m_hTempDB, "PRAGMA synchronous = OFF");
-        SQLCommand(m_hTempDB, "PRAGMA journal_mode = OFF");
-        SQLCommand(m_hTempDB, "CREATE TABLE partial_tiles("
-                              "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                              "zoom_level INTEGER NOT NULL,"
-                              "tile_column INTEGER NOT NULL,"
-                              "tile_row INTEGER NOT NULL,"
-                              "tile_data_band_1 BLOB,"
-                              "tile_data_band_2 BLOB,"
-                              "tile_data_band_3 BLOB,"
-                              "tile_data_band_4 BLOB,"
-                              "partial_flag INTEGER NOT NULL,"
-                              "age INTEGER NOT NULL,"
-                              "UNIQUE (zoom_level, tile_column, tile_row))");
-        SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_partial_flag_idx "
-                              "ON partial_tiles(partial_flag)");
-        SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_age_idx "
-                              "ON partial_tiles(age)");
+        if (SQLCommand(m_hTempDB, "PRAGMA synchronous = OFF") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB, "PRAGMA journal_mode = OFF") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB,
+                       "CREATE TABLE partial_tiles("
+                       "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                       "zoom_level INTEGER NOT NULL,"
+                       "tile_column INTEGER NOT NULL,"
+                       "tile_row INTEGER NOT NULL,"
+                       "tile_data_band_1 BLOB,"
+                       "tile_data_band_2 BLOB,"
+                       "tile_data_band_3 BLOB,"
+                       "tile_data_band_4 BLOB,"
+                       "partial_flag INTEGER NOT NULL,"
+                       "age INTEGER NOT NULL,"
+                       "UNIQUE (zoom_level, tile_column, tile_row))") !=
+                OGRERR_NONE ||
+            SQLCommand(m_hTempDB,
+                       "CREATE INDEX partial_tiles_partial_flag_idx "
+                       "ON partial_tiles(partial_flag)") != OGRERR_NONE ||
+            SQLCommand(m_hTempDB, "CREATE INDEX partial_tiles_age_idx "
+                                  "ON partial_tiles(age)") != OGRERR_NONE)
+        {
+            return CE_Failure;
+        }
 
         if (m_poParentDS != nullptr)
         {
@@ -3185,7 +3190,8 @@ CPLErr GDALGPKGMBTilesLikePseudoDataset::WriteShiftedTile(
         pszSQL = CPLSPrintf("UPDATE partial_tiles SET zoom_level = %d, "
                             "partial_flag = 0, age = -1 WHERE id = %d",
                             -1 - m_nZoomLevel, nExistingId);
-        SQLCommand(m_hTempDB, pszSQL);
+        if (SQLCommand(m_hTempDB, pszSQL) != OGRERR_NONE)
+            return CE_Failure;
 #ifdef DEBUG_VERBOSE
         CPLDebug("GPKG", "%s", pszSQL);
 #endif
@@ -3441,7 +3447,7 @@ CPLErr GDALGPKGMBTilesLikeRasterBand::IWriteBlock(int nBlockXOff,
                     // not be used so as to avoid edge effects (although we
                     // should probably repeat last pixels if we really want to
                     // do that, but that only makes sense if readers only clip
-                    // to the gpkg_contents extent). Well, ere on the safe side
+                    // to the gpkg_contents extent). Well, err on the safe side
                     // for now
                     if (m_poTPD->m_eTF != GPKG_TF_JPEG &&
                         (nBlockXOff * nBlockXSize >=

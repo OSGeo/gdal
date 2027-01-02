@@ -134,9 +134,9 @@ class OGRSQLiteLayer CPL_NON_FINAL : public OGRLayer,
                                      public IOGRSQLiteGetSpatialWhere
 {
   private:
-    static OGRErr
-    createFromSpatialiteInternal(const GByte *pabyData, OGRGeometry **ppoReturn,
-                                 int nBytes, OGRwkbByteOrder eByteOrder,
+    static std::unique_ptr<OGRGeometry>
+    createFromSpatialiteInternal(const GByte *pabyData, int nBytes,
+                                 OGRwkbByteOrder eByteOrder,
                                  int *pnBytesConsumed, int nRecLevel);
 
     static int CanBeCompressedSpatialiteGeometry(const OGRGeometry *poGeometry);
@@ -271,9 +271,8 @@ class OGRSQLiteLayer CPL_NON_FINAL : public OGRLayer,
                                               bool *pbIsEmpty, double *pdfMinX,
                                               double *pdfMinY, double *pdfMaxX,
                                               double *pdfMaxY);
-    static OGRErr ImportSpatiaLiteGeometry(const GByte *, int, OGRGeometry **);
-    static OGRErr ImportSpatiaLiteGeometry(const GByte *, int, OGRGeometry **,
-                                           int *pnSRID);
+    static std::unique_ptr<OGRGeometry>
+    ImportSpatiaLiteGeometry(const GByte *, int, int *pnSRID = nullptr);
     static OGRErr ExportSpatiaLiteGeometry(const OGRGeometry *, GInt32,
                                            OGRwkbByteOrder, bool,
                                            bool bUseComprGeom, GByte **, int *);
@@ -385,14 +384,14 @@ class OGRSQLiteTableLayer final : public OGRSQLiteLayer
     OGRErr DeleteFeature(GIntBig nFID) override;
     OGRErr ICreateFeature(OGRFeature *poFeature) override;
 
-    virtual OGRErr CreateField(const OGRFieldDefn *poField,
-                               int bApproxOK = TRUE) override;
-    virtual OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
-                                   int bApproxOK = TRUE) override;
+    OGRErr CreateField(const OGRFieldDefn *poField,
+                       int bApproxOK = TRUE) override;
+    OGRErr CreateGeomField(const OGRGeomFieldDefn *poGeomFieldIn,
+                           int bApproxOK = TRUE) override;
     OGRErr DeleteField(int iField) override;
     OGRErr ReorderFields(int *panMap) override;
-    virtual OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
-                                  int nFlags) override;
+    OGRErr AlterFieldDefn(int iField, OGRFieldDefn *poNewFieldDefn,
+                          int nFlags) override;
     OGRErr AddForeignKeysToTable(const char *pszKeys);
 
     OGRFeature *GetNextFeature() override;

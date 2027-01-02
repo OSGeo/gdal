@@ -49,13 +49,13 @@ static int OGRShapeDriverIdentify(GDALOpenInfo *poOpenInfo)
         return FALSE;
     }
     const std::string &osExt = poOpenInfo->osExtension;
-    if (EQUAL(osExt.c_str(), "SHP") || EQUAL(osExt.c_str(), "SHX"))
+    if (cpl::equals_ci(osExt, "SHP") || cpl::equals_ci(osExt, "SHX"))
     {
         return poOpenInfo->nHeaderBytes >= 4 &&
                (memcmp(poOpenInfo->pabyHeader, "\x00\x00\x27\x0A", 4) == 0 ||
                 memcmp(poOpenInfo->pabyHeader, "\x00\x00\x27\x0D", 4) == 0);
     }
-    if (EQUAL(osExt.c_str(), "DBF"))
+    if (cpl::equals_ci(osExt, "DBF"))
     {
         if (poOpenInfo->nHeaderBytes < 32)
             return FALSE;
@@ -75,10 +75,9 @@ static int OGRShapeDriverIdentify(GDALOpenInfo *poOpenInfo)
             return FALSE;
         return TRUE;
     }
-    if (EQUAL(osExt.c_str(), "shz") ||
-        (EQUAL(osExt.c_str(), "zip") &&
-         (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
-          CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP"))))
+    if (cpl::equals_ci(osExt, "shz") ||
+        (cpl::equals_ci(osExt, "zip") &&
+         (cpl::ends_with_ci(poOpenInfo->pszFilename, ".shp.zip"))))
     {
         return poOpenInfo->nHeaderBytes >= 4 &&
                memcmp(poOpenInfo->pabyHeader, "\x50\x4B\x03\x04", 4) == 0;
@@ -120,10 +119,9 @@ static GDALDataset *OGRShapeDriverOpen(GDALOpenInfo *poOpenInfo)
 
     CPLString osExt(CPLGetExtensionSafe(poOpenInfo->pszFilename));
     if (!STARTS_WITH(poOpenInfo->pszFilename, "/vsizip/") &&
-        (EQUAL(osExt, "shz") ||
-         (EQUAL(osExt, "zip") &&
-          (CPLString(poOpenInfo->pszFilename).endsWith(".shp.zip") ||
-           CPLString(poOpenInfo->pszFilename).endsWith(".SHP.ZIP")))))
+        (cpl::equals_ci(osExt, "shz") ||
+         (cpl::equals_ci(osExt, "zip") &&
+          cpl::ends_with_ci(poOpenInfo->pszFilename, ".shp.zip"))))
     {
         GDALOpenInfo oOpenInfo(
             (CPLString("/vsizip/{") + poOpenInfo->pszFilename + '}').c_str(),
@@ -182,14 +180,14 @@ static GDALDataset *OGRShapeDriverCreate(const char *pszName, int /* nBands */,
     /*      Does it end in the extension .shp indicating the user likely    */
     /*      wants to create a single file set?                              */
     /* -------------------------------------------------------------------- */
-    else if (EQUAL(osExt, "shp") || EQUAL(osExt, "dbf"))
+    else if (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "dbf"))
     {
         bSingleNewFile = true;
     }
 
-    else if (EQUAL(osExt, "shz") ||
-             (EQUAL(osExt, "zip") && (CPLString(pszName).endsWith(".shp.zip") ||
-                                      CPLString(pszName).endsWith(".SHP.ZIP"))))
+    else if (cpl::equals_ci(osExt, "shz") ||
+             (cpl::equals_ci(osExt, "zip") &&
+              cpl::ends_with_ci(pszName, ".shp.zip")))
     {
         auto poDS = std::make_unique<OGRShapeDataSource>();
 
@@ -251,27 +249,34 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
 
     const CPLString osExt(CPLGetExtensionSafe(pszDataSource));
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (EQUAL(osExt, "shz") ||
-         (EQUAL(osExt, "zip") &&
-          (CPLString(pszDataSource).endsWith(".shp.zip") ||
-           CPLString(pszDataSource).endsWith(".SHP.ZIP")))))
+        (cpl::equals_ci(osExt, "shz") ||
+         (cpl::equals_ci(osExt, "zip") &&
+          cpl::ends_with_ci(pszDataSource, ".shp.zip"))))
     {
-        VSIUnlink(pszDataSource);
+        if (VSIUnlinkOrEmit(pszDataSource, CE_Failure) != 0)
+        {
+            return CE_Failure;
+        }
         return CE_None;
     }
 
     const char *const *papszExtensions =
         OGRShapeDataSource::GetExtensionsForDeletion();
 
+    CPLErr eErr = CE_None;
     if (VSI_ISREG(sStatBuf.st_mode) &&
-        (EQUAL(osExt, "shp") || EQUAL(osExt, "shx") || EQUAL(osExt, "dbf")))
+        (cpl::equals_ci(osExt, "shp") || cpl::equals_ci(osExt, "shx") ||
+         cpl::equals_ci(osExt, "dbf")))
     {
         for (int iExt = 0; papszExtensions[iExt] != nullptr; iExt++)
         {
             const std::string osFile =
                 CPLResetExtensionSafe(pszDataSource, papszExtensions[iExt]);
-            if (VSIStatL(osFile.c_str(), &sStatBuf) == 0)
-                VSIUnlink(osFile.c_str());
+            if (VSIStatL(osFile.c_str(), &sStatBuf) == 0 &&
+                VSIUnlinkOrEmit(osFile.c_str(), CE_Failure) != 0)
+            {
+                eErr = CE_Failure;
+            }
         }
     }
     else if (VSI_ISDIR(sStatBuf.st_mode))
@@ -283,15 +288,19 @@ static CPLErr OGRShapeDriverDelete(const char *pszDataSource)
             if (CSLFindString(papszExtensions,
                               CPLGetExtensionSafe(pszEntry).c_str()) != -1)
             {
-                VSIUnlink(CPLFormFilenameSafe(pszDataSource, pszEntry, nullptr)
-                              .c_str());
+                const std::string osFilename =
+                    CPLFormFilenameSafe(pszDataSource, pszEntry, nullptr);
+                if (VSIUnlinkOrEmit(osFilename.c_str(), CE_Failure) != 0)
+                {
+                    eErr = CE_Failure;
+                }
             }
         }
 
-        VSIRmdir(pszDataSource);
+        CPL_IGNORE_RET_VAL(VSIRmdir(pszDataSource));
     }
 
-    return CE_None;
+    return eErr;
 }
 
 /************************************************************************/

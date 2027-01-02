@@ -78,7 +78,7 @@ int MRFDriverIdentify(GDALOpenInfo *poOpenInfo)
         return TRUE;
 
     CPLString fn(poOpenInfo->pszFilename);
-    if (fn.find(":MRF:") != std::string::npos)
+    if (cpl::contains(fn, ":MRF:"))
         return TRUE;
 
     if (poOpenInfo->nHeaderBytes < 10)

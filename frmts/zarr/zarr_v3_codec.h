@@ -15,6 +15,8 @@
 
 #include "zarr.h"
 
+#include <set>
+
 struct VSIVirtualHandle;
 
 /************************************************************************/
@@ -47,6 +49,10 @@ class ZarrV3Codec CPL_NON_FINAL
     ZarrArrayMetadata m_oInputArrayMetadata{};
 
     ZarrV3Codec(const std::string &osName);
+
+    bool CheckConfigurationIsValid(
+        const CPLJSONObject &configuration,
+        const std::set<std::string> &oSetValidMembers) const;
 
   public:
     virtual ~ZarrV3Codec();
@@ -171,6 +177,48 @@ class ZarrV3CodecGZip final : public ZarrV3CodecAbstractCompressor
 };
 
 /************************************************************************/
+/*                       ZarrV3CodecNumcodecsZlib                       */
+/************************************************************************/
+
+// numcodecs zlib compressor, Zarr v3 name "numcodecs.zlib"
+class ZarrV3CodecNumcodecsZlib final : public ZarrV3CodecAbstractCompressor
+{
+  public:
+    static constexpr const char *NAME = "numcodecs.zlib";
+
+    ZarrV3CodecNumcodecsZlib();
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+};
+
+/************************************************************************/
+/*                     ZarrV3CodecNumcodecsShuffle                      */
+/************************************************************************/
+
+// numcodecs byte shuffle filter, Zarr v3 name "numcodecs.shuffle"
+class ZarrV3CodecNumcodecsShuffle final : public ZarrV3CodecAbstractCompressor
+{
+  public:
+    static constexpr const char *NAME = "numcodecs.shuffle";
+
+    ZarrV3CodecNumcodecsShuffle();
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+};
+
+/************************************************************************/
 /*                           ZarrV3CodecBlosc                           */
 /************************************************************************/
 
@@ -200,12 +248,12 @@ class ZarrV3CodecBlosc final : public ZarrV3CodecAbstractCompressor
 /************************************************************************/
 
 // Implements https://github.com/zarr-developers/zarr-specs/pull/256
-class ZarrV3CodecZstd final : public ZarrV3CodecAbstractCompressor
+class ZarrV3CodecZstd /* non final */ : public ZarrV3CodecAbstractCompressor
 {
   public:
     static constexpr const char *NAME = "zstd";
 
-    ZarrV3CodecZstd();
+    explicit ZarrV3CodecZstd(const char *name = NAME);
 
     static CPLJSONObject GetConfiguration(int level, bool checksum);
 
@@ -216,6 +264,22 @@ class ZarrV3CodecZstd final : public ZarrV3CodecAbstractCompressor
                                bool bEmitWarnings) override;
 
     std::unique_ptr<ZarrV3Codec> Clone() const override;
+};
+
+/************************************************************************/
+/*                       ZarrV3CodecNumcodecsZstd                       */
+/************************************************************************/
+
+class ZarrV3CodecNumcodecsZstd final : public ZarrV3CodecZstd
+{
+  public:
+    static constexpr const char *NAME = "numcodecs.zstd";
+
+    ZarrV3CodecNumcodecsZstd() : ZarrV3CodecZstd(NAME)
+    {
+    }
+
+    ~ZarrV3CodecNumcodecsZstd() override;
 };
 
 /************************************************************************/
@@ -517,6 +581,78 @@ class ZarrV3CodecShardingIndexed final : public ZarrV3Codec
 
     std::vector<size_t>
     GetInnerMostBlockSize(const std::vector<size_t> &input) const override;
+};
+
+/************************************************************************/
+/*                     ZarrV3CodecImagecodecsDelta                      */
+/************************************************************************/
+
+class ZarrV3CodecImagecodecsDelta final : public ZarrV3Codec
+{
+  public:
+    static constexpr const char *NAME = "imagecodecs_delta";
+
+    ZarrV3CodecImagecodecsDelta();
+
+    IOType GetInputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    IOType GetOutputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+
+    bool Encode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+    bool Decode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+};
+
+/************************************************************************/
+/*                   ZarrV3CodecImagecodecsFloatpred                    */
+/************************************************************************/
+
+// Implements https://www.cgohlke.com/docs/imagecodecs/#imagecodecs.FLOATPRED
+// (~ TIFF Predict 3=Float)
+class ZarrV3CodecImagecodecsFloatpred final : public ZarrV3Codec
+{
+  public:
+    static constexpr const char *NAME = "imagecodecs_floatpred";
+
+    ZarrV3CodecImagecodecsFloatpred();
+
+    IOType GetInputType() const override
+    {
+        return IOType::ARRAY;
+    }
+
+    IOType GetOutputType() const override
+    {
+        return IOType::BYTES;
+    }
+
+    bool InitFromConfiguration(const std::string &osArrayName,
+                               const CPLJSONObject &configuration,
+                               const ZarrArrayMetadata &oInputArrayMetadata,
+                               ZarrArrayMetadata &oOutputArrayMetadata,
+                               bool bEmitWarnings) override;
+
+    std::unique_ptr<ZarrV3Codec> Clone() const override;
+
+    bool Encode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
+    bool Decode(const ZarrByteVectorQuickResize &abySrc,
+                ZarrByteVectorQuickResize &abyDst) const override;
 };
 
 /************************************************************************/

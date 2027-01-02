@@ -333,10 +333,8 @@ const GDAL_GCP *MFFDataset::GetGCPs()
 void MFFDataset::ScanForGCPs()
 
 {
-    int NUM_GCPS = 0;
-
-    if (CSLFetchNameValue(papszHdrLines, "NUM_GCPS") != nullptr)
-        NUM_GCPS = atoi(CSLFetchNameValue(papszHdrLines, "NUM_GCPS"));
+    const int NUM_GCPS =
+        atoi(CSLFetchNameValueDef(papszHdrLines, "NUM_GCPS", "0"));
     if (NUM_GCPS < 0)
         return;
 
@@ -388,8 +386,9 @@ void MFFDataset::ScanForGCPs()
         snprintf(szLatName, sizeof(szLatName), "%s_LATITUDE", pszBase);
         snprintf(szLongName, sizeof(szLongName), "%s_LONGITUDE", pszBase);
 
-        if (CSLFetchNameValue(papszHdrLines, szLatName) != nullptr &&
-            CSLFetchNameValue(papszHdrLines, szLongName) != nullptr)
+        const char *pszLatValue = CSLFetchNameValue(papszHdrLines, szLatName);
+        const char *pszLongValue = CSLFetchNameValue(papszHdrLines, szLongName);
+        if (pszLatValue != nullptr && pszLongValue != nullptr)
         {
             GDALInitGCPs(1, pasGCPList + nGCPCount);
 
@@ -397,10 +396,8 @@ void MFFDataset::ScanForGCPs()
 
             pasGCPList[nGCPCount].pszId = CPLStrdup(pszBase);
 
-            pasGCPList[nGCPCount].dfGCPX =
-                CPLAtof(CSLFetchNameValue(papszHdrLines, szLongName));
-            pasGCPList[nGCPCount].dfGCPY =
-                CPLAtof(CSLFetchNameValue(papszHdrLines, szLatName));
+            pasGCPList[nGCPCount].dfGCPX = CPLAtof(pszLongValue);
+            pasGCPList[nGCPCount].dfGCPY = CPLAtof(pszLatValue);
             pasGCPList[nGCPCount].dfGCPZ = 0.0;
 
             pasGCPList[nGCPCount].dfGCPPixel = dfRasterX;
@@ -680,10 +677,13 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
         return nullptr;
     }
 
-    if ((CSLFetchNameValue(papszHdrLines, "IMAGE_LINES") == nullptr ||
-         CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES") == nullptr) &&
-        (CSLFetchNameValue(papszHdrLines, "no_rows") == nullptr ||
-         CSLFetchNameValue(papszHdrLines, "no_columns") == nullptr))
+    const char *pszNoRows = CSLFetchNameValue(papszHdrLines, "no_rows");
+    const char *pszNoColumns = CSLFetchNameValue(papszHdrLines, "no_columns");
+    const char *pszImageLines = CSLFetchNameValue(papszHdrLines, "IMAGE_LINES");
+    const char *pszLineSamples =
+        CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES");
+    if ((pszImageLines == nullptr || pszLineSamples == nullptr) &&
+        (pszNoRows == nullptr || pszNoColumns == nullptr))
     {
         CSLDestroy(papszHdrLines);
         return nullptr;
@@ -701,19 +701,17 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
     /* -------------------------------------------------------------------- */
     /*      Set some dataset wide information.                              */
     /* -------------------------------------------------------------------- */
-    if (CSLFetchNameValue(papszHdrLines, "no_rows") != nullptr &&
-        CSLFetchNameValue(papszHdrLines, "no_columns") != nullptr)
+    if (pszNoColumns && pszNoRows)
     {
-        poDS->nRasterXSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "no_columns"));
-        poDS->nRasterYSize = atoi(CSLFetchNameValue(papszHdrLines, "no_rows"));
+        poDS->nRasterXSize = atoi(pszNoColumns);
+        poDS->nRasterYSize = atoi(pszNoRows);
     }
     else
     {
-        poDS->nRasterXSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "LINE_SAMPLES"));
-        poDS->nRasterYSize =
-            atoi(CSLFetchNameValue(papszHdrLines, "IMAGE_LINES"));
+        CPLAssert(pszLineSamples);
+        CPLAssert(pszImageLines);
+        poDS->nRasterXSize = atoi(pszLineSamples);
+        poDS->nRasterYSize = atoi(pszImageLines);
     }
 
     if (!GDALCheckDatasetDimensions(poDS->nRasterXSize, poDS->nRasterYSize))
@@ -741,12 +739,10 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
     if (bTiled)
     {
-        if (CSLFetchNameValue(papszHdrLines, "tile_size_rows"))
-            nTileYSize =
-                atoi(CSLFetchNameValue(papszHdrLines, "tile_size_rows"));
-        if (CSLFetchNameValue(papszHdrLines, "tile_size_columns"))
-            nTileXSize =
-                atoi(CSLFetchNameValue(papszHdrLines, "tile_size_columns"));
+        nTileYSize =
+            atoi(CSLFetchNameValueDef(papszHdrLines, "tile_size_rows", "0"));
+        nTileXSize =
+            atoi(CSLFetchNameValueDef(papszHdrLines, "tile_size_columns", "0"));
 
         if (nTileXSize <= 0 || nTileYSize <= 0 ||
             poDS->nRasterXSize - 1 > INT_MAX - nTileXSize ||
@@ -777,8 +773,8 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
         int i = 0;  // Used after for.
         for (; i < aosDirFiles.size(); i++)
         {
-            if (!EQUAL(CPLGetBasenameSafe(aosDirFiles[i]).c_str(),
-                       osTargetBase.c_str()))
+            if (!cpl::equals_ci(CPLGetBasenameSafe(aosDirFiles[i]),
+                                osTargetBase))
                 continue;
 
             const std::string osExtension = CPLGetExtensionSafe(aosDirFiles[i]);
@@ -861,23 +857,23 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
                 continue;
             }
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "b"))
+        else if (cpl::starts_with_ci(osExt, "b"))
         {
             eDataType = GDT_UInt8;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "i"))
+        else if (cpl::starts_with_ci(osExt, "i"))
         {
             eDataType = GDT_UInt16;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "j"))
+        else if (cpl::starts_with_ci(osExt, "j"))
         {
             eDataType = GDT_CInt16;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "r"))
+        else if (cpl::starts_with_ci(osExt, "r"))
         {
             eDataType = GDT_Float32;
         }
-        else if (STARTS_WITH_CI(osExt.c_str(), "x"))
+        else if (cpl::starts_with_ci(osExt, "x"))
         {
             eDataType = GDT_CFloat32;
         }
@@ -899,7 +895,8 @@ GDALDataset *MFFDataset::Open(GDALOpenInfo *poOpenInfo)
 
         if (bTiled)
         {
-            if (nTileXSize > INT_MAX / nTileYSize / nPixelOffset)
+            if (nPixelOffset != 0 &&
+                nTileXSize > INT_MAX / nTileYSize / nPixelOffset)
             {
                 CPLError(CE_Failure, CPLE_AppDefined, "Too large tile");
                 CPL_IGNORE_RET_VAL(VSIFCloseL(fpRaw));

@@ -3443,6 +3443,63 @@ def test_ogr_openfilegdb_write_emulated_transactions(tmp_path):
 
 
 ###############################################################################
+# Test emulated transactions
+
+
+@gdaltest.enable_exceptions()
+def test_ogr_openfilegdb_write_emulated_transactions_attr_index(tmp_path):
+
+    dirname = tmp_path / "test.gdb"
+
+    with ogr.GetDriverByName("OpenFileGDB").CreateDataSource(dirname) as ds:
+        lyr = ds.CreateLayer("test", geom_type=ogr.wkbNone)
+        lyr.CreateField(ogr.FieldDefn("str", ogr.OFTString))
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["str"] = "foo"
+        lyr.CreateFeature(f)
+        del f
+        ds.ExecuteSQL("CREATE INDEX idx_str ON test(str)")
+
+    backup = {}
+    for filename in gdal.ReadDir(dirname):
+        if filename not in (".", ".."):
+            with gdal.VSIFile(dirname / filename, "rb") as f:
+                backup[filename] = f.read()
+
+    with gdal.Open(dirname, gdal.OF_VECTOR | gdal.OF_UPDATE) as ds:
+        ds.StartTransaction(True)
+
+        lyr = ds.GetLayer(0)
+        for i in range(2000):
+            f = ogr.Feature(lyr.GetLayerDefn())
+            f["str"] = "bar"
+            lyr.CreateFeature(f)
+            del f
+
+        lyr = ds.CreateLayer("test2", geom_type=ogr.wkbNone)
+        lyr.CreateField(ogr.FieldDefn("str", ogr.OFTString))
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["str"] = "foo"
+        lyr.CreateFeature(f)
+        del f
+        ds.ExecuteSQL("CREATE INDEX idx_str ON test2(str)")
+
+        ds.RollbackTransaction()
+
+    new_state = {}
+    for filename in gdal.ReadDir(dirname):
+        if filename not in (".", ".."):
+            with gdal.VSIFile(dirname / filename, "rb") as f:
+                new_state[filename] = f.read()
+
+    sorted_keys = sorted(list(backup.keys()))
+    assert sorted(list(new_state.keys())) == sorted_keys
+    assert [(key, len(new_state[key])) for key in sorted_keys] == [
+        (key, len(backup[key])) for key in sorted_keys
+    ]
+
+
+###############################################################################
 
 
 def test_ogr_openfilegdb_write_emulated_transactions_delete_field_before_geom(
@@ -4762,3 +4819,21 @@ def test_ogropenfilegdb_write_gdal_driver_openfilegdb_repack(tmp_path):
     alg["dataset"] = out_directory
     assert alg.Run(my_progress)
     assert last_pct[0] == 1.0
+
+
+###############################################################################
+# Test that reading back after CreateFeature() doesn't return stale content
+
+
+def test_ogr_openfilegdb_write_read_after_create_feature(tmp_vsimem):
+
+    ds = ogr.GetDriverByName("OpenFileGDB").CreateDataSource(tmp_vsimem / "out.gdb")
+    lyr = ds.CreateLayer("test", geom_type=ogr.wkbNone)
+    lyr.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+    names = []
+    for name in ("a", "b"):
+        f = ogr.Feature(lyr.GetLayerDefn())
+        f["name"] = name
+        lyr.CreateFeature(f)
+        names.append(name)
+        assert [f["name"] for f in lyr] == names

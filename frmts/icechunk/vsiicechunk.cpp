@@ -47,6 +47,7 @@ class VSIIcechunkFileSystem final : public VSIFilesystemHandler
         std::string osRootFilename{};
         std::string osBranchName{};
         std::string osTagName{};
+        std::string osSnapshot{};
         std::string osKey{};
         bool ignoreTimestampEtag = false;
     };
@@ -98,6 +99,7 @@ class VSIIcechunkFileSystem final : public VSIFilesystemHandler
         uint64_t nOffset = 0;
         uint64_t nSize = 0;
         const void *pabyData = nullptr;
+        uint32_t nChecksumLastModified = 0;
 
         // To keep pabyData alive
         std::shared_ptr<IcechunkFile> dataOwner{};
@@ -172,9 +174,10 @@ VSIIcechunkFileSystem::SplitFilename(const char *pszFilename)
             ref.osRootFilenameWithBranchOrTag = osRootFilename;
 
             ref.osRootFilename = GetFilenameFromDatasetName(
-                osRootFilename, ref.osBranchName, ref.osTagName,
+                osRootFilename, ref.osBranchName, ref.osTagName, ref.osSnapshot,
                 ref.ignoreTimestampEtag);
-            if (ref.osBranchName.empty() && ref.osTagName.empty())
+            if (ref.osBranchName.empty() && ref.osTagName.empty() &&
+                ref.osSnapshot.empty())
                 ref.osBranchName = "main";
 
             ref.osKey = *pszFilename == 0 ? "/" : pszFilename;
@@ -184,8 +187,8 @@ VSIIcechunkFileSystem::SplitFilename(const char *pszFilename)
     {
         CPLError(CE_Failure, CPLE_AppDefined,
                  "Invalid %s syntax for \"%s\": should be "
-                 "%s{/path/to/some/icechunk/repo[?[branch|tag]=<name>]}[/"
-                 "optional_key]",
+                 "%s{/path/to/some/icechunk/repo[?[branch|tag|snapshot]"
+                 "=<name>]}[/optional_key]",
                  FS_PREFIX, pszFilename, FS_PREFIX);
     }
     return ref;
@@ -208,7 +211,9 @@ VSIIcechunkFileSystem::Load(const Ref &ref)
         auto repo = IcechunkRepo::Open(ref.osRootFilename.c_str());
         if (repo)
         {
-            auto snapshot = !ref.osBranchName.empty()
+            auto snapshot = !ref.osSnapshot.empty()
+                                ? repo->OpenSnapshotOnId(ref.osSnapshot)
+                            : !ref.osBranchName.empty()
                                 ? repo->OpenSnapshotOnBranch(ref.osBranchName)
                                 : repo->OpenSnapshotOnTag(ref.osTagName);
             if (snapshot)
@@ -309,7 +314,8 @@ GetChunkRef(const IcechunkRepo &repo, const IcechunkSnapshot &snapshot,
 /*                          GetChunkFilename()                          */
 /************************************************************************/
 
-static std::string GetChunkFilename(const IcechunkManifest &manifest,
+static std::string GetChunkFilename(const IcechunkRepo &repo,
+                                    const IcechunkManifest &manifest,
                                     const IcechunkManifest::ChunkRef &chunkRef)
 {
     std::string osChunkFilename;
@@ -319,45 +325,82 @@ static std::string GetChunkFilename(const IcechunkManifest &manifest,
     }
     else
     {
-        static const struct
-        {
-            const char *pszStandardPrefix;
-            const char *pszVSIPrefix;
-        } asPrefixes[] = {
-            {"s3://", "/vsis3/"},
-            {"gs://", "/vsigs/"},
-            {"gcs://", "/vsigs/"},
-            {"az://", "/vsiaz/"},
-            {"azure://", "/vsiaz/"},
-            {"http://", "/vsicurl/http://"},
-            {"https://", "/vsicurl/https://"},
-        };
+        std::string resolvedLoc = chunkRef.location;
 
-        for (const auto &sPrefix : asPrefixes)
+        if (cpl::starts_with(resolvedLoc, "vcc://"))
         {
-            if (cpl::starts_with(chunkRef.location, sPrefix.pszStandardPrefix))
+            resolvedLoc = resolvedLoc.substr(strlen("vcc://"));
+            const auto nPos = resolvedLoc.find('/');
+            if (nPos == std::string::npos)
             {
-                osChunkFilename = std::string(sPrefix.pszVSIPrefix)
-                                      .append(chunkRef.location.substr(
-                                          strlen(sPrefix.pszStandardPrefix)));
-                break;
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "'%s' should be of the form vcc://vcc-name/path",
+                         chunkRef.location.c_str());
+                return {};
             }
+
+            const auto osVCCName = resolvedLoc.substr(0, nPos);
+            const auto &oVCCMap = repo.GetVCCMap();
+            const auto iter = oVCCMap.find(osVCCName);
+            if (iter == oVCCMap.end())
+            {
+                CPLError(CE_Failure, CPLE_AppDefined,
+                         "Virtual chunk container name '%s' in '%s' is not "
+                         "registered",
+                         osVCCName.c_str(), chunkRef.location.c_str());
+                return {};
+            }
+            resolvedLoc = iter->second + resolvedLoc.substr(nPos + 1);
         }
-        if (osChunkFilename.empty())
+
+        if (cpl::starts_with(resolvedLoc, "file://") &&
+            CPLTestBool(CPLGetConfigOption(
+                "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
         {
-            if (CPLTestBool(CPLGetConfigOption(
-                    "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
+            osChunkFilename = resolvedLoc.substr(strlen("file://"));
+        }
+        else
+        {
+            static const struct
             {
-                osChunkFilename = chunkRef.location;
+                const char *pszStandardPrefix;
+                const char *pszVSIPrefix;
+            } asPrefixes[] = {
+                {"s3://", "/vsis3/"},
+                {"gs://", "/vsigs/"},
+                {"gcs://", "/vsigs/"},
+                {"az://", "/vsiaz/"},
+                {"azure://", "/vsiaz/"},
+                {"http://", "/vsicurl/http://"},
+                {"https://", "/vsicurl/https://"},
+            };
+
+            for (const auto &sPrefix : asPrefixes)
+            {
+                if (cpl::starts_with(resolvedLoc, sPrefix.pszStandardPrefix))
+                {
+                    osChunkFilename = std::string(sPrefix.pszVSIPrefix)
+                                          .append(resolvedLoc.substr(strlen(
+                                              sPrefix.pszStandardPrefix)));
+                    break;
+                }
             }
-            else
+            if (osChunkFilename.empty())
             {
-                CPLError(
-                    CE_Failure, CPLE_AppDefined,
-                    "Access to non-network chunk location '%s' disabled by "
-                    "default. Set the ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION "
-                    "configuration option to YES to enable it.",
-                    chunkRef.location.c_str());
+                if (CPLTestBool(CPLGetConfigOption(
+                        "ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION", "NO")))
+                {
+                    osChunkFilename = std::move(resolvedLoc);
+                }
+                else
+                {
+                    CPLError(
+                        CE_Failure, CPLE_AppDefined,
+                        "Access to non-network chunk location '%s' disabled by "
+                        "default. Set the ICECHUNK_ALLOW_LOCAL_CHUNK_LOCATION "
+                        "configuration option to YES to enable it.",
+                        chunkRef.location.c_str());
+                }
             }
         }
     }
@@ -419,44 +462,14 @@ VSIIcechunkFileSystem::GetFileInfo(const char *pszFilename)
                         if (chunkRef->length)
                         {
                             info.osFilename =
-                                GetChunkFilename(*manifest, *chunkRef);
+                                GetChunkFilename(*repo, *manifest, *chunkRef);
                             if (!info.osFilename.empty())
                             {
-                                if (!ref.ignoreTimestampEtag &&
-                                    chunkRef->checksumLastModified > 0)
-                                {
-                                    VSIStatBufL sStat;
-                                    if (VSIStatL(info.osFilename.c_str(),
-                                                 &sStat) != 0)
-                                    {
-                                        CPLError(CE_Failure, CPLE_AppDefined,
-                                                 "Stat() on %s failed",
-                                                 info.osFilename.c_str());
-                                        return {};
-                                    }
-                                    if (static_cast<int64_t>(sStat.st_mtime) !=
-                                        static_cast<int64_t>(
-                                            chunkRef->checksumLastModified))
-                                    {
-                                        CPLError(
-                                            CE_Failure, CPLE_AppDefined,
-                                            "Last modified timestamp "
-                                            "verification on %s failed: got "
-                                            "%" PRId64
-                                            ", expected %u. If you want to "
-                                            "ignore this check, append "
-                                            "'?ignore-timestamp-etag=yes' to "
-                                            "the connection string",
-                                            info.osFilename.c_str(),
-                                            static_cast<int64_t>(
-                                                sStat.st_mtime),
-                                            chunkRef->checksumLastModified);
-                                        return {};
-                                    }
-                                }
-
                                 info.nOffset = chunkRef->offset;
                                 info.nSize = chunkRef->length;
+                                if (!ref.ignoreTimestampEtag)
+                                    info.nChecksumLastModified =
+                                        chunkRef->checksumLastModified;
                             }
                         }
                         else
@@ -520,8 +533,12 @@ VSIIcechunkFileSystem::Open(const char *pszFilename, const char *pszAccess,
     auto info = GetFileInfo(pszFilename);
     if (!info.osFilename.empty())
     {
+        const bool bIsLocal = VSIIsLocal(info.osFilename.c_str());
         CPLConfigOptionSetter oSetter("GDAL_DISABLE_READDIR_ON_OPEN",
                                       "EMPTY_DIR", false);
+        CPLConfigOptionSetter oSetter2("CPL_VSIL_CURL_EXIST_TEST", "NO", false);
+        CPLConfigOptionSetter oSetter3("CPL_VSIL_SUBFILE_OFFSET_SIZE_CHECK",
+                                       bIsLocal ? "YES" : "NO", false);
 
         const std::string osSubfileName =
             CPLSPrintf("/vsisubfile/%" PRIu64 "_%" PRIu64 ",%s", info.nOffset,
@@ -530,14 +547,29 @@ VSIIcechunkFileSystem::Open(const char *pszFilename, const char *pszAccess,
         if (fp)
         {
             VSIStatBufL sStat;
-            if (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
-                info.nOffset + info.nSize >
-                    static_cast<uint64_t>(sStat.st_size))
+            if (bIsLocal && (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
+                             info.nOffset + info.nSize >
+                                 static_cast<uint64_t>(sStat.st_size)))
             {
                 CPLError(CE_Failure, CPLE_AppDefined,
                          "(offset,length)=(%" PRIu64 ",%" PRIu64
                          ") beyond %s size",
                          info.nOffset, info.nSize, info.osFilename.c_str());
+            }
+            else if (info.nChecksumLastModified > 0 &&
+                     (VSIStatL(info.osFilename.c_str(), &sStat) != 0 ||
+                      static_cast<int64_t>(sStat.st_mtime) >
+                          static_cast<int64_t>(info.nChecksumLastModified)))
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "Last modified timestamp verification on %s failed: got "
+                    "%" PRId64 ", expected it to be <= %u. "
+                    "If you want to ignore this check, append "
+                    "'?ignore-timestamp-etag=yes' to the connection string",
+                    info.osFilename.c_str(),
+                    static_cast<int64_t>(sStat.st_mtime),
+                    info.nChecksumLastModified);
             }
             else
             {
@@ -597,6 +629,21 @@ int VSIIcechunkFileSystem::Stat(const char *pszFilename, VSIStatBufL *pStatBuf,
                          "(offset,length)=(%" PRIu64 ",%" PRIu64
                          ") beyond %s size",
                          info.nOffset, info.nSize, info.osFilename.c_str());
+                nRet = -1;
+            }
+            else if (info.nChecksumLastModified > 0 &&
+                     static_cast<int64_t>(pStatBuf->st_mtime) >
+                         static_cast<int64_t>(info.nChecksumLastModified))
+            {
+                CPLError(
+                    CE_Failure, CPLE_AppDefined,
+                    "Last modified timestamp verification on %s failed: got "
+                    "%" PRId64 ", expected it to be <= %u. "
+                    "If you want to ignore this check, append "
+                    "'?ignore-timestamp-etag=yes' to the connection string",
+                    info.osFilename.c_str(),
+                    static_cast<int64_t>(pStatBuf->st_mtime),
+                    info.nChecksumLastModified);
                 nRet = -1;
             }
             else
@@ -735,7 +782,7 @@ char **VSIIcechunkFileSystem::ReadDirEx(const char *pszDirname, int nMaxFiles)
         {
             std::string dirName =
                 node.path.substr(refKeyWithTrailingSlash.size());
-            if (dirName.find('/') == std::string::npos)
+            if (!cpl::contains(dirName, '/'))
             {
                 aosFiles.push_back(dirName);
             }

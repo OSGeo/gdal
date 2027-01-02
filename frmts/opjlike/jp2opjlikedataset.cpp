@@ -1153,10 +1153,10 @@ CPLErr JP2OPJLikeDataset<CODEC, BASE>::Close(GDALProgressFunc, void *)
                         else
                         {
                             eErr = CE_Failure;
-                            VSIUnlink(osTmpFilename);
+                            VSIUnlinkOrEmit(osTmpFilename, CE_Failure);
                         }
-                        VSIUnlink(
-                            CPLSPrintf("%s.tmp.aux.xml", GetDescription()));
+                        CPL_IGNORE_RET_VAL(VSIUnlink(
+                            CPLSPrintf("%s.tmp.aux.xml", GetDescription())));
                     }
                 }
             }
@@ -1724,7 +1724,8 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::Open(GDALOpenInfo *poOpenInfo)
                         /* Check if there's an alpha channel or odd channel
                          * attribution */
                         else if (EQUAL(oSubBox.GetType(), "cdef") &&
-                                 nDataLength == 2 + poDS->nBands * 6)
+                                 nDataLength ==
+                                     2 + static_cast<GIntBig>(poDS->nBands) * 6)
                         {
                             GByte *pabyContent = oSubBox.ReadBoxData();
                             if (pabyContent != nullptr)
@@ -1802,8 +1803,7 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::Open(GDALOpenInfo *poOpenInfo)
     if (eCodecFormat == CODEC::cvtenum(JP2_CODEC_JP2) &&
         poDS->eColorSpace == CODEC::cvtenum(JP2_CLRSPC_GRAY) &&
         poDS->nBands == 4 && poDS->nRedIndex == 0 && poDS->nGreenIndex == 1 &&
-        poDS->nBlueIndex == 2 &&
-        poDS->m_osFilename.find("dop10rgbi") != std::string::npos)
+        poDS->nBlueIndex == 2 && cpl::contains(poDS->m_osFilename, "dop10rgbi"))
     {
         CPLDebug(CODEC::debugId(),
                  "Autofix wrong colorspace from Greyscale to sRGB");
@@ -2562,9 +2562,9 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
     int nBits;
     const int nDTBits = GDALGetDataTypeSizeBits(eDataType);
 
-    if (CSLFetchNameValue(papszOptions, GDALMD_NBITS) != nullptr)
+    if (const char *pszNBits = CSLFetchNameValue(papszOptions, GDALMD_NBITS))
     {
-        nBits = atoi(CSLFetchNameValue(papszOptions, GDALMD_NBITS));
+        nBits = atoi(pszNBits);
         if (bInspireTG &&
             !(nBits == 1 || nBits == 8 || nBits == 16 || nBits == 32))
         {
@@ -2574,11 +2574,11 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
             return nullptr;
         }
     }
-    else if (poSrcDS->GetRasterBand(1)->GetMetadataItem(
-                 GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE) != nullptr)
+    else if (const char *pszNBitsMD =
+                 poSrcDS->GetRasterBand(1)->GetMetadataItem(
+                     GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE))
     {
-        nBits = atoi(poSrcDS->GetRasterBand(1)->GetMetadataItem(
-            GDALMD_NBITS, GDAL_MDD_IMAGE_STRUCTURE));
+        nBits = atoi(pszNBitsMD);
         if (bInspireTG &&
             !(nBits == 1 || nBits == 8 || nBits == 16 || nBits == 32))
         {
@@ -3200,16 +3200,15 @@ GDALDataset *JP2OPJLikeDataset<CODEC, BASE>::CreateCopy(
 
         // Add res box if needed
         GDALJP2Box *poRes = nullptr;
-        if (poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION") != nullptr &&
-            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT") != nullptr)
+        const char *pszXRes = poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION");
+        const char *pszYRes = poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION");
+        const char *pszResUnit =
+            poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT");
+        if (pszXRes && pszYRes && pszResUnit)
         {
-            double dfXRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_XRESOLUTION"));
-            double dfYRes =
-                CPLAtof(poSrcDS->GetMetadataItem("TIFFTAG_YRESOLUTION"));
-            int nResUnit =
-                atoi(poSrcDS->GetMetadataItem("TIFFTAG_RESOLUTIONUNIT"));
+            double dfXRes = CPLAtof(pszXRes);
+            double dfYRes = CPLAtof(pszYRes);
+            int nResUnit = atoi(pszResUnit);
 #define PIXELS_PER_INCH 2
 #define PIXELS_PER_CM 3
 

@@ -75,7 +75,7 @@ bool OGRParquetWriterLayer::CopyTmpGpkgLayerToFinalFile()
 
     CPLDebug("PARQUET", "CopyTmpGpkgLayerToFinalFile(): start...");
 
-    VSIUnlink(m_poTmpGPKG->GetDescription());
+    CPL_IGNORE_RET_VAL(VSIUnlink(m_poTmpGPKG->GetDescription()));
 
     OGRFeature oFeat(m_poFeatureDefn);
 
@@ -873,18 +873,12 @@ void OGRParquetWriterLayer::PerformStepsBeforeFinalFlushGroup()
             }
             CPLJSONObject oMetadata;
             bool bHasMetadata = false;
-            for (CSLConstList papszMDIter = papszMD;
-                 papszMDIter && *papszMDIter; ++papszMDIter)
+            for (const auto &[pszKey, pszValue] :
+                 cpl::IterateNameValue(papszMD))
             {
-                char *pszKey = nullptr;
-                const char *pszValue = CPLParseNameValue(*papszMDIter, &pszKey);
-                if (pszKey && pszValue)
-                {
-                    bHasMetadata = true;
-                    bHasMultiMetadata = true;
-                    oMetadata.Add(pszKey, pszValue);
-                }
-                CPLFree(pszKey);
+                bHasMetadata = true;
+                bHasMultiMetadata = true;
+                oMetadata.Add(pszKey, pszValue);
             }
             if (bHasMetadata)
                 oMultiMetadata.Add(pszDomain, oMetadata);
@@ -1068,15 +1062,7 @@ OGRErr OGRParquetWriterLayer::ICreateFeature(OGRFeature *poFeature)
         // the geometry as the geometry.
         OGREnvelope sEnvelope;
         poSrcGeom->getEnvelope(&sEnvelope);
-        auto poPoly = std::make_unique<OGRPolygon>();
-        auto poLR = std::make_unique<OGRLinearRing>();
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MinY);
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MaxY);
-        poLR->addPoint(sEnvelope.MaxX, sEnvelope.MaxY);
-        poLR->addPoint(sEnvelope.MaxX, sEnvelope.MinY);
-        poLR->addPoint(sEnvelope.MinX, sEnvelope.MinY);
-        poPoly->addRingDirectly(poLR.release());
-        oFeat.SetGeometryDirectly(poPoly.release());
+        oFeat.SetGeometry(std::make_unique<OGRPolygon>(sEnvelope));
     }
     return m_poTmpGPKGLayer->CreateFeature(&oFeat);
 }
@@ -1117,6 +1103,19 @@ bool OGRParquetWriterLayer::FlushGroup()
 
     ClearArrayBuilers();
     return ret;
+}
+
+/************************************************************************/
+/*                 MustFixupWKBGeometryBeforeWriting()                  */
+/************************************************************************/
+
+bool OGRParquetWriterLayer::MustFixupWKBGeometryBeforeWriting(
+    const GByte *pabyWkb, size_t nLen) const
+{
+    if (!m_bForceCounterClockwiseOrientation)
+        return false;
+
+    return !OGRWKBIsCounterClockWiseExternalRing(pabyWkb, nLen);
 }
 
 /************************************************************************/

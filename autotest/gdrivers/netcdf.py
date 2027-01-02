@@ -3353,8 +3353,6 @@ def test_netcdf_write_rotated_pole_from_method_grib(tmp_path):
     wkt = ds.GetProjectionRef()
     ds = None
 
-    gdal.Unlink(ofile)
-
     # Before PROJ 7.0.1
     deprecated_expected_projection = """PROJCS["unnamed",GEOGCS["unknown",DATUM["unnamed",SPHEROID["Spheroid",6367470,0]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]]],PROJECTION["Rotated_pole"],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=ob_tran +o_proj=longlat +lon_0=-15 +o_lon_p=0 +o_lat_p=30 +a=6367470 +b=6367470 +to_meter=0.0174532925199433 +wktext"]]"""
 
@@ -7125,3 +7123,143 @@ def test_netcdf_auto_nc4_via_extra_dim(tmp_path):
         gdal.MultiDimInfo(tmp_path / "out.nc")["structural_info"]["NC_FORMAT"]
         == "NETCDF4"
     )
+
+
+###############################################################################
+# Cf https://github.com/osgeo/gdal/issues/15568
+
+
+def test_netcdf_crs_not_supported_by_cf(tmp_path):
+
+    src_ds = gdal.GetDriverByName("MEM").Create("", 2, 2)
+    src_ds.SetGeoTransform((-6378137, 10000, 0, 6378137, 0, -10000))
+    src_ds.SetProjection(
+        'PROJCS["unknown",GEOGCS["unknown",DATUM["Unknown based on WGS 84 ellipsoid",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]]],PRIMEM["Greenwich",0],UNIT["Degree",0.0174532925199433]],PROJECTION["Quadrilateralized_Spherical_Cube"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",0],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH]]'
+    )
+    src_ds.GetRasterBand(1).Fill(1)
+
+    with gdaltest.error_raised(gdal.CE_Warning, "Cannot represent CRS"):
+        dst_ds = gdal.Translate(tmp_path / "out.nc", src_ds)
+
+    assert dst_ds.GetGeoTransform() == src_ds.GetGeoTransform()
+    assert dst_ds.GetProjection() == src_ds.GetProjection()
+
+
+# Mixed raster, vector, and multidimensional operations in separate threads
+# Cf https://github.com/OSGeo/gdal/issues/15571
+
+
+def check_raster_read():
+    ds = gdal.Open("data/netcdf/byte.nc")
+    assert ds.RasterCount == 1
+    assert ds.RasterXSize == 20
+    assert ds.RasterYSize == 20
+    assert ds.GetRasterBand(1).Checksum() == 4672
+    assert ds.GetMetadata()["Band1#grid_mapping"] == "transverse_mercator"
+    assert ds.GetSpatialRef().ExportToProj4().startswith("+proj=utm")
+
+
+def check_raster_create_and_read(fpath):
+
+    ds = gdal.Translate(
+        fpath / "out.nc",
+        "../gcore/data/rgbsmall.tif",
+        creationOptions={"FORMAT": "NC4"},
+    )
+    ds.Close()
+
+    for band in range(3):
+        ds = gdal.Open(f"NETCDF:{fpath}/out.nc:Band{band + 1}")
+        assert ds.RasterCount == 1
+        assert ds.RasterXSize == 50
+        assert ds.RasterYSize == 50
+
+
+def check_mdim_read():
+    ds = gdal.Open("data/netcdf/byte.nc", gdal.OF_MULTIDIM_RASTER)
+
+    rg = ds.GetRootGroup()
+    arr = rg.OpenMDArray("Band1")
+
+    srs = arr.GetSpatialRef()
+    assert srs.IsProjected()
+
+    assert arr.GetNoDataValueAsDouble() is None
+
+
+def check_sentinel_read():
+
+    ds = gdal.Open(
+        "data/netcdf/sen3_sral_mwr_fake_standard_measurement.nc", gdal.OF_VECTOR
+    )
+
+    lyr = ds.GetLayer(0)
+    assert lyr.GetFeatureCount() == 2
+    f = lyr.GetFeature(1)
+    assert f.GetGeometryRef() is not None
+
+
+def check_vector_create_and_read(fpath):
+    drv = gdal.GetDriverByName("netCDF")
+
+    options = {
+        "FORMAT": "NC4",
+        "GEOMETRY_ENCODING": "WKT",
+        "MULTIPLE_LAYERS": "SEPARATE_GROUPS",
+    }
+
+    with drv.CreateVector(fpath / "out.nc", options=options) as ds:
+        for layer_name in ("test1", "test2"):
+            lyr = ds.CreateLayer(layer_name, geom_type=ogr.wkbNone)
+            lyr.CreateField(ogr.FieldDefn("value", ogr.OFTInteger))
+            f = ogr.Feature(lyr.GetLayerDefn())
+            f["value"] = 7
+            lyr.CreateFeature(f)
+
+    ds = gdal.OpenEx(fpath / "out.nc", gdal.OF_VECTOR)
+
+    assert ds.GetLayerCount() == 2
+    for i in range(ds.GetLayerCount()):
+        lyr = ds.GetLayer(i)
+        assert lyr.GetFeatureCount() == 1
+        f = lyr.GetNextFeature()
+        assert f["value"] == 7
+
+
+@gdaltest.enable_exceptions()
+def test_netcdf_concurrent_raster_vector_access(tmp_path):
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    n_workers = 8
+    n_tasks = 7
+
+    def worker(i):
+
+        for j in range(n_tasks * 3):
+            worker_dir = tmp_path / str(i) / str(j)
+            worker_dir.mkdir(parents=True, exist_ok=True)
+
+            task = j % n_tasks
+
+            if task == 0:
+                check_raster_read()
+            elif task == 1:
+                test_netcdf_read_trajectory()
+            elif task == 2:
+                check_vector_create_and_read(worker_dir)
+            elif task == 3:
+                test_polygon_read()
+            elif task == 4:
+                check_sentinel_read()
+            elif task == 5:
+                check_mdim_read()
+            elif task == 6:
+                check_raster_create_and_read(worker_dir)
+            else:
+                raise Exception("unhandled task")
+
+    with ThreadPoolExecutor(max_workers=n_workers) as pool:
+        futures = [pool.submit(worker, i) for i in range(n_workers)]
+        for f in futures:
+            f.result()

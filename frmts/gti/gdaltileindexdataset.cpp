@@ -147,15 +147,6 @@ constexpr const char *GTI_XML_COLORTABLE = "ColorTable";
 constexpr const char *GTI_XML_RAT = "GDALRasterAttributeTable";
 
 /************************************************************************/
-/*                            ENDS_WITH_CI()                            */
-/************************************************************************/
-
-static inline bool ENDS_WITH_CI(const char *a, const char *b)
-{
-    return strlen(a) >= strlen(b) && EQUAL(a + strlen(a) - strlen(b), b);
-}
-
-/************************************************************************/
 /*                          GTISharedSourceKey                          */
 /************************************************************************/
 
@@ -298,7 +289,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     //! Note that the dataset objects are ultimately GDALProxyPoolDataset,
     //! and that the GDALProxyPoolDataset limits the number of simultaneously
     //! opened real datasets (controlled by GDAL_MAX_DATASET_POOL_SIZE). Hence 500 is not too big.
-    lru11::Cache<GTISharedSourceKey, std::shared_ptr<SharedDataset>>
+    mutable lru11::Cache<GTISharedSourceKey, std::shared_ptr<SharedDataset>>
         m_oMapSharedSources{500};
 
     //! Mask band (e.g. for JPEG compressed + mask band)
@@ -340,7 +331,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     GDALRIOResampleAlg m_eResampling = GRIORA_NearestNeighbour;
 
     //! WKT2 representation of the tile index SRS (if needed, typically for on-the-fly warping).
-    std::string m_osWKT{};
+    mutable std::string m_osWKT{};
 
     //! Whether we had to open of the sources at tile index opening.
     bool m_bScannedOneFeatureAtOpening = false;
@@ -424,7 +415,7 @@ class GDALTileIndexDataset final : public GDALPamDataset
     //! From a source dataset name, return its SourceDesc description structure.
     bool GetSourceDesc(const std::string &osTileName, SourceDesc &oSourceDesc,
                        std::mutex *pMutex, int nBandCount,
-                       const int *panBandMap);
+                       const int *panBandMap) const;
 
     //! Collect sources corresponding to the georeferenced window of interest,
     //! and store them in m_aoSourceDesc[].
@@ -710,8 +701,9 @@ static std::string GetAbsoluteFileName(const char *pszTileName,
 /*                           IsGrayOrGrayA()                            */
 /************************************************************************/
 
-static bool IsGrayOrGrayA(GDALDataset *poDS)
+static bool IsGrayOrGrayA(const GDALDataset *poDSConst)
 {
+    GDALDataset *poDS = const_cast<GDALDataset *>(poDSConst);
     return (poDS->GetRasterCount() == 1 &&
             poDS->GetRasterBand(1)->GetRasterDataType() == GDT_Byte) ||
            (poDS->GetRasterCount() == 2 &&
@@ -722,8 +714,9 @@ static bool IsGrayOrGrayA(GDALDataset *poDS)
 /*                            IsRGBOrRGBA()                             */
 /************************************************************************/
 
-static bool IsRGBOrRGBA(GDALDataset *poDS)
+static bool IsRGBOrRGBA(const GDALDataset *poDSConst)
 {
+    GDALDataset *poDS = const_cast<GDALDataset *>(poDSConst);
     return poDS->GetRasterCount() >= 3 && poDS->GetRasterCount() <= 4 &&
            poDS->GetRasterBand(1)->GetColorInterpretation() == GCI_RedBand &&
            poDS->GetRasterBand(2)->GetColorInterpretation() == GCI_GreenBand &&
@@ -739,7 +732,7 @@ static bool IsRGBOrRGBA(GDALDataset *poDS)
 // Do palette -> RGB(A) expansion, G(A)/RGB(A) -> G(A)/RGB(A)
 
 static bool GTIAdjustBandCount(std::shared_ptr<GDALDataset> &poTileDS,
-                               int nBandCount, GDALDataset *poGTIDS)
+                               int nBandCount, const GDALDataset *poGTIDS)
 {
     if (nBandCount == poTileDS->GetRasterCount())
         return true;
@@ -860,10 +853,12 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
 {
     eAccess = poOpenInfo->eAccess;
 
-    m_aosAllowedRasterDrivers = CPLStringList(
-        CSLTokenizeString2(CSLFetchNameValueDef(poOpenInfo->papszOpenOptions,
-                                                "ALLOWED_RASTER_DRIVERS", ""),
-                           ",", 0));
+    if (const char *pszAllowedDrivers = CSLFetchNameValue(
+            poOpenInfo->papszOpenOptions, "ALLOWED_RASTER_DRIVERS"))
+    {
+        m_aosAllowedRasterDrivers =
+            CSLTokenizeString2(pszAllowedDrivers, ",", 0);
+    }
 
     CPLXMLNode *psRoot = nullptr;
     std::string osIndexDataset(poOpenInfo->pszFilename);
@@ -956,7 +951,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
         }
     }
 
-    if (ENDS_WITH_CI(osIndexDataset.c_str(), ".gti.gpkg") &&
+    if (cpl::ends_with_ci(osIndexDataset, ".gti.gpkg") &&
         poOpenInfo->nHeaderBytes >= 100 &&
         STARTS_WITH(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                     "SQLite format 3"))
@@ -1477,10 +1472,8 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
     int iProjTransform = -1;
 
     const bool bIsStacGeoParquet =
-        STARTS_WITH(osLocationFieldName.c_str(), "assets.") &&
-        EQUAL(osLocationFieldName.c_str() + osLocationFieldName.size() -
-                  strlen(".href"),
-              ".href");
+        cpl::starts_with(osLocationFieldName, "assets.") &&
+        cpl::ends_with(osLocationFieldName, ".href");
     std::string osAssetName;
     if (bIsStacGeoParquet)
     {
@@ -2753,7 +2746,7 @@ bool GDALTileIndexDataset::Open(GDALOpenInfo *poOpenInfo)
 const char *GDALTileIndexDataset::GetMetadataItem(const char *pszName,
                                                   const char *pszDomain)
 {
-    if (pszName && pszDomain && EQUAL(pszDomain, "__DEBUG__"))
+    if (pszDomain && EQUAL(pszDomain, "__DEBUG__"))
     {
         if (EQUAL(pszName, "SCANNED_ONE_FEATURE_AT_OPENING"))
         {
@@ -2877,7 +2870,7 @@ static int GDALTileIndexDatasetIdentify(GDALOpenInfo *poOpenInfo)
         STARTS_WITH(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                     "SQLite format 3"))
     {
-        if (ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.gpkg"))
+        if (cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.gpkg"))
         {
             // Most likely handled by GTI driver, but we can't be sure
             return GDAL_IDENTIFY_UNKNOWN;
@@ -2894,8 +2887,8 @@ static int GDALTileIndexDatasetIdentify(GDALOpenInfo *poOpenInfo)
     {
         if (strstr(reinterpret_cast<const char *>(poOpenInfo->pabyHeader),
                    "<GDALTileIndexDataset") ||
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.fgb") ||
-            ENDS_WITH_CI(poOpenInfo->pszFilename, ".gti.parquet"))
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.fgb") ||
+            cpl::ends_with_ci(poOpenInfo->pszFilename, ".gti.parquet"))
         {
             return true;
         }
@@ -3927,7 +3920,7 @@ GDALTileIndexDataset::GetSourcesMoreRecentThan(int64_t mTime)
 bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
                                          SourceDesc &oSourceDesc,
                                          std::mutex *pMutex, int nBandCount,
-                                         const int *panBandMap)
+                                         const int *panBandMap) const
 {
     std::shared_ptr<SharedDataset> sharedDS;
     GTISharedSourceKey key;
@@ -3997,8 +3990,9 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
             bExportSRS = true;
             if (poTileDS->GetRasterBand(poTileDS->GetRasterCount())
                         ->GetColorInterpretation() != GCI_AlphaBand &&
-                GetRasterBand(nBands)->GetColorInterpretation() ==
-                    GCI_AlphaBand)
+                const_cast<GDALTileIndexDataset *>(this)
+                        ->GetRasterBand(nBands)
+                        ->GetColorInterpretation() == GCI_AlphaBand)
             {
                 bAddAlphaToVRT = true;
             }
@@ -4032,6 +4026,11 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
 
             if (bExportSRS)
             {
+                std::unique_ptr<std::lock_guard<std::mutex>> poLock;
+                if (pMutex)
+                    poLock =
+                        std::make_unique<std::lock_guard<std::mutex>>(*pMutex);
+
                 if (m_osWKT.empty())
                 {
                     char *pszWKT = nullptr;
@@ -4046,6 +4045,7 @@ bool GDALTileIndexDataset::GetSourceDesc(const std::string &osTileName,
                     {
                         CPLError(CE_Failure, CPLE_AppDefined,
                                  "Cannot export VRT SRS to WKT2");
+                        poLock.reset();
                         return false;
                     }
                 }
@@ -4650,11 +4650,18 @@ void GDALTileIndexDataset::SortSourceDesc()
         {
             const auto &poFeatureA = (m_bSortFieldAsc ? a : b).poFeature;
             const auto &poFeatureB = (m_bSortFieldAsc ? b : a).poFeature;
-            if (m_nSortFieldIndex >= 0 &&
-                poFeatureA->IsFieldSetAndNotNull(m_nSortFieldIndex) &&
-                poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+            if (m_nSortFieldIndex >= 0)
             {
-                if (eFieldType == OFTString)
+                if (!poFeatureA->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                {
+                    if (poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                        return true;
+                }
+                else if (!poFeatureB->IsFieldSetAndNotNull(m_nSortFieldIndex))
+                {
+                    return false;
+                }
+                else if (eFieldType == OFTString)
                 {
                     const int nCmp =
                         strcmp(poFeatureA->GetFieldAsString(m_nSortFieldIndex),
@@ -4681,6 +4688,10 @@ void GDALTileIndexDataset::SortSourceDesc()
                         poFeatureA->GetFieldAsDouble(m_nSortFieldIndex);
                     const auto dfB =
                         poFeatureB->GetFieldAsDouble(m_nSortFieldIndex);
+                    if (std::isnan(dfA) && !std::isnan(dfB))
+                        return true;
+                    if (std::isnan(dfB) && !std::isnan(dfA))
+                        return false;
                     if (dfA < dfB)
                         return true;
                     if (dfA > dfB)
