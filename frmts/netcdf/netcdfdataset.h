@@ -467,8 +467,6 @@ class netCDFDataset final : public GDALPamDataset
 
     std::unique_ptr<ChunkCacheType> poChunkCache;
 
-    static double rint(double);
-
     double FetchCopyParam(const char *pszGridMappingValue, const char *pszParam,
                           double dfDefault, bool *pbFound = nullptr) const;
 
