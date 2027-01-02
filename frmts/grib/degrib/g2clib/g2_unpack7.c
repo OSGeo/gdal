@@ -192,8 +192,14 @@ g2int g2_unpack7(unsigned char *cgrib,g2int cgrib_length,g2int *iofst,g2int igds
         }
       }
       else if (idrsnum == 51)              //  Spectral complex
-        if ( igdsnum>=50 && igdsnum <=53 )
-          specunpack(cgrib+ipos,idrstmpl,ndpts,igdstmpl[0],igdstmpl[2],igdstmpl[2],lfld);
+        if ( igdsnum>=50 && igdsnum <=53 ) {
+          if (specunpack(cgrib+ipos,cgrib_length-ipos,idrstmpl,ndpts,igdstmpl[0],igdstmpl[2],igdstmpl[2],lfld) != 0) {
+            ierr=7;
+            if ( lfld != 0 ) free(lfld);
+            *fld=0;     //NULL
+            return(ierr);
+          }
+        }
         else {
           fprintf(stderr,"g2_unpack7: Cannot use GDT 3.%d to unpack Data Section 5.51.\n",(int)igdsnum);
           ierr=5;
